@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/format.dart';
 import '../features/crud/model/field_def.dart';
 import '../features/crud/model/module_config.dart';
 
@@ -19,18 +20,39 @@ final List<ModuleConfig> kModuleConfigs = [
         if (m['is_customer'] == true) 'Musteri',
         if (m['is_supplier'] == true) 'Tedarikci',
       ].join('/');
-      final b = 'Bakiye: ${_s(m['current_balance'] ?? 0)}';
+      final b = 'Bakiye: ${money(m['current_balance'])}';
       return roles.isEmpty ? b : '$roles  ·  $b';
     },
     fields: const [
       FieldDef('name', 'Ad / Unvan', required: true),
+      FieldDef('code', 'Kod'),
       FieldDef('type', 'Tip', type: FieldType.select, options: ['bireysel', 'kurumsal']),
       FieldDef('is_customer', 'Musteri', type: FieldType.toggle, defaultBool: true),
       FieldDef('is_supplier', 'Tedarikci', type: FieldType.toggle),
+      FieldDef('segment', 'Segment'),
+      FieldDef('category', 'Kategori'),
+      FieldDef('first_name', 'Ad'),
+      FieldDef('last_name', 'Soyad'),
+      FieldDef('company_name', 'Firma Adi'),
       FieldDef('phone', 'Telefon', type: FieldType.phone),
+      FieldDef('phone2', 'Telefon 2', type: FieldType.phone),
+      FieldDef('whatsapp', 'WhatsApp', type: FieldType.phone),
       FieldDef('email', 'E-posta', type: FieldType.email),
+      FieldDef('website', 'Web Sitesi'),
       FieldDef('tax_number', 'Vergi No'),
+      FieldDef('tax_office', 'Vergi Dairesi'),
+      FieldDef('national_id', 'TC Kimlik No'),
+      FieldDef('birth_date', 'Dogum Tarihi', type: FieldType.date),
+      FieldDef('gender', 'Cinsiyet', type: FieldType.select, options: ['erkek', 'kadin', 'diger']),
+      FieldDef('source', 'Kaynak'),
+      FieldDef('status', 'Durum',
+          type: FieldType.select, options: ['active', 'passive', 'potential']),
+      FieldDef('rating', 'Puan (1-5)', type: FieldType.number),
+      FieldDef('address', 'Adres', type: FieldType.multiline),
       FieldDef('city', 'Sehir'),
+      FieldDef('district', 'Ilce'),
+      FieldDef('postal_code', 'Posta Kodu'),
+      FieldDef('location', 'Konum', type: FieldType.location),
       FieldDef('credit_limit', 'Kredi Limiti', type: FieldType.number),
       FieldDef('payment_term_days', 'Vade (gun)', type: FieldType.number),
       FieldDef('notes', 'Not', type: FieldType.multiline),
@@ -43,17 +65,33 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.person_add_alt_1_outlined,
     color: const Color(0xFF2563EB),
     itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => '${_s(m['status'])}  ·  ${_s(m['estimated_value'] ?? 0)}',
+    itemSubtitle: (m) =>
+        '${_s(m['status'])}  ·  ${money(m['estimated_value'], currency: _s(m['currency']))}',
     fields: const [
-      FieldDef('name', 'Ad', required: true),
+      FieldDef('name', 'Ad / Unvan', required: true),
+      FieldDef('code', 'Kod'),
+      FieldDef('first_name', 'Ad'),
+      FieldDef('last_name', 'Soyad'),
+      FieldDef('company_name', 'Firma Adi'),
       FieldDef('phone', 'Telefon', type: FieldType.phone),
+      FieldDef('phone2', 'Telefon 2', type: FieldType.phone),
+      FieldDef('whatsapp', 'WhatsApp', type: FieldType.phone),
       FieldDef('email', 'E-posta', type: FieldType.email),
       FieldDef('source', 'Kaynak'),
+      FieldDef('medium', 'Mecra'),
+      FieldDef('campaign', 'Kampanya'),
       FieldDef('status', 'Durum',
           type: FieldType.select,
           options: ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost']),
       FieldDef('estimated_value', 'Tahmini Deger', type: FieldType.number),
+      FieldDef('currency', 'Doviz', type: FieldType.select, options: ['TRY', 'USD', 'EUR']),
       FieldDef('probability', 'Olasilik (%)', type: FieldType.number),
+      FieldDef('expected_close_date', 'Tahmini Kapanis', type: FieldType.date),
+      FieldDef('address', 'Adres', type: FieldType.multiline),
+      FieldDef('city', 'Sehir'),
+      FieldDef('district', 'Ilce'),
+      FieldDef('location', 'Konum', type: FieldType.location),
+      FieldDef('lost_reason', 'Kayip Nedeni'),
       FieldDef('notes', 'Not', type: FieldType.multiline),
     ],
   ),
@@ -80,7 +118,7 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.inventory_2_outlined,
     color: const Color(0xFF7C3AED),
     itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => '${_s(m['sku'])}  ·  ${_s(m['price'] ?? 0)} ${_s(m['currency'])}',
+    itemSubtitle: (m) => '${_s(m['sku'])}  ·  ${money(m['price'], currency: _s(m['currency']))}',
     fields: const [
       FieldDef('name', 'Ad', required: true),
       FieldDef('sku', 'SKU'),
@@ -122,7 +160,7 @@ final List<ModuleConfig> kModuleConfigs = [
     color: const Color(0xFF059669),
     canWrite: false, // olusturma kalem secimi gerektirir (sonraki faz)
     itemTitle: (m) => _s(m['code']).isEmpty ? 'Siparis' : _s(m['code']),
-    itemSubtitle: (m) => '${_s(m['grand_total'] ?? 0)}  ·  ${_s(m['payment_status'])}',
+    itemSubtitle: (m) => '${money(m['grand_total'])}  ·  ${_s(m['payment_status'])}',
     fields: const [
       FieldDef('code', 'Siparis No'),
       FieldDef('status', 'Durum'),
@@ -140,8 +178,8 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.account_balance_wallet_outlined,
     color: const Color(0xFFD97706),
     canWrite: false, // tahsilat olusturma dagitim/kasa gerektirir (sonraki faz)
-    itemTitle: (m) => '${_s(m['method'])}  ·  ${_s(m['amount'] ?? 0)} ${_s(m['currency'])}',
-    itemSubtitle: (m) => '${_s(m['status'])}  ·  ${_s(m['received_at'])}',
+    itemTitle: (m) => '${_s(m['method'])}  ·  ${money(m['amount'], currency: _s(m['currency']))}',
+    itemSubtitle: (m) => '${_s(m['status'])}  ·  ${_s(m['received_at']).split('T').first}',
     fields: const [
       FieldDef('code', 'Kod'),
       FieldDef('method', 'Yontem'),

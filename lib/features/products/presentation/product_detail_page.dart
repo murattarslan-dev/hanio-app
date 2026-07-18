@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/product_repository.dart';
 import '../logic/product_detail_cubit.dart';
@@ -166,14 +167,14 @@ class _DetailView extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Satis', style: TextStyle(color: scheme.outline)),
-                  Text('${p['price'] ?? 0} ${p['currency'] ?? ''}',
+                  Text(money(p['price'], currency: (p['currency'] ?? '').toString()),
                       style: Theme.of(context).textTheme.titleLarge),
                 ]),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Alis', style: TextStyle(color: scheme.outline)),
-                  Text('${p['cost'] ?? 0} ${p['cost_currency'] ?? ''}',
+                  Text(money(p['cost'], currency: (p['cost_currency'] ?? '').toString()),
                       style: Theme.of(context).textTheme.titleLarge),
                 ]),
               ),

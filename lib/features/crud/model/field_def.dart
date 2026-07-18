@@ -1,4 +1,4 @@
-enum FieldType { text, multiline, number, email, phone, select, toggle }
+enum FieldType { text, multiline, number, email, phone, select, toggle, date, location }
 
 /// Metadata tabanli form alani tanimi.
 class FieldDef {
@@ -9,6 +9,8 @@ class FieldDef {
     this.required = false,
     this.options,
     this.defaultBool = false,
+    this.latKey = 'lat',
+    this.lngKey = 'lng',
   });
 
   final String key;
@@ -17,4 +19,6 @@ class FieldDef {
   final bool required;
   final List<String>? options; // select icin
   final bool defaultBool; // toggle icin varsayilan
+  final String latKey; // location icin enlem anahtari
+  final String lngKey; // location icin boylam anahtari
 }

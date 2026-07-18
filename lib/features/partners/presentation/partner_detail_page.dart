@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/partner_repository.dart';
 import '../logic/partner_detail_cubit.dart';
@@ -172,14 +173,14 @@ class _DetailView extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Bakiye', style: TextStyle(color: scheme.outline)),
-                    Text('${p['current_balance'] ?? 0}',
+                    Text(money(p['current_balance']),
                         style: Theme.of(context).textTheme.titleLarge),
                   ]),
                 ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Kredi limiti', style: TextStyle(color: scheme.outline)),
-                    Text('${p['credit_limit'] ?? 0}',
+                    Text(money(p['credit_limit']),
                         style: Theme.of(context).textTheme.titleLarge),
                   ]),
                 ),
@@ -232,7 +233,7 @@ class _DetailView extends StatelessWidget {
 
   Widget _ledgerRow(BuildContext context, Map<String, dynamic> e) {
     final debit = e['direction'] == 'debit';
-    final amount = e['amount'] ?? 0;
+    final amount = money(e['amount']);
     final date = (e['entry_date'] ?? '').toString().split('T').first;
     final color = debit ? const Color(0xFFDC2626) : const Color(0xFF059669);
     return Padding(
@@ -249,7 +250,7 @@ class _DetailView extends StatelessWidget {
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text('${debit ? '+' : '-'}$amount', style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-            Text('Bakiye: ${e['balance_after'] ?? ''}',
+            Text('Bakiye: ${money(e['balance_after'])}',
                 style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline)),
           ]),
         ],

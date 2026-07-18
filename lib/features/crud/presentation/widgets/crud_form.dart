@@ -1,9 +1,17 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/location_picker.dart';
 import '../../logic/list_cubit.dart';
 import '../../model/field_def.dart';
 import '../../model/module_config.dart';
+
+double? _toDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString());
+}
 
 typedef SaveFn = Future<String?> Function(Map<String, dynamic> body);
 typedef DeleteFn = Future<String?> Function();
@@ -87,6 +95,8 @@ class _CrudFormViewState extends State<CrudFormView> {
   final _controllers = <String, TextEditingController>{};
   final _selects = <String, String?>{};
   final _toggles = <String, bool>{};
+  final _locLat = <String, double?>{};
+  final _locLng = <String, double?>{};
   bool _submitting = false;
 
   bool get _readOnly => !widget.config.canWrite;
@@ -101,6 +111,15 @@ class _CrudFormViewState extends State<CrudFormView> {
           _selects[f.key] = (f.options?.contains(v?.toString()) ?? false) ? v.toString() : null;
         case FieldType.toggle:
           _toggles[f.key] = (v ?? f.defaultBool) == true;
+        case FieldType.location:
+          _locLat[f.key] = _toDouble(widget.initial?[f.latKey]);
+          _locLng[f.key] = _toDouble(widget.initial?[f.lngKey]);
+        case FieldType.date:
+          // ISO/tarih stringinin ilk 10 karakteri (YYYY-MM-DD).
+          final s = v?.toString() ?? '';
+          _controllers[f.key] = TextEditingController(text: s.length >= 10 ? s.substring(0, 10) : '');
+        case FieldType.number:
+          _controllers[f.key] = TextEditingController(text: numToInput(v));
         default:
           _controllers[f.key] = TextEditingController(text: v?.toString() ?? '');
       }
@@ -197,6 +216,29 @@ class _CrudFormViewState extends State<CrudFormView> {
           value: _toggles[f.key] ?? false,
           onChanged: _readOnly ? null : (v) => setState(() => _toggles[f.key] = v),
         );
+      case FieldType.location:
+        return LocationPickerField(
+          label: f.label,
+          lat: _locLat[f.key],
+          lng: _locLng[f.key],
+          enabled: !_readOnly,
+          onChanged: (lat, lng) => setState(() {
+            _locLat[f.key] = lat;
+            _locLng[f.key] = lng;
+          }),
+        );
+      case FieldType.date:
+        return TextFormField(
+          controller: _controllers[f.key],
+          readOnly: true,
+          decoration: InputDecoration(
+            labelText: f.label,
+            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+          ),
+          onTap: _readOnly ? null : () => _pickDate(f),
+          validator: (v) =>
+              (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+        );
       default:
         return TextFormField(
           controller: _controllers[f.key],
@@ -208,11 +250,28 @@ class _CrudFormViewState extends State<CrudFormView> {
             FieldType.multiline => TextInputType.multiline,
             _ => TextInputType.text,
           },
+          inputFormatters: f.type == FieldType.number ? [ThousandsInputFormatter()] : null,
           maxLines: f.type == FieldType.multiline ? 4 : 1,
           decoration: InputDecoration(labelText: f.label),
           validator: (v) =>
               (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
         );
+    }
+  }
+
+  Future<void> _pickDate(FieldDef f) async {
+    final current = DateTime.tryParse(_controllers[f.key]!.text.trim());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      final s = '${picked.year.toString().padLeft(4, '0')}-'
+          '${picked.month.toString().padLeft(2, '0')}-'
+          '${picked.day.toString().padLeft(2, '0')}';
+      setState(() => _controllers[f.key]!.text = s);
     }
   }
 
@@ -225,8 +284,20 @@ class _CrudFormViewState extends State<CrudFormView> {
         case FieldType.toggle:
           body[f.key] = _toggles[f.key] ?? false;
         case FieldType.number:
-          final t = _controllers[f.key]!.text.trim().replaceAll(',', '.');
-          if (t.isNotEmpty) body[f.key] = double.tryParse(t) ?? 0;
+          final t = unformatInput(_controllers[f.key]!.text);
+          if (t.isNotEmpty) {
+            final d = double.tryParse(t) ?? 0;
+            // Tam sayilari int gonder (backend int kolonlari 30.0'i reddeder).
+            body[f.key] = d == d.roundToDouble() ? d.toInt() : d;
+          }
+        case FieldType.location:
+          // Konum her zaman gonderilir (temizlenmisse null -> kolon bosaltilir).
+          body[f.latKey] = _locLat[f.key];
+          body[f.lngKey] = _locLng[f.key];
+        case FieldType.date:
+          final t = _controllers[f.key]!.text.trim();
+          // Backend time.Time icin RFC3339 (YYYY-MM-DDT00:00:00Z).
+          body[f.key] = t.isEmpty ? null : '${t}T00:00:00Z';
         default:
           final t = _controllers[f.key]!.text.trim();
           if (t.isNotEmpty) body[f.key] = t;

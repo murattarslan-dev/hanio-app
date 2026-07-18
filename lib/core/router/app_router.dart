@@ -17,6 +17,13 @@ import '../../features/partners/presentation/partners_list_page.dart';
 import '../../features/partners/presentation/partner_detail_page.dart';
 import '../../features/products/presentation/products_list_page.dart';
 import '../../features/products/presentation/product_detail_page.dart';
+import '../../features/leads/presentation/leads_list_page.dart';
+import '../../features/leads/presentation/lead_detail_page.dart';
+import '../../features/visits/presentation/visits_list_page.dart';
+import '../../features/visits/presentation/visit_detail_page.dart';
+import '../../features/survey/presentation/survey_questions_page.dart';
+import '../../features/warehouses/presentation/warehouses_list_page.dart';
+import '../../features/warehouses/presentation/warehouse_detail_page.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
 import '../shell/app_shell.dart';
 
@@ -84,6 +91,44 @@ GoRouter createRouter(AuthCubit authCubit) {
             path: '/m/products/:id',
             pageBuilder: (_, s) => _fade(s, ProductDetailPage(id: s.pathParameters['id']!),
                 pageKey: ValueKey('product-${s.pathParameters['id']}')),
+          ),
+          // Adaylar: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/leads',
+            pageBuilder: (_, s) =>
+                _fade(s, const LeadsListPage(), pageKey: const ValueKey('m-leads')),
+          ),
+          GoRoute(
+            path: '/m/leads/:id',
+            pageBuilder: (_, s) => _fade(s, LeadDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('lead-${s.pathParameters['id']}')),
+          ),
+          // Ziyaretler: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/visits',
+            pageBuilder: (_, s) =>
+                _fade(s, const VisitsListPage(), pageKey: const ValueKey('m-visits')),
+          ),
+          GoRoute(
+            path: '/m/visits/:id',
+            pageBuilder: (_, s) => _fade(s, VisitDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('visit-${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/survey-questions',
+            pageBuilder: (_, s) =>
+                _fade(s, const SurveyQuestionsPage(), pageKey: const ValueKey('survey-questions')),
+          ),
+          // Depolar: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/warehouses',
+            pageBuilder: (_, s) =>
+                _fade(s, const WarehousesListPage(), pageKey: const ValueKey('m-warehouses')),
+          ),
+          GoRoute(
+            path: '/m/warehouses/:id',
+            pageBuilder: (_, s) => _fade(s, WarehouseDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('warehouse-${s.pathParameters['id']}')),
           ),
           GoRoute(
             path: '/m/:key',

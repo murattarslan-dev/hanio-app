@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/partner_repository.dart';
 import '../logic/partner_list_cubit.dart';
@@ -156,7 +157,7 @@ class _List extends StatelessWidget {
                     leading: const CircleAvatar(child: Icon(Icons.handshake_outlined, size: 20)),
                     title: Text((m['name'] ?? '').toString()),
                     subtitle: Text(
-                        '${roles.isEmpty ? '' : '$roles  ·  '}Bakiye: ${m['current_balance'] ?? 0}'),
+                        '${roles.isEmpty ? '' : '$roles  ·  '}Bakiye: ${money(m['current_balance'])}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.go('/m/customers/${m['id']}'),
                   );

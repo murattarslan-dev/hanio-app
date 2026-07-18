@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/product_repository.dart';
 import '../logic/product_list_cubit.dart';
@@ -143,7 +144,7 @@ class _List extends StatelessWidget {
                     title: Text((m['name'] ?? '').toString()),
                     subtitle: Text([
                       if ((m['sku'] ?? '').toString().isNotEmpty) m['sku'],
-                      '${m['price'] ?? 0} ${m['currency'] ?? ''}',
+                      money(m['price'], currency: (m['currency'] ?? '').toString()),
                       if ((m['brand'] ?? '').toString().isNotEmpty) m['brand'],
                     ].join('  ·  ')),
                     trailing: const Icon(Icons.chevron_right),
