@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../theme/app_theme.dart';
+
+/// Marka logosu. Koyu zeminde teal400, acik zeminde teal600 ile boyanir
+/// (tek path/tek renk — her zeminde silueti korur).
+class MioLogo extends StatelessWidget {
+  const MioLogo({super.key, this.size = 64, this.color});
+
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tint = color ?? (isDark ? AppColors.teal400 : AppColors.teal600);
+    return SvgPicture.asset(
+      'assets/mio_logo.svg',
+      width: size,
+      height: size,
+      colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
+    );
+  }
+}

@@ -1,0 +1,43 @@
+name: mio_app
+description: Mio ERP/CRM mobil istemci
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_bloc: ^9.1.1
+  bloc: ^9.2.1
+  equatable: ^2.0.5
+  dio: ^5.7.0
+  go_router: ^17.2.3
+  flutter_secure_storage: ^10.3.1
+  get_it: ^9.2.1
+  flutter_svg: ^2.0.10+1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/mio_logo.svg
+
+# Ikon uretimi: once SVG'leri PNG'ye cevir (asagidaki Docker komutu), sonra:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  min_sdk_android: 21
+  image_path: "assets/icon/mio_icon.png"
+  adaptive_icon_background: "#04342C"
+  adaptive_icon_foreground: "assets/icon/mio_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/icon/mio_icon.png"
+    background_color: "#04342C"
+    theme_color: "#0F6E56"

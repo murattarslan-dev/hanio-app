@@ -1,0 +1,84 @@
+import 'package:dio/dio.dart';
+
+import '../config/env.dart';
+import '../storage/token_storage.dart';
+
+/// Dio + interceptor: access token ekler, 401'de refresh_token ile yeniler,
+/// refresh de basarisizsa onSessionExpired'i tetikler.
+class DioClient {
+  DioClient(this._storage) {
+    final options = BaseOptions(
+      baseUrl: Env.baseUrl,
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 20),
+      headers: {'Content-Type': 'application/json'},
+    );
+    dio = Dio(options);
+    _bare = Dio(options);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest, onError: _onError));
+  }
+
+  late final Dio dio;
+  late final Dio _bare; // refresh icin (interceptor'suz)
+  final TokenStorage _storage;
+
+  /// Refresh basarisiz olunca (oturum bitti) cagrilir.
+  void Function()? onSessionExpired;
+
+  Future<bool>? _refreshing;
+
+  bool _isAuthPath(String path) => path.contains('/auth/');
+
+  Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    if (!_isAuthPath(options.path)) {
+      final token = await _storage.accessToken;
+      if (token != null && token.isNotEmpty) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    handler.next(options);
+  }
+
+  Future<void> _onError(DioException err, ErrorInterceptorHandler handler) async {
+    final opts = err.requestOptions;
+    final retried = opts.extra['retried'] == true;
+    if (err.response?.statusCode == 401 && !_isAuthPath(opts.path) && !retried) {
+      final ok = await _refreshOnce();
+      if (ok) {
+        try {
+          final token = await _storage.accessToken;
+          opts.headers['Authorization'] = 'Bearer $token';
+          opts.extra['retried'] = true;
+          final clone = await dio.fetch(opts);
+          return handler.resolve(clone);
+        } catch (_) {
+          // asagi devam
+        }
+      } else {
+        onSessionExpired?.call();
+      }
+    }
+    handler.next(err);
+  }
+
+  Future<bool> _refreshOnce() {
+    return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  }
+
+  Future<bool> _doRefresh() async {
+    final refresh = await _storage.refreshToken;
+    if (refresh == null || refresh.isEmpty) return false;
+    try {
+      final resp = await _bare.post('/auth/refresh', data: {'refresh_token': refresh});
+      final data = resp.data['data'] as Map<String, dynamic>;
+      await _storage.save(
+        access: data['access_token'] as String,
+        refresh: data['refresh_token'] as String,
+      );
+      return true;
+    } catch (_) {
+      await _storage.clear();
+      return false;
+    }
+  }
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Mio — sirket verinle konusan asistan">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Mio">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon (Mio logosu) -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <link rel="alternate icon" type="image/png" href="favicon.png"/>
+
+  <title>Mio</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Flutter motoru yuklenene kadar gorunen aciliş ekrani (beyaz flash yerine teal) -->
+  <style>
+    html, body { margin: 0; height: 100%; background-color: #04342C; }
+    #mio-splash {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background-color: #04342C;
+    }
+    #mio-splash svg { width: 96px; height: 96px; }
+  </style>
+</head>
+<body>
+  <div id="mio-splash">
+    <svg width="96" height="96" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <g transform="rotate(-45 24 24)">
+        <path d="M6 34 C6 20, 14 8, 24 8 C34 8, 42 20, 42 34 C42 38, 38 40, 34 37 C30 33, 30 24, 24 24 C18 24, 18 33, 14 37 C10 40, 6 38, 6 34 Z" fill="#5DCAA5"/>
+      </g>
+    </svg>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
