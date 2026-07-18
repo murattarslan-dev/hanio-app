@@ -72,7 +72,9 @@ class _SessionsPageState extends State<SessionsPage> {
                     final current = s['current'] == true;
                     final title = (s['device_name'] ?? s['device_os'] ?? 'Cihaz').toString();
                     final sub = [
-                      if ((s['ip_address'] ?? '').toString().isNotEmpty) s['ip_address'],
+                      if ((s['os_version'] ?? '').toString().isNotEmpty) s['os_version'].toString(),
+                      if ((s['app_version'] ?? '').toString().isNotEmpty) 'v${s['app_version']}',
+                      if ((s['ip_address'] ?? '').toString().isNotEmpty) s['ip_address'].toString(),
                       if (_fmt(s['last_used_at']).isNotEmpty) 'Son: ${_fmt(s['last_used_at'])}',
                     ].join('  ·  ');
                     return ListTile(

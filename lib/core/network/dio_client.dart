@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
 import '../storage/token_storage.dart';
@@ -7,17 +6,14 @@ import '../storage/token_storage.dart';
 /// Dio + interceptor: access token ekler, 401'de refresh_token ile yeniler,
 /// refresh de basarisizsa onSessionExpired'i tetikler.
 class DioClient {
-  DioClient(this._storage) {
-    final deviceOs = kIsWeb ? 'web' : defaultTargetPlatform.name;
-    final deviceName = kIsWeb ? 'Web' : defaultTargetPlatform.name;
+  DioClient(this._storage, [Map<String, String> deviceHeaders = const {}]) {
     final options = BaseOptions(
       baseUrl: Env.baseUrl,
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(seconds: 20),
       headers: {
         'Content-Type': 'application/json',
-        'X-Device-Os': deviceOs,
-        'X-Device-Name': deviceName,
+        ...deviceHeaders,
       },
     );
     dio = Dio(options);

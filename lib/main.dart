@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/config/env.dart';
+import 'core/device/device_info.dart';
 import 'core/di/locator.dart';
 import 'core/network/dio_client.dart';
 import 'core/router/app_router.dart';
@@ -13,7 +14,8 @@ import 'features/auth/logic/auth_cubit.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('[mio] API base: ${Env.baseUrl}');
-  await setupLocator();
+  final deviceHeaders = await collectDeviceHeaders();
+  await setupLocator(deviceHeaders);
 
   final authCubit = AuthCubit(sl<AuthRepository>());
   // Refresh basarisiz olunca oturumu kapat.
