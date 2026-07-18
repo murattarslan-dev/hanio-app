@@ -28,9 +28,18 @@ jobs:
       - name: Build web
         run: flutter build web --release --dart-define=API_BASE_URL=$API_BASE_URL
 
+      # Proje yoksa olustur (varsa hata verir, yok sayiyoruz).
+      - name: Ensure Pages project
+        uses: cloudflare/wrangler-action@v3
+        continue-on-error: true
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create mio-app --production-branch=master
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy build/web --project-name=mio-app
+          command: pages deploy build/web --project-name=mio-app --branch=master
