@@ -100,7 +100,7 @@ class _CrudFormViewState extends State<CrudFormView> {
         case FieldType.select:
           _selects[f.key] = (f.options?.contains(v?.toString()) ?? false) ? v.toString() : null;
         case FieldType.toggle:
-          _toggles[f.key] = v == true;
+          _toggles[f.key] = (v ?? f.defaultBool) == true;
         default:
           _controllers[f.key] = TextEditingController(text: v?.toString() ?? '');
       }

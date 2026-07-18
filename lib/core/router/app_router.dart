@@ -13,6 +13,10 @@ import '../../features/auth/presentation/pages/sessions_page.dart';
 import '../../features/crud/presentation/crud_module_page.dart';
 import '../../features/tasks/presentation/tasks_list_page.dart';
 import '../../features/tasks/presentation/task_detail_page.dart';
+import '../../features/partners/presentation/partners_list_page.dart';
+import '../../features/partners/presentation/partner_detail_page.dart';
+import '../../features/products/presentation/products_list_page.dart';
+import '../../features/products/presentation/product_detail_page.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
 import '../shell/app_shell.dart';
 
@@ -58,6 +62,28 @@ GoRouter createRouter(AuthCubit authCubit) {
             path: '/m/tasks/:id',
             pageBuilder: (_, s) => _fade(s, TaskDetailPage(id: s.pathParameters['id']!),
                 pageKey: ValueKey('task-${s.pathParameters['id']}')),
+          ),
+          // Partnerler: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/customers',
+            pageBuilder: (_, s) =>
+                _fade(s, const PartnersListPage(), pageKey: const ValueKey('m-customers')),
+          ),
+          GoRoute(
+            path: '/m/customers/:id',
+            pageBuilder: (_, s) => _fade(s, PartnerDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('partner-${s.pathParameters['id']}')),
+          ),
+          // Urunler: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/products',
+            pageBuilder: (_, s) =>
+                _fade(s, const ProductsListPage(), pageKey: const ValueKey('m-products')),
+          ),
+          GoRoute(
+            path: '/m/products/:id',
+            pageBuilder: (_, s) => _fade(s, ProductDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('product-${s.pathParameters['id']}')),
           ),
           GoRoute(
             path: '/m/:key',

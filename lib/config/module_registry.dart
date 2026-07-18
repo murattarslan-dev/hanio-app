@@ -10,14 +10,23 @@ final List<ModuleConfig> kModuleConfigs = [
   ModuleConfig(
     key: 'customers',
     path: 'customers',
-    title: 'Musteriler',
-    icon: Icons.people_alt_outlined,
+    title: 'Partnerler',
+    icon: Icons.handshake_outlined,
     color: const Color(0xFF0F6E56),
     itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => '${_s(m['phone'])}  ·  Bakiye: ${_s(m['current_balance'] ?? 0)}',
+    itemSubtitle: (m) {
+      final roles = [
+        if (m['is_customer'] == true) 'Musteri',
+        if (m['is_supplier'] == true) 'Tedarikci',
+      ].join('/');
+      final b = 'Bakiye: ${_s(m['current_balance'] ?? 0)}';
+      return roles.isEmpty ? b : '$roles  ·  $b';
+    },
     fields: const [
       FieldDef('name', 'Ad / Unvan', required: true),
       FieldDef('type', 'Tip', type: FieldType.select, options: ['bireysel', 'kurumsal']),
+      FieldDef('is_customer', 'Musteri', type: FieldType.toggle, defaultBool: true),
+      FieldDef('is_supplier', 'Tedarikci', type: FieldType.toggle),
       FieldDef('phone', 'Telefon', type: FieldType.phone),
       FieldDef('email', 'E-posta', type: FieldType.email),
       FieldDef('tax_number', 'Vergi No'),
