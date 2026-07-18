@@ -11,6 +11,8 @@ import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/otp_page.dart';
 import '../../features/auth/presentation/pages/sessions_page.dart';
 import '../../features/crud/presentation/crud_module_page.dart';
+import '../../features/tasks/presentation/tasks_list_page.dart';
+import '../../features/tasks/presentation/task_detail_page.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
 import '../shell/app_shell.dart';
 
@@ -47,11 +49,26 @@ GoRouter createRouter(AuthCubit authCubit) {
         routes: [
           GoRoute(path: '/home', pageBuilder: (_, s) => _fade(s, const HomePage())),
           GoRoute(path: '/sessions', pageBuilder: (_, s) => _fade(s, const SessionsPage())),
+          // Gorevler: ozel (dedicated) ekranlar — generic /m/:key'den ONCE.
+          GoRoute(
+            path: '/m/tasks',
+            pageBuilder: (_, s) => _fade(s, const TasksListPage(), pageKey: const ValueKey('m-tasks')),
+          ),
+          GoRoute(
+            path: '/m/tasks/:id',
+            pageBuilder: (_, s) => _fade(s, TaskDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('task-${s.pathParameters['id']}')),
+          ),
           GoRoute(
             path: '/m/:key',
             pageBuilder: (_, s) {
-              final cfg = moduleByKey(s.pathParameters['key'] ?? '');
-              return _fade(s, cfg == null ? const _NotFound() : CrudModulePage(config: cfg));
+              final key = s.pathParameters['key'] ?? '';
+              final cfg = moduleByKey(key);
+              final child = cfg == null
+                  ? const _NotFound()
+                  : CrudModulePage(key: ValueKey('m-$key'), config: cfg);
+              // Her modul icin benzersiz page key -> gecişte sayfa+cubit yeniden kurulur.
+              return _fade(s, child, pageKey: ValueKey('m-$key'));
             },
           ),
         ],
@@ -60,9 +77,9 @@ GoRouter createRouter(AuthCubit authCubit) {
   );
 }
 
-CustomTransitionPage<void> _fade(GoRouterState state, Widget child) {
+CustomTransitionPage<void> _fade(GoRouterState state, Widget child, {LocalKey? pageKey}) {
   return CustomTransitionPage<void>(
-    key: state.pageKey,
+    key: pageKey ?? state.pageKey,
     child: child,
     transitionDuration: const Duration(milliseconds: 250),
     reverseTransitionDuration: const Duration(milliseconds: 200),
