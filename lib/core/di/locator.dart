@@ -1,4 +1,3 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import '../network/dio_client.dart';
@@ -8,8 +7,7 @@ import '../../features/auth/data/auth_repository.dart';
 final sl = GetIt.instance;
 
 Future<void> setupLocator() async {
-  final secure = FlutterSecureStorage();
-  final tokenStorage = TokenStorage(secure);
+  final tokenStorage = TokenStorage();
   sl.registerSingleton<TokenStorage>(tokenStorage);
 
   final client = DioClient(tokenStorage);

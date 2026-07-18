@@ -76,7 +76,11 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          // Not: Size.fromHeight genisligi sonsuz yapar ve Row icindeki butonlari
+          // bozar. Sadece min yukseklik veriyoruz; tam-genislik butonlar zaten
+          // stretch kolonlarda oldugu icin genis kalir.
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),

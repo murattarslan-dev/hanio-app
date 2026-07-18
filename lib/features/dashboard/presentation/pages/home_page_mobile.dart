@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../config/module_registry.dart';
 import '../../../auth/logic/auth_cubit.dart';
-import '../../data/module_item.dart';
 import '../widgets/intro_slider.dart';
 import '../widgets/module_card.dart';
 import '../widgets/profile_menu.dart';
@@ -56,7 +57,15 @@ class HomeMobilePage extends StatelessWidget {
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             childAspectRatio: 1.25,
-            children: [for (final m in kModules) ModuleCard(item: m)],
+            children: [
+              for (final c in kModuleConfigs)
+                ModuleCard(
+                  icon: c.icon,
+                  title: c.title,
+                  color: c.color,
+                  onTap: () => context.go(c.route),
+                ),
+            ],
           ),
         ],
       ),

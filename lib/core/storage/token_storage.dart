@@ -1,24 +1,26 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Access/refresh token'lari guvenli depolar.
+/// Access/refresh token'lari kalici saklar (web'de localStorage).
+/// Klasik SharedPreferences.getInstance() ornegi dahili olarak cache'lenir.
 class TokenStorage {
-  TokenStorage(this._storage);
-
-  final FlutterSecureStorage _storage;
-
   static const _kAccess = 'access_token';
   static const _kRefresh = 'refresh_token';
 
   Future<void> save({required String access, required String refresh}) async {
-    await _storage.write(key: _kAccess, value: access);
-    await _storage.write(key: _kRefresh, value: refresh);
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kAccess, access);
+    await p.setString(_kRefresh, refresh);
   }
 
-  Future<String?> get accessToken => _storage.read(key: _kAccess);
-  Future<String?> get refreshToken => _storage.read(key: _kRefresh);
+  Future<String?> get accessToken async =>
+      (await SharedPreferences.getInstance()).getString(_kAccess);
+
+  Future<String?> get refreshToken async =>
+      (await SharedPreferences.getInstance()).getString(_kRefresh);
 
   Future<void> clear() async {
-    await _storage.delete(key: _kAccess);
-    await _storage.delete(key: _kRefresh);
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_kAccess);
+    await p.remove(_kRefresh);
   }
 }

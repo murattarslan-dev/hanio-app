@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../auth/logic/auth_cubit.dart';
 
@@ -25,6 +26,14 @@ Future<void> showProfileMenu(BuildContext context) {
             subtitle: Text(user?.email ?? ''),
           ),
           const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.devices_outlined),
+            title: const Text('Cihazlar / Oturumlar'),
+            onTap: () {
+              Navigator.pop(ctx);
+              context.go('/sessions');
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Cikis'),

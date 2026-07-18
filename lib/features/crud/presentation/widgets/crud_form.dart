@@ -1,0 +1,278 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+
+import '../../logic/list_cubit.dart';
+import '../../model/field_def.dart';
+import '../../model/module_config.dart';
+
+typedef SaveFn = Future<String?> Function(Map<String, dynamic> body);
+typedef DeleteFn = Future<String?> Function();
+
+/// Liste ekraninda bir ogeyi (yeni/duzenle) acmak icin kisayol.
+void openItemForm(
+  BuildContext context,
+  ModuleConfig config,
+  CrudCubit cubit, {
+  Map<String, dynamic>? item,
+}) {
+  openCrudForm(
+    context,
+    config: config,
+    initial: item,
+    onSave: (b) => cubit.save(b, id: item?['id'] as String?),
+    onDelete: item == null ? null : () => cubit.remove(item['id'] as String),
+  );
+}
+
+/// Formu web'de dialog, mobilde tam sayfa olarak acar.
+Future<void> openCrudForm(
+  BuildContext context, {
+  required ModuleConfig config,
+  Map<String, dynamic>? initial,
+  required SaveFn onSave,
+  DeleteFn? onDelete,
+}) {
+  final view = CrudFormView(
+    config: config,
+    initial: initial,
+    onSave: onSave,
+    onDelete: onDelete,
+  );
+  if (kIsWeb) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogCtx) {
+        final w = MediaQuery.of(dialogCtx).size.width;
+        return Dialog(
+          child: SizedBox(width: w < 520 ? w - 48 : 460, child: view),
+        );
+      },
+    );
+  }
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(_titleFor(config, initial))),
+        body: view,
+      ),
+    ),
+  );
+}
+
+String _titleFor(ModuleConfig c, Map? initial) {
+  if (!c.canWrite) return c.title;
+  return initial == null ? 'Yeni kayit' : 'Duzenle';
+}
+
+class CrudFormView extends StatefulWidget {
+  const CrudFormView({
+    super.key,
+    required this.config,
+    required this.onSave,
+    this.initial,
+    this.onDelete,
+  });
+
+  final ModuleConfig config;
+  final Map<String, dynamic>? initial;
+  final SaveFn onSave;
+  final DeleteFn? onDelete;
+
+  @override
+  State<CrudFormView> createState() => _CrudFormViewState();
+}
+
+class _CrudFormViewState extends State<CrudFormView> {
+  final _formKey = GlobalKey<FormState>();
+  final _controllers = <String, TextEditingController>{};
+  final _selects = <String, String?>{};
+  final _toggles = <String, bool>{};
+  bool _submitting = false;
+
+  bool get _readOnly => !widget.config.canWrite;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final f in widget.config.fields) {
+      final v = widget.initial?[f.key];
+      switch (f.type) {
+        case FieldType.select:
+          _selects[f.key] = (f.options?.contains(v?.toString()) ?? false) ? v.toString() : null;
+        case FieldType.toggle:
+          _toggles[f.key] = v == true;
+        default:
+          _controllers[f.key] = TextEditingController(text: v?.toString() ?? '');
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (kIsWeb) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(_titleFor(widget.config, widget.initial),
+                        style: Theme.of(context).textTheme.titleLarge),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+            for (final f in widget.config.fields) ...[
+              _buildField(f),
+              const SizedBox(height: 14),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (widget.onDelete != null)
+                  TextButton.icon(
+                    onPressed: _submitting ? null : _delete,
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    label: const Text('Sil', style: TextStyle(color: Colors.red)),
+                  ),
+                const Spacer(),
+                if (!kIsWeb || widget.config.canWrite)
+                  TextButton(
+                    onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+                    child: const Text('Kapat'),
+                  ),
+                if (widget.config.canWrite) ...[
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _submitting ? null : _submit,
+                    child: _submitting
+                        ? const SizedBox(
+                            height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Kaydet'),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildField(FieldDef f) {
+    switch (f.type) {
+      case FieldType.select:
+        return DropdownButtonFormField<String>(
+          value: _selects[f.key],
+          decoration: InputDecoration(labelText: f.label),
+          items: [
+            for (final o in f.options ?? const [])
+              DropdownMenuItem(value: o, child: Text(o)),
+          ],
+          onChanged: _readOnly ? null : (v) => setState(() => _selects[f.key] = v),
+          validator: (v) => (f.required && (v == null || v.isEmpty)) ? 'Zorunlu' : null,
+        );
+      case FieldType.toggle:
+        return SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(f.label),
+          value: _toggles[f.key] ?? false,
+          onChanged: _readOnly ? null : (v) => setState(() => _toggles[f.key] = v),
+        );
+      default:
+        return TextFormField(
+          controller: _controllers[f.key],
+          readOnly: _readOnly,
+          keyboardType: switch (f.type) {
+            FieldType.number => const TextInputType.numberWithOptions(decimal: true),
+            FieldType.email => TextInputType.emailAddress,
+            FieldType.phone => TextInputType.phone,
+            FieldType.multiline => TextInputType.multiline,
+            _ => TextInputType.text,
+          },
+          maxLines: f.type == FieldType.multiline ? 4 : 1,
+          decoration: InputDecoration(labelText: f.label),
+          validator: (v) =>
+              (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+        );
+    }
+  }
+
+  Map<String, dynamic> _collect() {
+    final body = <String, dynamic>{};
+    for (final f in widget.config.fields) {
+      switch (f.type) {
+        case FieldType.select:
+          if (_selects[f.key] != null) body[f.key] = _selects[f.key];
+        case FieldType.toggle:
+          body[f.key] = _toggles[f.key] ?? false;
+        case FieldType.number:
+          final t = _controllers[f.key]!.text.trim().replaceAll(',', '.');
+          if (t.isNotEmpty) body[f.key] = double.tryParse(t) ?? 0;
+        default:
+          final t = _controllers[f.key]!.text.trim();
+          if (t.isNotEmpty) body[f.key] = t;
+      }
+    }
+    return body;
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _submitting = true);
+    final err = await widget.onSave(_collect());
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (err == null) {
+      Navigator.of(context).pop(true);
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err)));
+    }
+  }
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Silinsin mi?'),
+        content: const Text('Bu kayit kalici olarak silinecek.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgec')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _submitting = true);
+    final err = await widget.onDelete!.call();
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (err == null) {
+      Navigator.of(context).pop(true);
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err)));
+    }
+  }
+}

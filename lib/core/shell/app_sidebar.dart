@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../config/module_registry.dart';
+import '../../features/auth/logic/auth_cubit.dart';
+import '../../features/dashboard/presentation/widgets/profile_menu.dart';
+import '../widgets/mio_logo.dart';
+
+/// Web'de tum modullerde sabit duran sol menu (secili oge vurgulu).
+class AppSidebar extends StatelessWidget {
+  const AppSidebar({super.key, required this.location});
+
+  final String location;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.select((AuthCubit c) => c.state.user);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      width: 264,
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(right: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+            child: Row(
+              children: [
+                const MioLogo(size: 30),
+                const SizedBox(width: 10),
+                Text('Mio',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                _navTile(context, Icons.dashboard_outlined, 'Genel Bakis', '/home',
+                    scheme.primary),
+                for (final c in kModuleConfigs)
+                  _navTile(context, c.icon, c.title, c.route, c.color),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: CircleAvatar(child: Text(initialsOf(user?.name))),
+            title: Text(user?.name ?? '', overflow: TextOverflow.ellipsis),
+            subtitle: Text('Rol: ${user?.role ?? '-'}'),
+            onTap: () => showProfileMenu(context),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _navTile(
+      BuildContext context, IconData icon, String title, String route, Color color) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = location == route;
+    return ListTile(
+      leading: Icon(icon, color: selected ? scheme.primary : color),
+      title: Text(title),
+      selected: selected,
+      selectedTileColor: scheme.primary.withValues(alpha: 0.08),
+      onTap: () => context.go(route),
+    );
+  }
+}

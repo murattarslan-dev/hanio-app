@@ -1,0 +1,36 @@
+name: Deploy Web (Cloudflare Pages)
+
+# master/main'e her push'ta Flutter web build alir ve Cloudflare Pages'e deploy eder.
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch: {}
+
+env:
+  # API adresi. Domain hazir olunca https://api.mio-app.com.tr/api/v1 yap.
+  API_BASE_URL: https://mio-api-production-068b.up.railway.app/api/v1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Build web
+        run: flutter build web --release --dart-define=API_BASE_URL=$API_BASE_URL
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy build/web --project-name=mio-app

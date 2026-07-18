@@ -1,14 +1,18 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/otp_page.dart';
+import '../../features/auth/presentation/pages/sessions_page.dart';
+import '../../features/crud/presentation/crud_module_page.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
+import '../shell/app_shell.dart';
 
 const _authPages = {'/login', '/register', '/otp'};
 
@@ -26,7 +30,6 @@ GoRouter createRouter(AuthCubit authCubit) {
       if (status == AuthStatus.unauthenticated) {
         return _authPages.contains(loc) ? null : '/login';
       }
-      // authenticated
       if (loc == '/splash' || _authPages.contains(loc)) return '/home';
       return null;
     },
@@ -38,13 +41,25 @@ GoRouter createRouter(AuthCubit authCubit) {
         path: '/otp',
         pageBuilder: (_, s) => _fade(s, OtpPage(email: (s.extra as String?) ?? '')),
       ),
-      GoRoute(path: '/home', pageBuilder: (_, s) => _fade(s, const HomePage())),
+      ShellRoute(
+        builder: (context, state, child) =>
+            AppShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/home', pageBuilder: (_, s) => _fade(s, const HomePage())),
+          GoRoute(path: '/sessions', pageBuilder: (_, s) => _fade(s, const SessionsPage())),
+          GoRoute(
+            path: '/m/:key',
+            pageBuilder: (_, s) {
+              final cfg = moduleByKey(s.pathParameters['key'] ?? '');
+              return _fade(s, cfg == null ? const _NotFound() : CrudModulePage(config: cfg));
+            },
+          ),
+        ],
+      ),
     ],
   );
 }
 
-/// Buyuyerek gelen varsayilan gecis yerine yumusak fade (paylasilan sol panel
-/// sabit gorunsun diye).
 CustomTransitionPage<void> _fade(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
@@ -56,7 +71,15 @@ CustomTransitionPage<void> _fade(GoRouterState state, Widget child) {
   );
 }
 
-/// Cubit stream'ini GoRouter'in dinleyebilecegi Listenable'a cevirir.
+class _NotFound extends StatelessWidget {
+  const _NotFound();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: Text('Modul bulunamadi')));
+  }
+}
+
 class _GoRouterRefreshStream extends ChangeNotifier {
   _GoRouterRefreshStream(Stream<dynamic> stream) {
     notifyListeners();

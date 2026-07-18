@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
 import '../storage/token_storage.dart';
@@ -7,11 +8,17 @@ import '../storage/token_storage.dart';
 /// refresh de basarisizsa onSessionExpired'i tetikler.
 class DioClient {
   DioClient(this._storage) {
+    final deviceOs = kIsWeb ? 'web' : defaultTargetPlatform.name;
+    final deviceName = kIsWeb ? 'Web' : defaultTargetPlatform.name;
     final options = BaseOptions(
       baseUrl: Env.baseUrl,
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(seconds: 20),
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Device-Os': deviceOs,
+        'X-Device-Name': deviceName,
+      },
     );
     dio = Dio(options);
     _bare = Dio(options);
@@ -27,10 +34,19 @@ class DioClient {
 
   Future<bool>? _refreshing;
 
-  bool _isAuthPath(String path) => path.contains('/auth/');
+  // Sadece bu (public) uclar token/refresh mekanizmasi disinda kalir.
+  // Dikkat: /auth/me ve token gerektiren digerleri BURADA DEGIL.
+  static const _skipAuthPaths = [
+    '/auth/request-otp',
+    '/auth/verify-otp',
+    '/auth/register-company',
+    '/auth/refresh',
+  ];
+
+  bool _skipAuth(String path) => _skipAuthPaths.any((p) => path.contains(p));
 
   Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
-    if (!_isAuthPath(options.path)) {
+    if (!_skipAuth(options.path)) {
       final token = await _storage.accessToken;
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
@@ -42,7 +58,7 @@ class DioClient {
   Future<void> _onError(DioException err, ErrorInterceptorHandler handler) async {
     final opts = err.requestOptions;
     final retried = opts.extra['retried'] == true;
-    if (err.response?.statusCode == 401 && !_isAuthPath(opts.path) && !retried) {
+    if (err.response?.statusCode == 401 && !_skipAuth(opts.path) && !retried) {
       final ok = await _refreshOnce();
       if (ok) {
         try {

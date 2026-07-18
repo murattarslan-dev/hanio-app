@@ -52,13 +52,20 @@ class AuthRepository {
   }
 
   Future<void> logout() async {
-    final refresh = await _storage.refreshToken;
     try {
-      if (refresh != null && refresh.isNotEmpty) {
-        await _dio.post('/auth/logout', data: {'refresh_token': refresh});
-      }
+      await _dio.post('/auth/logout'); // access token ile; tum oturumlari iptal eder
     } catch (_) {}
     await _storage.clear();
+  }
+
+  Future<List<Map<String, dynamic>>> listSessions() async {
+    final resp = await _dio.get('/auth/sessions');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> revokeSession(String id) async {
+    await _dio.delete('/auth/sessions/$id');
   }
 
   /// API hata zarfindan ({error:{message}}) okunabilir mesaj cikarir.
