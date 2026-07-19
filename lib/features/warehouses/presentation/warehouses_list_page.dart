@@ -55,6 +55,13 @@ class _MobileView extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Depolar'),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
+        actions: [
+          IconButton(
+            tooltip: 'Depo hareketleri',
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => context.go('/stock-movements'),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openCreate(context),
@@ -80,6 +87,12 @@ class _WebView extends StatelessWidget {
         child: Row(children: [
           Text('Depolar', style: Theme.of(context).textTheme.titleLarge),
           const Spacer(),
+          OutlinedButton.icon(
+            onPressed: () => context.go('/stock-movements'),
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: const Text('Hareketler'),
+          ),
+          const SizedBox(width: 12),
           FilledButton.icon(
             onPressed: () => _openCreate(context),
             icon: const Icon(Icons.add),

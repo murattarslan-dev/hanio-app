@@ -92,6 +92,10 @@ class _DetailView extends StatelessWidget {
             actions: loaded
                 ? [
                     IconButton(
+                        tooltip: 'Hareketler',
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        onPressed: () => context.go('/stock-movements?warehouse_id=$id')),
+                    IconButton(
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () => _edit(context, state.warehouse)),
                     IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),

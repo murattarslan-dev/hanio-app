@@ -22,8 +22,16 @@ import '../../features/leads/presentation/lead_detail_page.dart';
 import '../../features/visits/presentation/visits_list_page.dart';
 import '../../features/visits/presentation/visit_detail_page.dart';
 import '../../features/survey/presentation/survey_questions_page.dart';
+import '../../features/orders/presentation/orders_list_page.dart';
+import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/order_form_page.dart';
+import '../../features/payments/presentation/payments_list_page.dart';
+import '../../features/payments/presentation/payment_detail_page.dart';
+import '../../features/payments/presentation/payment_form_page.dart';
+import '../../features/payments/presentation/cash_accounts_page.dart';
 import '../../features/warehouses/presentation/warehouses_list_page.dart';
 import '../../features/warehouses/presentation/warehouse_detail_page.dart';
+import '../../features/stock/presentation/stock_movements_page.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
 import '../shell/app_shell.dart';
 
@@ -120,6 +128,43 @@ GoRouter createRouter(AuthCubit authCubit) {
                 _fade(s, const SurveyQuestionsPage(), pageKey: const ValueKey('survey-questions')),
           ),
           // Depolar: ozel (dedicated) ekranlar
+          // Siparisler: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/orders',
+            pageBuilder: (_, s) =>
+                _fade(s, const OrdersListPage(), pageKey: const ValueKey('m-orders')),
+          ),
+          GoRoute(
+            path: '/m/orders/new',
+            pageBuilder: (_, s) =>
+                _fade(s, const OrderFormPage(), pageKey: const ValueKey('order-new')),
+          ),
+          GoRoute(
+            path: '/m/orders/:id',
+            pageBuilder: (_, s) => _fade(s, OrderDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('order-${s.pathParameters['id']}')),
+          ),
+          // Tahsilat: ozel (dedicated) ekranlar
+          GoRoute(
+            path: '/m/payments',
+            pageBuilder: (_, s) =>
+                _fade(s, const PaymentsListPage(), pageKey: const ValueKey('m-payments')),
+          ),
+          GoRoute(
+            path: '/m/payments/new',
+            pageBuilder: (_, s) =>
+                _fade(s, const PaymentFormPage(), pageKey: const ValueKey('payment-new')),
+          ),
+          GoRoute(
+            path: '/m/payments/:id',
+            pageBuilder: (_, s) => _fade(s, PaymentDetailPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('payment-${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/cash-accounts',
+            pageBuilder: (_, s) =>
+                _fade(s, const CashAccountsPage(), pageKey: const ValueKey('cash-accounts')),
+          ),
           GoRoute(
             path: '/m/warehouses',
             pageBuilder: (_, s) =>
@@ -129,6 +174,14 @@ GoRouter createRouter(AuthCubit authCubit) {
             path: '/m/warehouses/:id',
             pageBuilder: (_, s) => _fade(s, WarehouseDetailPage(id: s.pathParameters['id']!),
                 pageKey: ValueKey('warehouse-${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/stock-movements',
+            pageBuilder: (_, s) {
+              final wh = s.uri.queryParameters['warehouse_id'];
+              return _fade(s, StockMovementsPage(warehouseId: wh),
+                  pageKey: ValueKey('stock-movements-${wh ?? 'all'}'));
+            },
           ),
           GoRoute(
             path: '/m/:key',
