@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
@@ -11,12 +13,26 @@ class PartnerRepository {
 
   // ---- partner (customers) ----
   Future<List<Map<String, dynamic>>> list({String? q}) async {
+    final r = await listPaged(q: q, limit: 100);
+    return r.items;
+  }
+
+  /// Sayfali liste: items + toplam kayit (pager icin).
+  Future<({List<Map<String, dynamic>> items, int total})> listPaged({
+    String? q,
+    String? role, // customer | supplier | null
+    int page = 1,
+    int limit = 20,
+  }) async {
     final resp = await _dio.get('/customers', queryParameters: {
-      'limit': 100,
+      'page': page,
+      'limit': limit,
       if (q != null && q.isNotEmpty) 'q': q,
+      if (role != null && role.isNotEmpty) 'role': role,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -34,6 +50,15 @@ class PartnerRepository {
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/customers/$id', data: body);
   Future<void> delete(String id) async => _dio.delete('/customers/$id');
+
+  Future<String> uploadImage(XFile file) async {
+    final MultipartFile mf = kIsWeb
+        ? MultipartFile.fromBytes(await file.readAsBytes(), filename: file.name)
+        : await MultipartFile.fromFile(file.path, filename: file.name);
+    final form = FormData.fromMap({'file': mf, 'folder': 'partners'});
+    final resp = await _dio.post('/uploads', data: form);
+    return resp.data['data']['url'] as String;
+  }
 
   // ---- contacts ----
   Future<List<Map<String, dynamic>>> contacts(String customerId) async {

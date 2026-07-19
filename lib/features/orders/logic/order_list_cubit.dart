@@ -6,42 +6,100 @@ import '../data/order_repository.dart';
 
 enum OrderListStatus { loading, loaded, error }
 
+const _keep = Object();
+
+class OrderFilter extends Equatable {
+  const OrderFilter({
+    this.status = '',
+    this.paymentStatus = '',
+    this.deliveryStatus = '',
+    this.customerId,
+    this.dateFrom,
+    this.dateTo,
+    this.minTotal,
+    this.maxTotal,
+  });
+
+  final String status;
+  final String paymentStatus;
+  final String deliveryStatus;
+  final String? customerId;
+  final String? dateFrom;
+  final String? dateTo;
+  final double? minTotal;
+  final double? maxTotal;
+
+  /// Hızlı çipler (durum/ödeme) dışındaki gelişmiş filtre sayısı.
+  int get advancedCount =>
+      (deliveryStatus.isNotEmpty ? 1 : 0) +
+      (customerId != null ? 1 : 0) +
+      (dateFrom != null ? 1 : 0) +
+      (dateTo != null ? 1 : 0) +
+      (minTotal != null ? 1 : 0) +
+      (maxTotal != null ? 1 : 0);
+
+  OrderFilter copyWith({
+    String? status,
+    String? paymentStatus,
+    String? deliveryStatus,
+    Object? customerId = _keep,
+    Object? dateFrom = _keep,
+    Object? dateTo = _keep,
+    Object? minTotal = _keep,
+    Object? maxTotal = _keep,
+  }) =>
+      OrderFilter(
+        status: status ?? this.status,
+        paymentStatus: paymentStatus ?? this.paymentStatus,
+        deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+        customerId: customerId == _keep ? this.customerId : customerId as String?,
+        dateFrom: dateFrom == _keep ? this.dateFrom : dateFrom as String?,
+        dateTo: dateTo == _keep ? this.dateTo : dateTo as String?,
+        minTotal: minTotal == _keep ? this.minTotal : minTotal as double?,
+        maxTotal: maxTotal == _keep ? this.maxTotal : maxTotal as double?,
+      );
+
+  @override
+  List<Object?> get props =>
+      [status, paymentStatus, deliveryStatus, customerId, dateFrom, dateTo, minTotal, maxTotal];
+}
+
 class OrderListState extends Equatable {
   const OrderListState({
     this.status = OrderListStatus.loading,
     this.items = const [],
     this.names = const {},
-    this.filterStatus = '',
-    this.filterPayment = '',
+    this.filter = const OrderFilter(),
     this.error,
   });
 
   final OrderListStatus status;
   final List<Map<String, dynamic>> items;
   final Map<String, String> names;
-  final String filterStatus;
-  final String filterPayment;
+  final OrderFilter filter;
   final String? error;
+
+  // orders_list_page geriye donuk erisim
+  String get filterStatus => filter.status;
+  String get filterPayment => filter.paymentStatus;
 
   OrderListState copyWith({
     OrderListStatus? status,
     List<Map<String, dynamic>>? items,
     Map<String, String>? names,
-    String? filterStatus,
-    String? filterPayment,
+    OrderFilter? filter,
     String? error,
   }) =>
       OrderListState(
         status: status ?? this.status,
         items: items ?? this.items,
         names: names ?? this.names,
-        filterStatus: filterStatus ?? this.filterStatus,
-        filterPayment: filterPayment ?? this.filterPayment,
+        filter: filter ?? this.filter,
         error: error,
       );
 
   @override
-  List<Object?> get props => [status, items, names, filterStatus, filterPayment, error];
+  List<Object?> get props => [status, items, names, filter, error];
 }
 
 class OrderListCubit extends Cubit<OrderListState> {
@@ -54,9 +112,16 @@ class OrderListCubit extends Cubit<OrderListState> {
   Future<void> load() async {
     emit(state.copyWith(status: OrderListStatus.loading));
     try {
+      final f = state.filter;
       final items = await _repo.list(
-        status: state.filterStatus,
-        paymentStatus: state.filterPayment,
+        status: f.status,
+        paymentStatus: f.paymentStatus,
+        deliveryStatus: f.deliveryStatus,
+        customerId: f.customerId,
+        dateFrom: f.dateFrom,
+        dateTo: f.dateTo,
+        minTotal: f.minTotal,
+        maxTotal: f.maxTotal,
       );
       var names = state.names;
       if (names.isEmpty) {
@@ -71,12 +136,25 @@ class OrderListCubit extends Cubit<OrderListState> {
   }
 
   void setStatus(String s) {
-    emit(state.copyWith(filterStatus: s));
+    emit(state.copyWith(filter: state.filter.copyWith(status: s)));
     load();
   }
 
   void setPayment(String p) {
-    emit(state.copyWith(filterPayment: p));
+    emit(state.copyWith(filter: state.filter.copyWith(paymentStatus: p)));
+    load();
+  }
+
+  void applyFilter(OrderFilter f) {
+    emit(state.copyWith(filter: f));
+    load();
+  }
+
+  void clearAdvanced() {
+    final f = state.filter;
+    emit(state.copyWith(
+      filter: OrderFilter(status: f.status, paymentStatus: f.paymentStatus),
+    ));
     load();
   }
 }

@@ -6,6 +6,15 @@ import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
 import '../data/order_repository.dart';
 import '../logic/order_list_cubit.dart';
+import 'widgets/order_filter_sheet.dart';
+
+const deliveryLabels = {'pending': 'Bekliyor', 'partial': 'Kısmi', 'delivered': 'Teslim'};
+
+Future<void> _openFilter(BuildContext context) async {
+  final cubit = context.read<OrderListCubit>();
+  final result = await showOrderFilter(context, current: cubit.state.filter, customers: cubit.state.names);
+  if (result != null) cubit.applyFilter(result);
+}
 
 const orderStatusLabels = {
   'draft': 'Taslak',
@@ -42,13 +51,37 @@ class _Filters extends StatelessWidget {
   const _Filters();
   @override
   Widget build(BuildContext context) {
-    final s = context.select((OrderListCubit c) => c.state.filterStatus);
-    final p = context.select((OrderListCubit c) => c.state.filterPayment);
+    final f = context.select((OrderListCubit c) => c.state.filter);
+    final s = f.status;
+    final p = f.paymentStatus;
     final cubit = context.read<OrderListCubit>();
+    final adv = <Widget>[];
+    void chip(String label, VoidCallback onClear) => adv.addAll([
+          const SizedBox(width: 8),
+          InputChip(label: Text(label), onDeleted: onClear, visualDensity: VisualDensity.compact),
+        ]);
+    if (f.deliveryStatus.isNotEmpty) chip('Teslim: ${deliveryLabels[f.deliveryStatus] ?? f.deliveryStatus}', () => cubit.applyFilter(f.copyWith(deliveryStatus: '')));
+    if (f.customerId != null) chip(cubit.state.names[f.customerId] ?? 'Müşteri', () => cubit.applyFilter(f.copyWith(customerId: null)));
+    if (f.dateFrom != null) chip('≥ ${f.dateFrom}', () => cubit.applyFilter(f.copyWith(dateFrom: null)));
+    if (f.dateTo != null) chip('≤ ${f.dateTo}', () => cubit.applyFilter(f.copyWith(dateTo: null)));
+    if (f.minTotal != null) chip('≥ ${f.minTotal!.toStringAsFixed(0)}', () => cubit.applyFilter(f.copyWith(minTotal: null)));
+    if (f.maxTotal != null) chip('≤ ${f.maxTotal!.toStringAsFixed(0)}', () => cubit.applyFilter(f.copyWith(maxTotal: null)));
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(children: [
+        OutlinedButton.icon(
+          onPressed: () => _openFilter(context),
+          icon: Badge(
+            isLabelVisible: f.advancedCount > 0,
+            label: Text('${f.advancedCount}'),
+            child: const Icon(Icons.tune, size: 18),
+          ),
+          label: const Text('Filtre'),
+        ),
+        const SizedBox(width: 10),
+        Container(width: 1, height: 24, color: Theme.of(context).colorScheme.outlineVariant),
+        const SizedBox(width: 10),
         ChoiceChip(
             label: const Text('Tumu'),
             selected: s.isEmpty && p.isEmpty,
@@ -74,6 +107,7 @@ class _Filters extends StatelessWidget {
             onSelected: (_) => cubit.setPayment(p == e.key ? '' : e.key),
           ),
         ],
+        ...adv,
       ]),
     );
   }

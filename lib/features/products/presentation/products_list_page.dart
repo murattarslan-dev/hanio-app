@@ -10,6 +10,15 @@ import '../../../core/widgets/import_export_menu.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/product_repository.dart';
 import '../logic/product_list_cubit.dart';
+import 'widgets/product_filter_sheet.dart';
+
+Future<void> _openFilter(BuildContext context) async {
+  final cubit = context.read<ProductListCubit>();
+  final s = cubit.state;
+  final result = await showProductFilter(context,
+      current: s.filter, categories: s.categories, brands: s.brands);
+  if (result != null) cubit.applyFilter(result);
+}
 
 class ProductsListPage extends StatelessWidget {
   const ProductsListPage({super.key});
@@ -68,6 +77,7 @@ class _MobileView extends StatelessWidget {
       ),
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: _searchField(context)),
+        const _FilterBar(),
         const Expanded(child: _List()),
       ]),
     );
@@ -104,8 +114,52 @@ class _WebView extends StatelessWidget {
           ),
         ]),
       ),
+      const _FilterBar(),
       const Expanded(child: _List()),
     ]);
+  }
+}
+
+class _FilterBar extends StatelessWidget {
+  const _FilterBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.select((ProductListCubit c) => c.state.filter);
+    final cubit = context.read<ProductListCubit>();
+    final chips = <Widget>[];
+    void chip(String label, VoidCallback onClear) => chips.add(Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: InputChip(label: Text(label), onDeleted: onClear, visualDensity: VisualDensity.compact),
+        ));
+    if (f.category != null) chip(f.category!, () => cubit.applyFilter(f.copyWith(category: null)));
+    if (f.brand != null) chip(f.brand!, () => cubit.applyFilter(f.copyWith(brand: null)));
+    if (f.priceMin != null) chip('≥ ${f.priceMin!.toStringAsFixed(0)}', () => cubit.applyFilter(f.copyWith(priceMin: null)));
+    if (f.priceMax != null) chip('≤ ${f.priceMax!.toStringAsFixed(0)}', () => cubit.applyFilter(f.copyWith(priceMax: null)));
+
+    return SizedBox(
+      height: 48,
+      child: Row(children: [
+        const SizedBox(width: 12),
+        OutlinedButton.icon(
+          onPressed: () => _openFilter(context),
+          icon: Badge(
+            isLabelVisible: f.activeCount > 0,
+            label: Text('${f.activeCount}'),
+            child: const Icon(Icons.tune, size: 18),
+          ),
+          label: const Text('Filtrele'),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            ...chips,
+            if (chips.isNotEmpty)
+              TextButton(onPressed: cubit.clearFilters, child: const Text('Temizle')),
+          ]),
+        ),
+      ]),
+    );
   }
 }
 

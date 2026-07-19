@@ -6,11 +6,26 @@ import '../../../core/network/dio_client.dart';
 class OrderRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<List<Map<String, dynamic>>> list({String? status, String? paymentStatus}) async {
+  Future<List<Map<String, dynamic>>> list({
+    String? status,
+    String? paymentStatus,
+    String? deliveryStatus,
+    String? customerId,
+    String? dateFrom,
+    String? dateTo,
+    double? minTotal,
+    double? maxTotal,
+  }) async {
     final resp = await _dio.get('/orders', queryParameters: {
       'limit': 100,
       if (status != null && status.isNotEmpty) 'status': status,
       if (paymentStatus != null && paymentStatus.isNotEmpty) 'payment_status': paymentStatus,
+      if (deliveryStatus != null && deliveryStatus.isNotEmpty) 'delivery_status': deliveryStatus,
+      if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
+      if (dateFrom != null && dateFrom.isNotEmpty) 'date_from': dateFrom,
+      if (dateTo != null && dateTo.isNotEmpty) 'date_to': dateTo,
+      if (minTotal != null) 'min_total': minTotal,
+      if (maxTotal != null) 'max_total': maxTotal,
     });
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
