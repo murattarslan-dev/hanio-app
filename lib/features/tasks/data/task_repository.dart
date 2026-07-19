@@ -9,14 +9,16 @@ import 'task.dart';
 class TaskRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<List<Task>> list({String? status, String? q}) async {
+  Future<({List<Task> items, int total})> list({String? status, String? q, int page = 1, int limit = 20}) async {
     final resp = await _dio.get('/tasks', queryParameters: {
-      'limit': 100,
+      'page': page,
+      'limit': limit,
       if (status != null && status.isNotEmpty) 'status': status,
       if (q != null && q.isNotEmpty) 'q': q,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Task.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Task.fromJson(Map<String, dynamic>.from(e as Map))).toList(), total: total);
   }
 
   /// {task, comments, attachments}

@@ -70,6 +70,9 @@ class OrderListState extends Equatable {
     this.items = const [],
     this.names = const {},
     this.filter = const OrderFilter(),
+    this.page = 1,
+    this.pageSize = 20,
+    this.total = 0,
     this.error,
   });
 
@@ -77,7 +80,12 @@ class OrderListState extends Equatable {
   final List<Map<String, dynamic>> items;
   final Map<String, String> names;
   final OrderFilter filter;
+  final int page;
+  final int pageSize;
+  final int total;
   final String? error;
+
+  int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
 
   // orders_list_page geriye donuk erisim
   String get filterStatus => filter.status;
@@ -88,6 +96,8 @@ class OrderListState extends Equatable {
     List<Map<String, dynamic>>? items,
     Map<String, String>? names,
     OrderFilter? filter,
+    int? page,
+    int? total,
     String? error,
   }) =>
       OrderListState(
@@ -95,11 +105,14 @@ class OrderListState extends Equatable {
         items: items ?? this.items,
         names: names ?? this.names,
         filter: filter ?? this.filter,
+        page: page ?? this.page,
+        pageSize: pageSize,
+        total: total ?? this.total,
         error: error,
       );
 
   @override
-  List<Object?> get props => [status, items, names, filter, error];
+  List<Object?> get props => [status, items, names, filter, page, pageSize, total, error];
 }
 
 class OrderListCubit extends Cubit<OrderListState> {
@@ -113,7 +126,7 @@ class OrderListCubit extends Cubit<OrderListState> {
     emit(state.copyWith(status: OrderListStatus.loading));
     try {
       final f = state.filter;
-      final items = await _repo.list(
+      final r = await _repo.list(
         status: f.status,
         paymentStatus: f.paymentStatus,
         deliveryStatus: f.deliveryStatus,
@@ -122,6 +135,8 @@ class OrderListCubit extends Cubit<OrderListState> {
         dateTo: f.dateTo,
         minTotal: f.minTotal,
         maxTotal: f.maxTotal,
+        page: state.page,
+        limit: state.pageSize,
       );
       var names = state.names;
       if (names.isEmpty) {
@@ -129,32 +144,30 @@ class OrderListCubit extends Cubit<OrderListState> {
           names = await _repo.partnerNames();
         } catch (_) {}
       }
-      emit(state.copyWith(status: OrderListStatus.loaded, items: items, names: names));
+      emit(state.copyWith(status: OrderListStatus.loaded, items: r.items, total: r.total, names: names));
     } catch (e) {
       emit(state.copyWith(status: OrderListStatus.error, error: apiErrorMessage(e)));
     }
   }
 
   void setStatus(String s) {
-    emit(state.copyWith(filter: state.filter.copyWith(status: s)));
+    emit(state.copyWith(filter: state.filter.copyWith(status: s), page: 1));
     load();
   }
 
   void setPayment(String p) {
-    emit(state.copyWith(filter: state.filter.copyWith(paymentStatus: p)));
+    emit(state.copyWith(filter: state.filter.copyWith(paymentStatus: p), page: 1));
     load();
   }
 
   void applyFilter(OrderFilter f) {
-    emit(state.copyWith(filter: f));
+    emit(state.copyWith(filter: f, page: 1));
     load();
   }
 
-  void clearAdvanced() {
-    final f = state.filter;
-    emit(state.copyWith(
-      filter: OrderFilter(status: f.status, paymentStatus: f.paymentStatus),
-    ));
+  void setPage(int p) {
+    if (p < 1 || p > state.totalPages || p == state.page) return;
+    emit(state.copyWith(page: p));
     load();
   }
 }

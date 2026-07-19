@@ -37,7 +37,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
       final all = await _repo.list();
       if (!mounted) return;
       setState(() =>
-          _warehouses = all.where((w) => w['id'].toString() != widget.warehouseId).toList());
+          _warehouses = all.items.where((w) => w['id'].toString() != widget.warehouseId).toList());
     } catch (_) {}
   }
 

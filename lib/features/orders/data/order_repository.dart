@@ -2,11 +2,12 @@ import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/storage/token_storage.dart';
 
 class OrderRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<List<Map<String, dynamic>>> list({
+  Future<({List<Map<String, dynamic>> items, int total})> list({
     String? status,
     String? paymentStatus,
     String? deliveryStatus,
@@ -15,9 +16,12 @@ class OrderRepository {
     String? dateTo,
     double? minTotal,
     double? maxTotal,
+    int page = 1,
+    int limit = 20,
   }) async {
     final resp = await _dio.get('/orders', queryParameters: {
-      'limit': 100,
+      'page': page,
+      'limit': limit,
       if (status != null && status.isNotEmpty) 'status': status,
       if (paymentStatus != null && paymentStatus.isNotEmpty) 'payment_status': paymentStatus,
       if (deliveryStatus != null && deliveryStatus.isNotEmpty) 'delivery_status': deliveryStatus,
@@ -28,7 +32,8 @@ class OrderRepository {
       if (maxTotal != null) 'max_total': maxTotal,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -69,5 +74,27 @@ class OrderRepository {
     final resp = await _dio.get('/products', queryParameters: {'limit': 200});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  /// PDF ozeti icin: kullanicinin firma kimligi.
+  Future<Map<String, dynamic>> company() async {
+    final resp = await _dio.get('/companies');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// PDF ozeti icin: partnerin (musteri/tedarikci) tam kaydi.
+  Future<Map<String, dynamic>> customerDetail(String id) async {
+    final resp = await _dio.get('/customers/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Guncel kurlar: {'USD': 34.2, 'EUR': 37.1}
+  Future<Map<String, double>> latestRates() async {
+    final resp = await _dio.get('/exchange-rates/latest');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return {
+      for (final e in data)
+        (e['currency'] ?? '').toString(): (e['rate'] as num?)?.toDouble() ?? 0,
+    };
   }
 }

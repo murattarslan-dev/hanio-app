@@ -48,6 +48,9 @@ class ProductListState extends Equatable {
     this.filter = const ProductFilter(),
     this.categories = const [],
     this.brands = const [],
+    this.page = 1,
+    this.pageSize = 20,
+    this.total = 0,
     this.error,
   });
 
@@ -56,7 +59,12 @@ class ProductListState extends Equatable {
   final ProductFilter filter;
   final List<String> categories;
   final List<String> brands;
+  final int page;
+  final int pageSize;
+  final int total;
   final String? error;
+
+  int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
 
   ProductListState copyWith({
     ProductListStatus? status,
@@ -64,6 +72,8 @@ class ProductListState extends Equatable {
     ProductFilter? filter,
     List<String>? categories,
     List<String>? brands,
+    int? page,
+    int? total,
     String? error,
   }) =>
       ProductListState(
@@ -72,11 +82,14 @@ class ProductListState extends Equatable {
         filter: filter ?? this.filter,
         categories: categories ?? this.categories,
         brands: brands ?? this.brands,
+        page: page ?? this.page,
+        pageSize: pageSize,
+        total: total ?? this.total,
         error: error,
       );
 
   @override
-  List<Object?> get props => [status, items, filter, categories, brands, error];
+  List<Object?> get props => [status, items, filter, categories, brands, page, pageSize, total, error];
 }
 
 class ProductListCubit extends Cubit<ProductListState> {
@@ -99,28 +112,37 @@ class ProductListCubit extends Cubit<ProductListState> {
 
   Future<void> load([String? q]) async {
     final f = q != null ? state.filter.copyWith(q: q) : state.filter;
-    emit(state.copyWith(status: ProductListStatus.loading, filter: f));
+    final page = q != null ? 1 : state.page;
+    emit(state.copyWith(status: ProductListStatus.loading, filter: f, page: page));
     try {
-      final items = await _repo.list(
+      final r = await _repo.listPaged(
         q: f.q,
         category: f.category,
         brand: f.brand,
         priceMin: f.priceMin,
         priceMax: f.priceMax,
+        page: state.page,
+        limit: state.pageSize,
       );
-      emit(state.copyWith(status: ProductListStatus.loaded, items: items));
+      emit(state.copyWith(status: ProductListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
       emit(state.copyWith(status: ProductListStatus.error, error: apiErrorMessage(e)));
     }
   }
 
   void applyFilter(ProductFilter f) {
-    emit(state.copyWith(filter: f));
+    emit(state.copyWith(filter: f, page: 1));
     load();
   }
 
   void clearFilters() {
-    emit(state.copyWith(filter: ProductFilter(q: state.filter.q)));
+    emit(state.copyWith(filter: ProductFilter(q: state.filter.q), page: 1));
+    load();
+  }
+
+  void setPage(int p) {
+    if (p < 1 || p > state.totalPages || p == state.page) return;
+    emit(state.copyWith(page: p));
     load();
   }
 }

@@ -6,13 +6,23 @@ import '../../../core/network/dio_client.dart';
 class VisitRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<List<Map<String, dynamic>>> list({String? customerId}) async {
+  Future<({List<Map<String, dynamic>> items, int total})> list({
+    String? customerId,
+    String? type,
+    bool open = false,
+    int page = 1,
+    int limit = 20,
+  }) async {
     final resp = await _dio.get('/visits', queryParameters: {
-      'limit': 100,
+      'page': page,
+      'limit': limit,
       if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
+      if (type != null && type.isNotEmpty) 'type': type,
+      if (open) 'open': 1,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
 
   Future<Map<String, dynamic>> detail(String id) async {

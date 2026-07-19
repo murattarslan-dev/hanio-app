@@ -15,8 +15,22 @@ class ProductRepository {
     double? priceMin,
     double? priceMax,
   }) async {
+    final r = await listPaged(q: q, category: category, brand: brand, priceMin: priceMin, priceMax: priceMax, limit: 200);
+    return r.items;
+  }
+
+  Future<({List<Map<String, dynamic>> items, int total})> listPaged({
+    String? q,
+    String? category,
+    String? brand,
+    double? priceMin,
+    double? priceMax,
+    int page = 1,
+    int limit = 20,
+  }) async {
     final resp = await _dio.get('/products', queryParameters: {
-      'limit': 200,
+      'page': page,
+      'limit': limit,
       if (q != null && q.isNotEmpty) 'q': q,
       if (category != null && category.isNotEmpty) 'category': category,
       if (brand != null && brand.isNotEmpty) 'brand': brand,
@@ -24,8 +38,11 @@ class ProductRepository {
       if (priceMax != null) 'price_max': priceMax,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
+
+  Future<String> uploadImage(XFile file) async => _upload(file);
 
   /// Filtre secenekleri: {categories:[], brands:[], price_min, price_max}.
   Future<Map<String, dynamic>> facets() async {

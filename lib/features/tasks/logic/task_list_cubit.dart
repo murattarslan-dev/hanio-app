@@ -12,16 +12,42 @@ class TaskListState extends Equatable {
     this.status = TaskListStatus.loading,
     this.items = const [],
     this.filter = '',
+    this.page = 1,
+    this.pageSize = 20,
+    this.total = 0,
     this.error,
   });
 
   final TaskListStatus status;
   final List<Task> items;
   final String filter; // '' | todo | in_progress | done
+  final int page;
+  final int pageSize;
+  final int total;
   final String? error;
 
+  int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
+
+  TaskListState copyWith({
+    TaskListStatus? status,
+    List<Task>? items,
+    String? filter,
+    int? page,
+    int? total,
+    String? error,
+  }) =>
+      TaskListState(
+        status: status ?? this.status,
+        items: items ?? this.items,
+        filter: filter ?? this.filter,
+        page: page ?? this.page,
+        pageSize: pageSize,
+        total: total ?? this.total,
+        error: error,
+      );
+
   @override
-  List<Object?> get props => [status, items, filter, error];
+  List<Object?> get props => [status, items, filter, page, pageSize, total, error];
 }
 
 class TaskListCubit extends Cubit<TaskListState> {
@@ -32,18 +58,24 @@ class TaskListCubit extends Cubit<TaskListState> {
   final TaskRepository _repo;
 
   Future<void> load() async {
-    emit(TaskListState(status: TaskListStatus.loading, filter: state.filter));
+    emit(state.copyWith(status: TaskListStatus.loading));
     try {
-      final items = await _repo.list(status: state.filter);
-      emit(TaskListState(status: TaskListStatus.loaded, items: items, filter: state.filter));
+      final r = await _repo.list(status: state.filter, page: state.page, limit: state.pageSize);
+      emit(state.copyWith(status: TaskListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
-      emit(TaskListState(
-          status: TaskListStatus.error, filter: state.filter, error: apiErrorMessage(e)));
+      emit(state.copyWith(status: TaskListStatus.error, error: apiErrorMessage(e)));
     }
   }
 
   void setFilter(String f) {
-    emit(TaskListState(status: TaskListStatus.loading, filter: f));
+    if (f == state.filter) return;
+    emit(state.copyWith(filter: f, page: 1));
+    load();
+  }
+
+  void setPage(int p) {
+    if (p < 1 || p > state.totalPages || p == state.page) return;
+    emit(state.copyWith(page: p));
     load();
   }
 }

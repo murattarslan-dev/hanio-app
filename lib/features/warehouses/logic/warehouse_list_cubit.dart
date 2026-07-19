@@ -11,16 +11,42 @@ class WarehouseListState extends Equatable {
     this.status = WarehouseListStatus.loading,
     this.items = const [],
     this.filter = '', // '' | main | vehicle | store
+    this.page = 1,
+    this.pageSize = 20,
+    this.total = 0,
     this.error,
   });
 
   final WarehouseListStatus status;
   final List<Map<String, dynamic>> items;
   final String filter;
+  final int page;
+  final int pageSize;
+  final int total;
   final String? error;
 
+  int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
+
+  WarehouseListState copyWith({
+    WarehouseListStatus? status,
+    List<Map<String, dynamic>>? items,
+    String? filter,
+    int? page,
+    int? total,
+    String? error,
+  }) =>
+      WarehouseListState(
+        status: status ?? this.status,
+        items: items ?? this.items,
+        filter: filter ?? this.filter,
+        page: page ?? this.page,
+        pageSize: pageSize,
+        total: total ?? this.total,
+        error: error,
+      );
+
   @override
-  List<Object?> get props => [status, items, filter, error];
+  List<Object?> get props => [status, items, filter, page, pageSize, total, error];
 }
 
 class WarehouseListCubit extends Cubit<WarehouseListState> {
@@ -31,18 +57,24 @@ class WarehouseListCubit extends Cubit<WarehouseListState> {
   final WarehouseRepository _repo;
 
   Future<void> load() async {
-    emit(WarehouseListState(status: WarehouseListStatus.loading, filter: state.filter));
+    emit(state.copyWith(status: WarehouseListStatus.loading));
     try {
-      final items = await _repo.list(type: state.filter);
-      emit(WarehouseListState(status: WarehouseListStatus.loaded, items: items, filter: state.filter));
+      final r = await _repo.list(type: state.filter, page: state.page, limit: state.pageSize);
+      emit(state.copyWith(status: WarehouseListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
-      emit(WarehouseListState(
-          status: WarehouseListStatus.error, filter: state.filter, error: apiErrorMessage(e)));
+      emit(state.copyWith(status: WarehouseListStatus.error, error: apiErrorMessage(e)));
     }
   }
 
   void setFilter(String f) {
-    emit(WarehouseListState(status: WarehouseListStatus.loading, filter: f));
+    if (f == state.filter) return;
+    emit(state.copyWith(filter: f, page: 1));
+    load();
+  }
+
+  void setPage(int p) {
+    if (p < 1 || p > state.totalPages || p == state.page) return;
+    emit(state.copyWith(page: p));
     load();
   }
 }

@@ -31,9 +31,12 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   bool _loading = true;
 
   String? _customerId;
+  String _direction = 'in'; // in (tahsilat) | out (odeme)
   final _amountC = TextEditingController();
   String _method = 'cash';
   String _currency = 'TRY';
+  final _fxC = TextEditingController();
+  Map<String, double> _rates = const {};
   String? _accountId;
   DateTime _receivedAt = DateTime.now();
   final _refC = TextEditingController();
@@ -59,10 +62,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     try {
       final p = await _repo.partnerNames();
       final acc = await _repo.cashAccounts();
+      Map<String, double> rates = const {};
+      try {
+        rates = await _repo.latestRates();
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _partners = p;
         _accounts = acc;
+        _rates = rates;
         if (acc.isNotEmpty) _accountId = acc.first['id'].toString();
         _loading = false;
       });
@@ -73,9 +81,27 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     }
   }
 
+  double get _fxRate {
+    if (_currency == 'TRY') return 1;
+    return double.tryParse(unformatInput(_fxC.text)) ?? 0;
+  }
+
+  void _onCurrency(String? v) {
+    setState(() {
+      _currency = v ?? 'TRY';
+      if (_currency == 'TRY') {
+        _fxC.text = '';
+      } else {
+        final r = _rates[_currency] ?? 0;
+        if (r > 0) _fxC.text = numToInput(double.parse(r.toStringAsFixed(4)));
+      }
+    });
+  }
+
   @override
   void dispose() {
     _amountC.dispose();
+    _fxC.dispose();
     _refC.dispose();
     _noteC.dispose();
     _checkNoC.dispose();
@@ -157,8 +183,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   String _iso(DateTime d) => '${d.toIso8601String().split('T').first}T00:00:00Z';
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('Musteri sec');
+    if (_customerId == null) return _snack(_direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç');
     if (_amount <= 0) return _snack('Tutar gir');
+    if (_currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
     if (_allocated - _amount > 0.05) {
       return _snack('Dagitim (${money(_allocated)}) tutardan (${money(_amount)}) fazla olamaz');
     }
@@ -168,9 +195,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     ];
     final body = <String, dynamic>{
       'customer_id': _customerId,
+      'direction': _direction,
       'method': _method,
       'amount': _amount,
       'currency': _currency,
+      if (_currency != 'TRY') 'fx_rate_to_try': _fxRate,
       if (_accountId != null) 'target_account_id': _accountId,
       'received_at': _iso(_receivedAt),
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
@@ -189,7 +218,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     setState(() => _submitting = true);
     try {
       await _repo.create(body);
-      if (mounted) context.pop(true);
+      if (mounted) context.go('/m/payments');
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -206,7 +235,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           : Scaffold(
               appBar: AppBar(
                   title: const Text('Yeni tahsilat'),
-                  leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop())),
+                  leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/payments'))),
               body: const Center(child: CircularProgressIndicator()),
             );
     }
@@ -219,8 +248,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Yeni tahsilat'),
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+        title: Text(_direction == 'out' ? 'Yeni ödeme' : 'Yeni tahsilat'),
+        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/payments')),
       ),
       body: content,
     );
@@ -235,9 +264,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Row(children: [
-        Text('Yeni tahsilat', style: Theme.of(context).textTheme.titleLarge),
+        Text(_direction == 'out' ? 'Yeni ödeme' : 'Yeni tahsilat', style: Theme.of(context).textTheme.titleLarge),
         const Spacer(),
-        IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+        IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/payments')),
       ]),
     );
   }
@@ -279,10 +308,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'in', label: Text('Tahsilat'), icon: Icon(Icons.south_west, size: 18)),
+                    ButtonSegment(value: 'out', label: Text('Ödeme'), icon: Icon(Icons.north_east, size: 18)),
+                  ],
+                  selected: {_direction},
+                  onSelectionChanged: (s) => setState(() => _direction = s.first),
+                ),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   value: _customerId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Musteri'),
+                  decoration: InputDecoration(labelText: _direction == 'out' ? 'Tedarikçi' : 'Müşteri'),
                   items: [
                     for (final e in _partners.entries)
                       DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
@@ -296,16 +335,26 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       value: _currency,
-                      decoration: const InputDecoration(labelText: 'Doviz'),
+                      decoration: const InputDecoration(labelText: 'Döviz'),
                       items: const [
                         DropdownMenuItem(value: 'TRY', child: Text('TRY')),
                         DropdownMenuItem(value: 'USD', child: Text('USD')),
                         DropdownMenuItem(value: 'EUR', child: Text('EUR')),
                       ],
-                      onChanged: (v) => setState(() => _currency = v ?? 'TRY'),
+                      onChanged: _onCurrency,
                     ),
                   ),
                 ]),
+                if (_currency != 'TRY') ...[
+                  const SizedBox(height: 12),
+                  _numField(_fxC, 'Kur (1 $_currency = ? TRY)'),
+                  if (_fxRate > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('TRY karşılığı: ${money(_amount * _fxRate)}',
+                          style: TextStyle(fontSize: 12, color: scheme.outline)),
+                    ),
+                ],
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _method,

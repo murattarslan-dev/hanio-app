@@ -29,13 +29,13 @@ class Task {
 }
 
 const taskStatusLabels = {
-  'todo': 'Yapilacak',
+  'todo': 'Yapılacak',
   'in_progress': 'Devam ediyor',
-  'done': 'Tamamlandi',
+  'done': 'Tamamlandı',
 };
 
 const taskPriorityLabels = {
-  'low': 'Dusuk',
+  'low': 'Düşük',
   'normal': 'Normal',
-  'high': 'Yuksek',
+  'high': 'Yüksek',
 };

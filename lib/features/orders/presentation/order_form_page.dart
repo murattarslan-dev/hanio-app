@@ -53,8 +53,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
   bool _loading = true;
 
   String? _customerId;
+  String _direction = 'sale'; // sale | purchase
   DateTime _orderDate = DateTime.now();
   String _currency = 'TRY';
+  final _fxC = TextEditingController();
+  Map<String, double> _rates = const {};
   String _status = 'confirmed';
   final _notes = TextEditingController();
   final List<_ItemRow> _items = [_ItemRow()];
@@ -71,10 +74,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
     try {
       final p = await _repo.partnerNames();
       final pr = await _repo.products();
+      Map<String, double> rates = const {};
+      try {
+        rates = await _repo.latestRates();
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _partners = p;
         _products = pr;
+        _rates = rates;
         _loading = false;
       });
     } catch (e) {
@@ -84,9 +92,27 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
   }
 
+  double get _fxRate {
+    if (_currency == 'TRY') return 1;
+    return double.tryParse(unformatInput(_fxC.text)) ?? 0;
+  }
+
+  void _onCurrency(String? v) {
+    setState(() {
+      _currency = v ?? 'TRY';
+      if (_currency == 'TRY') {
+        _fxC.text = '';
+      } else {
+        final r = _rates[_currency] ?? 0;
+        if (r > 0) _fxC.text = numToInput(double.parse(r.toStringAsFixed(4)));
+      }
+    });
+  }
+
   @override
   void dispose() {
     _notes.dispose();
+    _fxC.dispose();
     for (final it in _items) {
       it.dispose();
     }
@@ -181,9 +207,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('Musteri sec');
-    final validItems = _items.where((it) => it.qty > 0 && (it.name.text.trim().isNotEmpty || it.productId != null)).toList();
-    if (validItems.isEmpty) return _snack('En az bir kalem gir');
+    if (_customerId == null) return _snack('Partner seç');
+    final validItems = _items.where((it) => it.qty > 0 && it.productId != null).toList();
+    if (validItems.isEmpty) return _snack('En az bir ürün seç');
+    if (_currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
 
     // Taksit tutari kontrolu (varsa)
     if (_insts.isNotEmpty) {
@@ -195,14 +222,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     final body = <String, dynamic>{
       'customer_id': _customerId,
+      'direction': _direction,
       'currency': _currency,
+      if (_currency != 'TRY') 'fx_rate_to_try': _fxRate,
       'order_date': _iso(_orderDate),
       'status': _status,
       if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
       'items': [
         for (final it in validItems)
           {
-            if (it.productId != null) 'product_id': it.productId,
+            'product_id': it.productId,
             'name_snapshot': it.name.text.trim(),
             'quantity': it.qty,
             'unit_price': it.price,
@@ -220,7 +249,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     setState(() => _submitting = true);
     try {
       await _repo.create(body);
-      if (mounted) context.pop(true);
+      if (mounted) context.go('/m/orders');
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -236,8 +265,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ? const Center(child: CircularProgressIndicator())
           : Scaffold(
               appBar: AppBar(
-                  title: const Text('Yeni siparis'),
-                  leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop())),
+                  title: const Text('Yeni sipariş'),
+                  leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/orders'))),
               body: const Center(child: CircularProgressIndicator()),
             );
     }
@@ -250,8 +279,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Yeni siparis'),
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+        title: Text(_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi'),
+        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/orders')),
       ),
       body: content,
     );
@@ -266,9 +295,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Row(children: [
-        Text('Yeni siparis', style: Theme.of(context).textTheme.titleLarge),
+        Text(_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi', style: Theme.of(context).textTheme.titleLarge),
         const Spacer(),
-        IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
+        IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/orders')),
       ]),
     );
   }
@@ -308,11 +337,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _formList(BuildContext context) => ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // Musteri
+                // Satis / Alis
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'sale', label: Text('Satış'), icon: Icon(Icons.sell_outlined, size: 18)),
+                    ButtonSegment(value: 'purchase', label: Text('Alış'), icon: Icon(Icons.shopping_cart_outlined, size: 18)),
+                  ],
+                  selected: {_direction},
+                  onSelectionChanged: (s) => setState(() => _direction = s.first),
+                ),
+                const SizedBox(height: 14),
+                // Partner
                 DropdownButtonFormField<String>(
                   value: _customerId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Musteri'),
+                  decoration: InputDecoration(labelText: _direction == 'purchase' ? 'Tedarikçi' : 'Müşteri'),
                   items: [
                     for (final e in _partners.entries)
                       DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
@@ -335,35 +375,45 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       value: _currency,
-                      decoration: const InputDecoration(labelText: 'Doviz'),
+                      decoration: const InputDecoration(labelText: 'Döviz'),
                       items: const [
                         DropdownMenuItem(value: 'TRY', child: Text('TRY')),
                         DropdownMenuItem(value: 'USD', child: Text('USD')),
                         DropdownMenuItem(value: 'EUR', child: Text('EUR')),
                       ],
-                      onChanged: (v) => setState(() => _currency = v ?? 'TRY'),
+                      onChanged: _onCurrency,
                     ),
                   ),
                 ]),
+                if (_currency != 'TRY') ...[
+                  const SizedBox(height: 12),
+                  _numField(_fxC, 'Kur (1 $_currency = ? TRY)'),
+                  if (_fxRate > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('TRY karşılığı: ${money(_grand * _fxRate)}',
+                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline)),
+                    ),
+                ],
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _status,
                   decoration: const InputDecoration(labelText: 'Durum'),
                   items: const [
                     DropdownMenuItem(value: 'draft', child: Text('Taslak')),
-                    DropdownMenuItem(value: 'confirmed', child: Text('Onaylandi')),
+                    DropdownMenuItem(value: 'confirmed', child: Text('Onaylandı')),
                   ],
                   onChanged: (v) => setState(() => _status = v ?? 'confirmed'),
                 ),
                 const SizedBox(height: 20),
 
-                // Kalemler
+                // Urunler
                 Row(children: [
-                  Expanded(child: Text('Kalemler', style: Theme.of(context).textTheme.titleSmall)),
+                  Expanded(child: Text('Ürünler', style: Theme.of(context).textTheme.titleSmall)),
                   TextButton.icon(
                     onPressed: () => setState(() => _items.add(_ItemRow())),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Kalem ekle'),
+                    label: const Text('Ürün ekle'),
                   ),
                 ]),
                 for (final row in _items) _itemCard(row),
@@ -441,9 +491,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               child: DropdownButtonFormField<String>(
                 value: row.productId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Urun (opsiyonel)', isDense: true),
+                decoration: const InputDecoration(labelText: 'Ürün', isDense: true),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('Serbest kalem')),
                   for (final p in _products)
                     DropdownMenuItem(value: p['id'].toString(), child: Text((p['name'] ?? '').toString())),
                 ],
@@ -459,11 +508,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 }),
               ),
           ]),
-          const SizedBox(height: 8),
-          TextField(
-            controller: row.name,
-            decoration: const InputDecoration(labelText: 'Ad', isDense: true),
-          ),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _numField(row.qtyC, 'Miktar')),

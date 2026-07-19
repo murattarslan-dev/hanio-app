@@ -11,6 +11,8 @@ class FieldDef {
     this.defaultBool = false,
     this.latKey = 'lat',
     this.lngKey = 'lng',
+    this.group,
+    this.half = false,
   });
 
   final String key;
@@ -21,4 +23,6 @@ class FieldDef {
   final bool defaultBool; // toggle icin varsayilan
   final String latKey; // location icin enlem anahtari
   final String lngKey; // location icin boylam anahtari
+  final String? group; // form bolum basligi (null ise "Genel")
+  final bool half; // genis ekranda iki alani yan yana koy
 }

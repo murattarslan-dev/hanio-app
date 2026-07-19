@@ -7,6 +7,9 @@ import '../../logic/list_cubit.dart';
 import '../../model/field_def.dart';
 import '../../model/module_config.dart';
 
+const _brand = Color(0xFF0F6E56);
+const _red = Color(0xFFDC2626);
+
 double? _toDouble(dynamic v) {
   if (v == null) return null;
   if (v is num) return v.toDouble();
@@ -32,7 +35,7 @@ void openItemForm(
   );
 }
 
-/// Formu genis ekranda dialog, dar ekranda tam sayfa olarak acar.
+/// Formu genis ekranda ortalanmis kart-dialog, dar ekranda tam sayfa olarak acar.
 Future<void> openCrudForm(
   BuildContext context, {
   required ModuleConfig config,
@@ -40,19 +43,21 @@ Future<void> openCrudForm(
   required SaveFn onSave,
   DeleteFn? onDelete,
 }) {
-  final view = CrudFormView(
-    config: config,
-    initial: initial,
-    onSave: onSave,
-    onDelete: onDelete,
-  );
   if (isWide(context)) {
     return showDialog<void>(
       context: context,
       builder: (dialogCtx) {
-        final w = MediaQuery.of(dialogCtx).size.width;
+        final size = MediaQuery.of(dialogCtx).size;
+        final w = size.width < 640 ? size.width - 48 : 600.0;
+        final h = size.height * 0.86;
         return Dialog(
-          child: SizedBox(width: w < 520 ? w - 48 : 460, child: view),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          child: SizedBox(
+            width: w,
+            height: h,
+            child: CrudFormView(config: config, initial: initial, onSave: onSave, onDelete: onDelete, showHeader: true),
+          ),
         );
       },
     );
@@ -61,7 +66,7 @@ Future<void> openCrudForm(
     MaterialPageRoute<void>(
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(_titleFor(config, initial))),
-        body: view,
+        body: CrudFormView(config: config, initial: initial, onSave: onSave, onDelete: onDelete, showHeader: false),
       ),
     ),
   );
@@ -69,7 +74,7 @@ Future<void> openCrudForm(
 
 String _titleFor(ModuleConfig c, Map? initial) {
   if (!c.canWrite) return c.title;
-  return initial == null ? 'Yeni kayit' : 'Duzenle';
+  return initial == null ? 'Yeni kayıt' : 'Düzenle';
 }
 
 class CrudFormView extends StatefulWidget {
@@ -79,12 +84,14 @@ class CrudFormView extends StatefulWidget {
     required this.onSave,
     this.initial,
     this.onDelete,
+    this.showHeader = false,
   });
 
   final ModuleConfig config;
   final Map<String, dynamic>? initial;
   final SaveFn onSave;
   final DeleteFn? onDelete;
+  final bool showHeader;
 
   @override
   State<CrudFormView> createState() => _CrudFormViewState();
@@ -115,7 +122,6 @@ class _CrudFormViewState extends State<CrudFormView> {
           _locLat[f.key] = _toDouble(widget.initial?[f.latKey]);
           _locLng[f.key] = _toDouble(widget.initial?[f.lngKey]);
         case FieldType.date:
-          // ISO/tarih stringinin ilk 10 karakteri (YYYY-MM-DD).
           final s = v?.toString() ?? '';
           _controllers[f.key] = TextEditingController(text: s.length >= 10 ? s.substring(0, 10) : '');
         case FieldType.number:
@@ -134,63 +140,135 @@ class _CrudFormViewState extends State<CrudFormView> {
     super.dispose();
   }
 
+  /// Alanlari grup sirasini koruyarak grupla.
+  List<MapEntry<String, List<FieldDef>>> get _groups {
+    final order = <String>[];
+    final map = <String, List<FieldDef>>{};
+    for (final f in widget.config.fields) {
+      final g = f.group ?? 'Genel';
+      if (!map.containsKey(g)) {
+        map[g] = [];
+        order.add(g);
+      }
+      map[g]!.add(f);
+    }
+    return [for (final g in order) MapEntry(g, map[g]!)];
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (isWide(context)) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(_titleFor(widget.config, widget.initial),
-                        style: Theme.of(context).textTheme.titleLarge),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-            ],
-            for (final f in widget.config.fields) ...[
-              _buildField(f),
-              const SizedBox(height: 14),
-            ],
-            const SizedBox(height: 8),
-            Row(
+    final scheme = Theme.of(context).colorScheme;
+    final groups = _groups;
+    final single = groups.length == 1 && groups.first.key == 'Genel';
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        children: [
+          if (widget.showHeader)
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+              child: Row(children: [
+                Expanded(child: Text(_titleFor(widget.config, widget.initial), style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+              ]),
+            ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                if (widget.onDelete != null)
-                  TextButton.icon(
-                    onPressed: _submitting ? null : _delete,
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    label: const Text('Sil', style: TextStyle(color: Colors.red)),
-                  ),
-                const Spacer(),
-                if (!isWide(context) || widget.config.canWrite)
-                  TextButton(
-                    onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Kapat'),
-                  ),
-                if (widget.config.canWrite) ...[
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _submitting ? null : _submit,
-                    child: _submitting
-                        ? const SizedBox(
-                            height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Kaydet'),
-                  ),
-                ],
+                for (final g in groups) Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _sectionCard(single ? null : g.key, g.value),
+                ),
               ],
             ),
-          ],
+          ),
+          _footer(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionCard(String? title, List<FieldDef> fields) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (title != null) ...[
+          Row(children: [
+            Container(width: 3, height: 14, decoration: BoxDecoration(color: _brand, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 8),
+            Text(title.toUpperCase(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: .4, color: scheme.outline)),
+          ]),
+          const SizedBox(height: 14),
+        ],
+        ..._fieldRows(fields),
+      ]),
+    );
+  }
+
+  List<Widget> _fieldRows(List<FieldDef> fields) {
+    final wide = isWide(context);
+    final rows = <Widget>[];
+    for (var i = 0; i < fields.length; i++) {
+      final f = fields[i];
+      final pairable = wide && f.half && f.type != FieldType.location && f.type != FieldType.multiline;
+      if (pairable && i + 1 < fields.length && fields[i + 1].half) {
+        final next = fields[i + 1];
+        rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: _buildField(f)),
+          const SizedBox(width: 12),
+          Expanded(child: _buildField(next)),
+        ]));
+        i++;
+      } else {
+        rows.add(_buildField(f));
+      }
+      if (i < fields.length - 1) rows.add(const SizedBox(height: 14));
+    }
+    return rows;
+  }
+
+  Widget _footer(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(children: [
+            if (widget.onDelete != null)
+              TextButton.icon(
+                onPressed: _submitting ? null : _delete,
+                icon: const Icon(Icons.delete_outline, color: _red, size: 20),
+                label: const Text('Sil', style: TextStyle(color: _red)),
+              ),
+            const Spacer(),
+            TextButton(
+              onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+              child: const Text('Vazgeç'),
+            ),
+            if (widget.config.canWrite) ...[
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('Kaydet'),
+              ),
+            ],
+          ]),
         ),
       ),
     );
@@ -201,6 +279,7 @@ class _CrudFormViewState extends State<CrudFormView> {
       case FieldType.select:
         return DropdownButtonFormField<String>(
           value: _selects[f.key],
+          isExpanded: true,
           decoration: InputDecoration(labelText: f.label),
           items: [
             for (final o in f.options ?? const [])
@@ -210,11 +289,19 @@ class _CrudFormViewState extends State<CrudFormView> {
           validator: (v) => (f.required && (v == null || v.isEmpty)) ? 'Zorunlu' : null,
         );
       case FieldType.toggle:
-        return SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(f.label),
-          value: _toggles[f.key] ?? false,
-          onChanged: _readOnly ? null : (v) => setState(() => _toggles[f.key] = v),
+        final scheme = Theme.of(context).colorScheme;
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            title: Text(f.label, style: const TextStyle(fontSize: 14)),
+            value: _toggles[f.key] ?? false,
+            onChanged: _readOnly ? null : (v) => setState(() => _toggles[f.key] = v),
+          ),
         );
       case FieldType.location:
         return LocationPickerField(
@@ -236,8 +323,7 @@ class _CrudFormViewState extends State<CrudFormView> {
             suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
           ),
           onTap: _readOnly ? null : () => _pickDate(f),
-          validator: (v) =>
-              (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+          validator: (v) => (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
         );
       default:
         return TextFormField(
@@ -253,8 +339,7 @@ class _CrudFormViewState extends State<CrudFormView> {
           inputFormatters: f.type == FieldType.number ? [ThousandsInputFormatter()] : null,
           maxLines: f.type == FieldType.multiline ? 4 : 1,
           decoration: InputDecoration(labelText: f.label),
-          validator: (v) =>
-              (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+          validator: (v) => (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
         );
     }
   }
@@ -287,16 +372,13 @@ class _CrudFormViewState extends State<CrudFormView> {
           final t = unformatInput(_controllers[f.key]!.text);
           if (t.isNotEmpty) {
             final d = double.tryParse(t) ?? 0;
-            // Tam sayilari int gonder (backend int kolonlari 30.0'i reddeder).
             body[f.key] = d == d.roundToDouble() ? d.toInt() : d;
           }
         case FieldType.location:
-          // Konum her zaman gonderilir (temizlenmisse null -> kolon bosaltilir).
           body[f.latKey] = _locLat[f.key];
           body[f.lngKey] = _locLng[f.key];
         case FieldType.date:
           final t = _controllers[f.key]!.text.trim();
-          // Backend time.Time icin RFC3339 (YYYY-MM-DDT00:00:00Z).
           body[f.key] = t.isEmpty ? null : '${t}T00:00:00Z';
         default:
           final t = _controllers[f.key]!.text.trim();
@@ -326,10 +408,10 @@ class _CrudFormViewState extends State<CrudFormView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Silinsin mi?'),
-        content: const Text('Bu kayit kalici olarak silinecek.'),
+        content: const Text('Bu kayıt kalıcı olarak silinecek.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgec')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: _red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
         ],
       ),
     );

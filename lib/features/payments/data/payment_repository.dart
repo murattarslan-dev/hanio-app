@@ -6,13 +6,15 @@ import '../../../core/network/dio_client.dart';
 class PaymentRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<List<Map<String, dynamic>>> list({String? customerId}) async {
+  Future<({List<Map<String, dynamic>> items, int total})> list({String? customerId, int page = 1, int limit = 20}) async {
     final resp = await _dio.get('/payments', queryParameters: {
-      'limit': 100,
+      'page': page,
+      'limit': limit,
       if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -48,4 +50,14 @@ class PaymentRepository {
 
   Future<void> createCashAccount(Map<String, dynamic> body) async =>
       _dio.post('/cash-accounts', data: body);
+
+  /// Guncel kurlar: {'USD': 34.2, 'EUR': 37.1}
+  Future<Map<String, double>> latestRates() async {
+    final resp = await _dio.get('/exchange-rates/latest');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return {
+      for (final e in data)
+        (e['currency'] ?? '').toString(): (e['rate'] as num?)?.toDouble() ?? 0,
+    };
+  }
 }

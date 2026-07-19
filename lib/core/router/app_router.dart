@@ -18,6 +18,7 @@ import '../../features/partners/presentation/partner_detail_page.dart';
 import '../../features/partners/presentation/partner_form_page.dart';
 import '../../features/products/presentation/products_list_page.dart';
 import '../../features/products/presentation/product_detail_page.dart';
+import '../../features/products/presentation/product_form_page.dart';
 import '../../features/leads/presentation/leads_list_page.dart';
 import '../../features/leads/presentation/lead_detail_page.dart';
 import '../../features/visits/presentation/visits_list_page.dart';
@@ -115,6 +116,16 @@ GoRouter createRouter(AuthCubit authCubit) {
             path: '/m/products',
             pageBuilder: (_, s) =>
                 _fade(s, const ProductsListPage(), pageKey: const ValueKey('m-products')),
+          ),
+          GoRoute(
+            path: '/m/products/new',
+            pageBuilder: (_, s) =>
+                _fade(s, const ProductFormPage(), pageKey: const ValueKey('product-new')),
+          ),
+          GoRoute(
+            path: '/m/products/:id/edit',
+            pageBuilder: (_, s) => _fade(s, ProductFormPage(id: s.pathParameters['id']!),
+                pageKey: ValueKey('product-edit-${s.pathParameters['id']}')),
           ),
           GoRoute(
             path: '/m/products/:id',

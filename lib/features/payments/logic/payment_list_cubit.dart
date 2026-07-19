@@ -11,16 +11,42 @@ class PaymentListState extends Equatable {
     this.status = PaymentListStatus.loading,
     this.items = const [],
     this.names = const {},
+    this.page = 1,
+    this.pageSize = 20,
+    this.total = 0,
     this.error,
   });
 
   final PaymentListStatus status;
   final List<Map<String, dynamic>> items;
   final Map<String, String> names;
+  final int page;
+  final int pageSize;
+  final int total;
   final String? error;
 
+  int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
+
+  PaymentListState copyWith({
+    PaymentListStatus? status,
+    List<Map<String, dynamic>>? items,
+    Map<String, String>? names,
+    int? page,
+    int? total,
+    String? error,
+  }) =>
+      PaymentListState(
+        status: status ?? this.status,
+        items: items ?? this.items,
+        names: names ?? this.names,
+        page: page ?? this.page,
+        pageSize: pageSize,
+        total: total ?? this.total,
+        error: error,
+      );
+
   @override
-  List<Object?> get props => [status, items, names, error];
+  List<Object?> get props => [status, items, names, page, pageSize, total, error];
 }
 
 class PaymentListCubit extends Cubit<PaymentListState> {
@@ -31,16 +57,24 @@ class PaymentListCubit extends Cubit<PaymentListState> {
   final PaymentRepository _repo;
 
   Future<void> load() async {
-    emit(const PaymentListState(status: PaymentListStatus.loading));
+    emit(state.copyWith(status: PaymentListStatus.loading));
     try {
-      final items = await _repo.list();
-      Map<String, String> names = const {};
-      try {
-        names = await _repo.partnerNames();
-      } catch (_) {}
-      emit(PaymentListState(status: PaymentListStatus.loaded, items: items, names: names));
+      final r = await _repo.list(page: state.page, limit: state.pageSize);
+      Map<String, String> names = state.names;
+      if (names.isEmpty) {
+        try {
+          names = await _repo.partnerNames();
+        } catch (_) {}
+      }
+      emit(state.copyWith(status: PaymentListStatus.loaded, items: r.items, total: r.total, names: names));
     } catch (e) {
-      emit(PaymentListState(status: PaymentListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(status: PaymentListStatus.error, error: apiErrorMessage(e)));
     }
+  }
+
+  void setPage(int p) {
+    if (p < 1 || p > state.totalPages || p == state.page) return;
+    emit(state.copyWith(page: p));
+    load();
   }
 }

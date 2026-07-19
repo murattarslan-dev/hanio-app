@@ -47,7 +47,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
   }
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('Musteri sec');
+    if (_customerId == null) return _snack('Müşteri seç');
     final body = <String, dynamic>{
       'type': _type,
       'customer_id': _customerId,
@@ -73,7 +73,12 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Yeni ziyaret'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      title: Row(children: [
+        const Icon(Icons.location_on_outlined, color: Color(0xFFEA580C)),
+        const SizedBox(width: 10),
+        const Text('Yeni ziyaret'),
+      ]),
       content: SizedBox(
         width: 380,
         child: SingleChildScrollView(
@@ -84,8 +89,8 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: const [
-                  ButtonSegment(value: 'unplanned', label: Text('Plansiz')),
-                  ButtonSegment(value: 'planned', label: Text('Planli')),
+                  ButtonSegment(value: 'unplanned', label: Text('Plansız')),
+                  ButtonSegment(value: 'planned', label: Text('Planlı')),
                 ],
                 selected: {_type},
                 onSelectionChanged: (s) => setState(() => _type = s.first),
@@ -94,7 +99,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
               DropdownButtonFormField<String>(
                 value: _customerId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Musteri'),
+                decoration: const InputDecoration(labelText: 'Müşteri'),
                 items: [
                   for (final e in widget.names.entries)
                     DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
@@ -104,7 +109,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
               const SizedBox(height: 12),
               TextField(
                 controller: _purpose,
-                decoration: const InputDecoration(labelText: 'Amac'),
+                decoration: const InputDecoration(labelText: 'Amaç'),
               ),
               if (_type == 'planned') ...[
                 const SizedBox(height: 12),
@@ -116,14 +121,14 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                       suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
                     ),
                     child: Text(_plannedAt == null
-                        ? 'Secilmedi'
+                        ? 'Seçilmedi'
                         : _plannedAt!.toIso8601String().split('T').first),
                   ),
                 ),
               ],
               const SizedBox(height: 12),
               LocationPickerField(
-                label: 'Giris konumu',
+                label: 'Giriş konumu',
                 lat: _lat,
                 lng: _lng,
                 onChanged: (lat, lng) => setState(() {
@@ -144,7 +149,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
       actions: [
         TextButton(
             onPressed: _submitting ? null : () => Navigator.pop(context, false),
-            child: const Text('Iptal')),
+            child: const Text('İptal')),
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting

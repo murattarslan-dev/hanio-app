@@ -12,6 +12,9 @@ class VisitListState extends Equatable {
     this.items = const [],
     this.names = const {},
     this.filter = 'all', // all | planned | unplanned | open
+    this.page = 1,
+    this.pageSize = 20,
+    this.total = 0,
     this.error,
   });
 
@@ -19,26 +22,20 @@ class VisitListState extends Equatable {
   final List<Map<String, dynamic>> items;
   final Map<String, String> names;
   final String filter;
+  final int page;
+  final int pageSize;
+  final int total;
   final String? error;
 
-  List<Map<String, dynamic>> get filtered {
-    switch (filter) {
-      case 'planned':
-        return items.where((v) => v['type'] == 'planned').toList();
-      case 'unplanned':
-        return items.where((v) => v['type'] == 'unplanned').toList();
-      case 'open':
-        return items.where((v) => (v['check_out_at'] ?? '').toString().isEmpty).toList();
-      default:
-        return items;
-    }
-  }
+  int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
 
   VisitListState copyWith({
     VisitListStatus? status,
     List<Map<String, dynamic>>? items,
     Map<String, String>? names,
     String? filter,
+    int? page,
+    int? total,
     String? error,
   }) =>
       VisitListState(
@@ -46,11 +43,14 @@ class VisitListState extends Equatable {
         items: items ?? this.items,
         names: names ?? this.names,
         filter: filter ?? this.filter,
+        page: page ?? this.page,
+        pageSize: pageSize,
+        total: total ?? this.total,
         error: error,
       );
 
   @override
-  List<Object?> get props => [status, items, names, filter, error];
+  List<Object?> get props => [status, items, names, filter, page, pageSize, total, error];
 }
 
 class VisitListCubit extends Cubit<VisitListState> {
@@ -63,18 +63,34 @@ class VisitListCubit extends Cubit<VisitListState> {
   Future<void> load() async {
     emit(state.copyWith(status: VisitListStatus.loading));
     try {
-      final items = await _repo.list();
+      final f = state.filter;
+      final r = await _repo.list(
+        type: (f == 'planned' || f == 'unplanned') ? f : null,
+        open: f == 'open',
+        page: state.page,
+        limit: state.pageSize,
+      );
       Map<String, String> names = state.names;
       if (names.isEmpty) {
         try {
           names = await _repo.partnerNames();
         } catch (_) {}
       }
-      emit(state.copyWith(status: VisitListStatus.loaded, items: items, names: names));
+      emit(state.copyWith(status: VisitListStatus.loaded, items: r.items, total: r.total, names: names));
     } catch (e) {
       emit(state.copyWith(status: VisitListStatus.error, error: apiErrorMessage(e)));
     }
   }
 
-  void setFilter(String f) => emit(state.copyWith(filter: f));
+  void setFilter(String f) {
+    if (f == state.filter) return;
+    emit(state.copyWith(filter: f, page: 1));
+    load();
+  }
+
+  void setPage(int p) {
+    if (p < 1 || p > state.totalPages || p == state.page) return;
+    emit(state.copyWith(page: p));
+    load();
+  }
 }
