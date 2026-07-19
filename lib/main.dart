@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/config/env.dart';
 import 'core/device/device_info.dart';
@@ -10,6 +11,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/logic/auth_cubit.dart';
+import 'features/settings/logic/settings_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,32 +19,41 @@ Future<void> main() async {
   final deviceHeaders = await collectDeviceHeaders();
   await setupLocator(deviceHeaders);
 
+  final prefs = await SharedPreferences.getInstance();
   final authCubit = AuthCubit(sl<AuthRepository>());
   // Refresh basarisiz olunca oturumu kapat.
   sl<DioClient>().onSessionExpired = authCubit.sessionExpired;
 
-  runApp(MioApp(authCubit: authCubit));
+  runApp(MioApp(authCubit: authCubit, settingsCubit: SettingsCubit(prefs)));
 }
 
 class MioApp extends StatelessWidget {
-  MioApp({super.key, required AuthCubit authCubit})
+  MioApp({super.key, required AuthCubit authCubit, required this.settingsCubit})
       : authCubit = authCubit,
         _router = createRouter(authCubit);
 
   final AuthCubit authCubit;
+  final SettingsCubit settingsCubit;
   final GoRouter _router;
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: authCubit,
-      child: MaterialApp.router(
-        title: 'Mio',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.system,
-        routerConfig: _router,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: authCubit),
+        BlocProvider.value(value: settingsCubit),
+      ],
+      child: BlocBuilder<SettingsCubit, SettingsState>(
+        builder: (context, settings) {
+          return MaterialApp.router(
+            title: 'Mio',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: settings.themeMode,
+            routerConfig: _router,
+          );
+        },
       ),
     );
   }

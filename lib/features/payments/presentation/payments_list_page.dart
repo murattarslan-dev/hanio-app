@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import '../logic/payment_list_cubit.dart';
@@ -28,7 +28,7 @@ class PaymentsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => PaymentListCubit(PaymentRepository()),
-      child: kIsWeb ? const _WebView() : const _MobileView(),
+      child: isWide(context) ? const _WebView() : const _MobileView(),
     );
   }
 }

@@ -33,6 +33,9 @@ import '../../features/warehouses/presentation/warehouses_list_page.dart';
 import '../../features/warehouses/presentation/warehouse_detail_page.dart';
 import '../../features/stock/presentation/stock_movements_page.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
+import '../../features/settings/presentation/legal_page.dart';
+import '../../features/settings/presentation/team_page.dart';
 import '../shell/app_shell.dart';
 
 const _authPages = {'/login', '/register', '/otp'};
@@ -67,6 +70,13 @@ GoRouter createRouter(AuthCubit authCubit) {
             AppShell(location: state.matchedLocation, child: child),
         routes: [
           GoRoute(path: '/home', pageBuilder: (_, s) => _fade(s, const HomePage())),
+          GoRoute(path: '/settings', pageBuilder: (_, s) => _fade(s, const SettingsPage(), pageKey: const ValueKey('settings'))),
+          GoRoute(path: '/team', pageBuilder: (_, s) => _fade(s, const TeamPage(), pageKey: const ValueKey('team'))),
+          GoRoute(
+            path: '/legal/:doc',
+            pageBuilder: (_, s) => _fade(s, LegalPage(doc: s.pathParameters['doc'] ?? 'privacy'),
+                pageKey: ValueKey('legal-${s.pathParameters['doc']}')),
+          ),
           GoRoute(path: '/sessions', pageBuilder: (_, s) => _fade(s, const SessionsPage())),
           // Gorevler: ozel (dedicated) ekranlar — generic /m/:key'den ONCE.
           GoRoute(

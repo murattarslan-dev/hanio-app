@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/location_picker.dart';
 import '../../logic/list_cubit.dart';
@@ -32,7 +32,7 @@ void openItemForm(
   );
 }
 
-/// Formu web'de dialog, mobilde tam sayfa olarak acar.
+/// Formu genis ekranda dialog, dar ekranda tam sayfa olarak acar.
 Future<void> openCrudForm(
   BuildContext context, {
   required ModuleConfig config,
@@ -46,7 +46,7 @@ Future<void> openCrudForm(
     onSave: onSave,
     onDelete: onDelete,
   );
-  if (kIsWeb) {
+  if (isWide(context)) {
     return showDialog<void>(
       context: context,
       builder: (dialogCtx) {
@@ -144,7 +144,7 @@ class _CrudFormViewState extends State<CrudFormView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (kIsWeb) ...[
+            if (isWide(context)) ...[
               Row(
                 children: [
                   Expanded(
@@ -173,7 +173,7 @@ class _CrudFormViewState extends State<CrudFormView> {
                     label: const Text('Sil', style: TextStyle(color: Colors.red)),
                   ),
                 const Spacer(),
-                if (!kIsWeb || widget.config.canWrite)
+                if (!isWide(context) || widget.config.canWrite)
                   TextButton(
                     onPressed: _submitting ? null : () => Navigator.of(context).pop(),
                     child: const Text('Kapat'),

@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
 import '../data/order_repository.dart';
 import '../logic/order_list_cubit.dart';
@@ -27,7 +27,7 @@ class OrdersListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => OrderListCubit(OrderRepository()),
-      child: kIsWeb ? const _WebView() : const _MobileView(),
+      child: isWide(context) ? const _WebView() : const _MobileView(),
     );
   }
 }

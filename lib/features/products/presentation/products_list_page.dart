@@ -1,11 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/import_export_menu.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/product_repository.dart';
 import '../logic/product_list_cubit.dart';
@@ -17,7 +18,7 @@ class ProductsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => ProductListCubit(ProductRepository()),
-      child: kIsWeb ? const _WebView() : const _MobileView(),
+      child: isWide(context) ? const _WebView() : const _MobileView(),
     );
   }
 }
@@ -53,6 +54,13 @@ class _MobileView extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Urunler'),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
+        actions: [
+          ImportExportMenu(
+            basePath: '/products',
+            fileBase: 'urunler',
+            onImported: () => context.read<ProductListCubit>().load(),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openCreate(context),
@@ -82,7 +90,13 @@ class _WebView extends StatelessWidget {
           Text('Urunler', style: Theme.of(context).textTheme.titleLarge),
           const Spacer(),
           SizedBox(width: 260, child: _searchField(context)),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
+          ImportExportMenu(
+            basePath: '/products',
+            fileBase: 'urunler',
+            onImported: () => context.read<ProductListCubit>().load(),
+          ),
+          const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: () => _openCreate(context),
             icon: const Icon(Icons.add),

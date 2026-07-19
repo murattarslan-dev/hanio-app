@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
-import '../../features/dashboard/presentation/widgets/profile_menu.dart';
+import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
 import '../widgets/mio_logo.dart';
 
 /// Web'de tum modullerde sabit duran sol menu (secili oge vurgulu).
@@ -57,7 +57,8 @@ class AppSidebar extends StatelessWidget {
             leading: CircleAvatar(child: Text(initialsOf(user?.name))),
             title: Text(user?.name ?? '', overflow: TextOverflow.ellipsis),
             subtitle: Text('Rol: ${user?.role ?? '-'}'),
-            onTap: () => showProfileMenu(context),
+            trailing: const Icon(Icons.settings_outlined, size: 18),
+            onTap: () => context.go('/settings'),
           ),
           const SizedBox(height: 8),
         ],

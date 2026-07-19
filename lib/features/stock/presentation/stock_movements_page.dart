@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
 import '../data/stock_repository.dart';
 
@@ -96,7 +96,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
       Expanded(child: _list()),
     ]);
 
-    if (kIsWeb) {
+    if (isWide(context)) {
       final scheme = Theme.of(context).colorScheme;
       return Column(children: [
         Container(

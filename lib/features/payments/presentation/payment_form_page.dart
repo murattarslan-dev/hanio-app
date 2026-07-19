@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
@@ -201,7 +201,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return kIsWeb
+      return isWide(context)
           ? const Center(child: CircularProgressIndicator())
           : Scaffold(
               appBar: AppBar(
@@ -214,7 +214,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       Expanded(child: _formList(context)),
       _footer(context),
     ]);
-    if (kIsWeb) {
+    if (isWide(context)) {
       return Column(children: [_webHeader(context), Expanded(child: content)]);
     }
     return Scaffold(

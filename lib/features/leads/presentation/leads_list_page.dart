@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/lead_repository.dart';
@@ -35,7 +35,7 @@ class LeadsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => LeadListCubit(LeadRepository()),
-      child: kIsWeb ? const _WebView() : const _MobileView(),
+      child: isWide(context) ? const _WebView() : const _MobileView(),
     );
   }
 }

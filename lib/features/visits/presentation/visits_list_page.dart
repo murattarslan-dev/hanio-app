@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/responsive/responsive_layout.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/visit_repository.dart';
 import '../logic/visit_list_cubit.dart';
@@ -20,7 +20,7 @@ class VisitsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => VisitListCubit(VisitRepository()),
-      child: kIsWeb ? const _WebView() : const _MobileView(),
+      child: isWide(context) ? const _WebView() : const _MobileView(),
     );
   }
 }

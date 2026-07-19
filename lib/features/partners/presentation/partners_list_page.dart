@@ -1,11 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/import_export_menu.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/partner_repository.dart';
 import '../logic/partner_list_cubit.dart';
@@ -17,7 +18,7 @@ class PartnersListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => PartnerListCubit(PartnerRepository()),
-      child: kIsWeb ? const _WebView() : const _MobileView(),
+      child: isWide(context) ? const _WebView() : const _MobileView(),
     );
   }
 }
@@ -48,6 +49,13 @@ class _MobileView extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Partnerler'),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
+        actions: [
+          ImportExportMenu(
+            basePath: '/customers',
+            fileBase: 'partnerler',
+            onImported: () => context.read<PartnerListCubit>().load(),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openCreate(context),
@@ -75,6 +83,12 @@ class _WebView extends StatelessWidget {
             children: [
               Text('Partnerler', style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
+              ImportExportMenu(
+                basePath: '/customers',
+                fileBase: 'partnerler',
+                onImported: () => context.read<PartnerListCubit>().load(),
+              ),
+              const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () => _openCreate(context),
                 icon: const Icon(Icons.add),
