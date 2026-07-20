@@ -9,7 +9,7 @@ class Env {
 
   static const _override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
 
-  static const prod = 'https://mio-api-production-068b.up.railway.app/api/v1';
+  static const prod = 'https://api.hanio.app/api/v1';
   static const _localAndroid = 'http://10.0.2.2:8080/api/v1';
   static const _localWeb = 'http://localhost:8080/api/v1';
 

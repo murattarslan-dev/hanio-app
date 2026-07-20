@@ -27,7 +27,7 @@ class _IntroSliderState extends State<IntroSlider> {
   int _index = 0;
 
   static const _slides = <_Slide>[
-    _Slide(Icons.insights_outlined, 'Mio ile isini yonet',
+    _Slide(Icons.insights_outlined, 'Hanio ile işini yönet',
         'Sirket verinle konusan asistan; her sey tek yerde.'),
     _Slide(Icons.route_outlined, 'Sahayi kontrol et',
         'Ziyaret, siparis ve tahsilati saha ekibinle canli takip et.'),

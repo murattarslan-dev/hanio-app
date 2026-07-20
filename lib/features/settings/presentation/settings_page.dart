@@ -267,7 +267,7 @@ class _SettingsPageState extends State<SettingsPage> {
               color: const Color(0xFFDC2626), onTap: _deleteAccount),
         ]),
         const SizedBox(height: 24),
-        Center(child: Text('Mio · sürüm 0.1.0', style: TextStyle(color: scheme.outline, fontSize: 12))),
+        Center(child: Text('Hanio · sürüm 0.1.0', style: TextStyle(color: scheme.outline, fontSize: 12))),
         const SizedBox(height: 16),
       ],
     );
@@ -393,7 +393,7 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Giriş & şifre'),
         content: const Text(
-            'Mio\'da şifre bulunmaz. Giriş, e-posta adresinize gönderilen tek kullanımlık kod (OTP) ile yapılır — bu daha güvenlidir.\n\nOturum açtığınız cihazları "Cihazlar / Oturumlar" bölümünden görüntüleyip sonlandırabilirsiniz.'),
+            'Hanio\'da şifre bulunmaz. Giriş, e-posta adresinize gönderilen tek kullanımlık kod (OTP) ile yapılır — bu daha güvenlidir.\n\nOturum açtığınız cihazları "Cihazlar / Oturumlar" bölümünden görüntüleyip sonlandırabilirsiniz.'),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Anladım'))],
       ),
     );

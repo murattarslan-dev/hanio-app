@@ -31,7 +31,7 @@ class AuthBrandPanel extends StatelessWidget {
             children: [
               const MioLogo(size: 44, color: AppColors.teal400),
               const SizedBox(width: 12),
-              Text('Mio',
+              Text('Hanio',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w500,

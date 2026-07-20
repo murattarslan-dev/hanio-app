@@ -20,7 +20,7 @@ class LoginMobilePage extends StatelessWidget {
                 children: [
                   const Center(child: MioLogo(size: 72)),
                   const SizedBox(height: 16),
-                  Text('Mio',
+                  Text('Hanio',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 4),

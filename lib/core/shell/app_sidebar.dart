@@ -32,7 +32,7 @@ class AppSidebar extends StatelessWidget {
               children: [
                 const MioLogo(size: 30),
                 const SizedBox(width: 10),
-                Text('Mio',
+                Text('Hanio',
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge

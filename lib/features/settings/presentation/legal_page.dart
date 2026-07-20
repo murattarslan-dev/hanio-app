@@ -34,7 +34,7 @@ class LegalPage extends StatelessWidget {
 }
 
 const _privacy = '''
-Bu politika, Mio uygulamasını kullanırken toplanan verilerin nasıl işlendiğini açıklar.
+Bu politika, Hanio uygulamasını kullanırken toplanan verilerin nasıl işlendiğini açıklar.
 
 1. Toplanan Veriler
 Hesap bilgileriniz (ad, e-posta, telefon), şirketinize ait iş verileri (partner, sipariş, tahsilat, ziyaret, stok kayıtları) ve oturum açtığınız cihaz bilgileri sistemde saklanır.
@@ -53,10 +53,10 @@ Sorularınız için destek ekibiyle iletişime geçebilirsiniz.
 ''';
 
 const _terms = '''
-Bu sözleşme, Mio uygulamasını kullanımınıza ilişkin koşulları düzenler.
+Bu sözleşme, Hanio uygulamasını kullanımınıza ilişkin koşulları düzenler.
 
 1. Hizmet
-Mio; partner, sipariş, tahsilat, stok, ziyaret ve görev yönetimi sunan bir iş uygulamasıdır. Hizmet olduğu gibi sağlanır.
+Hanio; partner, sipariş, tahsilat, stok, ziyaret ve görev yönetimi sunan bir iş uygulamasıdır. Hizmet olduğu gibi sağlanır.
 
 2. Hesap Sorumluluğu
 Hesabınızın ve giriş kodlarınızın güvenliğinden siz sorumlusunuz. Şirket sahibi, çalışan hesaplarını davet edip yönetebilir.
