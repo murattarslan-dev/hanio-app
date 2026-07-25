@@ -8,7 +8,7 @@ import 'core/device/device_info.dart';
 import 'core/di/locator.dart';
 import 'core/network/dio_client.dart';
 import 'core/router/app_router.dart';
-import 'core/theme/app_theme.dart';
+import 'core/theme/app_theme.dart' show AppTheme, AppPaletteX;
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/logic/auth_cubit.dart';
 import 'features/settings/logic/settings_cubit.dart';
@@ -52,6 +52,25 @@ class MioApp extends StatelessWidget {
             darkTheme: AppTheme.dark(),
             themeMode: settings.themeMode,
             routerConfig: _router,
+            // Zemin + saman kagidi dokusu tum ekranlarin ARKASINDA
+            // (scaffold'lar saydam; doku her ekranda gorunur). Koyu temada
+            // doku yok, duz koyu gri zemin.
+            builder: (context, child) {
+              final palette = context.palette;
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.background,
+                  image: DecorationImage(
+                    image: AssetImage(isDark
+                        ? 'assets/textures/hay_dark.png'
+                        : 'assets/textures/hay.png'),
+                    repeat: ImageRepeat.repeat,
+                  ),
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
           );
         },
       ),

@@ -7,8 +7,7 @@ on:
   workflow_dispatch: {}
 
 env:
-  # API adresi. Domain hazir olunca https://api.mio-app.com.tr/api/v1 yap.
-  API_BASE_URL: https://mio-api-production-068b.up.railway.app/api/v1
+  API_BASE_URL: https://api.hanio.app/api/v1
 
 jobs:
   deploy:

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-
 import '../../../auth/logic/auth_cubit.dart';
+import '../../../settings/settings_module.dart';
 
 String initialsOf(String? name) {
   if (name == null || name.trim().isEmpty) return '?';
@@ -31,7 +30,7 @@ Future<void> showProfileMenu(BuildContext context) {
             title: const Text('Cihazlar / Oturumlar'),
             onTap: () {
               Navigator.pop(ctx);
-              context.go('/sessions');
+              context.goSessions();
             },
           ),
           ListTile(

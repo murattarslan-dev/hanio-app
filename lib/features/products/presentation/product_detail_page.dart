@@ -4,14 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/page_action_bar.dart';
 import '../data/product_repository.dart';
 import '../logic/product_detail_cubit.dart';
-
-const _brand = Color(0xFF0F6E56);
-const _green = Color(0xFF059669);
-const _amber = Color(0xFFD97706);
-const _red = Color(0xFFDC2626);
+import '../products_module.dart';
 
 class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key, required this.id});
@@ -38,6 +36,7 @@ class _View extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context) async {
+    final p = context.palette;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -45,7 +44,7 @@ class _View extends StatelessWidget {
         content: const Text('Bu ürün kalıcı olarak silinecek.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: _red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
         ],
       ),
     );
@@ -53,7 +52,7 @@ class _View extends StatelessWidget {
     final err = await context.read<ProductDetailCubit>().remove();
     if (!context.mounted) return;
     if (err == null) {
-      context.go('/m/products');
+      context.goProducts();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
     }
@@ -66,7 +65,7 @@ class _View extends StatelessWidget {
         final loaded = state.status == ProductDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => context.go('/m/products/$id/edit')),
+                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => context.goEditProduct(id)),
                 IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
               ]
             : <Widget>[];
@@ -76,13 +75,13 @@ class _View extends StatelessWidget {
           ProductDetailStatus.loaded => _content(context, state.product),
         };
         if (isWide(context)) {
-          final scheme = Theme.of(context).colorScheme;
+          final p = context.palette;
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: scheme.surface, border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/products')),
+                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goProducts()),
                 const SizedBox(width: 6),
                 Text('Ürün', style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
@@ -93,136 +92,298 @@ class _View extends StatelessWidget {
           ]);
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Ürün'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/products')), actions: actions),
-          body: body,
+          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
         );
       },
     );
   }
 
+  // --------------------------------------------------------------- content
+
   Widget _content(BuildContext context, Map<String, dynamic> p) {
+    final pal = context.palette;
     final wide = isWide(context);
+
     final price = (p['price'] is num) ? (p['price'] as num).toDouble() : 0.0;
     final cost = (p['cost'] is num) ? (p['cost'] as num).toDouble() : 0.0;
     final margin = price > 0 ? ((price - cost) / price * 100) : 0.0;
+    final cur = (p['currency'] ?? '').toString();
+    final costCur = (p['cost_currency'] ?? '').toString();
 
-    final imageCard = _imageCard(context, p);
-    final descCard = (p['description'] ?? '').toString().isEmpty
-        ? null
-        : _card(context, title: 'Açıklama', child: Text(p['description'].toString(), style: const TextStyle(height: 1.5)));
-    final infoCard = _infoCard(context, 'Bilgiler', [
-      ('SKU', p['sku']), ('Barkod', p['barcode']), ('Marka', p['brand']),
-      ('Kategori', p['category']), ('Birim', p['unit']),
-      ('KDV', p['tax_rate'] == null ? '' : '%${qty(p['tax_rate'])}'),
+    final disc = (p['discount_rate'] is num) ? (p['discount_rate'] as num).toDouble() : 0.0;
+    final hasDisc = disc > 0;
+    final discPrice = price * (1 - disc / 100);
+
+    final name = (p['name'] ?? '').toString();
+    final initials = _initials(name);
+    final sub = (p['sku'] ?? '').toString().isNotEmpty
+        ? p['sku'].toString()
+        : (p['brand'] ?? '').toString();
+
+    // İndirim şeridi (discount_rate varsa)
+    Widget? banner;
+    if (hasDisc) {
+      banner = Container(
+        decoration: BoxDecoration(
+          color: pal.accentBg,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: pal.accent),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(11)),
+            child: const Icon(Icons.local_offer_outlined, size: 19, color: Colors.white),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('%${qty(p['discount_rate'])} indirim',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.accentInk)),
+              const SizedBox(height: 2),
+              Text('İndirimli satış fiyatı', style: TextStyle(fontSize: 11.5, color: pal.ink2)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(money(price, currency: cur),
+                style: TextStyle(fontSize: 11, color: pal.ink3, decoration: TextDecoration.lineThrough)),
+            Text(money(discPrice, currency: cur),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: pal.accentInk)),
+          ]),
+        ]),
+      );
+    }
+
+    // Ürün profil kartı
+    final profile = _profileCard(context, pal, p, initials, sub);
+
+    // KPI (2x2) — gerçek alanlar; stok verisi state'te yok, atlandı
+    final kpi = Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _kpiTile(pal, 'Satış Fiyatı', money(price, currency: cur))),
+        const SizedBox(width: 10),
+        Expanded(child: _kpiTile(pal, 'Alış Fiyatı', money(cost, currency: costCur))),
+      ]),
+      const SizedBox(height: 10),
+      Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _kpiTile(pal, 'KDV Oranı', p['tax_rate'] == null ? '—' : '%${qty(p['tax_rate'])}')),
+        const SizedBox(width: 10),
+        Expanded(child: _kpiTile(pal, 'Kâr Marjı', '%${margin.toStringAsFixed(0)}')),
+      ]),
+    ]);
+
+    // Ürün Bilgileri
+    final info = <(String, String)>[
+      ('SKU', (p['sku'] ?? '').toString()),
+      ('Barkod', (p['barcode'] ?? '').toString()),
+      ('Marka', (p['brand'] ?? '').toString()),
+      ('Kategori', (p['category'] ?? '').toString()),
+      ('Birim', (p['unit'] ?? '').toString()),
+    ].where((e) => e.$2.isNotEmpty).toList();
+    final infoCard = _card(pal, label: 'Ürün Bilgileri', child: info.isEmpty
+        ? Text('—', style: TextStyle(color: pal.ink3))
+        : Column(children: [
+            for (var i = 0; i < info.length; i++) _infoRow(pal, info[i].$1, info[i].$2, last: i == info.length - 1),
+          ]));
+
+    // Fiyatlandırma
+    final pricing = <(String, String)>[
+      ('Alış fiyatı', money(cost, currency: costCur)),
+      ('Satış fiyatı', money(price, currency: cur)),
+      ('KDV oranı', p['tax_rate'] == null ? '' : '%${qty(p['tax_rate'])}'),
       ('İskonto', (p['discount_rate'] == null || p['discount_rate'] == 0) ? '' : '%${qty(p['discount_rate'])}'),
-    ]);
-    final kpi = Row(children: [
-      _kpi(context, 'Satış', money(price, currency: (p['currency'] ?? '').toString()), _green),
-      const SizedBox(width: 10),
-      _kpi(context, 'Alış', money(cost, currency: (p['cost_currency'] ?? '').toString()), Theme.of(context).colorScheme.onSurface),
-      const SizedBox(width: 10),
-      _kpi(context, 'Kâr marjı', '%${margin.toStringAsFixed(0)}', _amber),
-    ]);
+    ].where((e) => e.$2.isNotEmpty).toList();
+    final pricingCard = _card(pal, label: 'Fiyatlandırma', child: Column(children: [
+      for (var i = 0; i < pricing.length; i++) _infoRow(pal, pricing[i].$1, pricing[i].$2, last: i == pricing.length - 1),
+    ]));
 
-    final head = _header(context, p);
+    // Açıklama
+    final descText = (p['description'] ?? '').toString();
+    final descCard = descText.isEmpty
+        ? null
+        : _card(pal, label: 'Açıklama', child: Text(descText, style: TextStyle(fontSize: 13, height: 1.55, color: pal.ink2)));
 
-    final children = <Widget>[head, const SizedBox(height: 16), kpi, const SizedBox(height: 16)];
     if (wide) {
-      children.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 320, child: Column(children: [imageCard, if (descCard != null) ...[const SizedBox(height: 16), descCard]])),
-        const SizedBox(width: 16),
-        Expanded(child: infoCard),
-      ]));
-    } else {
-      children.addAll([imageCard, const SizedBox(height: 16), infoCard]);
-      if (descCard != null) children.addAll([const SizedBox(height: 16), descCard]);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: Column(children: [
+                if (banner != null) ...[banner, const SizedBox(height: 12)],
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 340, child: Column(children: [profile, const SizedBox(height: 12), kpi])),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(children: [
+                      infoCard,
+                      const SizedBox(height: 12),
+                      pricingCard,
+                      if (descCard != null) ...[const SizedBox(height: 12), descCard],
+                    ]),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+        ],
+      );
     }
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 28),
-      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: children)))],
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+      children: [
+        if (banner != null) ...[banner, const SizedBox(height: 12)],
+        profile,
+        const SizedBox(height: 12),
+        kpi,
+        const SizedBox(height: 12),
+        infoCard,
+        const SizedBox(height: 12),
+        pricingCard,
+        if (descCard != null) ...[const SizedBox(height: 12), descCard],
+      ],
     );
   }
 
-  Widget _header(BuildContext context, Map<String, dynamic> p) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text((p['name'] ?? '').toString(), style: Theme.of(context).textTheme.titleLarge),
-        if ((p['sku'] ?? '').toString().isNotEmpty) Text(p['sku'].toString(), style: TextStyle(color: scheme.outline)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, children: [
-          if (p['is_active'] == true) _tag('Aktif', _green),
-          if (p['is_featured'] == true) _tag('Öne çıkan', _amber),
-          if ((p['category'] ?? '').toString().isNotEmpty) _tag(p['category'].toString(), const Color(0xFF6B7B75)),
-        ]),
-      ])),
-    ]);
-  }
+  // --------------------------------------------------------------- pieces
 
-  Widget _imageCard(BuildContext context, Map<String, dynamic> p) {
-    final scheme = Theme.of(context).colorScheme;
-    final url = (p['image_url'] ?? '').toString();
-    return _card(context, title: 'Görsel', child: Column(children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: AspectRatio(
-          aspectRatio: 1,
-          child: url.isEmpty
-              ? Container(color: scheme.surfaceContainerHighest, child: Icon(Icons.inventory_2_outlined, size: 56, color: scheme.outline))
-              : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: scheme.surfaceContainerHighest, child: Icon(Icons.broken_image_outlined, size: 48, color: scheme.outline))),
+  Widget _profileCard(BuildContext context, AppPalette p, Map<String, dynamic> pr, String initials, String sub) {
+    final url = (pr['image_url'] ?? '').toString();
+    Widget initialsBox() => Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(19)),
+          alignment: Alignment.center,
+          child: Text(initials, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.primaryInk)),
+        );
+    final avatar = url.isEmpty
+        ? initialsBox()
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(19),
+            child: Image.network(url, width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initialsBox()),
+          );
+
+    final tagChips = <Widget>[
+      if (pr['is_active'] == true) _chip(p, 'Aktif', p.primaryTint, p.primaryInk),
+      if (pr['is_featured'] == true) _chip(p, 'Öne çıkan', p.accentBg, p.accentInk),
+      if ((pr['category'] ?? '').toString().isNotEmpty) _chip(p, pr['category'].toString(), p.surfaceAlt, p.ink2),
+    ];
+
+    return _card(p, child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      GestureDetector(
+        onTap: () => _changeImage(context),
+        child: Stack(clipBehavior: Clip.none, children: [
+          avatar,
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: p.primary,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: p.surface, width: 2),
+              ),
+              child: const Icon(Icons.photo_camera_outlined, size: 12, color: Colors.white),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Text((pr['name'] ?? '').toString(),
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
+      if (sub.isNotEmpty) ...[
+        const SizedBox(height: 2),
+        Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: p.ink3)),
+      ],
+      if (tagChips.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: tagChips),
+      ],
+      const SizedBox(height: 14),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: () => context.goEditProduct(id),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: const Text('Düzenle'),
         ),
       ),
-      const SizedBox(height: 6),
-      TextButton.icon(onPressed: () => _changeImage(context), icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: Text(url.isEmpty ? 'Görsel ekle' : 'Görsel değiştir')),
     ]));
   }
 
-  Widget _kpi(BuildContext context, String l, String v, Color c) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l, style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.outline, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c, letterSpacing: -.4))),
-          ]),
+  Widget _kpiTile(AppPalette p, String label, String value) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: p.line),
+          boxShadow: p.shadowSm,
         ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: TextStyle(fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface, letterSpacing: -.3)),
+          ),
+        ]),
       );
 
-  Widget _card(BuildContext context, {required String title, required Widget child}) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.outlineVariant)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        const SizedBox(height: 10),
-        child,
-      ]),
-    );
-  }
-
-  Widget _infoCard(BuildContext context, String title, List<(String, dynamic)> rows) {
-    final scheme = Theme.of(context).colorScheme;
-    final visible = rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
-    return _card(context, title: title, child: Column(children: [
-      for (final r in visible)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(children: [
-            Expanded(child: Text(r.$1, style: TextStyle(color: scheme.outline, fontSize: 13))),
-            Flexible(child: Text(r.$2.toString(), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-          ]),
+  Widget _card(AppPalette p, {String? label, required Widget child}) => Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: p.line),
+          boxShadow: p.shadowSm,
         ),
-      if (visible.isEmpty) Text('—', style: TextStyle(color: scheme.outline)),
-    ]));
-  }
+        padding: const EdgeInsets.all(18),
+        child: label == null
+            ? child
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _sectionLabel(p, label),
+                const SizedBox(height: 8),
+                child,
+              ]),
+      );
 
-  Widget _tag(String t, Color c) => Container(
+  Widget _sectionLabel(AppPalette p, String t) => Text(t.toUpperCase(),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3));
+
+  Widget _infoRow(AppPalette p, String label, String value, {bool last = false}) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        child: Row(children: [
+          Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: p.ink3))),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(value,
+                textAlign: TextAlign.right, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+          ),
+        ]),
+      );
+
+  Widget _chip(AppPalette p, String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
       );
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) {
+      final w = parts.first;
+      return (w.length >= 2 ? w.substring(0, 2) : w).toUpperCase();
+    }
+    return (parts[0].substring(0, 1) + parts[1].substring(0, 1)).toUpperCase();
+  }
 }

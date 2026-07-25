@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth_module.dart';
 import '../widgets/register_form.dart';
 
 class RegisterMobilePage extends StatelessWidget {
@@ -13,7 +14,8 @@ class RegisterMobilePage extends StatelessWidget {
         title: const Text('Sirket olustur'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/login'),
+          // Login'e push ile gelindi; pop ile geri don.
+          onPressed: () => context.canPop() ? context.pop() : context.goLogin(),
         ),
       ),
       body: SafeArea(

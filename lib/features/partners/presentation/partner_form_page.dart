@@ -5,11 +5,12 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/location_picker.dart';
 import '../data/partner_repository.dart';
-
-const _brand = Color(0xFF0F6E56);
+import '../partners_module.dart';
 
 class PartnerFormPage extends StatefulWidget {
   const PartnerFormPage({super.key, this.id});
@@ -128,7 +129,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       }
       if (!mounted) return;
       _snack(widget.id == null ? 'Partner eklendi' : 'Güncellendi');
-      context.go(widget.id == null ? '/m/customers' : '/m/customers/${widget.id}');
+      widget.id == null ? context.goPartners() : context.goPartnerDetail('${widget.id}');
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
@@ -137,7 +138,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     }
   }
 
-  void _close() => context.go(widget.id == null ? '/m/customers' : '/m/customers/${widget.id}');
+  void _close() => widget.id == null ? context.goPartners() : context.goPartnerDetail('${widget.id}');
 
   @override
   Widget build(BuildContext context) {
@@ -145,15 +146,15 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     if (_loading) {
       return isWide(context)
           ? const Center(child: CircularProgressIndicator())
-          : Scaffold(appBar: AppBar(title: Text(title)), body: const Center(child: CircularProgressIndicator()));
+          : const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final content = Column(children: [Expanded(child: _body(context)), _footer(context)]);
     if (isWide(context)) {
-      final scheme = Theme.of(context).colorScheme;
+      final p = context.palette;
       return Column(children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          decoration: BoxDecoration(color: scheme.surface, border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+          decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
           child: Row(children: [
             IconButton(icon: const Icon(Icons.arrow_back), onPressed: _close),
             const SizedBox(width: 4),
@@ -163,52 +164,53 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         Expanded(child: content),
       ]);
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(title), leading: IconButton(icon: const Icon(Icons.close), onPressed: _close)),
-      body: content,
-    );
+    return Scaffold(body: content);
   }
 
   Widget _body(BuildContext context) {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
               child: Column(children: [
-                _avatarPicker(),
-                const SizedBox(height: 14),
-                _section(Icons.person_outline, 'Kimlik & roller', [
-                  _field('name', 'Ad / Unvan', required: true),
-                  _two(_selectType(), _field('code', 'Kod')),
-                  _toggle('Müşteri', _isCustomer, (v) => setState(() => _isCustomer = v)),
-                  _toggle('Tedarikçi', _isSupplier, (v) => setState(() => _isSupplier = v)),
-                ]),
-                _section(Icons.call_outlined, 'İletişim', [
+                _identityCard(),
+                const SizedBox(height: 12),
+                _rolesCard(),
+                const SizedBox(height: 12),
+                _section('İletişim', [
                   _two(_field('phone', 'Telefon', kb: TextInputType.phone), _field('phone2', 'Telefon 2', kb: TextInputType.phone)),
                   _two(_field('whatsapp', 'WhatsApp', kb: TextInputType.phone), _field('email', 'E-posta', kb: TextInputType.emailAddress)),
                   _field('website', 'Web sitesi'),
                 ]),
-                _section(Icons.description_outlined, 'Vergi & resmi', [
+                const SizedBox(height: 12),
+                _section('Vergi & Resmi', [
                   _two(_field('tax_number', 'Vergi No'), _field('tax_office', 'Vergi Dairesi')),
                   _field('national_id', 'TC Kimlik No'),
                 ]),
-                _section(Icons.location_on_outlined, 'Adres & konum', [
+                const SizedBox(height: 12),
+                _section('Adres & Konum', [
                   _field('address', 'Adres', lines: 2),
                   _two(_field('city', 'Şehir'), _field('district', 'İlçe')),
                   _field('postal_code', 'Posta kodu'),
                   const SizedBox(height: 4),
                   LocationPickerField(
-                    lat: _lat, lng: _lng,
-                    onChanged: (la, ln) => setState(() { _lat = la; _lng = ln; }),
+                    lat: _lat,
+                    lng: _lng,
+                    onChanged: (la, ln) => setState(() {
+                      _lat = la;
+                      _lng = ln;
+                    }),
                   ),
                 ]),
-                _section(Icons.savings_outlined, 'Finans', [
+                const SizedBox(height: 12),
+                _section('Finans', [
                   _two(
-                    _field('credit_limit', 'Kredi limiti', formatters: [ThousandsInputFormatter()], kb: const TextInputType.numberWithOptions(decimal: true)),
+                    _field('credit_limit', 'Kredi limiti',
+                        formatters: [ThousandsInputFormatter()], kb: const TextInputType.numberWithOptions(decimal: true)),
                     _field('payment_term_days', 'Vade (gün)', kb: TextInputType.number),
                   ),
                   _field('notes', 'Not', lines: 3),
@@ -222,21 +224,25 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   }
 
   Widget _footer(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return Container(
-      decoration: BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: scheme.outlineVariant))),
+      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            OutlinedButton(onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
-            const Spacer(),
-            FilledButton(
-              onPressed: _saving ? null : _save,
+            Expanded(child: HanioButton('Vazgeç', tone: HanioTone.neutral, expand: true, onPressed: _saving ? null : _close)),
+            const SizedBox(width: 10),
+            Expanded(
               child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Kaydet'),
+                  ? Container(
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(12)),
+                      child: const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                    )
+                  : HanioButton('Kaydet', expand: true, onPressed: _save),
             ),
           ]),
         ),
@@ -245,64 +251,140 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   }
 
   // ---- yardımcı bileşenler ----
-  Widget _avatarPicker() {
-    final url = _avatar ?? '';
-    return Column(children: [
-      Container(
-        width: 88, height: 88, clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(color: _brand, borderRadius: BorderRadius.circular(22)),
-        child: _uploading
-            ? const Center(child: CircularProgressIndicator(color: Colors.white))
-            : (url.isEmpty
-                ? Center(child: Text(_initials(_c['name']!.text), style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)))
-                : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.business, color: Colors.white))),
+  Widget _identityCard() {
+    return HanioCard(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _avatarPicker(),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(children: [
+            _field('name', 'Ad / Unvan', required: true),
+            const SizedBox(height: 12),
+            _selectType(),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _rolesCard() {
+    return Row(children: [
+      Expanded(
+        child: _toggleCard(
+          icon: Icons.shopping_bag_outlined,
+          tone: HanioTone.teal,
+          title: 'Müşteri',
+          subtitle: 'Bizden alım yapıyor',
+          value: _isCustomer,
+          onChanged: (v) => setState(() => _isCustomer = v),
+        ),
       ),
-      TextButton.icon(onPressed: _uploading ? null : _pickAvatar, icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: Text(url.isEmpty ? 'Görsel ekle' : 'Değiştir')),
+      const SizedBox(width: 10),
+      Expanded(
+        child: _toggleCard(
+          icon: Icons.local_shipping_outlined,
+          tone: HanioTone.amber,
+          title: 'Tedarikçi',
+          subtitle: 'Bize tedarik sağlıyor',
+          value: _isSupplier,
+          onChanged: (v) => setState(() => _isSupplier = v),
+        ),
+      ),
     ]);
   }
 
-  Widget _section(IconData icon, String title, List<Widget> children) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.outlineVariant)),
+  Widget _toggleCard({
+    required IconData icon,
+    required HanioTone tone,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final p = context.palette;
+    final (bg, fg) = tone == HanioTone.teal ? (p.primaryTint, p.primaryInk) : (p.accentBg, p.accentInk);
+    return HanioCard(
+      padding: const EdgeInsets.all(13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 30, height: 30, decoration: BoxDecoration(color: const Color(0xFFE8F4EF), borderRadius: BorderRadius.circular(9)), child: Icon(icon, size: 17, color: _brand)),
-          const SizedBox(width: 9),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+            child: Icon(icon, size: 18, color: fg),
+          ),
+          const Spacer(),
+          Switch(value: value, onChanged: onChanged),
         ]),
-        const SizedBox(height: 14),
-        ...children,
+        const SizedBox(height: 8),
+        Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: p.onSurface)),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: p.ink3)),
       ]),
+    );
+  }
+
+  Widget _avatarPicker() {
+    final url = _avatar ?? '';
+    final p = context.palette;
+    return GestureDetector(
+      onTap: _uploading ? null : _pickAvatar,
+      child: Container(
+        width: 84,
+        height: 84,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.line2, width: 1.5),
+        ),
+        child: _uploading
+            ? const Center(child: CircularProgressIndicator())
+            : (url.isEmpty
+                ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.add_photo_alternate_outlined, size: 22, color: p.ink3),
+                    const SizedBox(height: 5),
+                    Text('Logo', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.ink3)),
+                  ])
+                : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.business, color: p.primaryInk))),
+      ),
+    );
+  }
+
+  Widget _section(String title, List<Widget> children) {
+    return HanioSectionCard(
+      label: title,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
 
   Widget _field(String key, String label, {bool required = false, int lines = 1, TextInputType? kb, List<TextInputFormatter>? formatters}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: _c[key],
-        keyboardType: lines > 1 ? TextInputType.multiline : kb,
-        maxLines: lines,
-        inputFormatters: formatters,
-        onChanged: key == 'name' ? (_) => setState(() {}) : null,
-        decoration: InputDecoration(labelText: label + (required ? ' *' : ''), border: const OutlineInputBorder()),
-        validator: (v) => (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+      child: HanioField(
+        label: label + (required ? ' *' : ''),
+        child: TextFormField(
+          controller: _c[key],
+          keyboardType: lines > 1 ? TextInputType.multiline : kb,
+          maxLines: lines,
+          inputFormatters: formatters,
+          onChanged: key == 'name' ? (_) => setState(() {}) : null,
+          validator: (v) => (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+        ),
       ),
     );
   }
 
   Widget _two(Widget a, Widget b) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: a), const SizedBox(width: 12), Expanded(child: b),
+        Expanded(child: a),
+        const SizedBox(width: 12),
+        Expanded(child: b),
       ]);
 
-  Widget _selectType() => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+  Widget _selectType() => HanioField(
+        label: 'Tip',
         child: DropdownButtonFormField<String>(
           value: _type,
-          decoration: const InputDecoration(labelText: 'Tip', border: OutlineInputBorder()),
           items: const [
             DropdownMenuItem(value: 'bireysel', child: Text('Bireysel')),
             DropdownMenuItem(value: 'kurumsal', child: Text('Kurumsal')),
@@ -310,18 +392,4 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           onChanged: (v) => setState(() => _type = v ?? 'bireysel'),
         ),
       );
-
-  Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) => SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        title: Text(label),
-        value: value,
-        onChanged: onChanged,
-      );
-
-  String _initials(String name) {
-    final t = name.trim();
-    if (t.isEmpty) return '?';
-    return t.split(RegExp(r'\s+')).take(2).map((e) => e[0]).join().toUpperCase();
-  }
 }

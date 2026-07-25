@@ -13,7 +13,7 @@ final List<ModuleConfig> kModuleConfigs = [
     path: 'customers',
     title: 'Partnerler',
     icon: Icons.handshake_outlined,
-    color: const Color(0xFF0F6E56),
+    color: const Color(0xFF0F766E),
     itemTitle: (m) => _s(m['name']),
     itemSubtitle: (m) {
       final roles = [

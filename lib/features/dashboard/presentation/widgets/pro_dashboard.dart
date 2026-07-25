@@ -3,25 +3,62 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../../core/utils/format.dart';
+import '../../../orders/orders_module.dart';
+import '../../../partners/partners_module.dart';
+import '../../../payments/payments_module.dart';
+import '../../../tasks/tasks_module.dart';
+import '../../../warehouses/warehouses_module.dart';
 import 'dash_charts.dart';
 
 /// Dar ekranda (mobil) yazilari/bosluklari buyutmek icin.
 bool _mob(BuildContext c) => !isWide(c);
 
-const _brand = Color(0xFF0F6E56);
-const _brand50 = Color(0xFFE8F4EF);
+const _brand = Color(0xFF0F766E);
+const _brand50 = Color(0xFFE1F0EC);
 const _green = Color(0xFF059669);
 const _amber = Color(0xFFD97706);
 const _red = Color(0xFFDC2626);
 const _blue = Color(0xFF2563EB);
 const _slate = Color(0xFF64748B);
 const _cyan = Color(0xFF0891B2);
-const _brandL = Color(0xFF5DCAA5);
+const _brandL = Color(0xFF57C79A);
 
 double _d(dynamic v) => v is num ? v.toDouble() : 0;
 int _i(dynamic v) => v is num ? v.toInt() : 0;
 List<double> _dl(dynamic v) =>
     (v as List?)?.map((e) => e is num ? e.toDouble() : 0.0).toList() ?? const [];
+
+const _shortMonths = ['', 'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+/// Görev satırı alt yazısı: "Firma · Bugün 10:30" (veri varsa).
+String _taskSubtitle(Map<String, dynamic> t) {
+  var name = '';
+  for (final k in const ['partner_name', 'customer_name', 'account_name', 'company', 'partner']) {
+    final v = t[k];
+    if (v != null && v.toString().trim().isNotEmpty) {
+      name = v.toString().trim();
+      break;
+    }
+  }
+  final due = DateTime.tryParse((t['due_date'] ?? '').toString());
+  var when = '';
+  if (due != null) {
+    final now = DateTime.now();
+    final d0 = DateTime(now.year, now.month, now.day);
+    final diff = DateTime(due.year, due.month, due.day).difference(d0).inDays;
+    final day = switch (diff) {
+      0 => 'Bugün',
+      1 => 'Yarın',
+      -1 => 'Dün',
+      _ => '${due.day} ${_shortMonths[due.month]}',
+    };
+    final hasTime = due.hour != 0 || due.minute != 0;
+    final time = hasTime ? ' ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}' : '';
+    when = '$day$time';
+  }
+  if (name.isNotEmpty && when.isNotEmpty) return '$name · $when';
+  return name.isNotEmpty ? name : when;
+}
 
 BoxDecoration _cardDeco(BuildContext c) => BoxDecoration(
       color: Theme.of(c).colorScheme.surface,
@@ -139,7 +176,7 @@ class DashTodayTasks extends StatelessWidget {
     final items = tasks.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     return _tap(
       context,
-      '/m/tasks',
+      TaskRoutes.list,
       Container(
         decoration: _cardDeco(context),
         padding: EdgeInsets.all(_mob(context) ? 18 : 16),
@@ -179,26 +216,26 @@ class DashTodayTasks extends StatelessWidget {
     final (plabel, pcolor) = switch (pr) {
       'high' => ('Yüksek', _red),
       'low' => ('Düşük', _slate),
-      _ => ('Orta', _amber),
+      _ => ('Orta', _brand),
     };
-    final due = DateTime.tryParse((t['due_date'] ?? '').toString());
-    final today = DateTime.now();
-    final overdue = due != null && due.isBefore(DateTime(today.year, today.month, today.day));
+    final sub = _taskSubtitle(t);
     return Container(
       padding: EdgeInsets.symmetric(vertical: mob ? 11 : 9),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
       child: Row(children: [
         Container(width: 20, height: 20, decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFCBD5D0), width: 2),
+          border: Border.all(color: scheme.outline.withValues(alpha: 0.45), width: 2),
         )),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((t['title'] ?? '').toString(),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: mob ? 14.5 : 13.5, fontWeight: FontWeight.w600)),
-            Text(overdue ? 'Gecikmiş' : 'Bugün',
-                style: TextStyle(fontSize: mob ? 12 : 11, color: overdue ? _red : scheme.outline)),
+            if (sub.isNotEmpty)
+              Text(sub,
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: mob ? 12 : 11, color: scheme.outline)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -275,7 +312,7 @@ class DashCharts extends StatelessWidget {
 
   Widget _trendCard(BuildContext c) {
     final t = (data['trend'] as Map?) ?? const {};
-    return _shell(c, '/m/payments', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _shell(c, PaymentRoutes.list, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _cardHeader(c, 'Tahsilat & Ciro trendi',
           sub: 'Son 6 ay',
           trailing: Row(children: const [
@@ -300,7 +337,7 @@ class DashCharts extends StatelessWidget {
     final p = (data['partners'] as Map?) ?? const {};
     final cust = _i(p['customers']), sup = _i(p['suppliers']), lead = _i(p['leads']);
     final total = cust + sup + lead;
-    return _shell(c, '/m/customers', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _shell(c, PartnerRoutes.list, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _cardHeader(c, 'Partner dağılımı', sub: 'Toplam $total kayıt'),
       const SizedBox(height: 8),
       Expanded(
@@ -331,7 +368,7 @@ class DashCharts extends StatelessWidget {
     final top = ((s['top'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     final maxQ = top.isEmpty ? 1.0 : top.map((e) => _d(e['quantity'])).reduce((a, b) => a > b ? a : b);
     const barColors = [_cyan, _brand, _brandL];
-    return _shell(c, '/m/warehouses', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _shell(c, WarehouseRoutes.list, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _cardHeader(c, 'Stok — en çok 3 ürün',
           sub: '${qty(s['total_quantity'])} adet · ${_i(s['product_count'])} kalem'),
       const SizedBox(height: 12),
@@ -371,7 +408,7 @@ class DashCharts extends StatelessWidget {
   Widget _ordersCard(BuildContext c) {
     final o = (data['orders'] as Map?) ?? const {};
     final paid = _i(o['paid']), part = _i(o['partial']), unpaid = _i(o['unpaid']);
-    return _shell(c, '/m/orders', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _shell(c, '/home/m/orders', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _cardHeader(c, 'Siparişler',
           sub: 'Ödeme durumu',
           trailing: Text(money(o['revenue']), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
@@ -401,7 +438,7 @@ class DashCharts extends StatelessWidget {
     final todo = _i(t['todo']), prog = _i(t['in_progress']), done = _i(t['done']);
     final total = todo + prog + done;
     final f = total == 0 ? 0.0 : done / total;
-    return _shell(c, '/m/tasks', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return _shell(c, '/home/m/tasks', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _cardHeader(c, 'Görev tamamlanma', sub: 'Toplam $total görev'),
       const SizedBox(height: 8),
       Expanded(
@@ -438,7 +475,7 @@ class DashRecentOrders extends StatelessWidget {
     final items = orders.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     return _tap(
       context,
-      '/m/orders',
+      OrderRoutes.list,
       Container(
         decoration: _cardDeco(context),
         padding: EdgeInsets.all(_mob(context) ? 18 : 16),

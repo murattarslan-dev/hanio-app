@@ -28,6 +28,7 @@ dependencies:
   file_saver: ^0.2.14
   pdf: ^3.11.1
   printing: ^5.13.4
+  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_lints: ^6.0.0
@@ -37,6 +38,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/mio_logo.svg
+    - assets/textures/hay.png
+    - assets/textures/hay_dark.png
 
 # Ikon uretimi: once SVG'leri PNG'ye cevir (asagidaki Docker komutu), sonra:
 #   dart run flutter_launcher_icons
@@ -44,10 +47,10 @@ flutter_launcher_icons:
   android: true
   min_sdk_android: 21
   image_path: "assets/icon/mio_icon.png"
-  adaptive_icon_background: "#04342C"
+  adaptive_icon_background: "#E8E1CE"
   adaptive_icon_foreground: "assets/icon/mio_foreground.png"
   web:
     generate: true
     image_path: "assets/icon/mio_icon.png"
-    background_color: "#04342C"
-    theme_color: "#0F6E56"
+    background_color: "#E8E1CE"
+    theme_color: "#0F766E"

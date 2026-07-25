@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/theme/app_theme.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
 import '../logic/settings_cubit.dart';
+import '../settings_module.dart';
 import 'entity_form.dart';
 import 'plan_cards.dart';
-
-const _brand = Color(0xFF0F6E56);
 
 const _profileFields = [
   FieldSpec('name', 'Ad Soyad', required: true),
@@ -130,7 +129,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text('Plan', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text('Şirket planını seç.',
-                    style: TextStyle(color: Theme.of(context).colorScheme.outline, fontSize: 12)),
+                    style: TextStyle(color: context.palette.ink3, fontSize: 12)),
                 const SizedBox(height: 12),
                 PlanCards(
                   current: (_company['plan'] ?? 'free').toString(),
@@ -159,11 +158,27 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
     // mobil: tam sayfa
-    Navigator.of(context).push(MaterialPageRoute(builder: (pageCtx) {
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (pageCtx) {
       void done() => Navigator.of(pageCtx).pop();
+      final p = pageCtx.palette;
+      final title = which == 'profile' ? 'Profili düzenle' : 'Şirketi düzenle';
       return Scaffold(
-        appBar: AppBar(title: Text(which == 'profile' ? 'Profili düzenle' : 'Şirketi düzenle')),
-        body: which == 'profile' ? _profileForm(onDone: done) : _companyForm(onDone: done),
+        backgroundColor: p.background,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+              child: Row(children: [
+                IconButton(
+                  icon: Icon(Icons.arrow_back, color: p.onSurface),
+                  onPressed: () => Navigator.of(pageCtx).pop(),
+                ),
+                Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+              ]),
+            ),
+            Expanded(child: which == 'profile' ? _profileForm(onDone: done) : _companyForm(onDone: done)),
+          ]),
+        ),
       );
     }));
   }
@@ -171,10 +186,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ayarlar'),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
-      ),
+      backgroundColor: Colors.transparent,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : (isWide(context) ? _wide() : _narrow()),
@@ -190,17 +202,22 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _wide() => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: _leftList()),
-        Container(width: 1, color: Theme.of(context).colorScheme.outlineVariant),
+        Container(width: 1, color: context.palette.line2),
         SizedBox(width: 460, child: _rightPanel()),
       ]);
 
   Widget _rightPanel() {
+    final p = context.palette;
     if (!_isOwner) {
       // Calisan: sadece profil (sirket duzenleme owner'a ozel)
       return Column(children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Align(alignment: Alignment.centerLeft, child: Text('Profili düzenle', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Profili düzenle',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: p.onSurface)),
+          ),
         ),
         Expanded(child: _profileForm()),
       ]);
@@ -222,169 +239,372 @@ class _SettingsPageState extends State<SettingsPage> {
     ]);
   }
 
-  // ---- sol liste ----
+  // ---- gövde listesi (mobil tasarım) ----
   Widget _leftList() {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
       children: [
         _profileCard(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         _companyCard(),
-        if (_isOwner) ...[
-          const SizedBox(height: 16),
-          _section('Yönetim'),
-          _card([
-            _tile(Icons.groups_outlined, 'Ekip / Çalışanlar', 'Davet et, çıkar',
-                onTap: () => context.go('/team')),
-          ]),
-        ],
-        const SizedBox(height: 16),
-        _section('Görünüm'),
-        _appearanceCard(),
-        const SizedBox(height: 16),
-        _section('Güvenlik'),
-        _card([
-          _tile(Icons.devices_outlined, 'Cihazlar / Oturumlar', 'Açık oturumları yönet',
-              onTap: () => context.go('/sessions')),
-          const Divider(height: 1),
-          _tile(Icons.password_outlined, 'Giriş & şifre', 'E-posta + tek kullanımlık kod', onTap: _loginInfo),
-        ]),
-        const SizedBox(height: 16),
-        _section('Yasal'),
-        _card([
-          _tile(Icons.privacy_tip_outlined, 'Gizlilik Politikası', null, onTap: () => context.go('/legal/privacy')),
-          const Divider(height: 1),
-          _tile(Icons.description_outlined, 'Kullanıcı Sözleşmesi', null, onTap: () => context.go('/legal/terms')),
-        ]),
-        const SizedBox(height: 16),
-        _section('Hesap'),
-        _card([
-          _tile(Icons.logout, 'Çıkış yap', null, onTap: () => context.read<AuthCubit>().logout()),
-          const Divider(height: 1),
-          _tile(Icons.delete_forever_outlined, 'Hesabı sil',
-              _isOwner ? 'Şirket ve tüm veriler silinir' : 'Kullanıcı hesabın silinir',
-              color: const Color(0xFFDC2626), onTap: _deleteAccount),
-        ]),
-        const SizedBox(height: 24),
-        Center(child: Text('Hanio · sürüm 0.1.0', style: TextStyle(color: scheme.outline, fontSize: 12))),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        _themeCard(),
+        const SizedBox(height: 14),
+        _langCard(),
+        const SizedBox(height: 14),
+        _securityCard(),
+        const SizedBox(height: 14),
+        _legalCard(),
+        const SizedBox(height: 14),
+        _logoutButton(),
+        const SizedBox(height: 14),
+        _deleteButton(),
+        const SizedBox(height: 20),
+        Center(child: Text('Hanio · sürüm 0.1.0', style: TextStyle(color: p.ink3, fontSize: 12))),
       ],
     );
   }
 
-  Widget _profileCard() {
-    final scheme = Theme.of(context).colorScheme;
-    final name = (_user['name'] ?? '').toString();
-    final avatar = (_user['avatar_url'] ?? '').toString();
-    return _card([
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: _brand,
-            backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
-            child: avatar.isEmpty ? Text(_initials(name), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)) : null,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: Theme.of(context).textTheme.titleMedium),
-              Text((_user['email'] ?? '').toString(), style: TextStyle(color: scheme.outline)),
-              const SizedBox(height: 4),
-              Chip(
-                label: Text(_isOwner ? 'Şirket sahibi' : 'Çalışan', style: const TextStyle(fontSize: 12)),
-                visualDensity: VisualDensity.compact, side: BorderSide.none,
-                backgroundColor: _brand.withValues(alpha: 0.12),
-              ),
-            ]),
-          ),
-          IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _openEditor('profile')),
-        ]),
+  // ---- kart / etiket yardımcıları ----
+  Widget _card(Widget child) {
+    final p = context.palette;
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.line),
+        boxShadow: p.shadowSm,
       ),
-    ]);
+      padding: const EdgeInsets.all(18),
+      child: child,
+    );
   }
 
+  Widget _label(String t) {
+    final p = context.palette;
+    return Text(
+      t.toUpperCase(),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3),
+    );
+  }
+
+  Widget _chip(String text, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+      );
+
+  // ---- profil kartı ----
+  Widget _profileCard() {
+    final p = context.palette;
+    final name = (_user['name'] ?? '').toString();
+    final email = (_user['email'] ?? '').toString();
+    final avatar = (_user['avatar_url'] ?? '').toString();
+    return GestureDetector(
+      onTap: () => _openEditor('profile'),
+      behavior: HitTestBehavior.opaque,
+      child: _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _label('Profil'),
+        const SizedBox(height: 13),
+        Row(children: [
+          Container(
+            width: 58,
+            height: 58,
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(18)),
+            child: avatar.isNotEmpty
+                ? Image.network(avatar, width: 58, height: 58, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Text(_initials(name),
+                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)))
+                : Text(_initials(name),
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name.isEmpty ? 'Kullanıcı' : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+              if (email.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              ],
+              const SizedBox(height: 6),
+              _chip(_isOwner ? 'Şirket sahibi' : 'Çalışan', p.primaryTint, p.primaryInk),
+            ]),
+          ),
+          Icon(Icons.chevron_right, size: 20, color: p.ink3),
+        ]),
+      ])),
+    );
+  }
+
+  // ---- şirket kartı ----
   Widget _companyCard() {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
+    final name = (_company['name'] ?? 'Şirket').toString();
+    final email = (_company['email'] ?? '').toString();
     final plan = (_company['plan'] ?? '').toString();
     final logo = (_company['logo_url'] ?? '').toString();
-    return _card([
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          Container(
-            width: 56, height: 56, clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(color: const Color(0xFF04342C), borderRadius: BorderRadius.circular(14)),
-            child: logo.isNotEmpty
-                ? Image.network(logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.business_outlined, color: Colors.white))
-                : const Icon(Icons.business_outlined, color: Colors.white),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((_company['name'] ?? 'Şirket').toString(), style: Theme.of(context).textTheme.titleMedium),
-              if ((_company['email'] ?? '').toString().isNotEmpty)
-                Text((_company['email']).toString(), style: TextStyle(color: scheme.outline)),
-              const SizedBox(height: 4),
-              Chip(
-                label: Text('Plan: ${plan.isEmpty ? '-' : plan}', style: const TextStyle(fontSize: 12)),
-                visualDensity: VisualDensity.compact, side: BorderSide.none,
-                backgroundColor: const Color(0xFFD97706).withValues(alpha: 0.12),
-              ),
-            ]),
-          ),
-          if (_isOwner) IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _openEditor('company')),
-        ]),
-      ),
-    ]);
+    final card = _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Şirket'),
+      const SizedBox(height: 13),
+      Row(children: [
+        Container(
+          width: 58,
+          height: 58,
+          clipBehavior: Clip.antiAlias,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(18)),
+          child: logo.isNotEmpty
+              ? Image.network(logo, width: 58, height: 58, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.business_outlined, color: Colors.white))
+              : Text(_initials(name),
+                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+            if (email.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            ],
+            const SizedBox(height: 6),
+            _chip('Plan: ${plan.isEmpty ? '-' : plan}', p.accentBg, p.accentInk),
+          ]),
+        ),
+        if (_isOwner) Icon(Icons.chevron_right, size: 20, color: p.ink3),
+      ]),
+    ]));
+    if (!_isOwner) return card;
+    return GestureDetector(
+      onTap: () => _openEditor('company'),
+      behavior: HitTestBehavior.opaque,
+      child: card,
+    );
   }
 
-  Widget _appearanceCard() {
-    return _card([
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Tema', style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          BlocBuilder<SettingsCubit, SettingsState>(
-            builder: (context, s) => SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('Sistem'), icon: Icon(Icons.brightness_auto, size: 18)),
-                ButtonSegment(value: ThemeMode.light, label: Text('Açık'), icon: Icon(Icons.light_mode_outlined, size: 18)),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Koyu'), icon: Icon(Icons.dark_mode_outlined, size: 18)),
-              ],
-              selected: {s.themeMode},
-              onSelectionChanged: (v) => context.read<SettingsCubit>().setThemeMode(v.first),
-            ),
+  // ---- tema kartı ----
+  Widget _themeCard() {
+    final p = context.palette;
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Tema'),
+      const SizedBox(height: 4),
+      Text('Sistem ayarını izle ya da kendin seç', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      const SizedBox(height: 11),
+      BlocBuilder<SettingsCubit, SettingsState>(
+        builder: (context, s) => Row(children: [
+          _optionButton(
+            label: 'Sistem',
+            icon: Icons.brightness_auto,
+            selected: s.themeMode == ThemeMode.system,
+            onTap: () => context.read<SettingsCubit>().setThemeMode(ThemeMode.system),
+          ),
+          const SizedBox(width: 8),
+          _optionButton(
+            label: 'Açık',
+            icon: Icons.light_mode_outlined,
+            selected: s.themeMode == ThemeMode.light,
+            onTap: () => context.read<SettingsCubit>().setThemeMode(ThemeMode.light),
+          ),
+          const SizedBox(width: 8),
+          _optionButton(
+            label: 'Koyu',
+            icon: Icons.dark_mode_outlined,
+            selected: s.themeMode == ThemeMode.dark,
+            onTap: () => context.read<SettingsCubit>().setThemeMode(ThemeMode.dark),
           ),
         ]),
       ),
-      const Divider(height: 1),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Dil', style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          BlocBuilder<SettingsCubit, SettingsState>(
-            builder: (context, s) => SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 'tr', label: Text('Türkçe')),
-                ButtonSegment(value: 'en', label: Text('English')),
-              ],
-              selected: {s.lang},
-              onSelectionChanged: (v) => context.read<SettingsCubit>().setLang(v.first),
-            ),
+    ]));
+  }
+
+  // ---- dil kartı ----
+  Widget _langCard() {
+    final p = context.palette;
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Dil'),
+      const SizedBox(height: 11),
+      BlocBuilder<SettingsCubit, SettingsState>(
+        builder: (context, s) => Row(children: [
+          _optionButton(
+            label: 'Türkçe',
+            selected: s.lang == 'tr',
+            onTap: () => context.read<SettingsCubit>().setLang('tr'),
           ),
-          const SizedBox(height: 6),
-          Text('İngilizce çeviri yakında etkinleşecek.',
-              style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.outline)),
+          const SizedBox(width: 8),
+          _optionButton(
+            label: 'English',
+            selected: s.lang == 'en',
+            onTap: () => context.read<SettingsCubit>().setLang('en'),
+          ),
         ]),
       ),
-    ]);
+      const SizedBox(height: 8),
+      Text('İngilizce çeviri yakında etkinleşecek.', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+    ]));
+  }
+
+  Widget _optionButton({required String label, IconData? icon, required bool selected, required VoidCallback onTap}) {
+    final p = context.palette;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+          decoration: BoxDecoration(
+            color: selected ? p.primary : p.surfaceAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? p.primary : p.line2),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (icon != null) ...[
+              Icon(icon, size: 17, color: selected ? Colors.white : p.ink2),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : p.ink2),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  // ---- güvenlik kartı ----
+  Widget _securityCard() {
+    final p = context.palette;
+    final rows = <Widget>[];
+    if (_isOwner) {
+      rows.add(_navRow(Icons.groups_outlined, 'Ekip / Çalışanlar',
+          sub: 'Davet et, çıkar', onTap: () => context.goTeam()));
+    }
+    rows.add(_navRow(Icons.devices_outlined, 'Cihazlar / Oturumlar',
+        sub: 'Açık oturumları yönet', onTap: () => context.goSessions()));
+    rows.add(_navRow(Icons.password_outlined, 'Giriş & şifre',
+        sub: 'E-posta + tek kullanımlık kod', onTap: _loginInfo, last: true));
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Güvenlik'),
+      const SizedBox(height: 4),
+      Text('Giriş yapmış cihazlar ve oturumlar', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      const SizedBox(height: 6),
+      ...rows,
+    ]));
+  }
+
+  // ---- yasal kartı ----
+  Widget _legalCard() {
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Yasal'),
+      const SizedBox(height: 6),
+      _navRow(Icons.privacy_tip_outlined, 'Gizlilik Politikası', onTap: () => context.goLegal('privacy')),
+      _navRow(Icons.description_outlined, 'Kullanıcı Sözleşmesi',
+          onTap: () => context.goLegal('terms'), last: true),
+    ]));
+  }
+
+  Widget _navRow(IconData icon, String title, {String? sub, VoidCallback? onTap, bool last = false}) {
+    final p = context.palette;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: p.line)),
+        ),
+        child: Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(11)),
+            child: Icon(icon, size: 18, color: p.ink2),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+              if (sub != null) ...[
+                const SizedBox(height: 2),
+                Text(sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: p.ink3)),
+              ],
+            ]),
+          ),
+          Icon(Icons.chevron_right, size: 17, color: p.ink3),
+        ]),
+      ),
+    );
+  }
+
+  // ---- alt aksiyon butonları ----
+  Widget _logoutButton() {
+    final p = context.palette;
+    return GestureDetector(
+      onTap: () => context.read<AuthCubit>().logout(),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: p.line2),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.logout, size: 18, color: p.ink2),
+          const SizedBox(width: 9),
+          Text('Çıkış Yap', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.ink2)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _deleteButton() {
+    final p = context.palette;
+    return GestureDetector(
+      onTap: _deleteAccount,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: p.dangerBg,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.delete_forever_outlined, size: 18, color: p.danger),
+          const SizedBox(width: 9),
+          Text('Hesabı Sil', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.danger)),
+        ]),
+      ),
+    );
   }
 
   void _loginInfo() {
@@ -400,6 +620,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _deleteAccount() async {
+    final p = context.palette;
     final confirmC = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -423,7 +644,7 @@ class _SettingsPageState extends State<SettingsPage> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+              style: FilledButton.styleFrom(backgroundColor: p.danger),
               onPressed: canDelete ? () => Navigator.pop(ctx, true) : null,
               child: const Text('Hesabı sil'),
             ),
@@ -441,29 +662,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   // ---- yardımcılar ----
-  Widget _section(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.outline, fontSize: 12.5, letterSpacing: .3)),
-      );
-
-  Widget _card(List<Widget> children) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: children),
-      );
-
-  Widget _tile(IconData icon, String title, String? sub, {VoidCallback? onTap, Color? color}) => ListTile(
-        leading: Icon(icon, color: color),
-        title: Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w500)),
-        subtitle: sub == null ? null : Text(sub),
-        trailing: const Icon(Icons.chevron_right, size: 18),
-        onTap: onTap,
-      );
-
   String _initials(String? name) {
     if (name == null || name.trim().isEmpty) return '?';
     return name.trim().split(RegExp(r'\s+')).take(2).map((e) => e[0]).join().toUpperCase();

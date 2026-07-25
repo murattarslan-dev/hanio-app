@@ -1,23 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/import_export_menu.dart';
 import '../data/partner_repository.dart';
 import '../logic/partner_list_cubit.dart';
-
-const _avatarColors = [
-  Color(0xFF0F6E56), Color(0xFF2563EB), Color(0xFFD97706),
-  Color(0xFF7C3AED), Color(0xFF0891B2), Color(0xFFDB2777),
-];
-Color _avatarColor(String s) => _avatarColors[s.hashCode.abs() % _avatarColors.length];
-String _initials(String s) {
-  final t = s.trim();
-  if (t.isEmpty) return '?';
-  return t.split(RegExp(r'\s+')).take(2).map((e) => e[0]).join().toUpperCase();
-}
+import '../partners_module.dart';
 
 class PartnersListPage extends StatelessWidget {
   const PartnersListPage({super.key});
@@ -33,57 +24,178 @@ class PartnersListPage extends StatelessWidget {
 
 const _roles = [('all', 'Tümü'), ('customer', 'Müşteri'), ('supplier', 'Tedarikçi')];
 
-class _FilterChips extends StatelessWidget {
-  const _FilterChips();
+List<Widget> _roleTags(Map<String, dynamic> m) => [
+      if (m['is_customer'] == true) const HanioChip('Müşteri', tone: HanioTone.teal),
+      if (m['is_supplier'] == true) const HanioChip('Tedarikçi', tone: HanioTone.amber),
+    ];
+
+// =========================================================== MOBILE
+
+class _MobileView extends StatelessWidget {
+  const _MobileView();
+
   @override
   Widget build(BuildContext context) {
-    final cur = context.select((PartnerListCubit c) => c.state.filter);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(children: [
-        for (final r in _roles)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(r.$2),
-              selected: cur == r.$1,
-              onSelected: (_) => context.read<PartnerListCubit>().setFilter(r.$1),
-            ),
+    final p = context.palette;
+    return BlocBuilder<PartnerListCubit, PartnerListState>(
+      builder: (context, state) {
+        final cubit = context.read<PartnerListCubit>();
+        final children = <Widget>[
+          Row(children: [
+            Text('${state.total} kayıt', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.ink3)),
+            const Spacer(),
+            ImportExportMenu(basePath: '/customers', fileBase: 'partnerler', onImported: cubit.load),
+            const SizedBox(width: 8),
+            HanioButton('Yeni', icon: Icons.add, onPressed: () => context.goNewPartner()),
+          ]),
+          _SearchField(onSubmit: cubit.search),
+          HanioFilterChips(
+            filters: [for (final r in _roles) HanioFilter(r.$1, r.$2)],
+            selected: state.filter,
+            onSelect: cubit.setFilter,
           ),
+        ];
+
+        if (state.status == PartnerListStatus.loading && state.items.isEmpty) {
+          children.add(const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator())));
+        } else if (state.status == PartnerListStatus.error) {
+          children.add(Padding(padding: const EdgeInsets.only(top: 40), child: HanioError(message: state.error, onRetry: cubit.load)));
+        } else if (state.items.isEmpty) {
+          children.add(Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: HanioEmptyState(
+              icon: Icons.people_outline,
+              title: 'Kayıt yok',
+              subtitle: 'İlk partneri ekleyerek başla.',
+              action: HanioButton('Yeni partner', icon: Icons.add, onPressed: () => context.goNewPartner()),
+            ),
+          ));
+        } else {
+          for (final m in state.items) {
+            children.add(_partnerCard(context, m));
+          }
+          if (state.total > state.pageSize) children.add(_Pager());
+        }
+
+        return HanioBody(children: children);
+      },
+    );
+  }
+
+  Widget _partnerCard(BuildContext context, Map<String, dynamic> m) {
+    final p = context.palette;
+    final name = (m['name'] ?? '').toString();
+    final contact = (m['type'] ?? '').toString();
+    final bal = (m['current_balance'] is num) ? (m['current_balance'] as num).toDouble() : 0.0;
+    final hasBal = bal != 0;
+    return HanioListCard(
+      onTap: () => context.goPartnerDetail('${m['id']}'),
+      leading: HanioAvatar(name),
+      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: contact.isEmpty
+          ? null
+          : Row(children: [
+              Icon(Icons.person_outline, size: 13, color: p.ink3),
+              const SizedBox(width: 5),
+              Flexible(child: Text(contact, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ]),
+      footer: Row(children: [
+        Expanded(
+          child: Row(children: [
+            Text(money(bal),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: hasBal ? p.danger : p.ink2)),
+            const SizedBox(width: 6),
+            Text('Bakiye', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+          ]),
+        ),
+        Wrap(spacing: 6, children: _roleTags(m)),
       ]),
     );
   }
 }
 
-// ------------------------------------------------------------- DESKTOP
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.onSubmit});
+  final ValueChanged<String> onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      onSubmitted: onSubmit,
+      decoration: const InputDecoration(isDense: true, hintText: 'Partner ara', prefixIcon: Icon(Icons.search)),
+    );
+  }
+}
+
+class _Pager extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return BlocBuilder<PartnerListCubit, PartnerListState>(
+      builder: (context, s) {
+        if (s.total == 0) return const SizedBox.shrink();
+        final cubit = context.read<PartnerListCubit>();
+        final from = (s.page - 1) * s.pageSize + 1;
+        final to = (s.page * s.pageSize).clamp(0, s.total);
+        return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('$from–$to / ${s.total}', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          const SizedBox(width: 8),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: s.page > 1 ? () => cubit.setPage(s.page - 1) : null,
+              icon: const Icon(Icons.chevron_left, size: 20)),
+          Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: s.page < s.totalPages ? () => cubit.setPage(s.page + 1) : null,
+              icon: const Icon(Icons.chevron_right, size: 20)),
+        ]);
+      },
+    );
+  }
+}
+
+// =========================================================== DESKTOP (web)
 
 class _WebView extends StatelessWidget {
   const _WebView();
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return Column(children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(color: scheme.surface, border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Text('Partnerler', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<PartnerListCubit, PartnerListState>(
-            builder: (_, s) => Text('· ${s.total} kayıt', style: TextStyle(color: scheme.outline, fontSize: 12)),
+            builder: (_, s) => Text('· ${s.total} kayıt', style: TextStyle(color: p.ink3, fontSize: 12)),
           ),
           const Spacer(),
           SizedBox(width: 240, child: _search(context)),
           const SizedBox(width: 8),
           ImportExportMenu(basePath: '/customers', fileBase: 'partnerler', onImported: () => context.read<PartnerListCubit>().load()),
           const SizedBox(width: 8),
-          FilledButton.icon(onPressed: () => context.go('/m/customers/new'), icon: const Icon(Icons.add), label: const Text('Ekle')),
+          FilledButton.icon(onPressed: () => context.goNewPartner(), icon: const Icon(Icons.add), label: const Text('Ekle')),
         ]),
       ),
-      const _FilterChips(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: BlocBuilder<PartnerListCubit, PartnerListState>(
+            builder: (context, state) => HanioFilterChips(
+              filters: [for (final r in _roles) HanioFilter(r.$1, r.$2)],
+              selected: state.filter,
+              onSelect: context.read<PartnerListCubit>().setFilter,
+            ),
+          ),
+        ),
+      ),
       const Expanded(child: _Table()),
-      const _Pager(compact: false),
+      const _WebPager(),
     ]);
   }
 }
@@ -97,41 +209,42 @@ class _Table extends StatelessWidget {
   const _Table();
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, state) {
         if (state.status == PartnerListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
         if (state.status == PartnerListStatus.error) {
-          return _errBox(context, state.error);
+          return HanioError(message: state.error, onRetry: () => context.read<PartnerListCubit>().load());
         }
         Widget head(String t, int flex, {bool r = false}) => Expanded(
               flex: flex,
-              child: Text(t, textAlign: r ? TextAlign.right : TextAlign.left,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.outline, letterSpacing: .4)),
+              child: Text(t,
+                  textAlign: r ? TextAlign.right : TextAlign.left,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3, letterSpacing: .4)),
             );
         return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
           child: Container(
             decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: scheme.outlineVariant),
+              color: p.surface,
+              borderRadius: BorderRadius.circular(HanioScale.boxRadius),
+              border: Border.all(color: p.line),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
               Container(
-                color: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                color: p.surfaceAlt,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [head('PARTNER', 3), head('ROLLER', 2), head('İLETİŞİM', 3), head('ŞEHİR', 2), head('BAKİYE', 2, r: true), const SizedBox(width: 34)]),
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(child: Text('Kayıt yok', style: TextStyle(color: scheme.outline)))
+                    ? Center(child: Text('Kayıt yok', style: TextStyle(color: p.ink3)))
                     : ListView.separated(
                         itemCount: state.items.length,
-                        separatorBuilder: (_, __) => Divider(height: 1, color: scheme.outlineVariant),
+                        separatorBuilder: (_, __) => Divider(height: 1, color: p.line),
                         itemBuilder: (_, i) => _row(context, state.items[i]),
                       ),
               ),
@@ -143,191 +256,58 @@ class _Table extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, Map<String, dynamic> m) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     final name = (m['name'] ?? '').toString();
     final bal = money(m['current_balance']);
     final hasBal = (m['current_balance'] is num) && (m['current_balance'] as num) != 0;
     return InkWell(
-      onTap: () => context.go('/m/customers/${m['id']}'),
+      onTap: () => context.goPartnerDetail('${m['id']}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
           Expanded(flex: 3, child: Row(children: [
-            _avatar(name, 34, 10),
+            HanioAvatar(name, size: 34),
             const SizedBox(width: 11),
             Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text((m['type'] ?? '').toString(), style: TextStyle(fontSize: 11.5, color: scheme.outline)),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text((m['type'] ?? '').toString(), style: TextStyle(fontSize: 11.5, color: p.ink3)),
             ])),
           ])),
           Expanded(flex: 2, child: Wrap(spacing: 5, runSpacing: 4, children: _roleTags(m))),
           Expanded(flex: 3, child: Text([
             if ((m['phone'] ?? '').toString().isNotEmpty) m['phone'],
             if ((m['email'] ?? '').toString().isNotEmpty) m['email'],
-          ].join('\n'), style: TextStyle(fontSize: 12, color: scheme.outline))),
-          Expanded(flex: 2, child: Text((m['city'] ?? '—').toString())),
-          Expanded(flex: 2, child: Text(bal, textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, color: hasBal ? const Color(0xFFDC2626) : scheme.outline))),
-          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: scheme.outline)),
+          ].join('\n'), style: TextStyle(fontSize: 12, color: p.ink3))),
+          Expanded(flex: 2, child: Text((m['city'] ?? '—').toString(), style: TextStyle(color: p.ink2))),
+          Expanded(flex: 2, child: Text(bal, textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w800, color: hasBal ? p.danger : p.ink3))),
+          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
         ]),
       ),
     );
   }
 }
 
-// ------------------------------------------------------------- MOBILE
-
-class _MobileView extends StatelessWidget {
-  const _MobileView();
+class _WebPager extends StatelessWidget {
+  const _WebPager();
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Partnerler'),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home')),
-        actions: [
-          ImportExportMenu(basePath: '/customers', fileBase: 'partnerler', onImported: () => context.read<PartnerListCubit>().load()),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(onPressed: () => context.go('/m/customers/new'), child: const Icon(Icons.add)),
-      bottomNavigationBar: const _Pager(compact: true),
-      body: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 2), child: _search(context)),
-        const _FilterChips(),
-        const Expanded(child: _Cards()),
-      ]),
-    );
-  }
-}
-
-class _Cards extends StatelessWidget {
-  const _Cards();
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return BlocBuilder<PartnerListCubit, PartnerListState>(
-      builder: (context, state) {
-        if (state.status == PartnerListStatus.loading && state.items.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (state.status == PartnerListStatus.error) return _errBox(context, state.error);
-        if (state.items.isEmpty) return Center(child: Text('Kayıt yok', style: TextStyle(color: scheme.outline)));
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), // FAB icin alt bosluk
-          itemCount: state.items.length,
-          itemBuilder: (_, i) => _card(context, state.items[i]),
-        );
-      },
-    );
-  }
-
-  Widget _card(BuildContext context, Map<String, dynamic> m) {
-    final scheme = Theme.of(context).colorScheme;
-    final name = (m['name'] ?? '').toString();
-    final hasBal = (m['current_balance'] is num) && (m['current_balance'] as num) != 0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => context.go('/m/customers/${m['id']}'),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.outlineVariant)),
-            child: Column(children: [
-              Row(children: [
-                _avatar(name, 44, 12),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                  Text((m['type'] ?? '').toString(), style: TextStyle(fontSize: 12, color: scheme.outline)),
-                ])),
-                Wrap(spacing: 4, direction: Axis.vertical, crossAxisAlignment: WrapCrossAlignment.end, children: _roleTags(m)),
-              ]),
-              const SizedBox(height: 12),
-              Divider(height: 1, color: scheme.outlineVariant),
-              const SizedBox(height: 10),
-              Row(children: [
-                Icon(Icons.location_on_outlined, size: 15, color: scheme.outline),
-                const SizedBox(width: 5),
-                Text((m['city'] ?? '—').toString(), style: TextStyle(fontSize: 12.5, color: scheme.outline)),
-                const Spacer(),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(money(m['current_balance']), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: hasBal ? const Color(0xFFDC2626) : scheme.outline)),
-                  Text('Bakiye', style: TextStyle(fontSize: 11, color: scheme.outline)),
-                ]),
-              ]),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------- SHARED
-
-Widget _avatar(String name, double size, double radius) => Container(
-      width: size, height: size,
-      decoration: BoxDecoration(color: _avatarColor(name), borderRadius: BorderRadius.circular(radius)),
-      alignment: Alignment.center,
-      child: Text(_initials(name), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * .34)),
-    );
-
-List<Widget> _roleTags(Map<String, dynamic> m) => [
-      if (m['is_customer'] == true) _tag('Müşteri', const Color(0xFF059669)),
-      if (m['is_supplier'] == true) _tag('Tedarikçi', const Color(0xFF2563EB)),
-    ];
-
-Widget _tag(String t, Color c) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
-    );
-
-Widget _errBox(BuildContext context, String? err) => Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(err ?? 'Hata'),
-        const SizedBox(height: 12),
-        FilledButton(onPressed: () => context.read<PartnerListCubit>().load(), child: const Text('Tekrar dene')),
-      ]),
-    );
-
-class _Pager extends StatelessWidget {
-  const _Pager({required this.compact});
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, s) {
         if (s.total == 0) return const SizedBox.shrink();
         final cubit = context.read<PartnerListCubit>();
         final from = (s.page - 1) * s.pageSize + 1;
         final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget navBtn(IconData ic, bool on, VoidCallback cb) => IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: on ? cb : null,
-              icon: Icon(ic, size: 20),
-            );
         return Container(
-          decoration: BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: scheme.outlineVariant))),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(children: [
-                Text(compact ? '$from–$to / ${s.total}' : '$from–$to / ${s.total} kayıt',
-                    style: TextStyle(fontSize: 12, color: scheme.outline)),
-                const Spacer(),
-                navBtn(Icons.chevron_left, s.page > 1, () => cubit.setPage(s.page - 1)),
-                Text('${s.page} / ${s.totalPages}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                navBtn(Icons.chevron_right, s.page < s.totalPages, () => cubit.setPage(s.page + 1)),
-              ]),
-            ),
-          ),
+          decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Row(children: [
+            Text('$from–$to / ${s.total} kayıt', style: TextStyle(fontSize: 12, color: p.ink3)),
+            const Spacer(),
+            IconButton(onPressed: s.page > 1 ? () => cubit.setPage(s.page - 1) : null, icon: const Icon(Icons.chevron_left, size: 20)),
+            Text('${s.page} / ${s.totalPages}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            IconButton(onPressed: s.page < s.totalPages ? () => cubit.setPage(s.page + 1) : null, icon: const Icon(Icons.chevron_right, size: 20)),
+          ]),
         );
       },
     );

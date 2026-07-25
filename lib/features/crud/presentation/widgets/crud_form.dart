@@ -7,7 +7,7 @@ import '../../logic/list_cubit.dart';
 import '../../model/field_def.dart';
 import '../../model/module_config.dart';
 
-const _brand = Color(0xFF0F6E56);
+const _brand = Color(0xFF0F766E);
 const _red = Color(0xFFDC2626);
 
 double? _toDouble(dynamic v) {
@@ -176,19 +176,44 @@ class _CrudFormViewState extends State<CrudFormView> {
             ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              // Mobilde alttaki yüzen hub'ı geçmesi için ekstra boşluk.
+              padding: EdgeInsets.fromLTRB(16, 16, 16, widget.showHeader ? 24 : 120),
               children: [
                 for (final g in groups) Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: _sectionCard(single ? null : g.key, g.value),
                 ),
+                // Mobilde aksiyonlar inline (sabit footer yerine — hub çakışmasın).
+                if (!widget.showHeader) _inlineActions(context),
               ],
             ),
           ),
-          _footer(context),
+          if (widget.showHeader) _footer(context),
         ],
       ),
     );
+  }
+
+  Widget _inlineActions(BuildContext context) {
+    return Row(children: [
+      if (widget.onDelete != null)
+        TextButton.icon(
+          onPressed: _submitting ? null : _delete,
+          icon: const Icon(Icons.delete_outline, color: _red, size: 20),
+          label: const Text('Sil', style: TextStyle(color: _red)),
+        ),
+      const Spacer(),
+      TextButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
+      if (widget.config.canWrite) ...[
+        const SizedBox(width: 8),
+        FilledButton(
+          onPressed: _submitting ? null : _submit,
+          child: _submitting
+              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Kaydet'),
+        ),
+      ],
+    ]);
   }
 
   Widget _sectionCard(String? title, List<FieldDef> fields) {

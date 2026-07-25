@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
-
 class _Slide {
   const _Slide(this.icon, this.title, this.subtitle);
   final IconData icon;
@@ -78,7 +76,7 @@ class _IntroSliderState extends State<IntroSlider> {
               height: 8,
               decoration: BoxDecoration(
                 color: active
-                    ? AppColors.teal600
+                    ? Color(0xFF0F766E)
                     : Theme.of(context).colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -104,7 +102,7 @@ class _SlideCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.teal600, AppColors.teal900],
+          colors: [Color(0xFF0F766E), Color(0xFF0C3A30)],
         ),
       ),
       child: Row(
@@ -119,7 +117,7 @@ class _SlideCard extends StatelessWidget {
                         color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 Text(slide.subtitle,
-                    style: const TextStyle(color: AppColors.teal200, fontSize: 14, height: 1.35)),
+                    style: const TextStyle(color: Color(0xFF9FE1CB), fontSize: 14, height: 1.35)),
               ],
             ),
           ),

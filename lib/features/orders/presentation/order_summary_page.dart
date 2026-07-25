@@ -10,7 +10,7 @@ import '../../../core/utils/format.dart';
 import '../data/order_repository.dart';
 import 'orders_list_page.dart' show orderStatusLabels, paymentLabels, deliveryLabels;
 
-const _brand = PdfColor.fromInt(0xFF0F6E56);
+const _brand = PdfColor.fromInt(0xFF0F766E);
 const _muted = PdfColor.fromInt(0xFF6B7280);
 const _line = PdfColor.fromInt(0xFFE5E7EB);
 

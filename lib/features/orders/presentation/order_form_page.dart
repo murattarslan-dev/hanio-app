@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../data/order_repository.dart';
+import '../orders_module.dart';
 
 class OrderFormPage extends StatefulWidget {
   const OrderFormPage({super.key});
@@ -249,7 +251,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     setState(() => _submitting = true);
     try {
       await _repo.create(body);
-      if (mounted) context.go('/m/orders');
+      if (mounted) context.goOrders();
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -263,51 +265,46 @@ class _OrderFormPageState extends State<OrderFormPage> {
     if (_loading) {
       return isWide(context)
           ? const Center(child: CircularProgressIndicator())
-          : Scaffold(
-              appBar: AppBar(
-                  title: const Text('Yeni sipariş'),
-                  leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/orders'))),
-              body: const Center(child: CircularProgressIndicator()),
+          : const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
             );
     }
-    final content = Column(children: [
-      Expanded(child: _formList(context)),
-      _footer(context),
-    ]);
     if (isWide(context)) {
+      final content = Column(children: [
+        Expanded(child: _formList(context)),
+        _footer(context),
+      ]);
       return Column(children: [_webHeader(context), Expanded(child: content)]);
     }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi'),
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/orders')),
-      ),
-      body: content,
+      body: _formList(context),
     );
   }
 
   Widget _webHeader(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        color: p.surface,
+        border: Border(bottom: BorderSide(color: p.line)),
       ),
       child: Row(children: [
-        Text(_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi', style: Theme.of(context).textTheme.titleLarge),
+        Text(_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
         const Spacer(),
-        IconButton(icon: const Icon(Icons.close), onPressed: () => context.go('/m/orders')),
+        IconButton(
+            icon: Icon(Icons.close, color: p.ink2), onPressed: () => context.goOrders()),
       ]),
     );
   }
 
   Widget _footer(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.line)),
       ),
       child: SafeArea(
         top: false,
@@ -316,10 +313,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Genel toplam',
-                    style: TextStyle(color: scheme.outline, fontSize: 12)),
+                Text('Genel toplam', style: TextStyle(color: p.ink3, fontSize: 12)),
                 Text(money(_grand, currency: _currency),
-                    style: Theme.of(context).textTheme.titleLarge),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
               ]),
             ),
             FilledButton(
@@ -334,200 +330,437 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  Widget _formList(BuildContext context) => ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Satis / Alis
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'sale', label: Text('Satış'), icon: Icon(Icons.sell_outlined, size: 18)),
-                    ButtonSegment(value: 'purchase', label: Text('Alış'), icon: Icon(Icons.shopping_cart_outlined, size: 18)),
-                  ],
-                  selected: {_direction},
-                  onSelectionChanged: (s) => setState(() => _direction = s.first),
-                ),
-                const SizedBox(height: 14),
-                // Partner
-                DropdownButtonFormField<String>(
-                  value: _customerId,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: _direction == 'purchase' ? 'Tedarikçi' : 'Müşteri'),
-                  items: [
-                    for (final e in _partners.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
-                  ],
-                  onChanged: (v) => setState(() => _customerId = v),
-                ),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: _pickOrderDate,
-                      child: InputDecorator(
-                        decoration: const InputDecoration(
-                            labelText: 'Tarih', suffixIcon: Icon(Icons.calendar_today_outlined, size: 18)),
-                        child: Text(_orderDate.toIso8601String().split('T').first),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _currency,
-                      decoration: const InputDecoration(labelText: 'Döviz'),
-                      items: const [
-                        DropdownMenuItem(value: 'TRY', child: Text('TRY')),
-                        DropdownMenuItem(value: 'USD', child: Text('USD')),
-                        DropdownMenuItem(value: 'EUR', child: Text('EUR')),
-                      ],
-                      onChanged: _onCurrency,
-                    ),
-                  ),
-                ]),
-                if (_currency != 'TRY') ...[
-                  const SizedBox(height: 12),
-                  _numField(_fxC, 'Kur (1 $_currency = ? TRY)'),
-                  if (_fxRate > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('TRY karşılığı: ${money(_grand * _fxRate)}',
-                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline)),
-                    ),
-                ],
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: _status,
-                  decoration: const InputDecoration(labelText: 'Durum'),
-                  items: const [
-                    DropdownMenuItem(value: 'draft', child: Text('Taslak')),
-                    DropdownMenuItem(value: 'confirmed', child: Text('Onaylandı')),
-                  ],
-                  onChanged: (v) => setState(() => _status = v ?? 'confirmed'),
-                ),
-                const SizedBox(height: 20),
+  // ---------- reskin helpers ----------
 
-                // Urunler
-                Row(children: [
-                  Expanded(child: Text('Ürünler', style: Theme.of(context).textTheme.titleSmall)),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _items.add(_ItemRow())),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Ürün ekle'),
-                  ),
-                ]),
-                for (final row in _items) _itemCard(row),
-                const SizedBox(height: 8),
+  Widget _sectionLabel(String t) {
+    final p = context.palette;
+    return Text(t.toUpperCase(),
+        style: TextStyle(
+            fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3));
+  }
 
-                // Toplamlar
-                Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(children: [
-                      _totRow('Ara toplam', _subtotal),
-                      _totRow('KDV', _taxTotal),
-                      _totRow('Genel toplam', _grand, bold: true),
-                    ]),
-                  ),
-                ),
-                const SizedBox(height: 20),
+  Widget _fieldLabel(String t) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(t,
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+    );
+  }
 
-                // Taksitler
-                Row(children: [
-                  Expanded(child: Text('Taksitler', style: Theme.of(context).textTheme.titleSmall)),
-                  TextButton(onPressed: _singleInstallment, child: const Text('Tek cekim')),
-                  TextButton(onPressed: _splitMonthly, child: const Text('Aylik bol')),
-                ]),
-                if (_insts.isEmpty)
-                  Text('Bos birakilirsa tek taksit olusturulur.',
-                      style: TextStyle(color: Theme.of(context).colorScheme.outline, fontSize: 12)),
-                for (var i = 0; i < _insts.length; i++) _instCard(i),
-                if (_insts.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => setState(() => _insts.add(_InstRow(_orderDate))),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Taksit ekle'),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _notes,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Not'),
-                ),
-                const SizedBox(height: 24),
-              ],
-            );
-
-  Widget _totRow(String label, double value, {bool bold = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(label, style: TextStyle(color: bold ? null : Theme.of(context).colorScheme.outline)),
-          Text(money(value, currency: _currency),
-              style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
-        ]),
+  Widget _labeled(String label, Widget field) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [_fieldLabel(label), field],
       );
 
-  Widget _itemCard(_ItemRow row) {
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+  Widget _dirButton(
+      {required IconData icon, required String label, required String value}) {
+    final p = context.palette;
+    final sel = _direction == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _direction = value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: sel ? p.primary : p.surface,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: sel ? p.primary : p.line2),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 16, color: sel ? Colors.white : p.ink2),
+            const SizedBox(width: 7),
+            Text(label,
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    color: sel ? Colors.white : p.ink2)),
+          ]),
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(children: [
-          Row(children: [
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                value: row.productId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Ürün', isDense: true),
-                items: [
-                  for (final p in _products)
-                    DropdownMenuItem(value: p['id'].toString(), child: Text((p['name'] ?? '').toString())),
-                ],
-                onChanged: (v) => _pickProduct(row, v),
+    );
+  }
+
+  Widget _curButton(String c) {
+    final p = context.palette;
+    final sel = _currency == c;
+    return GestureDetector(
+      onTap: () => _onCurrency(c),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: sel ? p.primary : p.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: sel ? p.primary : p.line2),
+        ),
+        child: Text(c,
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: sel ? Colors.white : p.ink2)),
+      ),
+    );
+  }
+
+  Widget _payButton(
+      {required IconData icon, required String label, required bool sel, required VoidCallback onTap}) {
+    final p = context.palette;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: sel ? p.primary : p.surface,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: sel ? p.primary : p.line2),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 16, color: sel ? Colors.white : p.ink2),
+            const SizedBox(width: 7),
+            Text(label,
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    color: sel ? Colors.white : p.ink2)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _formList(BuildContext context) {
+    final p = context.palette;
+    final hasInsts = _insts.isNotEmpty;
+    final tekSel = _insts.length <= 1 && hasInsts;
+    final vadeliSel = _insts.length > 1;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+      children: [
+        // Satis / Alis
+        Row(children: [
+          _dirButton(icon: Icons.trending_up, label: 'Satış', value: 'sale'),
+          const SizedBox(width: 8),
+          _dirButton(icon: Icons.trending_down, label: 'Alış', value: 'purchase'),
+        ]),
+        const SizedBox(height: 14),
+
+        // Partner
+        _labeled(
+          _direction == 'purchase' ? 'Tedarikçi' : 'Müşteri',
+          DropdownButtonFormField<String>(
+            value: _customerId,
+            isExpanded: true,
+            decoration: const InputDecoration(hintText: 'Seçin…'),
+            items: [
+              for (final e in _partners.entries)
+                DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
+            ],
+            onChanged: (v) => setState(() => _customerId = v),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Tarih + Durum
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: _labeled(
+              'Tarih',
+              InkWell(
+                onTap: _pickOrderDate,
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                      suffixIcon: Icon(Icons.calendar_today_outlined, size: 18)),
+                  child: Text(_orderDate.toIso8601String().split('T').first,
+                      style: TextStyle(color: p.onSurface, fontSize: 14)),
+                ),
               ),
             ),
-            if (_items.length > 1)
-              IconButton(
-                icon: const Icon(Icons.delete_outline, size: 20),
-                onPressed: () => setState(() {
-                  _items.remove(row);
-                  row.dispose();
-                }),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _labeled(
+              'Durum',
+              DropdownButtonFormField<String>(
+                value: _status,
+                isExpanded: true,
+                decoration: const InputDecoration(),
+                items: const [
+                  DropdownMenuItem(value: 'draft', child: Text('Taslak')),
+                  DropdownMenuItem(value: 'confirmed', child: Text('Onaylandı')),
+                ],
+                onChanged: (v) => setState(() => _status = v ?? 'confirmed'),
               ),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(child: _numField(row.qtyC, 'Miktar')),
-            const SizedBox(width: 8),
-            Expanded(child: _numField(row.priceC, 'Birim fiyat')),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(child: _numField(row.discountC, 'Iskonto')),
-            const SizedBox(width: 8),
-            Expanded(child: _numField(row.taxC, 'KDV %')),
-          ]),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text('Satir: ${money(row.base + row.taxAmount, currency: _currency)}',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
           ),
         ]),
+
+        // FX kur alani
+        if (_currency != 'TRY') ...[
+          const SizedBox(height: 12),
+          _labeled('Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
+          if (_fxRate > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('TRY karşılığı: ${money(_grand * _fxRate)}',
+                  style: TextStyle(fontSize: 12, color: p.ink3)),
+            ),
+        ],
+        const SizedBox(height: 18),
+
+        // Urunler basligi + doviz secimi
+        Row(children: [
+          Expanded(child: _sectionLabel('Ürünler')),
+          _curButton('TRY'),
+          const SizedBox(width: 6),
+          _curButton('USD'),
+          const SizedBox(width: 6),
+          _curButton('EUR'),
+        ]),
+        const SizedBox(height: 12),
+
+        if (_items.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(22),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: p.line2),
+            ),
+            child: Text('Henüz ürün eklenmedi',
+                style: TextStyle(fontSize: 13, color: p.ink3)),
+          ),
+        for (final row in _items) _itemCard(row),
+        const SizedBox(height: 4),
+
+        // Urun ekle
+        GestureDetector(
+          onTap: () => setState(() => _items.add(_ItemRow())),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: p.primaryTint,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.add, size: 16, color: p.primaryInk),
+              const SizedBox(width: 7),
+              Text('Ürün ekle',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 13, color: p.primaryInk)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Toplamlar
+        Container(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: p.line),
+            boxShadow: p.shadowSm,
+          ),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(children: [
+            _totRow('Ara toplam', _subtotal),
+            const SizedBox(height: 4),
+            _totRow('KDV', _taxTotal),
+            Divider(color: p.line, height: 18),
+            _totRow('Genel toplam', _grand, bold: true),
+          ]),
+        ),
+        const SizedBox(height: 18),
+
+        // Odeme plani
+        _sectionLabel('Ödeme planı'),
+        const SizedBox(height: 10),
+        Row(children: [
+          _payButton(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'Tek çekim',
+              sel: tekSel,
+              onTap: _singleInstallment),
+          const SizedBox(width: 8),
+          _payButton(
+              icon: Icons.event_repeat_outlined,
+              label: 'Vadeli',
+              sel: vadeliSel,
+              onTap: _splitMonthly),
+        ]),
+        if (!hasInsts) ...[
+          const SizedBox(height: 8),
+          Text('Boş bırakılırsa tek taksit oluşturulur.',
+              style: TextStyle(color: p.ink3, fontSize: 12)),
+        ],
+        if (hasInsts) ...[
+          const SizedBox(height: 12),
+          Text('Ödeme takvimi',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3)),
+          const SizedBox(height: 8),
+          for (var i = 0; i < _insts.length; i++) _instCard(i),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _insts.add(_InstRow(_orderDate))),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Taksit ekle'),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+
+        // Aciklama
+        _sectionLabel('Açıklama'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _notes,
+          maxLines: 3,
+          decoration: const InputDecoration(hintText: 'Sipariş için açıklama'),
+        ),
+
+        // Mobil: Iptal / Kaydet (web'de footer kullanilir)
+        if (!isWide(context)) ...[
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => context.goOrders(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: p.surfaceAlt,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.line2),
+                  ),
+                  child: Text('İptal',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 14.5, color: p.ink2)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: GestureDetector(
+                onTap: _submitting ? null : _submit,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: p.primary,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: _submitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Text('Kaydet',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              color: Colors.white)),
+                ),
+              ),
+            ),
+          ]),
+        ],
+      ],
+    );
+  }
+
+  Widget _totRow(String label, double value, {bool bold = false}) {
+    final p = context.palette;
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      Text(label,
+          style: TextStyle(
+              color: bold ? p.onSurface : p.ink3,
+              fontSize: bold ? 14.5 : 13.5,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w400)),
+      Text(money(value, currency: _currency),
+          style: TextStyle(
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+              fontSize: bold ? 19 : 14,
+              color: bold ? p.primaryInk : p.onSurface)),
+    ]);
+  }
+
+  Widget _itemCard(_ItemRow row) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.line2),
       ),
+      child: Column(children: [
+        Row(children: [
+          Expanded(
+            child: DropdownButtonFormField<String>(
+              value: row.productId,
+              isExpanded: true,
+              decoration: const InputDecoration(hintText: 'Ürün seçin', isDense: true),
+              items: [
+                for (final pr in _products)
+                  DropdownMenuItem(
+                      value: pr['id'].toString(),
+                      child: Text((pr['name'] ?? '').toString())),
+              ],
+              onChanged: (v) => _pickProduct(row, v),
+            ),
+          ),
+          if (_items.length > 1) ...[
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: () => setState(() {
+                _items.remove(row);
+                row.dispose();
+              }),
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: p.line2),
+                ),
+                child: Icon(Icons.delete_outline, size: 18, color: p.ink3),
+              ),
+            ),
+          ],
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _labeled('Miktar', _numField(row.qtyC, 'Miktar'))),
+          const SizedBox(width: 10),
+          Expanded(child: _labeled('Birim fiyat', _numField(row.priceC, 'Fiyat'))),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _labeled('İskonto', _numField(row.discountC, 'İskonto'))),
+          const SizedBox(width: 10),
+          Expanded(child: _labeled('KDV %', _numField(row.taxC, 'KDV'))),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.only(top: 9),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: p.line)),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('Satır tutarı', style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text(money(row.base + row.taxAmount, currency: _currency),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, fontSize: 15, color: p.onSurface)),
+          ]),
+        ),
+      ]),
     );
   }
 
@@ -535,34 +768,56 @@ class _OrderFormPageState extends State<OrderFormPage> {
         controller: c,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [ThousandsInputFormatter()],
-        decoration: InputDecoration(labelText: label, isDense: true),
+        decoration: InputDecoration(hintText: label, isDense: true),
         onChanged: (_) => setState(() {}),
       );
 
   Widget _instCard(int i) {
+    final p = context.palette;
     final row = _insts[i];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: p.line2),
+      ),
       child: Row(children: [
-        CircleAvatar(radius: 14, child: Text('${i + 1}')),
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: p.primaryTint,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text('${i + 1}',
+              style: TextStyle(
+                  fontWeight: FontWeight.w800, fontSize: 11.5, color: p.primaryInk)),
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: InkWell(
             onTap: () => _pickInstDate(row),
             child: InputDecorator(
               decoration: const InputDecoration(labelText: 'Vade', isDense: true),
-              child: Text(row.dueDate.toIso8601String().split('T').first),
+              child: Text(row.dueDate.toIso8601String().split('T').first,
+                  style: TextStyle(color: p.onSurface, fontSize: 13)),
             ),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(child: _numField(row.amountC, 'Tutar')),
-        IconButton(
-          icon: const Icon(Icons.delete_outline, size: 20),
-          onPressed: () => setState(() {
+        GestureDetector(
+          onTap: () => setState(() {
             _insts.removeAt(i);
             row.dispose();
           }),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Icon(Icons.delete_outline, size: 20, color: p.ink3),
+          ),
         ),
       ]),
     );

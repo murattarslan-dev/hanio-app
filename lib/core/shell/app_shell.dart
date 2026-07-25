@@ -1,27 +1,469 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../config/module_registry.dart';
+import '../../features/auth/logic/auth_cubit.dart';
+import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
 import '../responsive/responsive_layout.dart';
-import 'app_sidebar.dart';
+import '../theme/app_theme.dart';
+import '../widgets/mio_logo.dart';
+import '../../features/dashboard/dashboard_module.dart';
+import '../../features/leads/leads_module.dart';
+import '../../features/orders/orders_module.dart';
+import '../../features/payments/payments_module.dart';
+import '../../features/settings/settings_module.dart';
+import '../../features/visits/visits_module.dart';
 
-/// Home + modul ekranlarini sarar. Genis (desktop) ekranda sol sidebar sabit
-/// kalir, icerik (child) degisir. Dar ekranda (mobil/mobil-genislikte web)
-/// child oldugu gibi doner ve kendi AppBar'ini kullanir.
+/// Geniş ekranda üstte teal band + yatay menü; dar ekranda alta yüzen "hub".
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.location, required this.child});
+  const AppShell({super.key, required this.child});
 
-  final String location;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    if (!isWide(context)) return child;
+    // Konumu router'dan CANLI oku. ShellRoute builder'a bir kez gecirilen
+    // location, nested bir moduldan POP ile donuldugunde bayat kaliyordu
+    // (icerik guncelleniyor ama appbar geri+baslik'te takili kaliyordu).
+    // GoRouterState.of(context) reaktif oldugu icin pop'ta da appbar
+    // (home'da logo, digerlerinde geri+baslik) dogru guncellenir.
+    final location = GoRouterState.of(context).uri.path;
+    if (!isWide(context)) return _MobileShell(location: location, child: child);
     return Scaffold(
-      body: Row(
-        children: [
-          AppSidebar(location: location),
-          Expanded(child: child),
-        ],
+      body: Column(children: [
+        _TopBand(location: location),
+        Expanded(child: child),
+      ]),
+    );
+  }
+}
+
+// ======================= Shell appbar (mobil, tek dis appbar) =======================
+/// home -> logo + "Hanio" (geri yok). Diger ekranlar -> geri + baslik.
+/// Geri: mumkunse stack pop, degilse /home.
+PreferredSizeWidget _shellAppBar(BuildContext context, String location) {
+  final palette = context.palette;
+  // Appbar + status bar teal. Home header (dashboard _TopBar) ile birebir ayni
+  // renk: palette.primary. Boylece home'da appbar ile teal band arasinda dikis
+  // (renk farki) olusmaz.
+  final bg = palette.primary;
+  const fg = Colors.white;
+  const overlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light, // Android: beyaz ikon
+    statusBarBrightness: Brightness.dark, // iOS: beyaz ikon
+  );
+
+  final isHome = location == '/home';
+  if (isHome) {
+    return AppBar(
+      backgroundColor: bg,
+      foregroundColor: fg,
+      systemOverlayStyle: overlay,
+      titleSpacing: 16,
+      title: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: fg.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          alignment: Alignment.center,
+          child: MioLogo(size: 18, color: fg),
+        ),
+        const SizedBox(width: 10),
+        Text('Hanio',
+            style: TextStyle(
+                color: fg,
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
+                letterSpacing: -0.3)),
+      ]),
+    );
+  }
+  return AppBar(
+    backgroundColor: bg,
+    foregroundColor: fg,
+    systemOverlayStyle: overlay,
+    leading: IconButton(
+      icon: const Icon(Icons.arrow_back),
+      onPressed: () => context.canPop() ? context.pop() : context.goHome(),
+    ),
+    title: Text(_shellTitleFor(location),
+        style: TextStyle(
+            color: fg,
+            fontWeight: FontWeight.w800,
+            fontSize: 19,
+            letterSpacing: -0.3)),
+  );
+}
+
+/// Konumdan baslik uretir (sayfalar artik kendi appbar'ini tasimaz).
+String _shellTitleFor(String loc) {
+  if (loc == '/home') return 'Hanio';
+  const exact = {
+    '/home/settings': 'Ayarlar',
+    '/home/team': 'Ekip / Çalışanlar',
+    '/home/sessions': 'Oturumlar',
+    '/home/m/payments/cash-accounts': 'Kasalar',
+    '/home/stock-movements': 'Depo Hareketleri',
+    '/home/survey-questions': 'Anket Soruları',
+  };
+  final e = exact[loc];
+  if (e != null) return e;
+  if (loc.startsWith('/home/legal/')) {
+    return loc.endsWith('/terms') ? 'Kullanıcı Sözleşmesi' : 'Gizlilik Politikası';
+  }
+  if (loc.startsWith('/home/m/')) {
+    final parts = loc.split('/').where((s) => s.isNotEmpty).toList(); // [home, m, <key>, ...]
+    final key = parts.length > 2 ? parts[2] : '';
+    final base = moduleByKey(key)?.title ?? key;
+    if (parts.length <= 3) return base;
+    final last = parts.last;
+    if (last == 'new') return '$base · Yeni';
+    if (last == 'edit') return '$base · Düzenle';
+    return base;
+  }
+  return 'Hanio';
+}
+
+// ======================= MOBILE: alt yüzen hub + modül menüsü =======================
+class _MobileShell extends StatefulWidget {
+  const _MobileShell({required this.location, required this.child});
+  final String location;
+  final Widget child;
+
+  @override
+  State<_MobileShell> createState() => _MobileShellState();
+}
+
+class _MobileShellState extends State<_MobileShell> {
+  void _go(String route) => context.go(route);
+
+  /// Izgara butonu: modul + hizli islem menusunu gercek bir modal bottom
+  /// sheet olarak acar (drag handle ile asagi surukleyerek kapatilabilir).
+  void _openMenu(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+      builder: (sheetCtx) => ClipRRect(
+        // Yuvarlak ust koseleri kendimiz kirpiyoruz ki doku tasmasin/koseler
+        // kaybolmasin. Handle da icerikte (dokunun ustunde).
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        child: DecoratedBox(
+          // Hub arka planinda saman kagidi dokusu (acik tema).
+          decoration: BoxDecoration(
+            color: surface,
+            image: DecorationImage(
+              image: AssetImage(isDark
+                  ? 'assets/textures/hay_dark.png'
+                  : 'assets/textures/hay.png'),
+              repeat: ImageRepeat.repeat,
+            ),
+          ),
+          child: _MenuSheet(
+            onGo: (route) {
+              Navigator.of(sheetCtx).pop();
+              context.go(route);
+            },
+          ),
+        ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Tek dis appbar: home'da logo+ad, diger tum ekranlarda geri+baslik.
+    // Ekranlar (widget.child) bu appbar'in ve yuzen hub'in arkasindan gecer.
+    return Scaffold(
+      appBar: _shellAppBar(context, widget.location),
+      body: Stack(children: [
+        Positioned.fill(child: widget.child),
+        Positioned(
+          left: 0, right: 0, bottom: 0,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Center(child: _hub(context)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _hub(BuildContext context) {
+    final band = context.palette.primary;
+    return Material(
+      color: band,
+      borderRadius: BorderRadius.circular(999),
+      elevation: 8,
+      shadowColor: Colors.black45,
+      child: Padding(
+        padding: const EdgeInsets.all(7),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => _go(HomeRoutes.home),
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(17, 8, 14, 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.home_outlined, color: Colors.white, size: 18),
+                SizedBox(width: 9),
+                Text('Anasayfa', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14.5)),
+              ]),
+            ),
+          ),
+          Material(
+            color: Colors.white.withValues(alpha: 0.18),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _openMenu(context),
+              child: const SizedBox(width: 44, height: 44, child: Icon(Icons.grid_view_rounded, color: Colors.white, size: 20)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _MenuSheet extends StatelessWidget {
+  const _MenuSheet({required this.onGo});
+  final void Function(String route) onGo;
+
+  static const _quick = [
+    (Icons.location_on_outlined, 'Ziyaret gir', VisitRoutes.list),
+    (Icons.account_balance_wallet_outlined, 'Ödeme al', PaymentRoutes.create),
+    (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
+    (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
+    final user = context.select((AuthCubit c) => c.state.user);
+
+    // Ikon arka plani yok — sade, primary renkli ikon.
+    Widget chip(IconData icon) => Icon(icon, color: p.primary, size: 24);
+
+    Widget sectionLabel(String t) => Padding(
+          padding: const EdgeInsets.only(bottom: 11),
+          child: Text(t.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: scheme.outline)),
+        );
+
+    final mods = <(IconData, String, String)>[
+      (Icons.home_outlined, 'Anasayfa', HomeRoutes.home),
+      for (final c in kModuleConfigs) (c.icon, c.title, c.route),
+    ];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // suruklenebilir tutamac (dokunun ustunde)
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 5,
+                      margin: const EdgeInsets.only(top: 8, bottom: 14),
+                      decoration: BoxDecoration(
+                        color: scheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  // profil
+                  Material(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => onGo(SettingsRoutes.settings),
+                      child: Padding(
+                        padding: const EdgeInsets.all(13),
+                        child: Row(children: [
+                          CircleAvatar(radius: 23, backgroundColor: p.primary, child: Text(initialsOf(user?.name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                          const SizedBox(width: 13),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                            Text('Rol: ${user?.role ?? '-'}', style: TextStyle(fontSize: 12.5, color: scheme.outline)),
+                          ])),
+                          Icon(Icons.chevron_right, color: scheme.outline),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  sectionLabel('Hızlı işlemler'),
+                  GridView.count(
+                    crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 3.6,
+                    children: [
+                      for (final q in _quick)
+                        _tileBtn(context, () => onGo(q.$3), chip(q.$1), q.$2),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  sectionLabel('Modüller'),
+                  GridView.count(
+                    crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.95,
+                    children: [
+                      for (final m in mods)
+                        _modBtn(context, () => onGo(m.$3), chip(m.$1), m.$2),
+                    ],
+                  ),
+      ]),
+    );
+  }
+
+  Widget _tileBtn(BuildContext context, VoidCallback onTap, Widget chip, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Row(children: [
+            chip,
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _modBtn(BuildContext context, VoidCallback onTap, Widget chip, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            chip,
+            const SizedBox(height: 8),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+}
+
+// ======================= WIDE: üst teal band =======================
+class _TopBand extends StatelessWidget {
+  const _TopBand({required this.location});
+  final String location;
+
+  bool _isSelected(String route) {
+    if (route == '/home') return location == '/home';
+    return location == route || location.startsWith('$route/');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final band = context.palette.primary;
+    final user = context.select((AuthCubit c) => c.state.user);
+
+    final items = <(IconData, String, String)>[
+      (Icons.dashboard_outlined, 'Genel Bakış', HomeRoutes.home),
+      for (final c in kModuleConfigs) (c.icon, c.title, c.route),
+    ];
+
+    Widget navBtn(IconData icon, String label, String route) {
+      final sel = _isSelected(route);
+      return Padding(
+        padding: const EdgeInsets.only(right: 3),
+        child: Material(
+          color: sel ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.go(route),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 17, color: Colors.white.withValues(alpha: sel ? 1 : 0.82)),
+                const SizedBox(width: 7),
+                Text(label, style: TextStyle(color: Colors.white.withValues(alpha: sel ? 1 : 0.82), fontWeight: FontWeight.w700, fontSize: 13.5)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget iconBtn(IconData icon, VoidCallback onTap) => Container(
+          margin: const EdgeInsets.only(left: 8),
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white, size: 18)),
+            ),
+          ),
+        );
+
+    return Container(
+      color: band,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+      child: Row(children: [
+        Container(
+          width: 38, height: 38,
+          decoration: BoxDecoration(color: const Color(0xFF0C3A30), borderRadius: BorderRadius.circular(12)),
+          alignment: Alignment.center,
+          child: const MioLogo(size: 22, color: Color(0xFF57C79A)),
+        ),
+        const SizedBox(width: 11),
+        const Text('Hanio', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+        const SizedBox(width: 16),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [for (final it in items) navBtn(it.$1, it.$2, it.$3)]),
+          ),
+        ),
+        iconBtn(Icons.search, () {}),
+        iconBtn(Icons.notifications_outlined, () => context.goSettings()),
+        Container(
+          margin: const EdgeInsets.only(left: 8),
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.2),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => context.goSettings(),
+              child: SizedBox(
+                width: 42, height: 42,
+                child: Center(child: Text(initialsOf(user?.name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

@@ -3,94 +3,51 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/mio_logo.dart';
 
-/// Web'de (genis ekran) uc auth ekraninda da sabit duran sol marka paneli.
+/// Web'de (geniş ekran) auth ekranlarında sol marka paneli — teal band.
 class AuthBrandPanel extends StatelessWidget {
   const AuthBrandPanel({super.key});
 
-  static const _features = <_Feature>[
-    _Feature(Icons.groups_outlined, 'Cari ve tedarikci takibi',
-        'Musteri ve tedarikcilerini tek yerde yonet'),
-    _Feature(Icons.account_balance_wallet_outlined, 'Anlik tahsilat ve bakiye',
-        'Kasa, cek ve vadeli tahsilati canli gor'),
-    _Feature(Icons.inventory_2_outlined, 'Stok ve siparis yonetimi',
-        'Depodan araca stok, uctan uca siparis'),
-    _Feature(Icons.location_on_outlined, 'Saha ziyaret ve rota',
-        'Check-in/out, konum ve ziyaret notlari'),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final band = Theme.of(context).colorScheme.primary;
     return Container(
-      color: AppColors.teal900,
-      padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
+      color: band,
+      padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 52),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              const MioLogo(size: 44, color: AppColors.teal400),
-              const SizedBox(width: 12),
-              Text('Hanio',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w500,
-                      )),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text('Sirket verinle konusan asistan',
-              style: TextStyle(color: AppColors.teal200, fontSize: 15)),
-          const SizedBox(height: 44),
-          for (final f in _features) _FeatureRow(f),
+          Row(children: [
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: const Color(0xFF0C3A30), borderRadius: BorderRadius.circular(14)),
+              alignment: Alignment.center,
+              child: const MioLogo(size: 28, color: Color(0xFF57C79A)),
+            ),
+            const SizedBox(width: 12),
+            const Text('Hanio', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+          ]),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Sahanın nabzı,\ntek ekranda.',
+                style: TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -1)),
+            const SizedBox(height: 18),
+            Text(
+              'Partner, ürün, sipariş ve tahsilatı; saha ekiplerin için sıcak ve sade bir CRM-ERP deneyiminde topladık.',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 16, height: 1.6),
+            ),
+          ]),
+          Row(children: [
+            _stat('%86', 'Tahsilat oranı'),
+            const SizedBox(width: 30),
+            _stat('6 modül', 'Tek panelde'),
+          ]),
         ],
       ),
     );
   }
-}
 
-class _Feature {
-  const _Feature(this.icon, this.title, this.subtitle);
-  final IconData icon;
-  final String title;
-  final String subtitle;
-}
-
-class _FeatureRow extends StatelessWidget {
-  const _FeatureRow(this.f);
-  final _Feature f;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(f.icon, color: AppColors.teal200, size: 22),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(f.title,
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500)),
-                const SizedBox(height: 3),
-                Text(f.subtitle,
-                    style: const TextStyle(color: AppColors.teal200, fontSize: 13, height: 1.3)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _stat(String value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 13)),
+      ]);
 }

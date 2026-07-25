@@ -14,7 +14,7 @@ class MioLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tint = color ?? (isDark ? AppColors.teal400 : AppColors.teal600);
+    final tint = color ?? (isDark ? context.palette.primaryVariant : context.palette.primary);
     return SvgPicture.asset(
       'assets/mio_logo.svg',
       width: size,

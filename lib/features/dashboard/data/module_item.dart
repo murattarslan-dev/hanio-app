@@ -10,7 +10,7 @@ class ModuleItem {
 }
 
 const kModules = <ModuleItem>[
-  ModuleItem(Icons.people_alt_outlined, 'Musteriler', Color(0xFF0F6E56)),
+  ModuleItem(Icons.people_alt_outlined, 'Musteriler', Color(0xFF0F766E)),
   ModuleItem(Icons.person_add_alt_1_outlined, 'Adaylar', Color(0xFF2563EB)),
   ModuleItem(Icons.location_on_outlined, 'Ziyaretler', Color(0xFFEA580C)),
   ModuleItem(Icons.inventory_2_outlined, 'Urunler', Color(0xFF7C3AED)),

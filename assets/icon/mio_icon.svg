@@ -1,8 +1,7 @@
-<svg width="1024" height="1024" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-  <rect width="48" height="48" fill="#04342C"/>
-  <g transform="translate(24 24) scale(0.72) translate(-24 -24)">
-    <g transform="rotate(-45 24 24)">
-      <path d="M6 34 C6 20, 14 8, 24 8 C34 8, 42 20, 42 34 C42 38, 38 40, 34 37 C30 33, 30 24, 24 24 C18 24, 18 33, 14 37 C10 40, 6 38, 6 34 Z" fill="#5DCAA5"/>
-    </g>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- Uygulama simgesi: bej zemin + teal kamis kalem imzasi. -->
+  <rect width="1024" height="1024" fill="#E8E1CE"/>
+  <g transform="translate(512 512) scale(5.66) translate(-57 -54)">
+    <path d="M 12 50 C 26 38 44 34 58 40 C 74 47 88 32 106 16 C 84 46 48 68 8 92 C 42 66 68 47 78 38 C 72 48 62 54 46 51 C 34 49 26 49 15 58 Z" fill="#0F766E"/>
   </g>
 </svg>

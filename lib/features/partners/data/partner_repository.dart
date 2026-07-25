@@ -80,7 +80,7 @@ final contactFormConfig = ModuleConfig(
   path: 'contacts',
   title: 'Baglanti',
   icon: Icons.person_outline,
-  color: const Color(0xFF0F6E56),
+  color: const Color(0xFF0F766E),
   itemTitle: (m) => (m['name'] ?? '').toString(),
   fields: const [
     FieldDef('name', 'Ad Soyad', required: true),

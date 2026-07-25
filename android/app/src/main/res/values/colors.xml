@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#04342C</color>
+    <color name="ic_launcher_background">#E8E1CE</color>
+    <!-- Acilis splash zemini — uygulama ikonu ile ayni bej. -->
+    <color name="splash_background">#E8E1CE</color>
 </resources>

@@ -13,10 +13,6 @@ class LegalPage extends StatelessWidget {
     final title = isPrivacy ? 'Gizlilik Politikası' : 'Kullanıcı Sözleşmesi';
     final body = isPrivacy ? _privacy : _terms;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/settings')),
-      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

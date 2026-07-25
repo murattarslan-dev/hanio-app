@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../data/survey_repository.dart';
 import '../logic/survey_questions_cubit.dart';
 
@@ -35,59 +36,186 @@ class _View extends StatelessWidget {
     );
   }
 
+  Widget _typeChip(BuildContext context, String label,
+      {Color? bg, Color? fg}) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg ?? p.primaryTint,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: fg ?? p.primaryInk,
+        ),
+      ),
+    );
+  }
+
+  Widget _questionCard(BuildContext context, Map<String, dynamic> q, int index) {
+    final p = context.palette;
+    final active = q['is_active'] != false;
+    final type = (q['type'] ?? '').toString();
+    final typeLabel = surveyTypeLabels[type] ?? (type.isEmpty ? 'Metin' : type);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _openForm(context, item: q),
+        child: Container(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: p.line),
+            boxShadow: p.shadowSm,
+          ),
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.surfaceAlt,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  '${q['sort_order'] ?? (index + 1)}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.ink2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (q['text'] ?? '').toString(),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.3,
+                        color: active ? p.onSurface : p.ink3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _typeChip(context, typeLabel),
+                        if (q['required'] == true)
+                          _typeChip(context, 'Zorunlu',
+                              bg: p.accentBg, fg: p.accentInk),
+                        if (!active)
+                          _typeChip(context, 'Pasif',
+                              bg: p.surfaceAlt, fg: p.ink2),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.edit_outlined, size: 18, color: p.ink3),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Anket Sorulari'),
-        leading: IconButton(
-            icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/visits')),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openForm(context),
-        child: const Icon(Icons.add),
-      ),
       body: BlocBuilder<SurveyQuestionsCubit, SurveyQState>(
         builder: (context, state) {
           switch (state.status) {
             case SurveyQStatus.loading:
               return const Center(child: CircularProgressIndicator());
             case SurveyQStatus.error:
-              return Center(child: Text(state.error ?? 'Hata'));
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.error_outline, size: 34, color: p.danger),
+                      const SizedBox(height: 10),
+                      Text(
+                        state.error ?? 'Hata',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: p.ink2, fontSize: 13.5),
+                      ),
+                    ],
+                  ),
+                ),
+              );
             case SurveyQStatus.loaded:
-              if (state.items.isEmpty) {
-                return Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('Henuz soru yok', style: TextStyle(color: scheme.outline)),
-                    const SizedBox(height: 8),
-                    FilledButton.icon(
-                      onPressed: () => _openForm(context),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Soru ekle'),
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                children: [
+                  Text(
+                    'Saha ziyaretlerinde sorulacak anket sorularini yonet.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: p.ink3,
                     ),
-                  ]),
-                );
-              }
-              return ListView.separated(
-                itemCount: state.items.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final q = state.items[i];
-                  final active = q['is_active'] != false;
-                  return ListTile(
-                    leading: CircleAvatar(child: Text('${q['sort_order'] ?? 0}')),
-                    title: Text((q['text'] ?? '').toString(),
-                        style: TextStyle(color: active ? null : scheme.outline)),
-                    subtitle: Text([
-                      surveyTypeLabels[(q['type'] ?? '').toString()] ?? q['type'],
-                      if (q['required'] == true) 'Zorunlu',
-                      if (!active) 'Pasif',
-                    ].where((e) => (e ?? '').toString().isNotEmpty).join('  ·  ')),
-                    trailing: const Icon(Icons.edit_outlined, size: 18),
-                    onTap: () => _openForm(context, item: q),
-                  );
-                },
+                  ),
+                  const SizedBox(height: 12),
+                  if (state.items.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 28),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.line2),
+                      ),
+                      child: Text(
+                        'Henuz soru eklenmedi',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: p.ink3,
+                        ),
+                      ),
+                    )
+                  else
+                    for (var i = 0; i < state.items.length; i++) ...[
+                      _questionCard(context, state.items[i], i),
+                      const SizedBox(height: 10),
+                    ],
+                  const SizedBox(height: 2),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: p.surfaceAlt,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.line2),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _openForm(context),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Yeni anket sorusu ekle'),
+                      ),
+                    ),
+                  ),
+                ],
               );
           }
         },
@@ -185,6 +313,7 @@ class _QuestionFormState extends State<_QuestionForm> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return AlertDialog(
       title: Text(widget.item == null ? 'Yeni soru' : 'Soru duzenle'),
       content: SizedBox(
@@ -245,8 +374,8 @@ class _QuestionFormState extends State<_QuestionForm> {
         if (widget.item != null)
           TextButton.icon(
             onPressed: _submitting ? null : _delete,
-            icon: const Icon(Icons.delete_outline, color: Colors.red),
-            label: const Text('Sil', style: TextStyle(color: Colors.red)),
+            icon: Icon(Icons.delete_outline, color: p.danger),
+            label: Text('Sil', style: TextStyle(color: p.danger)),
           ),
         TextButton(
             onPressed: _submitting ? null : () => Navigator.pop(context),

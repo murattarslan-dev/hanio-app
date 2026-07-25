@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
 
@@ -94,7 +95,7 @@ class _TeamPageState extends State<TeamPage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(backgroundColor: context.palette.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Çıkar'),
           ),
@@ -113,13 +114,9 @@ class _TeamPageState extends State<TeamPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     final meId = context.select((AuthCubit c) => c.state.user?.id);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ekip / Çalışanlar'),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/settings')),
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _invite,
         icon: const Icon(Icons.person_add_alt_1),
@@ -128,46 +125,134 @@ class _TeamPageState extends State<TeamPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text(_error!))
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.error_outline, color: p.danger, size: 40),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(onPressed: _load, child: const Text('Tekrar dene')),
+                    ],
+                  ),
+                )
               : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 640),
                     child: RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _users.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                        itemCount: _users.length + 1,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (_, i) {
-                          final u = _users[i];
+                          if (i == 0) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 2),
+                              child: Text(
+                                'EKİP ÜYELERİ'.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.6,
+                                  color: p.ink3,
+                                ),
+                              ),
+                            );
+                          }
+                          final u = _users[i - 1];
                           final role = (u['role'] ?? '').toString();
                           final isOwner = role == 'owner';
                           final active = u['is_active'] != false;
                           final isMe = u['id']?.toString() == meId;
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: isOwner ? const Color(0xFF0F6E56) : scheme.surfaceContainerHighest,
-                              child: Text(_initials((u['name'] ?? '').toString()),
-                                  style: TextStyle(color: isOwner ? Colors.white : scheme.onSurface, fontWeight: FontWeight.w700, fontSize: 13)),
+                          final name = (u['name'] ?? '').toString();
+                          final email = (u['email'] ?? '').toString();
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: p.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: p.line),
+                              boxShadow: p.shadowSm,
                             ),
-                            title: Row(children: [
-                              Flexible(child: Text((u['name'] ?? '').toString(), overflow: TextOverflow.ellipsis)),
-                              if (isMe) ...[
-                                const SizedBox(width: 6),
-                                Text('(sen)', style: TextStyle(fontSize: 12, color: scheme.outline)),
-                              ],
-                            ]),
-                            subtitle: Text((u['email'] ?? '').toString()),
-                            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                              _tag(isOwner ? 'Sahip' : 'Çalışan', isOwner ? const Color(0xFF0F6E56) : const Color(0xFF64748B)),
-                              if (!active) ...[const SizedBox(width: 6), _tag('Bekliyor', const Color(0xFFD97706))],
-                              if (!isOwner && !isMe)
-                                IconButton(
-                                  tooltip: 'Çıkar',
-                                  icon: const Icon(Icons.remove_circle_outline, color: Color(0xFFDC2626)),
-                                  onPressed: () => _remove(u),
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isOwner ? p.primary : p.primaryTint,
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: Text(
+                                    _initials(name),
+                                    style: TextStyle(
+                                      color: isOwner ? Colors.white : p.primaryInk,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
                                 ),
-                            ]),
+                                const SizedBox(width: 13),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w800,
+                                                color: p.onSurface,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isMe) ...[
+                                            const SizedBox(width: 6),
+                                            Text('(sen)', style: TextStyle(fontSize: 12, color: p.ink3)),
+                                          ],
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        email,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12.5, color: p.ink3),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          _tag(
+                                            isOwner ? 'Sahip' : 'Çalışan',
+                                            isOwner ? p.primaryInk : p.ink2,
+                                            isOwner ? p.primaryTint : p.surfaceAlt,
+                                          ),
+                                          if (!active) _tag('Bekliyor', p.accentInk, p.accentBg),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (!isOwner && !isMe)
+                                  IconButton(
+                                    tooltip: 'Çıkar',
+                                    icon: Icon(Icons.remove_circle_outline, color: p.danger),
+                                    onPressed: () => _remove(u),
+                                  ),
+                              ],
+                            ),
                           );
                         },
                       ),
@@ -177,10 +262,10 @@ class _TeamPageState extends State<TeamPage> {
     );
   }
 
-  Widget _tag(String t, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
+  Widget _tag(String t, Color color, Color bg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: color)),
       );
 
   String _initials(String name) {

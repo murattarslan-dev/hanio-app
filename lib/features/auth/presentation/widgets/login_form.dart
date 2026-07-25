@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../auth_module.dart';
 import '../../logic/login_cubit.dart';
 
 /// Paylasilan giris formu (email + Kod Gonder + kayit linki).
@@ -24,6 +25,7 @@ class _LoginFormState extends State<LoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return BlocBuilder<LoginCubit, LoginState>(
       builder: (context, state) {
         final loading = state.status == LoginStatus.loading;
@@ -31,29 +33,111 @@ class _LoginFormState extends State<LoginForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            // E-posta etiketi + alani (tasarim: label ustte, surface-2 dolgu)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'E-posta',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.ink2,
+                ),
+              ),
+            ),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'E-posta',
-                prefixIcon: Icon(Icons.mail_outline),
+              style: TextStyle(fontSize: 14.5, color: p.onSurface),
+              decoration: InputDecoration(
+                hintText: 'ad@firma.com',
+                hintStyle: TextStyle(fontSize: 14.5, color: p.ink3),
+                filled: true,
+                fillColor: p.surfaceAlt,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  borderSide: BorderSide(color: p.line2),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  borderSide: BorderSide(color: p.primary, width: 1.5),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: loading
-                  ? null
-                  : () => context.read<LoginCubit>().requestOtp(_email.text.trim()),
-              child: loading
-                  ? const SizedBox(
-                      height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Kod Gonder'),
+            const SizedBox(height: 14),
+            // Birincil buton: "Giris kodu gonder" (teal, beyaz metin)
+            SizedBox(
+              height: 50,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                onPressed: loading
+                    ? null
+                    : () =>
+                        context.read<LoginCubit>().requestOtp(_email.text.trim()),
+                child: loading
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Giris kodu gonder'),
+              ),
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => context.go('/register'),
-              child: const Text('Sirketini olustur'),
+            const SizedBox(height: 12),
+            // Guvenlik notu: sifre yok, kod ile giris
+            Row(
+              children: [
+                Icon(Icons.verified_user_outlined, size: 15, color: p.ink3),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Sifre yok — guvenli kod ile giris.',
+                    style: TextStyle(fontSize: 12.5, color: p.ink3),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            // Kayit linki (nav: pushRegister korunur)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Hesabin yok mu? ',
+                    style: TextStyle(fontSize: 13.5, color: p.ink3),
+                  ),
+                  GestureDetector(
+                    // Register'i login'in ustune push ediyoruz (auth modul nav API'si).
+                    onTap: () => context.pushRegister(),
+                    child: Text(
+                      'Kayit ol',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: p.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         );

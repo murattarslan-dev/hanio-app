@@ -12,7 +12,7 @@ const _plans = [
       ['3 kullanıcı', '100 partner', '1 depo', 'Temel raporlar']),
   _Plan('basic', 'Başlangıç', '₺299/ay', Color(0xFF2563EB),
       ['7 kullanıcı', '1.000 partner', '3 depo', 'Tüm modüller']),
-  _Plan('premium', 'Premium', '₺799/ay', Color(0xFF0F6E56),
+  _Plan('premium', 'Premium', '₺799/ay', Color(0xFF0F766E),
       ['15 kullanıcı', 'Sınırsız partner', '5 depo', 'Öncelikli destek']),
   _Plan('enterprise', 'Kurumsal', 'Özel fiyat', Color(0xFF7C3AED),
       ['Sınırsız kullanıcı', 'Sınırsız her şey', 'Ayrı veritabanı', 'Özel entegrasyon']),

@@ -6,22 +6,13 @@ import 'package:image_picker/image_picker.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/page_action_bar.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/task.dart';
 import '../data/task_repository.dart';
 import '../logic/task_detail_cubit.dart';
-
-const _red = Color(0xFFDC2626);
-const _statusColors = {
-  'todo': Color(0xFF9CA3AF),
-  'in_progress': Color(0xFF2563EB),
-  'done': Color(0xFF059669),
-};
-const _priorityColors = {
-  'low': Color(0xFF6B7B75),
-  'normal': Color(0xFF2563EB),
-  'high': Color(0xFFDC2626),
-};
+import '../tasks_module.dart';
 
 class TaskDetailPage extends StatelessWidget {
   const TaskDetailPage({super.key, required this.id});
@@ -95,6 +86,7 @@ class _DetailViewState extends State<_DetailView> {
   }
 
   Future<void> _delete() async {
+    final p = context.palette;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -102,7 +94,7 @@ class _DetailViewState extends State<_DetailView> {
         content: const Text('Bu görev kalıcı olarak silinecek.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: _red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
         ],
       ),
     );
@@ -110,7 +102,7 @@ class _DetailViewState extends State<_DetailView> {
     final err = await context.read<TaskDetailCubit>().remove();
     if (!mounted) return;
     if (err == null) {
-      context.go('/m/tasks');
+      context.goTasks();
     } else {
       _snack(err);
     }
@@ -133,13 +125,13 @@ class _DetailViewState extends State<_DetailView> {
           TaskDetailStatus.loaded => _content(context, state),
         };
         if (isWide(context)) {
-          final scheme = Theme.of(context).colorScheme;
+          final p = context.palette;
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: scheme.surface, border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/tasks')),
+                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goTasks()),
                 const SizedBox(width: 6),
                 Text('Görev', style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
@@ -150,125 +142,294 @@ class _DetailViewState extends State<_DetailView> {
           ]);
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Görev'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/tasks')), actions: actions),
-          body: body,
+          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
         );
       },
     );
   }
 
   Widget _content(BuildContext context, TaskDetailState state) {
+    final p = context.palette;
     final wide = isWide(context);
     final task = state.task;
     final requiresMedia = task['requires_media_on_complete'] == true;
     final status = (task['status'] ?? 'todo').toString();
     final priority = (task['priority'] ?? 'normal').toString();
-    final sc = _statusColors[status] ?? Theme.of(context).colorScheme.outline;
-    final pc = _priorityColors[priority] ?? Theme.of(context).colorScheme.outline;
 
-    final head = Row(children: [
-      Container(width: 12, height: 12, decoration: BoxDecoration(color: sc, shape: BoxShape.circle)),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text((task['title'] ?? '').toString(), style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, children: [
-          _tag(taskStatusLabels[status] ?? status, sc),
-          _tag(taskPriorityLabels[priority] ?? priority, pc),
-          if (requiresMedia) _tag('Medya zorunlu', const Color(0xFFD97706)),
-        ]),
-      ])),
-    ]);
-
-    final descCard = (task['description'] ?? '').toString().isEmpty
-        ? null
-        : _card(context, title: 'Açıklama', child: Text(task['description'].toString(), style: const TextStyle(height: 1.5)));
-
-    final statusCard = _card(context, title: 'Durum', child: SegmentedButton<String>(
-      showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: 'todo', label: Text('Yapılacak')),
-        ButtonSegment(value: 'in_progress', label: Text('Devam')),
-        ButtonSegment(value: 'done', label: Text('Tamam')),
-      ],
-      selected: {status},
-      onSelectionChanged: (sel) => _changeStatus(sel.first),
-    ));
-
-    final mediaCard = _card(context, title: 'Medya (${state.attachments.length})', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (state.attachments.isEmpty)
-        Text('Medya yok', style: TextStyle(color: Theme.of(context).colorScheme.outline))
-      else
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final a in state.attachments)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network((a['url'] ?? '').toString(), width: 88, height: 88, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(width: 88, height: 88, color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const Icon(Icons.broken_image_outlined))),
+    // --- Başlık kartı -------------------------------------------------------
+    final head = Container(
+      decoration: _cardDeco(p, 18),
+      padding: const EdgeInsets.all(18),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              (task['title'] ?? '').toString(),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface, height: 1.25),
             ),
-        ]),
-      const SizedBox(height: 8),
-      Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _pickMedia, icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: const Text('Ekle'))),
-    ]));
-
-    final commentsCard = _card(context, title: 'Yorumlar (${state.comments.length})', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (final c in state.comments)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.chat_bubble_outline, size: 18, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(width: 10),
-            Expanded(child: Text((c['body'] ?? '').toString())),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              _statusChip(p, status),
+              if (requiresMedia) _chip(p, 'Medya zorunlu', p.accentBg, p.accentInk),
+            ]),
           ]),
         ),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(child: TextField(controller: _comment, decoration: const InputDecoration(isDense: true, hintText: 'Yorum ekle...'), onSubmitted: (_) => _sendComment())),
-        const SizedBox(width: 8),
-        IconButton.filled(onPressed: _sendComment, icon: const Icon(Icons.send)),
+        const SizedBox(width: 12),
+        _prioChip(p, priority),
       ]),
-    ]));
+    );
 
+    // --- Durum kartı --------------------------------------------------------
+    final statusCard = Container(
+      decoration: _cardDeco(p, 16),
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionLabel(p, 'Durum'),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'todo', label: Text('Yapılacak')),
+              ButtonSegment(value: 'in_progress', label: Text('Devam')),
+              ButtonSegment(value: 'done', label: Text('Tamam')),
+            ],
+            selected: {status},
+            onSelectionChanged: (sel) => _changeStatus(sel.first),
+          ),
+        ),
+      ]),
+    );
+
+    // --- Bilgi satırları kartı ---------------------------------------------
+    final infoCard = Container(
+      decoration: _cardDeco(p, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(children: [
+        _infoRow(p, 'Öncelik', taskPriorityLabels[priority] ?? priority, last: true),
+      ]),
+    );
+
+    // --- Açıklama kartı -----------------------------------------------------
+    final desc = (task['description'] ?? '').toString();
+    final descCard = desc.isEmpty
+        ? null
+        : Container(
+            decoration: _cardDeco(p, 16),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _sectionLabel(p, 'Açıklama'),
+              const SizedBox(height: 8),
+              Text(desc, style: TextStyle(fontSize: 13.5, color: p.ink2, height: 1.6)),
+            ]),
+          );
+
+    // --- Medya kartı --------------------------------------------------------
+    final mediaCard = Container(
+      decoration: _cardDeco(p, 16),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionLabel(p, 'Medya'),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: _pickMedia,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: p.surfaceAlt,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: p.line2, width: 2),
+            ),
+            child: Column(children: [
+              Icon(Icons.cloud_upload_outlined, size: 22, color: p.ink3),
+              const SizedBox(height: 5),
+              Text('Fotoğraf / belge ekle',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+            ]),
+          ),
+        ),
+        if (state.attachments.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final a in state.attachments)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: Image.network(
+                  (a['url'] ?? '').toString(),
+                  width: 88,
+                  height: 88,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 88,
+                    height: 88,
+                    color: p.surfaceAlt,
+                    child: Icon(Icons.broken_image_outlined, color: p.ink3),
+                  ),
+                ),
+              ),
+          ]),
+        ],
+      ]),
+    );
+
+    // --- Yorumlar kartı -----------------------------------------------------
+    final commentsCard = Container(
+      decoration: _cardDeco(p, 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionLabel(p, 'Yorumlar'),
+        const SizedBox(height: 4),
+        for (final c in state.comments)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.chat_bubble_outline, size: 16, color: p.primaryInk),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text((c['body'] ?? '').toString(),
+                    style: TextStyle(fontSize: 13, color: p.ink2, height: 1.5)),
+              ),
+            ]),
+          ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _comment,
+              decoration: const InputDecoration(isDense: true, hintText: 'Yorum yaz…'),
+              onSubmitted: (_) => _sendComment(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: p.primary,
+            borderRadius: BorderRadius.circular(11),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(11),
+              onTap: _sendComment,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                child: Icon(Icons.send, size: 18, color: p.onPrimary),
+              ),
+            ),
+          ),
+        ]),
+      ]),
+    );
+
+    // --- Yerleşim -----------------------------------------------------------
     final mainCol = <Widget>[];
-    if (descCard != null) mainCol.addAll([descCard, const SizedBox(height: 16)]);
-    mainCol.addAll([mediaCard, const SizedBox(height: 16), commentsCard]);
+    if (descCard != null) mainCol.addAll([descCard, const SizedBox(height: 12)]);
+    mainCol.addAll([mediaCard, const SizedBox(height: 12), commentsCard]);
 
-    final children = <Widget>[head, const SizedBox(height: 16)];
     if (wide) {
-      children.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Column(children: mainCol)),
-        const SizedBox(width: 16),
-        SizedBox(width: 300, child: statusCard),
-      ]));
-    } else {
-      children.add(statusCard);
-      children.add(const SizedBox(height: 16));
-      children.addAll(mainCol);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: Column(children: [
+                head,
+                const SizedBox(height: 12),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Column(children: mainCol)),
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 300,
+                    child: Column(children: [
+                      statusCard,
+                      const SizedBox(height: 12),
+                      infoCard,
+                    ]),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+        ],
+      );
     }
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 28),
-      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: children)))],
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+      children: [
+        head,
+        const SizedBox(height: 12),
+        statusCard,
+        const SizedBox(height: 12),
+        infoCard,
+        const SizedBox(height: 12),
+        ...mainCol,
+      ],
     );
   }
 
-  Widget _card(BuildContext context, {required String title, required Widget child}) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.outlineVariant)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        const SizedBox(height: 10),
-        child,
-      ]),
-    );
-  }
-
-  Widget _tag(String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
+  BoxDecoration _cardDeco(AppPalette p, double radius) => BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: p.line),
+        boxShadow: p.shadowSm,
       );
+
+  Widget _sectionLabel(AppPalette p, String t) => Text(
+        t.toUpperCase(),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3),
+      );
+
+  Widget _infoRow(AppPalette p, String label, String value, {bool last = false}) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: p.line)),
+        ),
+        child: Row(children: [
+          Text(label, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          const Spacer(),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _chip(AppPalette p, String t, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+      );
+
+  Widget _statusChip(AppPalette p, String status) {
+    final label = taskStatusLabels[status] ?? status;
+    switch (status) {
+      case 'done':
+        return _chip(p, label, p.primaryTint, p.primaryInk);
+      case 'in_progress':
+        return _chip(p, label, p.accentBg, p.accentInk);
+      default:
+        return _chip(p, label, p.surfaceAlt, p.ink2);
+    }
+  }
+
+  Widget _prioChip(AppPalette p, String priority) {
+    final label = taskPriorityLabels[priority] ?? priority;
+    switch (priority) {
+      case 'high':
+        return _chip(p, label, p.dangerBg, p.danger);
+      case 'low':
+        return _chip(p, label, p.surfaceAlt, p.ink2);
+      default:
+        return _chip(p, label, p.primaryTint, p.primaryInk);
+    }
+  }
 }

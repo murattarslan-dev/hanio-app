@@ -27,5 +27,5 @@ class ModuleConfig {
   final List<FieldDef> fields;
   final bool canWrite; // false ise sadece liste/detay/sil (orn: orders, payments)
 
-  String get route => '/m/$key';
+  String get route => '/home/m/$key';
 }

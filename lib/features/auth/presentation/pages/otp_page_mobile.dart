@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
+import '../../auth_module.dart';
 import '../widgets/otp_form.dart';
 
 class OtpMobilePage extends StatelessWidget {
@@ -15,7 +14,7 @@ class OtpMobilePage extends StatelessWidget {
         title: const Text('Dogrulama'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/login'),
+          onPressed: () => context.goLogin(),
         ),
       ),
       body: SafeArea(

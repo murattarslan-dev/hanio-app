@@ -5,18 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/lead_repository.dart';
+import '../leads_module.dart';
 import '../logic/lead_list_cubit.dart';
 
 const leadStatusLabels = {
   'new': 'Yeni', 'contacted': 'Görüşüldü', 'qualified': 'Nitelikli',
   'proposal': 'Teklif', 'won': 'Kazanıldı', 'lost': 'Kaybedildi',
-};
-const leadStatusColors = {
-  'new': Color(0xFF2563EB), 'contacted': Color(0xFF0891B2), 'qualified': Color(0xFF7C3AED),
-  'proposal': Color(0xFFD97706), 'won': Color(0xFF059669), 'lost': Color(0xFFDC2626),
 };
 
 class LeadsListPage extends StatelessWidget {
@@ -49,20 +47,97 @@ Widget _search(BuildContext context) => TextField(
       decoration: const InputDecoration(isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
     );
 
+String _initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  final first = parts.first.substring(0, 1);
+  final second = parts.length > 1 ? parts.last.substring(0, 1) : '';
+  return (first + second).toUpperCase();
+}
+
+String _leadSub(Map<String, dynamic> m) {
+  for (final k in const ['company_name', 'phone', 'source']) {
+    final v = (m[k] ?? '').toString();
+    if (v.isNotEmpty) return v;
+  }
+  return '';
+}
+
+Widget _avatar(AppPalette p, String name, {double size = 44, double radius = 13, double fontSize = 14}) => Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: p.line2),
+      ),
+      child: Text(_initials(name), style: TextStyle(fontWeight: FontWeight.w800, fontSize: fontSize, color: p.ink2)),
+    );
+
+Widget _statusChip(AppPalette p, String st) {
+  final label = leadStatusLabels[st] ?? (st.isEmpty ? '—' : st);
+  Color bg;
+  Color fg;
+  switch (st) {
+    case 'won':
+    case 'qualified':
+      bg = p.primaryTint;
+      fg = p.primaryInk;
+      break;
+    case 'proposal':
+      bg = p.accentBg;
+      fg = p.accentInk;
+      break;
+    case 'lost':
+      bg = p.dangerBg;
+      fg = p.danger;
+      break;
+    default:
+      bg = p.surfaceAlt;
+      fg = p.ink2;
+  }
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+    child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+  );
+}
+
 class _Filters extends StatelessWidget {
   const _Filters();
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final cur = context.select((LeadListCubit c) => c.state.filter);
     final entries = [const MapEntry('', 'Tümü'), ...leadStatusLabels.entries];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(children: [
-        for (final e in entries) Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(label: Text(e.value), selected: cur == e.key, onSelected: (_) => context.read<LeadListCubit>().setFilter(e.key)),
-        ),
+        for (final e in entries)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () => context.read<LeadListCubit>().setFilter(e.key),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: cur == e.key ? p.primary : p.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: cur == e.key ? p.primary : p.line2),
+                ),
+                child: Text(
+                  e.value,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: cur == e.key ? p.onPrimary : p.ink2,
+                  ),
+                ),
+              ),
+            ),
+          ),
       ]),
     );
   }
@@ -73,15 +148,15 @@ class _WebView extends StatelessWidget {
   const _WebView();
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return Column(children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(color: scheme.surface, border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Text('Adaylar', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
-          BlocBuilder<LeadListCubit, LeadListState>(builder: (_, s) => Text('· ${s.total} aday', style: TextStyle(color: scheme.outline, fontSize: 12))),
+          BlocBuilder<LeadListCubit, LeadListState>(builder: (_, s) => Text('· ${s.total} aday', style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
           SizedBox(width: 240, child: _search(context)),
           const SizedBox(width: 8),
@@ -99,27 +174,27 @@ class _Table extends StatelessWidget {
   const _Table();
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return BlocBuilder<LeadListCubit, LeadListState>(
       builder: (context, state) {
         if (state.status == LeadListStatus.loading && state.items.isEmpty) return const Center(child: CircularProgressIndicator());
         if (state.status == LeadListStatus.error) return _errBox(context, state.error);
-        Widget head(String t, int flex, {bool r = false}) => Expanded(flex: flex, child: Text(t, textAlign: r ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.outline, letterSpacing: .4)));
+        Widget head(String t, int flex, {bool r = false}) => Expanded(flex: flex, child: Text(t, textAlign: r ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
-            decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: scheme.outlineVariant)),
+            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line), boxShadow: p.shadowSm),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
               Container(
-                color: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                color: p.surfaceAlt,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [head('ADAY', 4), head('DURUM', 2), head('KAYNAK', 2), head('TAHMİNİ DEĞER', 2, r: true), const SizedBox(width: 34)]),
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(child: Text('Aday yok', style: TextStyle(color: scheme.outline)))
-                    : ListView.separated(itemCount: state.items.length, separatorBuilder: (_, __) => Divider(height: 1, color: scheme.outlineVariant), itemBuilder: (_, i) => _row(context, state.items[i])),
+                    ? Center(child: Text('Aday yok', style: TextStyle(color: p.ink3)))
+                    : ListView.separated(itemCount: state.items.length, separatorBuilder: (_, __) => Divider(height: 1, color: p.line), itemBuilder: (_, i) => _row(context, state.items[i])),
               ),
             ]),
           ),
@@ -129,26 +204,26 @@ class _Table extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, Map<String, dynamic> m) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     final st = (m['status'] ?? '').toString();
-    final color = leadStatusColors[st] ?? scheme.outline;
+    final name = (m['name'] ?? '').toString();
     return InkWell(
-      onTap: () => context.go('/m/leads/${m['id']}'),
+      onTap: () => context.goLeadDetail('${m['id']}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
           Expanded(flex: 4, child: Row(children: [
-            CircleAvatar(radius: 17, backgroundColor: color.withValues(alpha: .15), child: Icon(Icons.person_outline, color: color, size: 18)),
+            _avatar(p, name, size: 34, radius: 10, fontSize: 12),
             const SizedBox(width: 11),
             Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((m['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-              if ((m['company_name'] ?? '').toString().isNotEmpty) Text(m['company_name'].toString(), style: TextStyle(fontSize: 11.5, color: scheme.outline)),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+              if ((m['company_name'] ?? '').toString().isNotEmpty) Text(m['company_name'].toString(), style: TextStyle(fontSize: 11.5, color: p.ink3)),
             ])),
           ])),
-          Expanded(flex: 2, child: _tag(leadStatusLabels[st] ?? st, color)),
-          Expanded(flex: 2, child: Text((m['source'] ?? '—').toString(), style: TextStyle(fontSize: 13, color: scheme.outline))),
-          Expanded(flex: 2, child: Text(money(m['estimated_value'], currency: (m['currency'] ?? '').toString()), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700))),
-          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: scheme.outline)),
+          Expanded(flex: 2, child: Align(alignment: Alignment.centerLeft, child: _statusChip(p, st))),
+          Expanded(flex: 2, child: Text((m['source'] ?? '—').toString(), style: TextStyle(fontSize: 13, color: p.ink3))),
+          Expanded(flex: 2, child: Text(money(m['estimated_value'], currency: (m['currency'] ?? '').toString()), textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface))),
+          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
         ]),
       ),
     );
@@ -161,13 +236,13 @@ class _MobileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Adaylar'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/home'))),
+      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      bottomNavigationBar: const _Pager(compact: true),
       body: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 2), child: _search(context)),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: _search(context)),
         const _Filters(),
         const Expanded(child: _Cards()),
+        const _Pager(compact: true),
       ]),
     );
   }
@@ -177,14 +252,14 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return BlocBuilder<LeadListCubit, LeadListState>(
       builder: (context, state) {
         if (state.status == LeadListStatus.loading && state.items.isEmpty) return const Center(child: CircularProgressIndicator());
         if (state.status == LeadListStatus.error) return _errBox(context, state.error);
-        if (state.items.isEmpty) return Center(child: Text('Aday yok', style: TextStyle(color: scheme.outline)));
+        if (state.items.isEmpty) return Center(child: Text('Aday yok', style: TextStyle(color: p.ink3)));
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
           itemCount: state.items.length,
           itemBuilder: (_, i) => _card(context, state.items[i]),
         );
@@ -193,38 +268,49 @@ class _Cards extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, Map<String, dynamic> m) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     final st = (m['status'] ?? '').toString();
-    final color = leadStatusColors[st] ?? scheme.outline;
+    final name = (m['name'] ?? '').toString();
+    final sub = _leadSub(m);
+    final value = money(m['estimated_value'], currency: (m['currency'] ?? '').toString());
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => context.go('/m/leads/${m['id']}'),
+          onTap: () => context.goLeadDetail('${m['id']}'),
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.outlineVariant)),
-            child: Column(children: [
-              Row(children: [
-                CircleAvatar(radius: 22, backgroundColor: color.withValues(alpha: .15), child: Icon(Icons.person_outline, color: color, size: 22)),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text((m['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                  Text([
-                    if ((m['company_name'] ?? '').toString().isNotEmpty) m['company_name'],
-                    if ((m['phone'] ?? '').toString().isNotEmpty) m['phone'],
-                  ].join('  ·  '), style: TextStyle(fontSize: 12, color: scheme.outline)),
-                ])),
-                _tag(leadStatusLabels[st] ?? st, color),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                if ((m['source'] ?? '').toString().isNotEmpty) Text(m['source'].toString(), style: TextStyle(fontSize: 12, color: scheme.outline)),
-                const Spacer(),
-                Text(money(m['estimated_value'], currency: (m['currency'] ?? '').toString()), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: p.line),
+              boxShadow: p.shadowSm,
+            ),
+            child: Row(children: [
+              _avatar(p, name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: p.onSurface)),
+                  if (sub.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Row(children: [
+                      Icon(Icons.person_outline, size: 13, color: p.ink3),
+                      const SizedBox(width: 5),
+                      Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                    ]),
+                  ],
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                _statusChip(p, st),
+                if (value.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.onSurface)),
+                ],
               ]),
             ]),
           ),
@@ -234,14 +320,10 @@ class _Cards extends StatelessWidget {
   }
 }
 
-Widget _tag(String t, Color c) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
-    );
-
 Widget _errBox(BuildContext context, String? err) => Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.error_outline, color: context.palette.danger, size: 32),
+        const SizedBox(height: 8),
         Text(err ?? 'Hata'),
         const SizedBox(height: 12),
         FilledButton(onPressed: () => context.read<LeadListCubit>().load(), child: const Text('Tekrar dene')),
@@ -253,7 +335,7 @@ class _Pager extends StatelessWidget {
   final bool compact;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final p = context.palette;
     return BlocBuilder<LeadListCubit, LeadListState>(
       builder: (context, s) {
         if (s.total == 0) return const SizedBox.shrink();
@@ -262,16 +344,16 @@ class _Pager extends StatelessWidget {
         final to = (s.page * s.pageSize).clamp(0, s.total);
         Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(visualDensity: VisualDensity.compact, onPressed: on ? cb : null, icon: Icon(ic, size: 20));
         return Container(
-          decoration: BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: scheme.outlineVariant))),
+          decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
           child: SafeArea(
             top: false,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(children: [
-                Text('$from–$to / ${s.total}', style: TextStyle(fontSize: 12, color: scheme.outline)),
+                Text('$from–$to / ${s.total}', style: TextStyle(fontSize: 12, color: p.ink3)),
                 const Spacer(),
                 nav(Icons.chevron_left, s.page > 1, () => cubit.setPage(s.page - 1)),
-                Text('${s.page} / ${s.totalPages}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
                 nav(Icons.chevron_right, s.page < s.totalPages, () => cubit.setPage(s.page + 1)),
               ]),
             ),

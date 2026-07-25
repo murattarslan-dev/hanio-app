@@ -5,19 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/page_action_bar.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
+import '../../stock/stock_module.dart';
 import '../data/warehouse_repository.dart';
 import '../logic/warehouse_detail_cubit.dart';
+import '../warehouses_module.dart';
 import 'warehouses_list_page.dart' show warehouseTypeLabels, warehouseIcon;
 import 'widgets/stock_op_dialog.dart';
-
-const _red = Color(0xFFDC2626);
-const _typeColors = {
-  'main': Color(0xFF0F6E56),
-  'vehicle': Color(0xFF2563EB),
-  'store': Color(0xFFD97706),
-};
 
 class WarehouseDetailPage extends StatelessWidget {
   const WarehouseDetailPage({super.key, required this.id});
@@ -50,6 +47,7 @@ class _DetailView extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context) async {
+    final p = context.palette;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -57,7 +55,7 @@ class _DetailView extends StatelessWidget {
         content: const Text('Bu depo kalıcı olarak silinecek.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: _red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
         ],
       ),
     );
@@ -65,7 +63,7 @@ class _DetailView extends StatelessWidget {
     final err = await context.read<WarehouseDetailCubit>().remove();
     if (!context.mounted) return;
     if (err == null) {
-      context.go('/m/warehouses');
+      context.goWarehouses();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
     }
@@ -83,7 +81,7 @@ class _DetailView extends StatelessWidget {
         final loaded = state.status == WarehouseDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(tooltip: 'Hareketler', icon: const Icon(Icons.receipt_long_outlined), onPressed: () => context.go('/stock-movements?warehouse_id=$id')),
+                IconButton(tooltip: 'Hareketler', icon: const Icon(Icons.receipt_long_outlined), onPressed: () => context.goStockMovements(warehouseId: id)),
                 IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context, state.warehouse)),
                 IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
               ]
@@ -94,13 +92,13 @@ class _DetailView extends StatelessWidget {
           WarehouseDetailStatus.loaded => _content(context, state),
         };
         if (isWide(context)) {
-          final scheme = Theme.of(context).colorScheme;
+          final p = context.palette;
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: scheme.surface, border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/warehouses')),
+                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goWarehouses()),
                 const SizedBox(width: 6),
                 Text('Depo', style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
@@ -111,8 +109,7 @@ class _DetailView extends StatelessWidget {
           ]);
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Depo'), leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/m/warehouses')), actions: actions),
-          body: body,
+          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
         );
       },
     );
@@ -122,96 +119,314 @@ class _DetailView extends StatelessWidget {
     final wide = isWide(context);
     final w = state.warehouse;
     final type = (w['type'] ?? '').toString();
-    final color = _typeColors[type] ?? Theme.of(context).colorScheme.outline;
+    final city = (w['city'] ?? '').toString();
 
-    final head = Row(children: [
-      CircleAvatar(radius: 26, backgroundColor: color.withValues(alpha: .15), child: Icon(warehouseIcon(type), color: color, size: 26)),
-      const SizedBox(width: 14),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text((w['name'] ?? '').toString(), style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 6),
-        _tag(warehouseTypeLabels[type] ?? type, color),
-      ])),
+    final head = _headerCard(context, w, type, city);
+    final kpis = Row(children: [
+      Expanded(child: _kpiCard(context, 'Toplam Ürün', '${state.stocks.length}')),
+      const SizedBox(width: 10),
+      Expanded(child: _kpiCard(context, 'Bölge', city.isEmpty ? '—' : city)),
     ]);
+    final ops = _stockOpsCard(context, state);
+    final info = _infoCard(context, w, type, city);
+    final stocks = _stocksCard(context, state);
+    final editBtn = SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: () => _edit(context, state.warehouse),
+        icon: const Icon(Icons.edit_outlined, size: 18),
+        label: const Text('Depoyu Düzenle'),
+      ),
+    );
 
-    final infoCard = _infoCard(context, 'Bilgiler', [
-      ('Şehir', w['city']),
-      ('Adres', w['address']),
-      ('Telefon', w['phone']),
-      ('Plaka', w['vehicle_plate']),
-    ]);
-
-    final stocksCard = _card(context, title: 'Stoklar (${state.stocks.length})', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (state.stocks.isEmpty)
-        Text('Stok yok', style: TextStyle(color: Theme.of(context).colorScheme.outline))
-      else
-        for (final s in state.stocks)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Row(children: [
-              Icon(Icons.inventory_2_outlined, size: 18, color: Theme.of(context).colorScheme.outline),
-              const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(state.names[(s['product_id'] ?? '').toString()] ?? 'Ürün', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                Text('Mevcut: ${qty(s['available_quantity'] ?? s['quantity'])}', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline)),
-              ])),
-              Text(qty(s['quantity']), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ]),
-          ),
-      const SizedBox(height: 8),
-      Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => _stockOp(context, state.names), icon: const Icon(Icons.swap_horiz, size: 18), label: const Text('Stok işlemi'))),
-    ]));
-
-    final children = <Widget>[head, const SizedBox(height: 16)];
     if (wide) {
-      children.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: stocksCard),
-        const SizedBox(width: 16),
-        SizedBox(width: 300, child: infoCard),
-      ]));
-    } else {
-      children.addAll([infoCard, const SizedBox(height: 16), stocksCard]);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1000),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                head,
+                const SizedBox(height: 16),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      ops,
+                      const SizedBox(height: 16),
+                      _sectionTitle(context, 'Stok Kalemleri'),
+                      const SizedBox(height: 10),
+                      stocks,
+                    ]),
+                  ),
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 320,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      kpis,
+                      const SizedBox(height: 16),
+                      info,
+                      const SizedBox(height: 16),
+                      editBtn,
+                    ]),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+        ],
+      );
     }
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 28),
-      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: children)))],
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+      children: [
+        head,
+        const SizedBox(height: 12),
+        kpis,
+        const SizedBox(height: 12),
+        ops,
+        const SizedBox(height: 12),
+        info,
+        const SizedBox(height: 14),
+        _sectionTitle(context, 'Stok Kalemleri'),
+        const SizedBox(height: 10),
+        stocks,
+        const SizedBox(height: 14),
+        editBtn,
+      ],
     );
   }
 
-  Widget _card(BuildContext context, {required String title, required Widget child}) {
-    final scheme = Theme.of(context).colorScheme;
+  BoxDecoration _cardDeco(BuildContext context) {
+    final p = context.palette;
+    return BoxDecoration(
+      color: p.surface,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: p.line),
+      boxShadow: p.shadowSm,
+    );
+  }
+
+  Widget _headerCard(BuildContext context, Map<String, dynamic> w, String type, String city) {
+    final p = context.palette;
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.outlineVariant)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-        const SizedBox(height: 10),
-        child,
+      decoration: _cardDeco(context),
+      padding: const EdgeInsets.all(18),
+      child: Row(children: [
+        Container(
+          width: 52,
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(15)),
+          child: Icon(warehouseIcon(type), color: p.primaryInk, size: 25),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              (w['name'] ?? '').toString(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface),
+            ),
+            if (city.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(city, style: TextStyle(fontSize: 13, color: p.ink3)),
+            ],
+          ]),
+        ),
+        const SizedBox(width: 10),
+        _chip(context, warehouseTypeLabels[type] ?? type),
       ]),
     );
   }
 
-  Widget _infoCard(BuildContext context, String title, List<(String, dynamic)> rows) {
-    final scheme = Theme.of(context).colorScheme;
-    final visible = rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
-    if (visible.isEmpty) return const SizedBox.shrink();
-    return _card(context, title: title, child: Column(children: [
-      for (final r in visible)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 90, child: Text(r.$1, style: TextStyle(color: scheme.outline, fontSize: 13))),
-            Expanded(child: Text(r.$2.toString(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-          ]),
-        ),
-    ]));
+  Widget _chip(BuildContext context, String label) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
+    );
   }
 
-  Widget _tag(String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
+  Widget _kpiCard(BuildContext context, String label, String value) {
+    final p = context.palette;
+    return Container(
+      decoration: _cardDeco(context),
+      padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface),
+        ),
+      ]),
+    );
+  }
+
+  Widget _stockOpsCard(BuildContext context, WarehouseDetailState state) {
+    final p = context.palette;
+    return Container(
+      decoration: _cardDeco(context),
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Stok İşlemleri', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+        const SizedBox(height: 11),
+        Row(children: [
+          Expanded(
+            child: _opButton(
+              context,
+              icon: Icons.arrow_downward,
+              label: 'Giriş',
+              primary: true,
+              onTap: () => _stockOp(context, state.names),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _opButton(
+              context,
+              icon: Icons.arrow_upward,
+              label: 'Çıkış',
+              primary: false,
+              onTap: () => _stockOp(context, state.names),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _opButton(BuildContext context, {required IconData icon, required String label, required bool primary, required VoidCallback onTap}) {
+    final p = context.palette;
+    return Material(
+      color: primary ? p.primary : p.accentBg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: primary
+              ? null
+              : BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: p.accent)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 16, color: primary ? Colors.white : p.accentInk),
+            const SizedBox(width: 8),
+            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: primary ? Colors.white : p.accentInk)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(BuildContext context, String t) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+    );
+  }
+
+  Widget _infoCard(BuildContext context, Map<String, dynamic> w, String type, String city) {
+    final p = context.palette;
+    final rows = <(String, String)>[
+      ('Depo türü', warehouseTypeLabels[type] ?? type),
+      ('Şehir', city),
+      ('Adres', (w['address'] ?? '').toString()),
+      ('Telefon', (w['phone'] ?? '').toString()),
+      ('Plaka', (w['vehicle_plate'] ?? '').toString()),
+    ].where((r) => r.$2.trim().isNotEmpty).toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Container(
+      decoration: _cardDeco(context),
+      padding: const EdgeInsets.all(18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('DEPO BİLGİLERİ',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3)),
+        const SizedBox(height: 12),
+        for (int i = 0; i < rows.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            decoration: i == rows.length - 1
+                ? null
+                : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+            child: Row(children: [
+              Text(rows[i].$1, style: TextStyle(fontSize: 13.5, color: p.ink3)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  rows[i].$2,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface),
+                ),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  Widget _stocksCard(BuildContext context, WarehouseDetailState state) {
+    final p = context.palette;
+    if (state.stocks.isEmpty) {
+      return Container(
+        decoration: _cardDeco(context),
+        padding: const EdgeInsets.all(18),
+        child: Center(child: Text('Stok yok', style: TextStyle(fontSize: 13.5, color: p.ink3))),
       );
+    }
+    return Container(
+      decoration: _cardDeco(context),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (int i = 0; i < state.stocks.length; i++)
+          _stockRow(context, state, state.stocks[i], last: i == state.stocks.length - 1),
+      ]),
+    );
+  }
+
+  Widget _stockRow(BuildContext context, WarehouseDetailState state, Map<String, dynamic> s, {required bool last}) {
+    final p = context.palette;
+    final name = state.names[(s['product_id'] ?? '').toString()] ?? 'Ürün';
+    final available = s['available_quantity'] ?? s['quantity'];
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      child: Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(11)),
+          child: Icon(Icons.inventory_2_outlined, size: 16, color: p.primaryInk),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Mevcut: ${qty(available)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: p.ink3),
+            ),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Text(qty(s['quantity']), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+      ]),
+    );
+  }
 }

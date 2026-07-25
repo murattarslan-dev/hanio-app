@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-
 import '../../../../core/di/locator.dart';
+import '../../auth_module.dart';
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../data/auth_repository.dart';
 import '../../logic/login_cubit.dart';
@@ -21,7 +20,7 @@ class LoginPage extends StatelessWidget {
       child: BlocListener<LoginCubit, LoginState>(
         listener: (context, state) {
           if (state.status == LoginStatus.otpSent) {
-            context.go('/otp', extra: state.email);
+            context.goOtp(state.email);
           } else if (state.status == LoginStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()

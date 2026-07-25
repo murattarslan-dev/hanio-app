@@ -1,88 +1,340 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Marka paleti (teal) — mio-marka-kimligi.md
-class AppColors {
-  AppColors._();
+/// TEK marka paleti. Uygulamadaki tüm ekranlar sadece bunu kullanır.
+/// Erişim: `context.palette` (veya Theme.of(context).extension<AppPalette>()).
+///
+/// - primary        : teal
+/// - primaryVariant : biraz daha açık teal
+/// - accent         : amber
+/// - background     : açık temada beyaza çalan kremsi amber (saman kağıdı),
+///                    koyu temada siyaha çalan koyu gri
+/// - surface        : kart yüzeyi
+/// - primaryTint    : açık teal çip/rozet zemini
+/// - danger/dangerBg: kırmızı (sil/uyarı) + zemini
+/// - shadowSm/Md    : kart gölgeleri
+/// Ek token'lar (tasarım prototipiyle birebir):
+/// - primaryInk    : koyu teal — tint zemin üstünde güçlü metin/ikon (teal-ink)
+/// - accentInk     : koyu amber — amber zemin üstünde metin (amber-ink)
+/// - accentBg      : amber rozet/uyarı zemini (amber-bg)
+/// - ink2          : ikincil metin (ink-2)
+/// - ink3          : üçüncül metin / placeholder (ink-3)
+/// - line / line2  : ince ayraç ve kenarlıklar
+/// - surfaceAlt    : input dolgusu / ikincil kutucuk zemini (surface-2)
+/// - surfaceAlt2   : daha koyu ikincil zemin (surface-3)
+/// - bar / bar2    : grafik çubuk renkleri (açık→orta teal)
+@immutable
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.primary,
+    required this.primaryVariant,
+    required this.primaryInk,
+    required this.accent,
+    required this.accentInk,
+    required this.accentBg,
+    required this.background,
+    required this.surface,
+    required this.surfaceAlt,
+    required this.surfaceAlt2,
+    required this.onPrimary,
+    required this.onSurface,
+    required this.ink2,
+    required this.ink3,
+    required this.line,
+    required this.line2,
+    required this.primaryTint,
+    required this.danger,
+    required this.dangerBg,
+    required this.bar,
+    required this.bar2,
+    required this.shadowSm,
+    required this.shadowMd,
+  });
 
-  // Teal
-  static const teal900 = Color(0xFF04342C); // en koyu, splash zemini
-  static const teal600 = Color(0xFF0F6E56); // ana marka, logo, birincil buton
-  static const teal400 = Color(0xFF5DCAA5); // vurgu, koyu zeminde logo
-  static const teal200 = Color(0xFF9FE1CB); // acik vurgu, badge
-  static const teal50 = Color(0xFFE1F5EE); // en acik, sayfa zemini
+  final Color primary;
+  final Color primaryVariant;
+  final Color primaryInk;
+  final Color accent;
+  final Color accentInk;
+  final Color accentBg;
+  final Color background;
+  final Color surface;
+  final Color surfaceAlt;
+  final Color surfaceAlt2;
+  final Color onPrimary;
+  final Color onSurface;
+  final Color ink2;
+  final Color ink3;
+  final Color line;
+  final Color line2;
+  final Color primaryTint;
+  final Color danger;
+  final Color dangerBg;
+  final Color bar;
+  final Color bar2;
+  final List<BoxShadow> shadowSm;
+  final List<BoxShadow> shadowMd;
 
-  // Notr
-  static const ink = Color(0xFF2C2C2A); // birincil metin
-  static const divider = Color(0xFFD3D1C7); // ikincil metin/ayrac
-  static const neutral50 = Color(0xFFF1EFE8); // notr acik zemin
+  static const light = AppPalette(
+    primary: Color(0xFF0F766E),
+    primaryVariant: Color(0xFF14B8A6),
+    primaryInk: Color(0xFF0B5E57),
+    accent: Color(0xFFF59E0B),
+    accentInk: Color(0xFFB45309),
+    accentBg: Color(0xFFFBEFCF),
+    background: Color(0xFFFBF6EC),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFF1ECDE),
+    surfaceAlt2: Color(0xFFEEE7D7),
+    onPrimary: Colors.white,
+    onSurface: Color(0xFF23201A),
+    ink2: Color(0xFF6B6455),
+    ink3: Color(0xFF9A917C),
+    line: Color(0x1E786E50),
+    line2: Color(0x33786E50),
+    primaryTint: Color(0xFFE1F0EC),
+    danger: Color(0xFFC2410C),
+    dangerBg: Color(0xFFF8E0D2),
+    bar: Color(0xFFC3E1DA),
+    bar2: Color(0xFF8CC7BC),
+    shadowSm: [
+      BoxShadow(color: Color(0x0D322A18), blurRadius: 2, offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x0F322A18), blurRadius: 22, offset: Offset(0, 8)),
+    ],
+    shadowMd: [
+      BoxShadow(color: Color(0x12322A18), blurRadius: 14, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x1F322A18), blurRadius: 50, offset: Offset(0, 22)),
+    ],
+  );
+
+  static const dark = AppPalette(
+    primary: Color(0xFF0B5E57),
+    primaryVariant: Color(0xFF0F8C7F),
+    primaryInk: Color(0xFF8AE9DB),
+    accent: Color(0xFFD98A0A),
+    accentInk: Color(0xFFFCD34D),
+    accentBg: Color(0x29FBBF24),
+    background: Color(0xFF171717),
+    surface: Color(0xFF232323),
+    surfaceAlt: Color(0xFF2B261C),
+    surfaceAlt2: Color(0xFF332D22),
+    onPrimary: Colors.white,
+    onSurface: Color(0xFFF3EFE5),
+    ink2: Color(0xFFBEB6A4),
+    ink3: Color(0xFF8B8474),
+    line: Color(0x17F0E6CD),
+    line2: Color(0x29F0E6CD),
+    primaryTint: Color(0x292DD4BF),
+    danger: Color(0xFFF87171),
+    dangerBg: Color(0x2CF87171),
+    bar: Color(0xFF2C4B45),
+    bar2: Color(0xFF3C6A62),
+    shadowSm: [
+      BoxShadow(color: Color(0x59000000), blurRadius: 2, offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x66000000), blurRadius: 22, offset: Offset(0, 8)),
+    ],
+    shadowMd: [
+      BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x8C000000), blurRadius: 50, offset: Offset(0, 22)),
+    ],
+  );
+
+  @override
+  AppPalette copyWith({
+    Color? primary,
+    Color? primaryVariant,
+    Color? primaryInk,
+    Color? accent,
+    Color? accentInk,
+    Color? accentBg,
+    Color? background,
+    Color? surface,
+    Color? surfaceAlt,
+    Color? surfaceAlt2,
+    Color? onPrimary,
+    Color? onSurface,
+    Color? ink2,
+    Color? ink3,
+    Color? line,
+    Color? line2,
+    Color? primaryTint,
+    Color? danger,
+    Color? dangerBg,
+    Color? bar,
+    Color? bar2,
+    List<BoxShadow>? shadowSm,
+    List<BoxShadow>? shadowMd,
+  }) {
+    return AppPalette(
+      primary: primary ?? this.primary,
+      primaryVariant: primaryVariant ?? this.primaryVariant,
+      primaryInk: primaryInk ?? this.primaryInk,
+      accent: accent ?? this.accent,
+      accentInk: accentInk ?? this.accentInk,
+      accentBg: accentBg ?? this.accentBg,
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      surfaceAlt: surfaceAlt ?? this.surfaceAlt,
+      surfaceAlt2: surfaceAlt2 ?? this.surfaceAlt2,
+      onPrimary: onPrimary ?? this.onPrimary,
+      onSurface: onSurface ?? this.onSurface,
+      ink2: ink2 ?? this.ink2,
+      ink3: ink3 ?? this.ink3,
+      line: line ?? this.line,
+      line2: line2 ?? this.line2,
+      primaryTint: primaryTint ?? this.primaryTint,
+      danger: danger ?? this.danger,
+      dangerBg: dangerBg ?? this.dangerBg,
+      bar: bar ?? this.bar,
+      bar2: bar2 ?? this.bar2,
+      shadowSm: shadowSm ?? this.shadowSm,
+      shadowMd: shadowMd ?? this.shadowMd,
+    );
+  }
+
+  @override
+  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
+    if (other is! AppPalette) return this;
+    return AppPalette(
+      primary: Color.lerp(primary, other.primary, t)!,
+      primaryVariant: Color.lerp(primaryVariant, other.primaryVariant, t)!,
+      primaryInk: Color.lerp(primaryInk, other.primaryInk, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      accentInk: Color.lerp(accentInk, other.accentInk, t)!,
+      accentBg: Color.lerp(accentBg, other.accentBg, t)!,
+      background: Color.lerp(background, other.background, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceAlt: Color.lerp(surfaceAlt, other.surfaceAlt, t)!,
+      surfaceAlt2: Color.lerp(surfaceAlt2, other.surfaceAlt2, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
+      onSurface: Color.lerp(onSurface, other.onSurface, t)!,
+      ink2: Color.lerp(ink2, other.ink2, t)!,
+      ink3: Color.lerp(ink3, other.ink3, t)!,
+      line: Color.lerp(line, other.line, t)!,
+      line2: Color.lerp(line2, other.line2, t)!,
+      primaryTint: Color.lerp(primaryTint, other.primaryTint, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      dangerBg: Color.lerp(dangerBg, other.dangerBg, t)!,
+      bar: Color.lerp(bar, other.bar, t)!,
+      bar2: Color.lerp(bar2, other.bar2, t)!,
+      shadowSm: t < .5 ? shadowSm : other.shadowSm,
+      shadowMd: t < .5 ? shadowMd : other.shadowMd,
+    );
+  }
+}
+
+/// Kısayol: `context.palette` ile palete eriş.
+extension AppPaletteX on BuildContext {
+  AppPalette get palette =>
+      Theme.of(this).extension<AppPalette>() ?? AppPalette.light;
 }
 
 class AppTheme {
   AppTheme._();
 
   static ThemeData light() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.teal600,
+    const scheme = ColorScheme(
       brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.teal600,
+      primary: Color(0xFF0F766E),
       onPrimary: Colors.white,
-      secondary: AppColors.teal400,
-      surface: Colors.white,
-      onSurface: AppColors.ink,
+      secondary: Color(0xFFF59E0B),
+      onSecondary: Color(0xFF3A2A05),
+      error: Color(0xFFC2410C),
+      onError: Colors.white,
+      surface: Color(0xFFFFFFFF),
+      onSurface: Color(0xFF23201A),
+      onSurfaceVariant: Color(0xFF6B6455),
+      outline: Color(0xFF9A917C),
+      outlineVariant: Color(0x1F786E50),
+      surfaceContainerHighest: Color(0xFFF1ECDE),
     );
-    return _build(scheme, scaffold: AppColors.neutral50);
+    return _build(scheme,
+        background: const Color(0xFFFBF6EC), palette: AppPalette.light);
   }
 
   static ThemeData dark() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.teal600,
+    const scheme = ColorScheme(
       brightness: Brightness.dark,
-    ).copyWith(
-      primary: AppColors.teal400,
-      onPrimary: AppColors.teal900,
-      secondary: AppColors.teal200,
-      surface: const Color(0xFF063A30),
+      primary: Color(0xFF2DD4BF),
+      onPrimary: Color(0xFF07322D),
+      secondary: Color(0xFFD98A0A),
+      onSecondary: Color(0xFF2A1D02),
+      error: Color(0xFFF87171),
+      onError: Color(0xFF3A0D0D),
+      surface: Color(0xFF232323),
+      onSurface: Color(0xFFF3EFE5),
+      onSurfaceVariant: Color(0xFFBEB6A4),
+      outline: Color(0xFF8B8474),
+      outlineVariant: Color(0x17F0E6CD),
+      surfaceContainerHighest: Color(0xFF2B261C),
     );
-    return _build(scheme, scaffold: AppColors.teal900);
+    return _build(scheme,
+        background: const Color(0xFF171717), palette: AppPalette.dark);
   }
 
-  static ThemeData _build(ColorScheme scheme, {required Color scaffold}) {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: scaffold,
+  static ThemeData _build(ColorScheme scheme,
+      {required Color background, required AppPalette palette}) {
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: scheme.brightness);
+    final text = GoogleFonts.figtreeTextTheme(base.textTheme).apply(
+      bodyColor: scheme.onSurface,
+      displayColor: scheme.onSurface,
+    );
+    return base.copyWith(
+      // Zemin rengi + saman kağıdı dokusu MaterialApp.builder'da veriliyor;
+      // bu yüzden scaffold'lar saydam (doku tüm ekranlarda görünür).
+      scaffoldBackgroundColor: Colors.transparent,
+      extensions: [palette],
+      textTheme: text.copyWith(
+        headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
       appBarTheme: AppBarTheme(
-        backgroundColor: scaffold,
+        backgroundColor: background,
         foregroundColor: scheme.onSurface,
         elevation: 0,
-        centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: scheme.onSurface,
-          fontSize: 18,
-          fontWeight: FontWeight.w500, // baslik: medium
-        ),
+        centerTitle: false,
+        titleTextStyle: GoogleFonts.figtree(color: scheme.onSurface, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3),
       ),
-      textTheme: const TextTheme(
-        headlineMedium: TextStyle(fontWeight: FontWeight.w500),
-        titleLarge: TextStyle(fontWeight: FontWeight.w500),
-        titleMedium: TextStyle(fontWeight: FontWeight.w500),
-      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        fillColor: scheme.surfaceContainerHighest,
+        hintStyle: TextStyle(color: scheme.outline),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outlineVariant)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outlineVariant)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.primary, width: 1.5)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: scheme.surfaceContainerHighest,
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          // Not: Size.fromHeight genisligi sonsuz yapar ve Row icindeki butonlari
-          // bozar. Sadece min yukseklik veriyoruz; tam-genislik butonlar zaten
-          // stretch kolonlarda oldugu icin genis kalir.
-          minimumSize: const Size(0, 52),
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          minimumSize: const Size(0, 50),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+          textStyle: GoogleFonts.figtree(fontSize: 15, fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: scheme.onSurfaceVariant,
+          minimumSize: const Size(0, 46),
+          side: BorderSide(color: scheme.outlineVariant),
+          textStyle: GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          textStyle: GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
     );

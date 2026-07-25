@@ -1,5 +1,5 @@
-<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-  <g transform="rotate(-45 24 24)">
-    <path d="M6 34 C6 20, 14 8, 24 8 C34 8, 42 20, 42 34 C42 38, 38 40, 34 37 C30 33, 30 24, 24 24 C18 24, 18 33, 14 37 C10 40, 6 38, 6 34 Z" fill="#0F6E56"/>
-  </g>
+<svg width="106" height="88" viewBox="4 10 106 88" xmlns="http://www.w3.org/2000/svg">
+  <!-- Hanio kamis kalem imzasi. Tek path / tek renk siluet; MioLogo widget'i
+       BlendMode.srcIn ile yeniden boyar, bu yuzden fill degeri yalnizca yer tutucudur. -->
+  <path d="M 12 50 C 26 38 44 34 58 40 C 74 47 88 32 106 16 C 84 46 48 68 8 92 C 42 66 68 47 78 38 C 72 48 62 54 46 51 C 34 49 26 49 15 58 Z" fill="#0F766E"/>
 </svg>

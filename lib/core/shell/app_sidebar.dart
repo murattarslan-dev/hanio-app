@@ -6,6 +6,8 @@ import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
 import '../widgets/mio_logo.dart';
+import '../../features/dashboard/dashboard_module.dart';
+import '../../features/settings/settings_module.dart';
 
 /// Web'de tum modullerde sabit duran sol menu (secili oge vurgulu).
 class AppSidebar extends StatelessWidget {
@@ -40,12 +42,13 @@ class AppSidebar extends StatelessWidget {
               ],
             ),
           ),
+          
           const Divider(height: 1),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                _navTile(context, Icons.dashboard_outlined, 'Genel Bakis', '/home',
+                _navTile(context, Icons.dashboard_outlined, 'Genel Bakis', HomeRoutes.home,
                     scheme.primary),
                 for (final c in kModuleConfigs)
                   _navTile(context, c.icon, c.title, c.route, c.color),
@@ -58,7 +61,7 @@ class AppSidebar extends StatelessWidget {
             title: Text(user?.name ?? '', overflow: TextOverflow.ellipsis),
             subtitle: Text('Rol: ${user?.role ?? '-'}'),
             trailing: const Icon(Icons.settings_outlined, size: 18),
-            onTap: () => context.go('/settings'),
+            onTap: () => context.goSettings(),
           ),
           const SizedBox(height: 8),
         ],
