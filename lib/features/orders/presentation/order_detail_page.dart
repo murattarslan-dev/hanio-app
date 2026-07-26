@@ -199,14 +199,17 @@ class _DetailView extends StatelessWidget {
     ]));
     children.add(const SizedBox(height: 12));
 
-    // Tutar KPI (3'lü)
-    children.add(Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
-      const SizedBox(width: 8),
-      _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
-      const SizedBox(width: 8),
-      _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
-    ]));
+    // Tutar KPI (3'lü). IntrinsicHeight: ListView içinde sınırsız yükseklik
+    // olduğundan, stretch'in sonsuz yüksekliğe gitmemesi için gerekli.
+    children.add(IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
+        const SizedBox(width: 8),
+        _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
+        const SizedBox(width: 8),
+        _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+      ]),
+    ));
     children.add(const SizedBox(height: 12));
 
     // Taslak: onay + bilgi kutusu

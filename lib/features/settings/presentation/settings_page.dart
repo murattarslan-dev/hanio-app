@@ -9,7 +9,6 @@ import '../data/settings_repository.dart';
 import '../logic/settings_cubit.dart';
 import '../settings_module.dart';
 import 'entity_form.dart';
-import 'plan_cards.dart';
 
 const _profileFields = [
   FieldSpec('name', 'Ad Soyad', required: true),
@@ -124,27 +123,7 @@ class _SettingsPageState extends State<SettingsPage> {
         imageKey: 'logo_url',
         imageFolder: 'logos',
         circleImage: false,
-        footer: _isOwner
-            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Plan', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Text('Şirket planını seç.',
-                    style: TextStyle(color: context.palette.ink3, fontSize: 12)),
-                const SizedBox(height: 12),
-                PlanCards(
-                  current: (_company['plan'] ?? 'free').toString(),
-                  onSelect: (plan) async {
-                    try {
-                      await _repo.updatePlan(plan);
-                      await _load();
-                      return null;
-                    } catch (e) {
-                      return apiErrorMessage(e);
-                    }
-                  },
-                ),
-              ])
-            : null,
+        footer: null, // Plan seçim alanı gizlendi (şirket detayı)
         onSave: (b) async {
           final e = await _saveCompany(b);
           if (e == null) onDone?.call();

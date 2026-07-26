@@ -69,6 +69,21 @@ class OrderRepository {
     return {for (final e in data) (e['id'] ?? '').toString(): (e['name'] ?? '').toString()};
   }
 
+  /// Partner tam kayitlari: satis/alis yonune gore (is_customer/is_supplier)
+  /// filtreleme icin ham kayitlar.
+  Future<List<Map<String, dynamic>>> partnersFull() async {
+    final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  /// Yetkili kisi (baglanti) secimi: secili partnerin kisileri.
+  Future<List<Map<String, dynamic>>> contacts(String customerId) async {
+    final resp = await _dio.get('/contacts', queryParameters: {'customer_id': customerId});
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   /// Urun kalemleri icin: fiyat/kdv otomatik doldurma.
   Future<List<Map<String, dynamic>>> products() async {
     final resp = await _dio.get('/products', queryParameters: {'limit': 200});
