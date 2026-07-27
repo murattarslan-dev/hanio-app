@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#E8E1CE",
     "theme_color": "#0F766E",
-    "description": "Hanio - sirket verinle konusan asistan",
+    "description": "Saha satış ekipleri için CRM ve ön muhasebe uygulaması — müşteri, sipariş, tahsilat, stok ve ziyaret yönetimi.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

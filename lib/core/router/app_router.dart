@@ -33,6 +33,10 @@ GoRouter createRouter(AuthCubit authCubit) {
       final status = authCubit.state.status;
       final loc = state.matchedLocation;
 
+      // Yasal sayfalar (gizlilik politikasi / kullanici sozlesmesi) herkese
+      // acik — login gerekmez (app store gerekliligi; web'den de acilabilir).
+      if (loc.startsWith('/home/legal/')) return null;
+
       if (status == AuthStatus.unknown) {
         return loc == AuthRoutes.splash ? null : AuthRoutes.splash;
       }

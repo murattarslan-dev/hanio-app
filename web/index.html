@@ -1,24 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="tr">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    Replaced by the value of the `--base-href` argument to `flutter build`.
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Hanio — sirket verinle konusan asistan">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0F766E">
+
+  <!-- SEO -->
+  <title>Hanio — Saha Satış, CRM ve Ön Muhasebe</title>
+  <meta name="description" content="Hanio, saha satış ekipleri için CRM ve ön muhasebe uygulaması. Müşteri, sipariş, tahsilat, stok ve ziyaretlerinizi tek yerden yönetin; cari hesap ve raporlar cebinizde.">
+  <meta name="keywords" content="saha satış, CRM, ön muhasebe, sipariş takibi, cari hesap, stok yönetimi, tahsilat takibi, ziyaret takibi, mobil satış, ERP, Hanio">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Hanio">
+  <link rel="canonical" href="https://www.hanio.app/">
+
+  <!-- Open Graph (paylaşım / reklam kartı) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hanio">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:title" content="Hanio — Saha Satış, CRM ve Ön Muhasebe">
+  <meta property="og:description" content="Saha satış ekipleri için CRM ve ön muhasebe. Müşteri, sipariş, tahsilat, stok ve ziyaretleri tek yerden yönetin; cari hesap ve raporlar cebinizde.">
+  <meta property="og:url" content="https://www.hanio.app/">
+  <meta property="og:image" content="https://www.hanio.app/icons/Icon-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Hanio — Saha Satış, CRM ve Ön Muhasebe">
+  <meta name="twitter:description" content="Saha satış ekipleri için CRM ve ön muhasebe. Müşteri, sipariş, tahsilat, stok ve ziyaretleri tek yerden yönetin.">
+  <meta name="twitter:image" content="https://www.hanio.app/icons/Icon-512.png">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,12 +44,34 @@
   <meta name="apple-mobile-web-app-title" content="Hanio">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
-  <!-- Favicon (Mio logosu) -->
+  <!-- Favicon (Hanio logosu) — 192px varyantı Google araması favicon'u için -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png"/>
   <link rel="alternate icon" type="image/png" href="favicon.png"/>
 
-  <title>Hanio</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Yapısal veri: Google markayı, açıklamayı ve logoyu tanısın -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Hanio",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Android, Web",
+    "url": "https://www.hanio.app/",
+    "image": "https://www.hanio.app/icons/Icon-512.png",
+    "description": "Saha satış ekipleri için CRM ve ön muhasebe uygulaması. Müşteri, sipariş, tahsilat, stok ve ziyaret yönetimi.",
+    "inLanguage": "tr-TR",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TRY" },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Hanio",
+      "url": "https://www.hanio.app/",
+      "logo": "https://www.hanio.app/icons/Icon-512.png"
+    }
+  }
+  </script>
 
   <!-- Flutter motoru yuklenene kadar gorunen aciliş ekrani (bej zemin + teal logo) -->
   <style>
@@ -49,6 +89,18 @@
       <path d="M 12 50 C 26 38 44 34 58 40 C 74 47 88 32 106 16 C 84 46 48 68 8 92 C 42 66 68 47 78 38 C 72 48 62 54 46 51 C 34 49 26 49 15 58 Z" fill="#0F766E"/>
     </svg>
   </div>
+
+  <!-- JavaScript kapalı tarayıcılar / basit crawler'lar için metin içerik -->
+  <noscript>
+    <div style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,-apple-system,sans-serif;color:#23201A;line-height:1.6">
+      <h1>Hanio — Saha Satış, CRM ve Ön Muhasebe</h1>
+      <p>Hanio, saha satış ekipleri için tasarlanmış CRM ve ön muhasebe uygulamasıdır.
+         Müşteri ve tedarikçi yönetimi, sipariş ve satış takibi, tahsilat, cari hesap,
+         stok ve depo yönetimi, ziyaret ve saha raporlarını tek uygulamada toplar.</p>
+      <p>Uygulamayı kullanmak için lütfen JavaScript'i etkinleştirin.</p>
+    </div>
+  </noscript>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
