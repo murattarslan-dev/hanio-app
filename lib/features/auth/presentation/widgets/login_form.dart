@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/legal_links.dart';
 import '../../auth_module.dart';
 import '../../logic/login_cubit.dart';
 
@@ -138,6 +139,37 @@ class _LoginFormState extends State<LoginForm> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            // Yasal: gizlilik + sozlesme (login'in ustune push, geri butonu kabuktan)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Devam ederek ',
+                    style: TextStyle(fontSize: 12, height: 1.5, color: p.ink3)),
+                GestureDetector(
+                  onTap: () => openLegal(kPrivacyUrl),
+                  child: Text('Gizlilik Politikası',
+                      style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.primary)),
+                ),
+                Text(' ve ',
+                    style: TextStyle(fontSize: 12, height: 1.5, color: p.ink3)),
+                GestureDetector(
+                  onTap: () => openLegal(kTermsUrl),
+                  child: Text('Kullanıcı Sözleşmesi',
+                      style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.primary)),
+                ),
+                Text("'ni kabul etmiş olursunuz.",
+                    style: TextStyle(fontSize: 12, height: 1.5, color: p.ink3)),
+              ],
             ),
           ],
         );

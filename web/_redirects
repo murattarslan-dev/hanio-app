@@ -1,0 +1,4 @@
+# SPA fallback: eslesen statik dosya yoksa Flutter app'e (index.html) don.
+# Statik dosyalar (/, /ozellikler/, /gizlilik/, /sozlesme/, /icons/*, js, wasm)
+# once sunulur; sadece eslesmeyen derin yollar (or. /home/orders) buraya duser.
+/*    /index.html   200

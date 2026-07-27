@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/legal_links.dart';
 import '../../auth_module.dart';
 import '../../logic/login_cubit.dart';
 
@@ -224,23 +225,28 @@ class _KvkkNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final base = TextStyle(fontSize: 12.5, height: 1.6, color: p.ink3);
     final link = TextStyle(
       fontSize: 12.5,
       height: 1.6,
       fontWeight: FontWeight.w700,
-      color: p.onSurface,
+      color: p.primary,
     );
-    return RichText(
-      text: TextSpan(
-        style: TextStyle(fontSize: 12.5, height: 1.6, color: p.ink3),
-        children: [
-          const TextSpan(text: 'Uye oldugunuzda '),
-          TextSpan(text: 'Aydinlatma Metni', style: link),
-          const TextSpan(text: ' ve '),
-          TextSpan(text: 'Gizlilik Politikasi', style: link),
-          const TextSpan(text: "'ni kabul etmis sayilirsiniz."),
-        ],
-      ),
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('Üye olduğunuzda ', style: base),
+        GestureDetector(
+          onTap: () => openLegal(kPrivacyUrl),
+          child: Text('Gizlilik Politikası', style: link),
+        ),
+        Text(' ve ', style: base),
+        GestureDetector(
+          onTap: () => openLegal(kTermsUrl),
+          child: Text('Kullanıcı Sözleşmesi', style: link),
+        ),
+        Text("'ni kabul etmiş sayılırsınız.", style: base),
+      ],
     );
   }
 }

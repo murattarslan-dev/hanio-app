@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +17,9 @@ import 'features/settings/logic/settings_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Web'de URL'lerden # kaldir (path-based routing). Cloudflare Pages SPA
+  // fallback icin web/_redirects gerekir. Mobilde no-op.
+  if (kIsWeb) usePathUrlStrategy();
   debugPrint('[mio] API base: ${Env.baseUrl}');
   final deviceHeaders = await collectDeviceHeaders();
   await setupLocator(deviceHeaders);
@@ -46,7 +51,8 @@ class MioApp extends StatelessWidget {
       child: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, settings) {
           return MaterialApp.router(
-            title: 'Hanio',
+            // Web'de tab basligi zengin (SEO); mobilde gorev yoneticisi sade.
+            title: kIsWeb ? 'Hanio — Saha Satış, CRM ve Ön Muhasebe' : 'Hanio',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),

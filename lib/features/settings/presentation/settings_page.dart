@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/legal_links.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
 import '../logic/settings_cubit.dart';
@@ -498,9 +499,9 @@ class _SettingsPageState extends State<SettingsPage> {
     return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label('Yasal'),
       const SizedBox(height: 6),
-      _navRow(Icons.privacy_tip_outlined, 'Gizlilik Politikası', onTap: () => context.goLegal('privacy')),
+      _navRow(Icons.privacy_tip_outlined, 'Gizlilik Politikası', onTap: () => openLegal(kPrivacyUrl)),
       _navRow(Icons.description_outlined, 'Kullanıcı Sözleşmesi',
-          onTap: () => context.goLegal('terms'), last: true),
+          onTap: () => openLegal(kTermsUrl), last: true),
     ]));
   }
 
