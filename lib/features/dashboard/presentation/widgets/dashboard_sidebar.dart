@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/widgets/mio_logo.dart';
+import '../../../../core/widgets/hanio_logo.dart';
 import '../../../auth/logic/auth_cubit.dart';
 import '../../data/module_item.dart';
 import 'profile_menu.dart';
@@ -27,7 +27,7 @@ class DashboardSidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
             child: Row(
               children: [
-                const MioLogo(size: 30),
+                const HanioLogo(size: 30),
                 const SizedBox(width: 10),
                 Text('Hanio',
                     style: Theme.of(context)

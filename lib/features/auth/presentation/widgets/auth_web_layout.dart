@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/mio_logo.dart';
+import '../../../../core/widgets/hanio_logo.dart';
 import 'auth_brand_panel.dart';
 
 /// Web auth ekranlari icin ortak duzen: genis ekranda sol marka paneli + sag kart,
@@ -27,7 +27,7 @@ class AuthWebLayout extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Center(child: MioLogo(size: 64)),
+                        const Center(child: HanioLogo(size: 64)),
                         const SizedBox(height: 24),
                         child,
                       ],

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
-import '../widgets/mio_logo.dart';
+import '../widgets/hanio_logo.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/settings/settings_module.dart';
 
@@ -32,7 +32,7 @@ class AppSidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
             child: Row(
               children: [
-                const MioLogo(size: 30),
+                const HanioLogo(size: 30),
                 const SizedBox(width: 10),
                 Text('Hanio',
                     style: Theme.of(context)

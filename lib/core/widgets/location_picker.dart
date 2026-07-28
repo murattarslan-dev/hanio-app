@@ -100,7 +100,7 @@ class LocationPreview extends StatelessWidget {
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
           ),
           children: [
-            TileLayer(urlTemplate: _tileUrl, userAgentPackageName: 'com.murattarslan.mio'),
+            TileLayer(urlTemplate: _tileUrl, userAgentPackageName: 'com.murattarslan.hanio'),
             MarkerLayer(markers: [
               Marker(
                 point: point,
@@ -196,7 +196,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                   ),
                   children: [
                     TileLayer(
-                        urlTemplate: _tileUrl, userAgentPackageName: 'com.murattarslan.mio'),
+                        urlTemplate: _tileUrl, userAgentPackageName: 'com.murattarslan.hanio'),
                     MarkerLayer(markers: [
                       Marker(
                         point: _selected,

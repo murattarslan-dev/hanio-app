@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/mio_logo.dart';
+import '../../../../core/widgets/hanio_logo.dart';
 
 /// Web'de (geniş ekran) auth ekranlarında sol marka paneli — teal band.
 class AuthBrandPanel extends StatelessWidget {
@@ -22,7 +22,7 @@ class AuthBrandPanel extends StatelessWidget {
               width: 44, height: 44,
               decoration: BoxDecoration(color: const Color(0xFF0C3A30), borderRadius: BorderRadius.circular(14)),
               alignment: Alignment.center,
-              child: const MioLogo(size: 28, color: Color(0xFF57C79A)),
+              child: const HanioLogo(size: 28, color: Color(0xFF57C79A)),
             ),
             const SizedBox(width: 12),
             const Text('Hanio', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),

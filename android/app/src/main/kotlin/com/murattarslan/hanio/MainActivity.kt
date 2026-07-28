@@ -1,4 +1,4 @@
-package com.murattarslan.mio
+package com.murattarslan.hanio
 
 import io.flutter.embedding.android.FlutterActivity
 

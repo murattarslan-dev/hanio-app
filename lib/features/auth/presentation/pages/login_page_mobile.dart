@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/mio_logo.dart';
+import '../../../../core/widgets/hanio_logo.dart';
 import '../widgets/login_form.dart';
 
 class LoginMobilePage extends StatelessWidget {
@@ -18,7 +18,7 @@ class LoginMobilePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: MioLogo(size: 72)),
+                  const Center(child: HanioLogo(size: 72)),
                   const SizedBox(height: 16),
                   Text('Hanio',
                       textAlign: TextAlign.center,

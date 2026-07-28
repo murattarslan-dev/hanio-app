@@ -6,6 +6,7 @@ import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/legal_links.dart';
 import '../../auth/logic/auth_cubit.dart';
+import '../../documents/documents_module.dart';
 import '../data/settings_repository.dart';
 import '../logic/settings_cubit.dart';
 import '../settings_module.dart';
@@ -228,6 +229,10 @@ class _SettingsPageState extends State<SettingsPage> {
         _profileCard(),
         const SizedBox(height: 14),
         _companyCard(),
+        if (_isOwner) ...[
+          const SizedBox(height: 14),
+          _documentsCard(),
+        ],
         const SizedBox(height: 14),
         _themeCard(),
         const SizedBox(height: 14),
@@ -471,6 +476,22 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
+  }
+
+  // ---- belgeler kartı ----
+  Widget _documentsCard() {
+    final p = context.palette;
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Belgeler'),
+      const SizedBox(height: 4),
+      Text('Teklif ve sipariş özeti PDF’lerinin görünümü',
+          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      const SizedBox(height: 6),
+      _navRow(Icons.picture_as_pdf_outlined, 'PDF şablonu',
+          sub: 'Renk, bölümler, başlıklar',
+          onTap: () => context.goDocumentTemplate(),
+          last: true),
+    ]));
   }
 
   // ---- güvenlik kartı ----

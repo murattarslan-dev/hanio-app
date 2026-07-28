@@ -103,6 +103,14 @@ class OrderRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
+  /// PDF ozeti icin: "Duzenleyen" adini cozmek uzere ekip listesi.
+  /// Siparis yanitinda yalnizca user_id var; ad bu listeden eslestirilir.
+  Future<List<Map<String, dynamic>>> teamUsers() async {
+    final resp = await _dio.get('/companies/users');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   /// Guncel kurlar: {'USD': 34.2, 'EUR': 37.1}
   Future<Map<String, double>> latestRates() async {
     final resp = await _dio.get('/exchange-rates/latest');

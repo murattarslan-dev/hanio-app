@@ -1,15 +1,15 @@
 ---
 name: hanio-architecture
 description: >-
-  Hanio (mio_app) Flutter istemcisinin mimari kurallarını ve yapı taşlarını
+  Hanio (hanio_app) Flutter istemcisinin mimari kurallarını ve yapı taşlarını
   özetler. Bu projede YENİ ekran/rota/özellik eklerken, navigasyon yazarken,
   tema/renk kullanırken ya da bir modülü değiştirirken MUTLAKA önce bunu oku.
   Amaç: mevcut mimariyi (modül yalıtımı, tek palet, sabit kabuk, nested routing)
-  bozmadan geliştirme yapmak. Tetikleyiciler: "hanio", "mio_app", yeni ekran,
+  bozmadan geliştirme yapmak. Tetikleyiciler: "hanio", "hanio_app", yeni ekran,
   yeni modül, routing, navigasyon, tema, renk, app_shell, appbar, hub, palette.
 ---
 
-# Hanio (mio_app) — Mimari Rehberi
+# Hanio (hanio_app) — Mimari Rehberi
 
 Flutter mobil/web istemci. Backend ayrı klasörlerdedir: `hanio-api`, `hanio-db`.
 Bu skill yalnızca **istemci (hanio-app)** mimarisini kapsar.

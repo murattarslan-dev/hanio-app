@@ -8,7 +8,7 @@ import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
 import '../responsive/responsive_layout.dart';
 import '../theme/app_theme.dart';
-import '../widgets/mio_logo.dart';
+import '../widgets/hanio_logo.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
 import '../../features/orders/orders_module.dart';
@@ -72,7 +72,7 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location) {
             borderRadius: BorderRadius.circular(9),
           ),
           alignment: Alignment.center,
-          child: MioLogo(size: 18, color: fg),
+          child: HanioLogo(size: 18, color: fg),
         ),
         const SizedBox(width: 10),
         Text('Hanio',
@@ -106,6 +106,7 @@ String _shellTitleFor(String loc) {
   if (loc == '/home') return 'Hanio';
   const exact = {
     '/home/settings': 'Ayarlar',
+    '/home/document-template': 'Belge Şablonu',
     '/home/team': 'Ekip / Çalışanlar',
     '/home/sessions': 'Oturumlar',
     '/home/m/payments/cash-accounts': 'Kasalar',
@@ -432,7 +433,7 @@ class _TopBand extends StatelessWidget {
           width: 38, height: 38,
           decoration: BoxDecoration(color: const Color(0xFF0C3A30), borderRadius: BorderRadius.circular(12)),
           alignment: Alignment.center,
-          child: const MioLogo(size: 22, color: Color(0xFF57C79A)),
+          child: const HanioLogo(size: 22, color: Color(0xFF57C79A)),
         ),
         const SizedBox(width: 11),
         const Text('Hanio', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),

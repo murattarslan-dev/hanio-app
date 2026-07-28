@@ -16,7 +16,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.murattarslan.mio"
+    namespace = "com.murattarslan.hanio"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

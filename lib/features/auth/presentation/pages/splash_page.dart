@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/widgets/mio_logo.dart';
+import '../../../../core/widgets/hanio_logo.dart';
 import '../../logic/auth_cubit.dart';
 
 class SplashPage extends StatefulWidget {
@@ -27,7 +27,7 @@ class _SplashPageState extends State<SplashPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MioLogo(size: 88),
+            HanioLogo(size: 88),
             SizedBox(height: 28),
             SizedBox(
               height: 22,

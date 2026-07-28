@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_module.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/dashboard_module.dart';
+import '../../features/documents/documents_module.dart';
 import '../../features/settings/settings_module.dart';
 import '../../features/tasks/tasks_module.dart';
 import '../../features/partners/partners_module.dart';
@@ -52,6 +53,7 @@ GoRouter createRouter(AuthCubit authCubit) {
         routes: [
           homeRoute([
             ...settingsRoutes(),
+            ...documentRoutes(),
             ...taskRoutes(),
             ...partnerRoutes(),
             ...productRoutes(),

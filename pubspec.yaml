@@ -1,7 +1,7 @@
-name: mio_app
+name: hanio_app
 description: Hanio ERP/CRM mobil istemci
 publish_to: 'none'
-version: 0.1.1+1
+version: 0.1.2+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -40,7 +40,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/mio_logo.svg
+    - assets/hanio_logo.svg
     - assets/textures/hay.png
     - assets/textures/hay_dark.png
 
@@ -49,11 +49,11 @@ flutter:
 flutter_launcher_icons:
   android: true
   min_sdk_android: 21
-  image_path: "assets/icon/mio_icon.png"
+  image_path: "assets/icon/hanio_icon.png"
   adaptive_icon_background: "#E8E1CE"
-  adaptive_icon_foreground: "assets/icon/mio_foreground.png"
+  adaptive_icon_foreground: "assets/icon/hanio_foreground.png"
   web:
     generate: true
-    image_path: "assets/icon/mio_icon.png"
+    image_path: "assets/icon/hanio_icon.png"
     background_color: "#E8E1CE"
     theme_color: "#0F766E"

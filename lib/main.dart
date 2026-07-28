@@ -20,7 +20,7 @@ Future<void> main() async {
   // Web'de URL'lerden # kaldir (path-based routing). Cloudflare Pages SPA
   // fallback icin web/_redirects gerekir. Mobilde no-op.
   if (kIsWeb) usePathUrlStrategy();
-  debugPrint('[mio] API base: ${Env.baseUrl}');
+  debugPrint('[hanio] API base: ${Env.baseUrl}');
   final deviceHeaders = await collectDeviceHeaders();
   await setupLocator(deviceHeaders);
 
@@ -29,11 +29,11 @@ Future<void> main() async {
   // Refresh basarisiz olunca oturumu kapat.
   sl<DioClient>().onSessionExpired = authCubit.sessionExpired;
 
-  runApp(MioApp(authCubit: authCubit, settingsCubit: SettingsCubit(prefs)));
+  runApp(HanioApp(authCubit: authCubit, settingsCubit: SettingsCubit(prefs)));
 }
 
-class MioApp extends StatelessWidget {
-  MioApp({super.key, required AuthCubit authCubit, required this.settingsCubit})
+class HanioApp extends StatelessWidget {
+  HanioApp({super.key, required AuthCubit authCubit, required this.settingsCubit})
       : authCubit = authCubit,
         _router = createRouter(authCubit);
 
