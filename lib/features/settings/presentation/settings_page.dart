@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_review.dart';
 import '../../../core/utils/legal_links.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../documents/documents_module.dart';
@@ -521,8 +522,9 @@ class _SettingsPageState extends State<SettingsPage> {
       _label('Yasal'),
       const SizedBox(height: 6),
       _navRow(Icons.privacy_tip_outlined, 'Gizlilik Politikası', onTap: () => openLegal(kPrivacyUrl)),
-      _navRow(Icons.description_outlined, 'Kullanıcı Sözleşmesi',
-          onTap: () => openLegal(kTermsUrl), last: true),
+      _navRow(Icons.description_outlined, 'Kullanıcı Sözleşmesi', onTap: () => openLegal(kTermsUrl)),
+      _navRow(Icons.star_outline, 'Uygulamayı Puanla',
+          sub: 'Görüşün bize yol gösteriyor', onTap: rateApp, last: true),
     ]));
   }
 
