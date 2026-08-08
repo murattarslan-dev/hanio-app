@@ -76,12 +76,12 @@ class _DetailView extends StatelessWidget {
     final items = ((order['items'] as List?) ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
-    final lines = await showDialog<List<Map<String, dynamic>>>(
+    final result = await showDialog<DeliverResult>(
       context: context,
       builder: (_) => DeliverDialog(items: items, warehouses: warehouses),
     );
-    if (lines == null) return;
-    final err = await cubit.deliver(lines);
+    if (result == null) return;
+    final err = await cubit.deliver(result.lines, deliveredAt: result.deliveredAt);
     if (!context.mounted) return;
     final purchase = (order['direction'] ?? '') == 'purchase';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

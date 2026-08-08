@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/format.dart';
 
-/// Siparis teslimi: her kalem icin miktar (+ urunlu ise depo) sec.
-/// Onaylaninca teslim satirlarini (lines) dondurur; iptalde null.
+/// Teslimat sonucu: satirlar + teslimatin GERCEKTE oldugu tarih.
+/// Tarih gecmise alinabilir; stok hareketi de siparisin teslim tarihi de
+/// bu degeri alir (bkz. API deliverReq.delivered_at).
+typedef DeliverResult = ({List<Map<String, dynamic>> lines, DateTime deliveredAt});
+
+/// Siparis teslimi: teslim tarihi + her kalem icin miktar (+ urunlu ise depo).
+/// Onaylaninca [DeliverResult] dondurur; iptalde null.
 class DeliverDialog extends StatefulWidget {
   const DeliverDialog({super.key, required this.items, required this.warehouses});
 
@@ -32,6 +37,9 @@ class _LineState {
 
 class _DeliverDialogState extends State<DeliverDialog> {
   late final List<_LineState> _lines;
+
+  /// Teslimatin gerceklestigi tarih. Varsayilan bugun; gecmise alinabilir.
+  DateTime _deliveredAt = DateTime.now();
 
   @override
   void initState() {
@@ -74,7 +82,19 @@ class _DeliverDialogState extends State<DeliverDialog> {
           .showSnackBar(const SnackBar(content: Text('Teslim edilecek miktar gir')));
       return;
     }
-    Navigator.pop(context, lines);
+    Navigator.pop<DeliverResult>(context, (lines: lines, deliveredAt: _deliveredAt));
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _deliveredAt,
+      firstDate: DateTime(now.year - 5),
+      lastDate: now, // ileri tarihli teslimat yok
+      helpText: 'Teslim tarihi',
+    );
+    if (d != null) setState(() => _deliveredAt = d);
   }
 
   @override
@@ -92,6 +112,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
                 child: Text('Once depo olusturmalisin.',
                     style: TextStyle(color: scheme.error)),
               ),
+            _dateRow(scheme),
             for (final l in _lines) _lineCard(l, scheme),
           ]),
         ),
@@ -100,6 +121,38 @@ class _DeliverDialogState extends State<DeliverDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Iptal')),
         FilledButton(onPressed: _submit, child: const Text('Teslim et')),
       ],
+    );
+  }
+
+  /// Teslim tarihi secici. Bugunden farkliysa gecmise donuk oldugu belirtilir
+  /// ki kullanici stok cikisinin o tarihe yazilacagini bilsin.
+  Widget _dateRow(ColorScheme scheme) {
+    final now = DateTime.now();
+    final isToday = _deliveredAt.year == now.year &&
+        _deliveredAt.month == now.month &&
+        _deliveredAt.day == now.day;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: InkWell(
+        onTap: _pickDate,
+        borderRadius: BorderRadius.circular(12),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Teslim tarihi',
+            isDense: true,
+            border: const OutlineInputBorder(),
+            helperText: isToday ? null : 'Geçmişe dönük: stok bu tarihe işlenir',
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                  '${two(_deliveredAt.day)}.${two(_deliveredAt.month)}.${_deliveredAt.year}'),
+            ),
+            Icon(Icons.calendar_month_outlined, size: 18, color: scheme.outline),
+          ]),
+        ),
+      ),
     );
   }
 

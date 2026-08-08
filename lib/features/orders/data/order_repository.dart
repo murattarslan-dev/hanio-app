@@ -52,8 +52,13 @@ class OrderRepository {
 
   /// Teslimat: kalemleri (order_item_id + warehouse_id + quantity) teslim eder,
   /// urunlu kalemlerde depodan stok cikisi yapar.
-  Future<void> deliver(String id, List<Map<String, dynamic>> lines) async =>
-      _dio.post('/orders/$id/deliver', data: {'lines': lines});
+  /// [deliveredAt]: teslimatin gercekte oldugu tarih (gecmise donuk olabilir).
+  /// Bos birakilirsa sunucu "simdi" kabul eder.
+  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt}) async =>
+      _dio.post('/orders/$id/deliver', data: {
+        'lines': lines,
+        if (deliveredAt != null) 'delivered_at': deliveredAt.toIso8601String(),
+      });
 
   /// Teslimat depo secimi icin: id -> ad.
   Future<Map<String, String>> warehouseNames() async {
