@@ -337,12 +337,20 @@ class HanioKpiGrid extends StatelessWidget {
     final rows = <Widget>[];
     for (var i = 0; i < tiles.length; i += columns) {
       final slice = tiles.sublist(i, (i + columns).clamp(0, tiles.length));
-      rows.add(Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var j = 0; j < columns; j++) ...[
-          Expanded(child: j < slice.length ? slice[j] : const SizedBox()),
-          if (j != columns - 1) const SizedBox(width: 10),
-        ],
-      ]));
+      // IntrinsicHeight: satirin yuksekligini en yuksek kutucuga sabitler, boylece
+      // CrossAxisAlignment.stretch (kutucuklar esit yukseklik) SINIRSIZ yukseklik
+      // baglamlarinda da (ListView icinde) "infinite height" atmadan calisir.
+      // IntrinsicHeight: satirin yuksekligini en yuksek kutucuga sabitler, boylece
+      // CrossAxisAlignment.stretch (kutucuklar esit yukseklik) SINIRSIZ yukseklik
+      // baglamlarinda da (ListView icinde) "infinite height" atmadan calisir.
+      rows.add(IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var j = 0; j < columns; j++) ...[
+            Expanded(child: j < slice.length ? slice[j] : const SizedBox()),
+            if (j != columns - 1) const SizedBox(width: 10),
+          ],
+        ]),
+      ));
       if (i + columns < tiles.length) rows.add(const SizedBox(height: 10));
     }
     return Column(children: rows);
