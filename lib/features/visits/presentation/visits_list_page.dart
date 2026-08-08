@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../auth/logic/auth_cubit.dart';
@@ -23,7 +24,10 @@ class VisitsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => VisitListCubit(VisitRepository()),
-      child: isWide(context) ? const _WebView() : const _MobileView(),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<VisitListCubit>().load(),
+        child: isWide(context) ? const _WebView() : const _MobileView(),
+      ),
     );
   }
 }

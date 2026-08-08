@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
@@ -23,7 +24,10 @@ class LeadsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => LeadListCubit(LeadRepository()),
-      child: isWide(context) ? const _WebView() : const _MobileView(),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<LeadListCubit>().load(),
+        child: isWide(context) ? const _WebView() : const _MobileView(),
+      ),
     );
   }
 }

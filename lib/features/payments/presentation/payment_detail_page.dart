@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
@@ -17,7 +18,10 @@ class PaymentDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => PaymentDetailCubit(PaymentRepository(), id),
-      child: _DetailView(id: id),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<PaymentDetailCubit>().load(),
+        child: _DetailView(id: id),
+      ),
     );
   }
 }

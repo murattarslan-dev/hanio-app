@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/survey_repository.dart';
 import '../logic/survey_questions_cubit.dart';
@@ -20,7 +21,10 @@ class SurveyQuestionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SurveyQuestionsCubit(SurveyRepository()),
-      child: const _View(),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<SurveyQuestionsCubit>().load(),
+        child: const _View(),
+      ),
     );
   }
 }

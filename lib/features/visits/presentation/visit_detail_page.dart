@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/location_picker.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -24,7 +25,10 @@ class VisitDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => VisitDetailCubit(VisitRepository(), id),
-      child: _DetailView(id: id),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<VisitDetailCubit>().load(),
+        child: _DetailView(id: id),
+      ),
     );
   }
 }

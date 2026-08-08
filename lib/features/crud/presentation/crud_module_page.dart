@@ -5,6 +5,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/crud_api.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
 import 'crud_module_mobile.dart';
@@ -21,9 +22,12 @@ class CrudModulePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => CrudCubit(CrudApi(sl<DioClient>().dio, config.path)),
-      child: ResponsiveLayout(
-        mobile: CrudModuleMobile(config: config),
-        web: CrudModuleWeb(config: config),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<CrudCubit>().load(),
+        child: ResponsiveLayout(
+          mobile: CrudModuleMobile(config: config),
+          web: CrudModuleWeb(config: config),
+        ),
       ),
     );
   }

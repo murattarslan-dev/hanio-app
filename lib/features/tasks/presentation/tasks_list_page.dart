@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/task.dart';
@@ -54,7 +55,10 @@ class TasksListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => TaskListCubit(TaskRepository()),
-      child: isWide(context) ? const _WebView() : const _MobileView(),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<TaskListCubit>().load(),
+        child: isWide(context) ? const _WebView() : const _MobileView(),
+      ),
     );
   }
 }

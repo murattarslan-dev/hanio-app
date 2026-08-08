@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -23,7 +24,10 @@ class WarehouseDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => WarehouseDetailCubit(WarehouseRepository(), id),
-      child: _DetailView(id: id),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<WarehouseDetailCubit>().load(),
+        child: _DetailView(id: id),
+      ),
     );
   }
 }

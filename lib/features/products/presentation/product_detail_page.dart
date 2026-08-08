@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -19,7 +20,10 @@ class ProductDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => ProductDetailCubit(ProductRepository(), id),
-      child: _View(id: id),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<ProductDetailCubit>().load(),
+        child: _View(id: id),
+      ),
     );
   }
 }

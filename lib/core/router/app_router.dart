@@ -20,6 +20,7 @@ import '../../features/warehouses/warehouses_module.dart';
 import '../../features/stock/stock_module.dart';
 import '../../features/crud/crud_module.dart';
 import '../shell/app_shell.dart';
+import 'route_reload.dart';
 
 /// Composition root: yalnizca modullerin rota agaclarini TOPLAR.
 /// Hicbir modul-ici path burada tanimli DEGILDIR — her modul kendi
@@ -49,6 +50,7 @@ GoRouter createRouter(AuthCubit authCubit) {
       // Kabuk + /home; tum moduller /home'un ALTINA eklenir.
       // Ozel rotalar once, generic CRUD (m/:key) EN SONDA.
       ShellRoute(
+        observers: [appRevealObserver],
         builder: (context, state, child) => AppShell(child: child),
         routes: [
           homeRoute([

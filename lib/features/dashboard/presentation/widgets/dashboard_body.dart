@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../../core/router/route_reload.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../auth/logic/auth_cubit.dart';
@@ -33,13 +34,16 @@ class DashboardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => DashboardCubit(DashboardRepository()),
-      child: BlocBuilder<DashboardCubit, DashboardState>(
-        builder: (context, state) {
-          return Column(children: [
-            _TopBar(rates: (state.data['rates'] as List?) ?? const [], data: state.data, showMenu: showMenu),
-            Expanded(child: _content(context, state)),
-          ]);
-        },
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<DashboardCubit>().load(),
+        child: BlocBuilder<DashboardCubit, DashboardState>(
+          builder: (context, state) {
+            return Column(children: [
+              _TopBar(rates: (state.data['rates'] as List?) ?? const [], data: state.data, showMenu: showMenu),
+              Expanded(child: _content(context, state)),
+            ]);
+          },
+        ),
       ),
     );
   }
@@ -160,7 +164,7 @@ class DashboardBody extends StatelessWidget {
         Text(money(total), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: p.onSurface)),
         const SizedBox(height: 16),
         SizedBox(
-          height: 110,
+          height: 120,
           child: n == 0
               ? Center(child: Text('Veri yok', style: TextStyle(color: p.ink3)))
               : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -178,7 +182,9 @@ class DashboardBody extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(i < months.length ? months[i] : '',
-                              style: TextStyle(fontSize: 10, color: i == n - 1 ? p.onSurface : p.ink3, fontWeight: i == n - 1 ? FontWeight.w700 : FontWeight.w400)),
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              style: TextStyle(fontSize: 10, height: 1.1, color: i == n - 1 ? p.onSurface : p.ink3, fontWeight: i == n - 1 ? FontWeight.w700 : FontWeight.w400)),
                         ]),
                       ),
                     ),
