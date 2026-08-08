@@ -1,0 +1,130 @@
+/// Partner detayindaki ciro / odeme / urun / siparis kartlarinin veri modelleri.
+///
+/// Kaynaklar ([PartnerRepository.insights] icinde):
+///   - Son Siparisler, Siparis Adedi, 12 Ay Ciro, vade gecikmesi
+///       -> GET /orders?customer_id=...   (created_at DESC)
+///   - Bize Odemeler (7 aylik cubuk + son odemeler)
+///       -> GET /payments?customer_id=... (received_at DESC, direction=in)
+///   - Ort. Tahsilat ve "En Cok Aldigi Urunler" icin HENUZ servis yok -> mock.
+library;
+
+class PartnerInsights {
+  const PartnerInsights({
+    required this.revenue12m,
+    required this.orderCount,
+    required this.avgCollectionDays,
+    required this.payments,
+    required this.topProducts,
+    required this.recentOrders,
+    this.hasOverdue = false,
+  });
+
+  /// KPI: son 12 ayin cirosu (siparislerden).
+  final double revenue12m;
+
+  /// KPI: toplam siparis adedi.
+  final int orderCount;
+
+  /// KPI: ortalama tahsilat suresi (gun). MOCK — servisi yok.
+  final int avgCollectionDays;
+
+  final PartnerPayments payments;
+
+  /// MOCK — siparis kalemi kirilimi donen servis yok.
+  final List<PartnerTopProduct> topProducts;
+  final List<PartnerRecentOrder> recentOrders;
+
+  /// Vadesi gecmis, odenmemis siparisi var mi? ("Borçlu" rozeti)
+  final bool hasOverdue;
+
+  static const empty = PartnerInsights(
+    revenue12m: 0,
+    orderCount: 0,
+    avgCollectionDays: 0,
+    payments: PartnerPayments.empty,
+    topProducts: [],
+    recentOrders: [],
+  );
+}
+
+/// "Bize Odemeler" karti: toplam + degisim + aylik cubuklar + son hareketler.
+class PartnerPayments {
+  const PartnerPayments({
+    required this.total,
+    required this.deltaPercent,
+    required this.months,
+    required this.recent,
+  });
+
+  final double total;
+
+  /// Onceki doneme gore yuzde degisim (+8 => "+%8").
+  final double deltaPercent;
+  final List<PartnerMonthBar> months;
+  final List<PartnerPaymentEntry> recent;
+
+  static const empty = PartnerPayments(total: 0, deltaPercent: 0, months: [], recent: []);
+}
+
+/// Cubuk grafik verisi. [tone] cubugun rengini secer.
+enum BarTone { soft, mid, strong }
+
+class PartnerMonthBar {
+  const PartnerMonthBar({required this.label, required this.value, this.tone = BarTone.soft});
+
+  final String label; // Oca, Sub, ...
+  final double value;
+  final BarTone tone;
+}
+
+class PartnerPaymentEntry {
+  const PartnerPaymentEntry({required this.date, required this.amount});
+  final DateTime date;
+  final double amount;
+}
+
+class PartnerTopProduct {
+  const PartnerTopProduct({required this.name, required this.quantity});
+  final String name;
+  final double quantity;
+}
+
+/// Prototipteki "Son Siparisler" satiri. [tone] durum cipinin rengini secer.
+enum OrderTone { teal, amber, danger, neutral }
+
+class PartnerRecentOrder {
+  const PartnerRecentOrder({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.status,
+    required this.tone,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final double amount;
+  final String status;
+  final OrderTone tone;
+}
+
+/// Liste ekranindaki filtre ciplerinin sayaclari (Tumu / Musteri / Tedarikci / Borclu).
+class PartnerFilterCounts {
+  const PartnerFilterCounts({this.all = 0, this.customer = 0, this.supplier = 0, this.debtor = 0});
+
+  final int all;
+  final int customer;
+  final int supplier;
+  final int debtor;
+
+  int of(String filter) => switch (filter) {
+        'customer' => customer,
+        'supplier' => supplier,
+        'debtor' => debtor,
+        _ => all,
+      };
+
+  static const empty = PartnerFilterCounts();
+}

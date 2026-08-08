@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/import_export_menu.dart';
 import '../data/partner_repository.dart';
 import '../logic/partner_list_cubit.dart';
 import '../partners_module.dart';
+import 'widgets/partner_visuals.dart';
 
+/// Partner listesi — tasarim prototipindeki "Partnerler" ekrani.
+/// Mobil: yigin kartlar. Web: ayni kartlarin genis (tek satir) varyanti.
 class PartnersListPage extends StatelessWidget {
   const PartnersListPage({super.key});
 
@@ -17,17 +20,34 @@ class PartnersListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => PartnerListCubit(PartnerRepository()),
-      child: isWide(context) ? const _WebView() : const _MobileView(),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<PartnerListCubit>().load(),
+        child: isWide(context) ? const _WebView() : const _MobileView(),
+      ),
     );
   }
 }
 
-const _roles = [('all', 'Tümü'), ('customer', 'Müşteri'), ('supplier', 'Tedarikçi')];
+/// Prototipteki filtre cipleri: Tümü / Müşteri / Tedarikçi / Borçlu.
+const _filters = [
+  ('all', 'Tümü'),
+  ('customer', 'Müşteri'),
+  ('supplier', 'Tedarikçi'),
+  ('debtor', 'Borçlu'),
+];
 
-List<Widget> _roleTags(Map<String, dynamic> m) => [
-      if (m['is_customer'] == true) const HanioChip('Müşteri', tone: HanioTone.teal),
-      if (m['is_supplier'] == true) const HanioChip('Tedarikçi', tone: HanioTone.amber),
-    ];
+List<HanioFilter> _filterChips(PartnerListState s) =>
+    [for (final f in _filters) HanioFilter(f.$1, f.$2, count: s.counts.of(f.$1))];
+
+/// Kart altindaki "yetkili" satiri: Ad Soyad, yoksa telefon.
+String _contactLine(Map<String, dynamic> m) {
+  final person = [m['first_name'], m['last_name']]
+      .where((e) => (e ?? '').toString().trim().isNotEmpty)
+      .join(' ')
+      .trim();
+  if (person.isNotEmpty) return person;
+  return (m['phone'] ?? '').toString();
+}
 
 // =========================================================== MOBILE
 
@@ -42,24 +62,28 @@ class _MobileView extends StatelessWidget {
         final cubit = context.read<PartnerListCubit>();
         final children = <Widget>[
           Row(children: [
-            Text('${state.total} kayıt', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.ink3)),
+            Text('${state.total} kayıt',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.ink3)),
             const Spacer(),
             ImportExportMenu(basePath: '/customers', fileBase: 'partnerler', onImported: cubit.load),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             HanioButton('Yeni', icon: Icons.add, onPressed: () => context.goNewPartner()),
           ]),
-          _SearchField(onSubmit: cubit.search),
+          _SearchField(initial: state.q, onSubmit: cubit.search),
           HanioFilterChips(
-            filters: [for (final r in _roles) HanioFilter(r.$1, r.$2)],
+            filters: _filterChips(state),
             selected: state.filter,
             onSelect: cubit.setFilter,
           ),
         ];
 
         if (state.status == PartnerListStatus.loading && state.items.isEmpty) {
-          children.add(const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator())));
+          children.add(const Padding(
+              padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator())));
         } else if (state.status == PartnerListStatus.error) {
-          children.add(Padding(padding: const EdgeInsets.only(top: 40), child: HanioError(message: state.error, onRetry: cubit.load)));
+          children.add(Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: HanioError(message: state.error, onRetry: cubit.load)));
         } else if (state.items.isEmpty) {
           children.add(Padding(
             padding: const EdgeInsets.only(top: 24),
@@ -72,24 +96,32 @@ class _MobileView extends StatelessWidget {
           ));
         } else {
           for (final m in state.items) {
-            children.add(_partnerCard(context, m));
+            children.add(_MobilePartnerCard(partner: m, overdue: state.isOverdue(m)));
           }
-          if (state.total > state.pageSize) children.add(_Pager());
+          if (state.total > state.pageSize) children.add(const _Pager());
         }
 
-        return HanioBody(children: children);
+        return HanioBody(gap: 10, children: children);
       },
     );
   }
+}
 
-  Widget _partnerCard(BuildContext context, Map<String, dynamic> m) {
+/// Prototip mobil kart: ust satir (avatar + ad + yetkili), ayrac,
+/// alt satir (net bakiye + Borçlu rozeti + rol cipi).
+class _MobilePartnerCard extends StatelessWidget {
+  const _MobilePartnerCard({required this.partner, required this.overdue});
+  final Map<String, dynamic> partner;
+  final bool overdue;
+
+  @override
+  Widget build(BuildContext context) {
     final p = context.palette;
-    final name = (m['name'] ?? '').toString();
-    final contact = (m['type'] ?? '').toString();
-    final bal = (m['current_balance'] is num) ? (m['current_balance'] as num).toDouble() : 0.0;
-    final hasBal = bal != 0;
+    final name = (partner['name'] ?? '').toString();
+    final contact = _contactLine(partner);
+    final net = PartnerNet.of(partner);
     return HanioListCard(
-      onTap: () => context.goPartnerDetail('${m['id']}'),
+      onTap: () => context.goPartnerDetail('${partner['id']}'),
       leading: HanioAvatar(name),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: contact.isEmpty
@@ -101,33 +133,39 @@ class _MobileView extends StatelessWidget {
             ]),
       footer: Row(children: [
         Expanded(
-          child: Row(children: [
-            Text(money(bal),
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: hasBal ? p.danger : p.ink2)),
-            const SizedBox(width: 6),
-            Text('Bakiye', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-          ]),
+          child: Text(net.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: net.color(p))),
         ),
-        Wrap(spacing: 6, children: _roleTags(m)),
+        const SizedBox(width: 8),
+        Wrap(spacing: 6, children: [
+          if (overdue) const PartnerDebtorChip(),
+          ...partnerRoleChips(partner),
+        ]),
       ]),
     );
   }
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onSubmit});
+  const _SearchField({required this.onSubmit, this.initial = ''});
   final ValueChanged<String> onSubmit;
+  final String initial;
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      onSubmitted: onSubmit,
-      decoration: const InputDecoration(isDense: true, hintText: 'Partner ara', prefixIcon: Icon(Icons.search)),
+    return TextFormField(
+      initialValue: initial,
+      onFieldSubmitted: onSubmit,
+      decoration: const InputDecoration(isDense: true, hintText: 'Ara…', prefixIcon: Icon(Icons.search)),
     );
   }
 }
 
 class _Pager extends StatelessWidget {
+  const _Pager();
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -144,7 +182,8 @@ class _Pager extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               onPressed: s.page > 1 ? () => cubit.setPage(s.page - 1) : null,
               icon: const Icon(Icons.chevron_left, size: 20)),
-          Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+          Text('${s.page} / ${s.totalPages}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
           IconButton(
               visualDensity: VisualDensity.compact,
               onPressed: s.page < s.totalPages ? () => cubit.setPage(s.page + 1) : null,
@@ -155,7 +194,7 @@ class _Pager extends StatelessWidget {
   }
 }
 
-// =========================================================== DESKTOP (web)
+// =========================================================== WEB
 
 class _WebView extends StatelessWidget {
   const _WebView();
@@ -163,153 +202,131 @@ class _WebView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
-        child: Row(children: [
-          Text('Partnerler', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(width: 6),
-          BlocBuilder<PartnerListCubit, PartnerListState>(
-            builder: (_, s) => Text('· ${s.total} kayıt', style: TextStyle(color: p.ink3, fontSize: 12)),
-          ),
-          const Spacer(),
-          SizedBox(width: 240, child: _search(context)),
-          const SizedBox(width: 8),
-          ImportExportMenu(basePath: '/customers', fileBase: 'partnerler', onImported: () => context.read<PartnerListCubit>().load()),
-          const SizedBox(width: 8),
-          FilledButton.icon(onPressed: () => context.goNewPartner(), icon: const Icon(Icons.add), label: const Text('Ekle')),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: BlocBuilder<PartnerListCubit, PartnerListState>(
-            builder: (context, state) => HanioFilterChips(
-              filters: [for (final r in _roles) HanioFilter(r.$1, r.$2)],
-              selected: state.filter,
-              onSelect: context.read<PartnerListCubit>().setFilter,
-            ),
-          ),
-        ),
-      ),
-      const Expanded(child: _Table()),
-      const _WebPager(),
-    ]);
-  }
-}
-
-Widget _search(BuildContext context) => TextField(
-      onSubmitted: (q) => context.read<PartnerListCubit>().search(q),
-      decoration: const InputDecoration(isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
-    );
-
-class _Table extends StatelessWidget {
-  const _Table();
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, state) {
+        final cubit = context.read<PartnerListCubit>();
+        final rows = <Widget>[];
         if (state.status == PartnerListStatus.loading && state.items.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (state.status == PartnerListStatus.error) {
-          return HanioError(message: state.error, onRetry: () => context.read<PartnerListCubit>().load());
-        }
-        Widget head(String t, int flex, {bool r = false}) => Expanded(
-              flex: flex,
-              child: Text(t,
-                  textAlign: r ? TextAlign.right : TextAlign.left,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3, letterSpacing: .4)),
-            );
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-          child: Container(
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(HanioScale.boxRadius),
-              border: Border.all(color: p.line),
+          rows.add(const Padding(
+              padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator())));
+        } else if (state.status == PartnerListStatus.error) {
+          rows.add(Padding(
+              padding: const EdgeInsets.only(top: 60),
+              child: HanioError(message: state.error, onRetry: cubit.load)));
+        } else if (state.items.isEmpty) {
+          rows.add(Padding(
+            padding: const EdgeInsets.only(top: 30),
+            child: HanioEmptyState(
+              icon: Icons.people_outline,
+              title: 'Kayıt yok',
+              subtitle: 'İlk partneri ekleyerek başla.',
+              action: HanioButton('Yeni partner', icon: Icons.add, onPressed: () => context.goNewPartner()),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [
-              Container(
-                color: p.surfaceAlt,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(children: [head('PARTNER', 3), head('ROLLER', 2), head('İLETİŞİM', 3), head('ŞEHİR', 2), head('BAKİYE', 2, r: true), const SizedBox(width: 34)]),
-              ),
-              Expanded(
-                child: state.items.isEmpty
-                    ? Center(child: Text('Kayıt yok', style: TextStyle(color: p.ink3)))
-                    : ListView.separated(
-                        itemCount: state.items.length,
-                        separatorBuilder: (_, __) => Divider(height: 1, color: p.line),
-                        itemBuilder: (_, i) => _row(context, state.items[i]),
-                      ),
-              ),
+          ));
+        } else {
+          for (var i = 0; i < state.items.length; i++) {
+            rows.add(_WebPartnerCard(partner: state.items[i], overdue: state.isOverdue(state.items[i])));
+            if (i != state.items.length - 1) rows.add(const SizedBox(height: 12));
+          }
+          if (state.total > state.pageSize) {
+            rows
+              ..add(const SizedBox(height: 16))
+              ..add(const _Pager());
+          }
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 44),
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Partnerler',
+                    style: TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: p.onSurface)),
+                const SizedBox(height: 3),
+                Text('${state.total} kayıt', style: TextStyle(fontSize: 14, color: p.ink3)),
+              ]),
+              const Spacer(),
+              SizedBox(width: 240, child: _SearchField(initial: state.q, onSubmit: cubit.search)),
+              const SizedBox(width: 8),
+              ImportExportMenu(basePath: '/customers', fileBase: 'partnerler', onImported: cubit.load),
+              const SizedBox(width: 8),
+              HanioButton('Yeni Partner', icon: Icons.add, onPressed: () => context.goNewPartner()),
             ]),
-          ),
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: HanioFilterChips(
+                filters: _filterChips(state),
+                selected: state.filter,
+                onSelect: cubit.setFilter,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...rows,
+          ],
         );
       },
-    );
-  }
-
-  Widget _row(BuildContext context, Map<String, dynamic> m) {
-    final p = context.palette;
-    final name = (m['name'] ?? '').toString();
-    final bal = money(m['current_balance']);
-    final hasBal = (m['current_balance'] is num) && (m['current_balance'] as num) != 0;
-    return InkWell(
-      onTap: () => context.goPartnerDetail('${m['id']}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(children: [
-          Expanded(flex: 3, child: Row(children: [
-            HanioAvatar(name, size: 34),
-            const SizedBox(width: 11),
-            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text((m['type'] ?? '').toString(), style: TextStyle(fontSize: 11.5, color: p.ink3)),
-            ])),
-          ])),
-          Expanded(flex: 2, child: Wrap(spacing: 5, runSpacing: 4, children: _roleTags(m))),
-          Expanded(flex: 3, child: Text([
-            if ((m['phone'] ?? '').toString().isNotEmpty) m['phone'],
-            if ((m['email'] ?? '').toString().isNotEmpty) m['email'],
-          ].join('\n'), style: TextStyle(fontSize: 12, color: p.ink3))),
-          Expanded(flex: 2, child: Text((m['city'] ?? '—').toString(), style: TextStyle(color: p.ink2))),
-          Expanded(flex: 2, child: Text(bal, textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w800, color: hasBal ? p.danger : p.ink3))),
-          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
-        ]),
-      ),
     );
   }
 }
 
-class _WebPager extends StatelessWidget {
-  const _WebPager();
+/// Prototip web karti: tek satir — avatar, ad/yetkili, net bakiye, cipler.
+class _WebPartnerCard extends StatelessWidget {
+  const _WebPartnerCard({required this.partner, required this.overdue});
+  final Map<String, dynamic> partner;
+  final bool overdue;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return BlocBuilder<PartnerListCubit, PartnerListState>(
-      builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
-        final cubit = context.read<PartnerListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        return Container(
-          decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: Row(children: [
-            Text('$from–$to / ${s.total} kayıt', style: TextStyle(fontSize: 12, color: p.ink3)),
-            const Spacer(),
-            IconButton(onPressed: s.page > 1 ? () => cubit.setPage(s.page - 1) : null, icon: const Icon(Icons.chevron_left, size: 20)),
-            Text('${s.page} / ${s.totalPages}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            IconButton(onPressed: s.page < s.totalPages ? () => cubit.setPage(s.page + 1) : null, icon: const Icon(Icons.chevron_right, size: 20)),
+    final name = (partner['name'] ?? '').toString();
+    final contact = _contactLine(partner);
+    final net = PartnerNet.of(partner);
+    return HanioCard(
+      radius: HanioScale.rowRadius,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      onTap: () => context.goPartnerDetail('${partner['id']}'),
+      child: Row(children: [
+        HanioAvatar(name, size: 52),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface)),
+            if (contact.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Row(children: [
+                Icon(Icons.person_outline, size: 14, color: p.ink3),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(contact,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, color: p.ink3)),
+                ),
+              ]),
+            ],
           ]),
-        );
-      },
+        ),
+        const SizedBox(width: 18),
+        Text(net.text, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: net.color(p))),
+        const SizedBox(width: 22),
+        SizedBox(
+          width: 104,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ...partnerRoleChips(partner),
+              if (overdue) const PartnerDebtorChip(),
+            ],
+          ),
+        ),
+      ]),
     );
   }
 }

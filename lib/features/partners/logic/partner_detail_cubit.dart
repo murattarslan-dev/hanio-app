@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
+import '../data/partner_insights.dart';
 import '../data/partner_repository.dart';
 
 enum PartnerDetailStatus { loading, loaded, error }
@@ -10,19 +11,21 @@ class PartnerDetailState extends Equatable {
   const PartnerDetailState({
     this.status = PartnerDetailStatus.loading,
     this.partner = const {},
-    this.ledger = const [],
     this.contacts = const [],
+    this.insights = PartnerInsights.empty,
     this.error,
   });
 
   final PartnerDetailStatus status;
   final Map<String, dynamic> partner;
-  final List<Map<String, dynamic>> ledger;
   final List<Map<String, dynamic>> contacts;
+
+  /// Ciro / odeme / urun / siparis kartlari — bkz. [PartnerRepository.insights].
+  final PartnerInsights insights;
   final String? error;
 
   @override
-  List<Object?> get props => [status, partner, ledger, contacts, error];
+  List<Object?> get props => [status, partner, contacts, insights, error];
 }
 
 class PartnerDetailCubit extends Cubit<PartnerDetailState> {
@@ -37,13 +40,15 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
     emit(const PartnerDetailState(status: PartnerDetailStatus.loading));
     try {
       final partner = await _repo.detail(id);
-      final ledger = await _repo.ledger(id);
-      final contacts = await _repo.contacts(id);
+      final results = await Future.wait([
+        _repo.contacts(id),
+        _repo.insights(id),
+      ]);
       emit(PartnerDetailState(
           status: PartnerDetailStatus.loaded,
           partner: partner,
-          ledger: ledger,
-          contacts: contacts));
+          contacts: results[0] as List<Map<String, dynamic>>,
+          insights: results[1] as PartnerInsights));
     } catch (e) {
       emit(PartnerDetailState(status: PartnerDetailStatus.error, error: apiErrorMessage(e)));
     }
