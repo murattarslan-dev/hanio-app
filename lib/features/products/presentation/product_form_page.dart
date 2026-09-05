@@ -7,6 +7,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/barcode_scanner.dart';
 import '../data/product_repository.dart';
 import '../products_module.dart';
 
@@ -89,6 +90,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
   }
 
   double _num(String s) => double.tryParse(unformatInput(s)) ?? 0;
+
+  Future<void> _scanBarcode() async {
+    final code = await showBarcodeScanner(context);
+    if (code == null || code.isEmpty || !mounted) return;
+    setState(() => _c['barcode']!.text = code);
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -173,7 +180,19 @@ class _ProductFormPageState extends State<ProductFormPage> {
                   ),
                 ]),
                 const SizedBox(height: 14),
-                _labeled('Barkod numarası', _input('barcode', hint: 'Örn. 8690000000000', kb: TextInputType.number)),
+                _labeled(
+                  'Barkod numarası',
+                  _input(
+                    'barcode',
+                    hint: 'Örn. 8690000000000',
+                    kb: TextInputType.number,
+                    suffixIcon: IconButton(
+                      tooltip: 'Kamerayla okut',
+                      icon: Icon(Icons.qr_code_scanner, color: p.ink2),
+                      onPressed: _scanBarcode,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 _labeled('Kategori', _input('category', hint: 'Kategori')),
                 const SizedBox(height: 14),
@@ -239,7 +258,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     ]);
   }
 
-  InputDecoration _dec(String? hint) {
+  InputDecoration _dec(String? hint, {Widget? suffixIcon}) {
     final p = context.palette;
     OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: c));
     return InputDecoration(
@@ -254,17 +273,18 @@ class _ProductFormPageState extends State<ProductFormPage> {
       focusedBorder: b(p.primary),
       errorBorder: b(p.danger),
       focusedErrorBorder: b(p.danger),
+      suffixIcon: suffixIcon,
     );
   }
 
-  Widget _input(String key, {String? hint, bool required = false, int lines = 1, TextInputType? kb}) {
+  Widget _input(String key, {String? hint, bool required = false, int lines = 1, TextInputType? kb, Widget? suffixIcon}) {
     final p = context.palette;
     return TextFormField(
       controller: _c[key],
       keyboardType: lines > 1 ? TextInputType.multiline : kb,
       maxLines: lines,
       style: TextStyle(fontSize: 14, color: p.onSurface),
-      decoration: _dec(hint),
+      decoration: _dec(hint, suffixIcon: suffixIcon),
       validator: (v) => (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
     );
   }
