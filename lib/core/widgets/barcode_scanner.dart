@@ -10,6 +10,26 @@ Future<String?> showBarcodeScanner(BuildContext context) {
   );
 }
 
+/// Bir karede algilanan barkodlar arasindan ilk gecerli (bos olmayan) degeri secer.
+String? firstValidBarcode(List<Barcode> barcodes) {
+  for (final b in barcodes) {
+    final v = b.rawValue;
+    if (v != null && v.isNotEmpty) return v;
+  }
+  return null;
+}
+
+String _errorMessage(MobileScannerException error) {
+  switch (error.errorCode) {
+    case MobileScannerErrorCode.permissionDenied:
+      return 'Kamera izni verilmedi. Ayarlardan izin verip tekrar deneyin.';
+    case MobileScannerErrorCode.unsupported:
+      return 'Bu cihazda kamera taraması desteklenmiyor.';
+    default:
+      return 'Kamera açılamadı. Tekrar deneyin.';
+  }
+}
+
 class _BarcodeScannerDialog extends StatefulWidget {
   const _BarcodeScannerDialog();
 
@@ -24,16 +44,24 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
 
   void _onDetect(BarcodeCapture capture) {
     if (_handled) return;
-    final barcodes = capture.barcodes;
-    final code = barcodes.isEmpty ? null : barcodes.first.rawValue;
-    if (code == null || code.isEmpty) return;
+    final code = firstValidBarcode(capture.barcodes);
+    if (code == null) return;
     _handled = true;
     Navigator.pop(context, code);
   }
 
   void _onControllerError(Object error) {
     if (!mounted) return;
-    setState(() => _error = 'Kamera acilamadi. Kamera izni verildiginden emin olun.');
+    setState(() => _error = error is MobileScannerException ? _errorMessage(error) : 'Kamera açılamadı. Tekrar deneyin.');
+  }
+
+  Future<void> _retry() async {
+    setState(() => _error = null);
+    try {
+      await _controller.start();
+    } catch (e) {
+      _onControllerError(e);
+    }
   }
 
   @override
@@ -60,33 +88,45 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
               ]),
             ),
             Expanded(
-              child: _error != null
-                  ? Center(
+              child: Stack(children: [
+                MobileScanner(
+                  controller: _controller,
+                  onDetect: _onDetect,
+                  errorBuilder: (context, error) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) => _onControllerError(error));
+                    return const SizedBox.shrink();
+                  },
+                ),
+                if (_error == null)
+                  Center(
+                    child: Container(
+                      width: 240,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.white, width: 2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    color: Theme.of(context).dialogTheme.backgroundColor ?? Theme.of(context).colorScheme.surface,
+                    child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(_error!, textAlign: TextAlign.center),
-                      ),
-                    )
-                  : Stack(children: [
-                      MobileScanner(
-                        controller: _controller,
-                        onDetect: _onDetect,
-                        errorBuilder: (context, error) {
-                          WidgetsBinding.instance.addPostFrameCallback((_) => _onControllerError(error));
-                          return const SizedBox.shrink();
-                        },
-                      ),
-                      Center(
-                        child: Container(
-                          width: 240,
-                          height: 140,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white, width: 2),
-                            borderRadius: BorderRadius.circular(12),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(_error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _retry,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Tekrar dene'),
                           ),
-                        ),
+                        ]),
                       ),
-                    ]),
+                    ),
+                  ),
+              ]),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
