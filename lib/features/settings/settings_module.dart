@@ -30,7 +30,7 @@ List<RouteBase> settingsRoutes() => [
     ];
 
 extension SettingsNav on BuildContext {
-  void goSettings() => this.go(SettingsRoutes.settings);
-  void goTeam() => this.go(SettingsRoutes.team);
-  void goSessions() => this.go(SettingsRoutes.sessions);
+  void goSettings() => go(SettingsRoutes.settings);
+  void goTeam() => go(SettingsRoutes.team);
+  void goSessions() => go(SettingsRoutes.sessions);
 }

@@ -329,11 +329,11 @@ class PdfTemplate {
   final FooterConfig footer;
 
   /// Eski sabit tasarimin birebir karsiligi.
-  static PdfTemplate defaults() => PdfTemplate(
+  static PdfTemplate defaults() => const PdfTemplate(
         accentHex: '#0F766E',
         paper: PaperSize.a4,
-        header: const HeaderConfig(),
-        sections: const [
+        header: HeaderConfig(),
+        sections: [
           SectionConfig(key: SectionKeys.parties),
           SectionConfig(key: SectionKeys.items, columns: ItemColumns.all),
           SectionConfig(key: SectionKeys.totals, rows: TotalRows.all),
@@ -342,8 +342,8 @@ class PdfTemplate {
           SectionConfig(key: SectionKeys.terms, visible: false),
           SectionConfig(key: SectionKeys.signature, visible: false),
         ],
-        titles: const {},
-        footer: const FooterConfig(),
+        titles: {},
+        footer: FooterConfig(),
       );
 
   /// [json] null / bos / bozuksa varsayilan doner. Kismi JSON de kabul edilir:

@@ -191,7 +191,7 @@ class _EntityFormState extends State<EntityForm> {
   Widget _field(FieldSpec f) {
     if (f.options != null) {
       return DropdownButtonFormField<String>(
-        value: _selects[f.key],
+        initialValue: _selects[f.key],
         decoration: InputDecoration(labelText: f.label, border: const OutlineInputBorder()),
         items: [for (final o in f.options!) DropdownMenuItem(value: o, child: Text(o))],
         onChanged: (v) => setState(() => _selects[f.key] = v),

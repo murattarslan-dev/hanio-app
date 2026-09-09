@@ -20,5 +20,5 @@ RouteBase homeRoute(List<RouteBase> children) => GoRoute(
     );
 
 extension HomeNav on BuildContext {
-  void goHome() => this.go(HomeRoutes.home);
+  void goHome() => go(HomeRoutes.home);
 }

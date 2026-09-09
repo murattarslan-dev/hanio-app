@@ -24,7 +24,7 @@ import 'route_reload.dart';
 
 /// Composition root: yalnizca modullerin rota agaclarini TOPLAR.
 /// Hicbir modul-ici path burada tanimli DEGILDIR — her modul kendi
-/// <modul>_module.dart dosyasinda rotalarini ve navigasyon API'sini acar.
+/// `<modul>_module.dart` dosyasinda rotalarini ve navigasyon API'sini acar.
 const _authPages = {AuthRoutes.login, AuthRoutes.register, AuthRoutes.otp};
 
 GoRouter createRouter(AuthCubit authCubit) {

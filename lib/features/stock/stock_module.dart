@@ -25,5 +25,5 @@ List<RouteBase> stockRoutes() => [
 
 extension StockNav on BuildContext {
   void goStockMovements({String? warehouseId}) =>
-      this.go(StockRoutes.movements(warehouseId: warehouseId));
+      go(StockRoutes.movements(warehouseId: warehouseId));
 }

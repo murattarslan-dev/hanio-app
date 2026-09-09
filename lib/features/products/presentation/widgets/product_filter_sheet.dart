@@ -67,7 +67,7 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
         ]),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _category,
+          initialValue: _category,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Kategori', border: OutlineInputBorder()),
           items: [
@@ -78,7 +78,7 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
-          value: _brand,
+          initialValue: _brand,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Marka', border: OutlineInputBorder()),
           items: [

@@ -33,8 +33,8 @@ List<RouteBase> orderRoutes() => [
     ];
 
 extension OrderNav on BuildContext {
-  void goOrders() => this.go(OrderRoutes.list);
-  void goOrderDetail(String id) => this.go(OrderRoutes.detail(id));
-  void goNewOrder() => this.go(OrderRoutes.create);
-  Future<bool?> pushNewOrder() => this.push<bool>(OrderRoutes.create);
+  void goOrders() => go(OrderRoutes.list);
+  void goOrderDetail(String id) => go(OrderRoutes.detail(id));
+  void goNewOrder() => go(OrderRoutes.create);
+  Future<bool?> pushNewOrder() => push<bool>(OrderRoutes.create);
 }

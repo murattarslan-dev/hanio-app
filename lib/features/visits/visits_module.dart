@@ -27,6 +27,6 @@ List<RouteBase> visitRoutes() => [
     ];
 
 extension VisitNav on BuildContext {
-  void goVisits() => this.go(VisitRoutes.list);
-  void goVisitDetail(String id) => this.go(VisitRoutes.detail(id));
+  void goVisits() => go(VisitRoutes.list);
+  void goVisitDetail(String id) => go(VisitRoutes.detail(id));
 }

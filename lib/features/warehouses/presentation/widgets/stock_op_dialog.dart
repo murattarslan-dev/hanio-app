@@ -104,7 +104,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _productId,
+              initialValue: _productId,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Urun'),
               items: [
@@ -123,7 +123,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
             if (_type == 'transfer') ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _target,
+                initialValue: _target,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Hedef depo'),
                 items: [

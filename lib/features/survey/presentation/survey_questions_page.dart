@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
@@ -333,7 +332,7 @@ class _QuestionFormState extends State<_QuestionForm> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _type,
+                initialValue: _type,
                 decoration: const InputDecoration(labelText: 'Cevap tipi'),
                 items: [
                   for (final e in surveyTypeLabels.entries)

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
@@ -181,7 +180,7 @@ class _Table extends StatelessWidget {
     final st = _statusChip(p, t.status);
     final pr = _priorityChip(p, t.priority);
     return InkWell(
-      onTap: () => context.goTaskDetail('${t.id}'),
+      onTap: () => context.goTaskDetail(t.id),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
@@ -279,7 +278,7 @@ class _Cards extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         child: InkWell(
           borderRadius: BorderRadius.circular(15),
-          onTap: () => context.goTaskDetail('${t.id}'),
+          onTap: () => context.goTaskDetail(t.id),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: BoxDecoration(

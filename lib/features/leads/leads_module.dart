@@ -27,6 +27,6 @@ List<RouteBase> leadRoutes() => [
     ];
 
 extension LeadNav on BuildContext {
-  void goLeads() => this.go(LeadRoutes.list);
-  void goLeadDetail(String id) => this.go(LeadRoutes.detail(id));
+  void goLeads() => go(LeadRoutes.list);
+  void goLeadDetail(String id) => go(LeadRoutes.detail(id));
 }

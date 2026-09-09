@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
@@ -214,7 +213,7 @@ class _MobileView extends StatelessWidget {
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
       bottomNavigationBar: const _Pager(compact: true),
-      body: Column(children: [const _Filters(), const Expanded(child: _Cards())]),
+      body: const Column(children: [_Filters(), Expanded(child: _Cards())]),
     );
   }
 }

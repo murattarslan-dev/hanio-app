@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
-import 'crud_module_page.dart';
 import 'widgets/crud_form.dart';
 
 class CrudModuleMobile extends StatelessWidget {

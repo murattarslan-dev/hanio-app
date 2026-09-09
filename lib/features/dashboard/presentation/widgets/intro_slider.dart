@@ -76,7 +76,7 @@ class _IntroSliderState extends State<IntroSlider> {
               height: 8,
               decoration: BoxDecoration(
                 color: active
-                    ? Color(0xFF0F766E)
+                    ? const Color(0xFF0F766E)
                     : Theme.of(context).colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(4),
               ),

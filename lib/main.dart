@@ -33,9 +33,8 @@ Future<void> main() async {
 }
 
 class HanioApp extends StatelessWidget {
-  HanioApp({super.key, required AuthCubit authCubit, required this.settingsCubit})
-      : authCubit = authCubit,
-        _router = createRouter(authCubit);
+  HanioApp({super.key, required this.authCubit, required this.settingsCubit})
+      : _router = createRouter(authCubit);
 
   final AuthCubit authCubit;
   final SettingsCubit settingsCubit;

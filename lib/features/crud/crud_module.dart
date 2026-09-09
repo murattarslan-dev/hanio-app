@@ -27,7 +27,7 @@ List<RouteBase> crudRoutes() => [
     ];
 
 extension CrudNav on BuildContext {
-  void goModule(String key) => this.go(CrudRoutes.module(key));
+  void goModule(String key) => go(CrudRoutes.module(key));
 }
 
 class _NotFound extends StatelessWidget {

@@ -94,7 +94,7 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
           ]),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: _customer,
+            initialValue: _customer,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Müşteri', border: OutlineInputBorder()),
             items: [
@@ -106,7 +106,7 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: _delivery.isEmpty ? null : _delivery,
+            initialValue: _delivery.isEmpty ? null : _delivery,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Teslim durumu', border: OutlineInputBorder()),
             items: [

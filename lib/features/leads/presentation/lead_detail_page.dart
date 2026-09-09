@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
@@ -64,6 +63,7 @@ class _DetailView extends StatelessWidget {
       ),
     );
     if (ok != true) return;
+    if (!context.mounted) return;
     final err = await context.read<LeadDetailCubit>().remove();
     if (!context.mounted) return;
     if (err == null) {
@@ -221,7 +221,7 @@ class _DetailView extends StatelessWidget {
         : null;
 
     final mainCol = <Widget>[stageCard, const SizedBox(height: 12), contactCard, const SizedBox(height: 12), oppCard];
-    if (addrCard != null) mainCol.addAll([const SizedBox(height: 12), addrCard]);
+    mainCol.addAll([const SizedBox(height: 12), addrCard]);
     if (locCard != null) mainCol.addAll([const SizedBox(height: 12), locCard]);
     if (notesCard != null) mainCol.addAll([const SizedBox(height: 12), notesCard]);
 
@@ -326,7 +326,6 @@ class _DetailView extends StatelessWidget {
 
   // ---- stage / convert -------------------------------------------------------
   Widget _stageCard(BuildContext context, Map<String, dynamic> l, String st) {
-    final p = context.palette;
     final converted = (l['converted_customer_id'] ?? '').toString();
     return _bigCard(
       context,

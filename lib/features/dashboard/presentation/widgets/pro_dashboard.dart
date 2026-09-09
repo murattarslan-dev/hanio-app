@@ -315,7 +315,7 @@ class DashCharts extends StatelessWidget {
     return _shell(c, PaymentRoutes.list, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _cardHeader(c, 'Tahsilat & Ciro trendi',
           sub: 'Son 6 ay',
-          trailing: Row(children: const [
+          trailing: const Row(children: [
             Text('● Ciro', style: TextStyle(fontSize: 11.5, color: _brand, fontWeight: FontWeight.w600)),
             SizedBox(width: 12),
             Text('● Tahsilat', style: TextStyle(fontSize: 11.5, color: _amber, fontWeight: FontWeight.w600)),

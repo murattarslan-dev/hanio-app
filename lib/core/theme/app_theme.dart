@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// TEK marka paleti. Uygulamadaki tüm ekranlar sadece bunu kullanır.
-/// Erişim: `context.palette` (veya Theme.of(context).extension<AppPalette>()).
+/// Erişim: `context.palette` (veya `Theme.of(context).extension<AppPalette>()`).
 ///
 /// - primary        : teal
 /// - primaryVariant : biraz daha açık teal

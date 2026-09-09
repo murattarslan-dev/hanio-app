@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/hanio_logo.dart';
 
 /// Web'de (geniş ekran) auth ekranlarında sol marka paneli — teal band.

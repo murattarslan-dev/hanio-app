@@ -1123,7 +1123,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }) {
     final p = context.palette;
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       isExpanded: true,
       icon: Icon(Icons.expand_more, size: 20, color: p.ink3),
       style: TextStyle(fontSize: 14, color: p.onSurface),

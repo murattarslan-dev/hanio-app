@@ -29,7 +29,7 @@ List<RouteBase> authRoutes() => [
     ];
 
 extension AuthNav on BuildContext {
-  void goLogin() => this.go(AuthRoutes.login);
-  void pushRegister() => this.push(AuthRoutes.register);
-  void goOtp(String email) => this.go(AuthRoutes.otp, extra: email);
+  void goLogin() => go(AuthRoutes.login);
+  void pushRegister() => push(AuthRoutes.register);
+  void goOtp(String email) => go(AuthRoutes.otp, extra: email);
 }

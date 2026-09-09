@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../config/module_registry.dart';
@@ -103,12 +102,13 @@ class _DetailViewState extends State<_DetailView> {
       ),
     );
     if (ok != true) return;
+    if (!mounted) return;
     final err = await context.read<TaskDetailCubit>().remove();
     if (!mounted) return;
     if (err == null) {
-      context.goTasks();
+      if (mounted) context.goTasks();
     } else {
-      _snack(err);
+      if (mounted) _snack(err);
     }
   }
 

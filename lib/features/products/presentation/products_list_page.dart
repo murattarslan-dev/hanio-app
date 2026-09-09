@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
@@ -313,7 +312,7 @@ class _Cards extends StatelessWidget {
           itemCount: state.items.length + 1,
           itemBuilder: (_, i) {
             if (i == state.items.length) {
-              return Padding(padding: const EdgeInsets.only(top: 6), child: const _Pager(compact: true));
+              return const Padding(padding: EdgeInsets.only(top: 6), child: _Pager(compact: true));
             }
             return _card(context, state.items[i]);
           },
@@ -341,7 +340,7 @@ class _Cards extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(11)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: const [
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.add, size: 16, color: Colors.white),
               SizedBox(width: 7),
               Text('Yeni Ürün', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white)),
