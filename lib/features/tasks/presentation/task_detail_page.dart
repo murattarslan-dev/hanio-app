@@ -106,9 +106,9 @@ class _DetailViewState extends State<_DetailView> {
     final err = await context.read<TaskDetailCubit>().remove();
     if (!mounted) return;
     if (err == null) {
-      if (mounted) context.goTasks();
+      context.goTasks();
     } else {
-      if (mounted) _snack(err);
+      _snack(err);
     }
   }
 
