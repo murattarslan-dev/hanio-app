@@ -27,6 +27,6 @@ List<RouteBase> taskRoutes() => [
     ];
 
 extension TaskNav on BuildContext {
-  void goTasks() => this.go(TaskRoutes.list);
-  void goTaskDetail(String id) => this.go(TaskRoutes.detail(id));
+  void goTasks() => go(TaskRoutes.list);
+  void goTaskDetail(String id) => go(TaskRoutes.detail(id));
 }

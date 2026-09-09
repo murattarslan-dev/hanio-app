@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
@@ -64,6 +63,7 @@ class _DetailView extends StatelessWidget {
       ),
     );
     if (ok != true) return;
+    if (!context.mounted) return;
     final err = await context.read<WarehouseDetailCubit>().remove();
     if (!context.mounted) return;
     if (err == null) {

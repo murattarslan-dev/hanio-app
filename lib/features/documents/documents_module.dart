@@ -28,5 +28,5 @@ List<RouteBase> documentRoutes() => [
     ];
 
 extension DocumentNav on BuildContext {
-  void goDocumentTemplate() => this.go(DocumentRoutes.template);
+  void goDocumentTemplate() => go(DocumentRoutes.template);
 }

@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_error.dart';
@@ -140,7 +138,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     if (_loading) {
       return isWide(context)
           ? const Center(child: CircularProgressIndicator())
-          : Scaffold(body: const Center(child: CircularProgressIndicator()));
+          : const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (isWide(context)) {
       return Column(children: [
@@ -305,7 +303,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     return SizedBox(
       width: 92,
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         isDense: true,
         style: TextStyle(fontSize: 14, color: p.onSurface),
         dropdownColor: p.surface,
@@ -430,7 +428,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
-      activeColor: p.primary,
+      activeThumbColor: p.primary,
       title: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
       value: value,
       onChanged: onChanged,

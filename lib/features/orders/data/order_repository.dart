@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
-import '../../../core/storage/token_storage.dart';
 
 class OrderRepository {
   final Dio _dio = sl<DioClient>().dio;

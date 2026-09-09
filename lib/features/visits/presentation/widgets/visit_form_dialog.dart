@@ -74,10 +74,10 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: Row(children: [
-        const Icon(Icons.location_on_outlined, color: Color(0xFFEA580C)),
-        const SizedBox(width: 10),
-        const Text('Yeni ziyaret'),
+      title: const Row(children: [
+        Icon(Icons.location_on_outlined, color: Color(0xFFEA580C)),
+        SizedBox(width: 10),
+        Text('Yeni ziyaret'),
       ]),
       content: SizedBox(
         width: 380,
@@ -97,7 +97,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _customerId,
+                initialValue: _customerId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Müşteri'),
                 items: [

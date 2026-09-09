@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
@@ -469,7 +468,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         _labeled(
           _direction == 'out' ? 'Tedarikçi' : 'Müşteri',
           DropdownButtonFormField<String>(
-            value: _customerId,
+            initialValue: _customerId,
             isExpanded: true,
             decoration: _dec(hint: 'Seçin…'),
             items: [
@@ -533,7 +532,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               DropdownButtonFormField<String>(
-                value: _accountId,
+                initialValue: _accountId,
                 isExpanded: true,
                 decoration: _dec(hint: 'Seçilmedi'),
                 items: [

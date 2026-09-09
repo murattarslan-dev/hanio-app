@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
@@ -128,7 +127,7 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white.withOpacity(0.82),
+                  color: Colors.white.withValues(alpha: 0.82),
                 ),
               ),
             ],
@@ -146,7 +145,7 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
           const SizedBox(height: 3),
           Text(
             '${_items.length} kasa · tüm hesaplar',
-            style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.78)),
+            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.78)),
           ),
         ],
       ),
@@ -352,7 +351,7 @@ class _AccountFormState extends State<_AccountForm> {
           Row(children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _type,
+                initialValue: _type,
                 decoration: const InputDecoration(labelText: 'Tip'),
                 items: [
                   for (final e in _accountTypeLabels.entries)
@@ -364,7 +363,7 @@ class _AccountFormState extends State<_AccountForm> {
             const SizedBox(width: 8),
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _currency,
+                initialValue: _currency,
                 decoration: const InputDecoration(labelText: 'Doviz'),
                 items: const [
                   DropdownMenuItem(value: 'TRY', child: Text('TRY')),

@@ -27,6 +27,6 @@ List<RouteBase> warehouseRoutes() => [
     ];
 
 extension WarehouseNav on BuildContext {
-  void goWarehouses() => this.go(WarehouseRoutes.list);
-  void goWarehouseDetail(String id) => this.go(WarehouseRoutes.detail(id));
+  void goWarehouses() => go(WarehouseRoutes.list);
+  void goWarehouseDetail(String id) => go(WarehouseRoutes.detail(id));
 }

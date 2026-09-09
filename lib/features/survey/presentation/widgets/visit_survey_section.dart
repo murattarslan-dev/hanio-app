@@ -159,7 +159,7 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
             .where((e) => e.isNotEmpty)
             .toList();
         return DropdownButtonFormField<String>(
-          value: opts.contains(val) ? val : null,
+          initialValue: opts.contains(val) ? val : null,
           isExpanded: true,
           decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
           items: [for (final o in opts) DropdownMenuItem(value: o, child: Text(o))],

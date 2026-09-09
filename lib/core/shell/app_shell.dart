@@ -72,10 +72,10 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location) {
             borderRadius: BorderRadius.circular(9),
           ),
           alignment: Alignment.center,
-          child: HanioLogo(size: 18, color: fg),
+          child: const HanioLogo(size: 18, color: fg),
         ),
         const SizedBox(width: 10),
-        Text('Hanio',
+        const Text('Hanio',
             style: TextStyle(
                 color: fg,
                 fontWeight: FontWeight.w800,
@@ -93,7 +93,7 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location) {
       onPressed: () => context.canPop() ? context.pop() : context.goHome(),
     ),
     title: Text(_shellTitleFor(location),
-        style: TextStyle(
+        style: const TextStyle(
             color: fg,
             fontWeight: FontWeight.w800,
             fontSize: 19,

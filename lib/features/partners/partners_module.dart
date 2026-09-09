@@ -44,8 +44,8 @@ List<RouteBase> partnerRoutes() => [
     ];
 
 extension PartnerNav on BuildContext {
-  void goPartners() => this.go(PartnerRoutes.list);
-  void goNewPartner() => this.go(PartnerRoutes.create);
-  void goPartnerDetail(String id) => this.go(PartnerRoutes.detail(id));
-  void goEditPartner(String id) => this.go(PartnerRoutes.edit(id));
+  void goPartners() => go(PartnerRoutes.list);
+  void goNewPartner() => go(PartnerRoutes.create);
+  void goPartnerDetail(String id) => go(PartnerRoutes.detail(id));
+  void goEditPartner(String id) => go(PartnerRoutes.edit(id));
 }

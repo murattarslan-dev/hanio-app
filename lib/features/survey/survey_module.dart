@@ -18,5 +18,5 @@ List<RouteBase> surveyRoutes() => [
     ];
 
 extension SurveyNav on BuildContext {
-  void goSurveyQuestions() => this.go(SurveyRoutes.questions);
+  void goSurveyQuestions() => go(SurveyRoutes.questions);
 }

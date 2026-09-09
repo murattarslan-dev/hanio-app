@@ -41,8 +41,8 @@ List<RouteBase> productRoutes() => [
     ];
 
 extension ProductNav on BuildContext {
-  void goProducts() => this.go(ProductRoutes.list);
-  void goNewProduct() => this.go(ProductRoutes.create);
-  void goProductDetail(String id) => this.go(ProductRoutes.detail(id));
-  void goEditProduct(String id) => this.go(ProductRoutes.edit(id));
+  void goProducts() => go(ProductRoutes.list);
+  void goNewProduct() => go(ProductRoutes.create);
+  void goProductDetail(String id) => go(ProductRoutes.detail(id));
+  void goEditProduct(String id) => go(ProductRoutes.edit(id));
 }

@@ -40,9 +40,9 @@ List<RouteBase> paymentRoutes() => [
     ];
 
 extension PaymentNav on BuildContext {
-  void goPayments() => this.go(PaymentRoutes.list);
-  void goPaymentDetail(String id) => this.go(PaymentRoutes.detail(id));
-  void goNewPayment() => this.go(PaymentRoutes.create);
-  Future<bool?> pushNewPayment() => this.push<bool>(PaymentRoutes.create);
-  void goCashAccounts() => this.go(PaymentRoutes.cashAccounts);
+  void goPayments() => go(PaymentRoutes.list);
+  void goPaymentDetail(String id) => go(PaymentRoutes.detail(id));
+  void goNewPayment() => go(PaymentRoutes.create);
+  Future<bool?> pushNewPayment() => push<bool>(PaymentRoutes.create);
+  void goCashAccounts() => go(PaymentRoutes.cashAccounts);
 }

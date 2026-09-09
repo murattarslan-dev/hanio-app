@@ -186,7 +186,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
             if (l.hasProduct)
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: l.warehouseId,
+                  initialValue: l.warehouseId,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Depo', isDense: true),
                   items: [

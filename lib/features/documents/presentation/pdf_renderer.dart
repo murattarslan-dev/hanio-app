@@ -111,7 +111,7 @@ Future<Uint8List> renderDocumentPdf({
       case SectionKeys.notes:
         final notes = _s(order['notes']);
         if (notes.trim().isNotEmpty) {
-          block = pw.Text('Not: $notes', style: pw.TextStyle(fontSize: 9, color: _muted));
+          block = pw.Text('Not: $notes', style: const pw.TextStyle(fontSize: 9, color: _muted));
         }
         break;
       case SectionKeys.terms:
@@ -170,7 +170,7 @@ pw.Widget _header(
         style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: accent),
       ),
       if (h.showLegalName && _s(company['legal_name']).isNotEmpty)
-        pw.Text(_s(company['legal_name']), style: pw.TextStyle(fontSize: 10, color: _muted)),
+        pw.Text(_s(company['legal_name']), style: const pw.TextStyle(fontSize: 10, color: _muted)),
       pw.SizedBox(height: 3),
       if (h.showTaxInfo)
         _kv('VD:', '${_s(company['tax_office'])} ${_s(company['tax_number'])}'.trim()),
@@ -184,10 +184,10 @@ pw.Widget _header(
     pw.Text(tpl.titleFor(data.kind),
         style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
     if (h.showCode && _s(order['code']).isNotEmpty)
-      pw.Text('No: ${_s(order['code'])}', style: pw.TextStyle(fontSize: 9, color: _muted)),
+      pw.Text('No: ${_s(order['code'])}', style: const pw.TextStyle(fontSize: 9, color: _muted)),
     if (h.showDate)
       pw.Text('Tarih: ${_s(order['order_date']).split('T').first}',
-          style: pw.TextStyle(fontSize: 9, color: _muted)),
+          style: const pw.TextStyle(fontSize: 9, color: _muted)),
   ]);
 
   final children = <pw.Widget>[];
@@ -269,7 +269,7 @@ pw.Widget _itemsBlock(List<dynamic> items, List<String> columns, String cur, Pdf
   }
 
   return pw.Table(
-    border: pw.TableBorder(bottom: pw.BorderSide(color: _line)),
+    border: const pw.TableBorder(bottom: pw.BorderSide(color: _line)),
     columnWidths: widths,
     children: [
       pw.TableRow(
@@ -355,7 +355,7 @@ pw.Widget _installmentsBlock(
     pw.Text('Ödeme Takvimi', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
     pw.SizedBox(height: 6),
     pw.Table(
-      border: pw.TableBorder(bottom: pw.BorderSide(color: _line)),
+      border: const pw.TableBorder(bottom: pw.BorderSide(color: _line)),
       columnWidths: {
         0: const pw.FlexColumnWidth(0.8),
         1: const pw.FlexColumnWidth(2),
@@ -407,7 +407,7 @@ pw.Widget _termsBlock(String text) => pw.Container(
         border: pw.Border.all(color: _line),
         borderRadius: pw.BorderRadius.circular(8),
       ),
-      child: pw.Text(text, style: pw.TextStyle(fontSize: 9, color: _muted)),
+      child: pw.Text(text, style: const pw.TextStyle(fontSize: 9, color: _muted)),
     );
 
 pw.Widget _signatureBlock(DocumentPdfData data, String partnerLabel) => pw.Row(
@@ -426,7 +426,7 @@ pw.Widget _signBox(String label, String name) => pw.Column(
         pw.SizedBox(height: 34),
         pw.Container(height: 1, color: _line),
         pw.SizedBox(height: 4),
-        pw.Text(label, style: pw.TextStyle(fontSize: 8, color: _muted)),
+        pw.Text(label, style: const pw.TextStyle(fontSize: 8, color: _muted)),
         if (name.trim().isNotEmpty) ...[
           pw.SizedBox(height: 2),
           pw.Text(name.trim(),
@@ -444,10 +444,10 @@ pw.Widget _footer(PdfTemplate tpl, Map<String, dynamic> company, pw.Context ctx)
     pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
-        pw.Expanded(child: pw.Text(text, style: pw.TextStyle(fontSize: 8, color: _muted))),
+        pw.Expanded(child: pw.Text(text, style: const pw.TextStyle(fontSize: 8, color: _muted))),
         if (tpl.footer.showPageNumbers)
           pw.Text('${ctx.pageNumber} / ${ctx.pagesCount}',
-              style: pw.TextStyle(fontSize: 8, color: _muted)),
+              style: const pw.TextStyle(fontSize: 8, color: _muted)),
       ],
     ),
   ]);
@@ -460,7 +460,7 @@ pw.Widget _kv(String label, String value) => value.trim().isEmpty
     : pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 2),
         child: pw.Text('$label $value'.trim(),
-            style: pw.TextStyle(fontSize: 9, color: _muted)),
+            style: const pw.TextStyle(fontSize: 9, color: _muted)),
       );
 
 pw.Widget _box(String title, List<pw.Widget> children) => pw.Container(
@@ -481,7 +481,7 @@ pw.Widget _box(String title, List<pw.Widget> children) => pw.Container(
 pw.Widget _statusRow(String label, String value) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 2),
       child: pw.Row(children: [
-        pw.Text('$label: ', style: pw.TextStyle(fontSize: 9, color: _muted)),
+        pw.Text('$label: ', style: const pw.TextStyle(fontSize: 9, color: _muted)),
         pw.Text(value, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
       ]),
     );

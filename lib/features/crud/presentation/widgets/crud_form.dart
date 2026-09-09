@@ -303,7 +303,7 @@ class _CrudFormViewState extends State<CrudFormView> {
     switch (f.type) {
       case FieldType.select:
         return DropdownButtonFormField<String>(
-          value: _selects[f.key],
+          initialValue: _selects[f.key],
           isExpanded: true,
           decoration: InputDecoration(labelText: f.label),
           items: [
