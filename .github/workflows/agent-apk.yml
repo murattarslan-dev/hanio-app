@@ -91,12 +91,16 @@ jobs:
         id: build
         shell: bash
         env:
-          MODE: ${{ inputs.mode || 'small' }}
+          MODE: ${{ inputs.mode }}
           FLAVOR: ${{ inputs.flavor }}
-          LIMIT_MB: ${{ inputs.limit || '50' }}
+          LIMIT_MB: ${{ inputs.limit }}
           ALL_ABI: ${{ inputs.all_abi }}
         run: |
           set -uo pipefail
+          MODE="${MODE:-small}"
+          FLAVOR="${FLAVOR:}"
+          LIMIT_MB="${LIMIT_MB:-50}"
+          ALL_ABI="${ALL_ABI:-false}"
           mkdir -p out/symbols
           APP="$(awk '/^name:/{print $2; exit}' pubspec.yaml | tr -d '"'"'"'"' || echo app)"
           SHA="$(git rev-parse --short HEAD)"
