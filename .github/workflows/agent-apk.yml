@@ -107,7 +107,8 @@ jobs:
           LIMIT=$(( LIMIT_MB * 1024 * 1024 ))
           export GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx4g"
           build_mode() {
-            local mode="$1" args=(build apk "--$mode")
+            local mode="$1"
+            local args=(build apk "--${mode}")
             [[ "$ALL_ABI" == "true" ]] || args+=(--split-per-abi --target-platform android-arm64)
             [[ "$mode" != debug ]] && args+=(--obfuscate "--split-debug-info=out/symbols/$mode" --tree-shake-icons)
             [[ -n "$FLAVOR" ]] && args+=(--flavor "$FLAVOR")
