@@ -98,7 +98,7 @@ jobs:
         run: |
           set -uo pipefail
           MODE="${MODE:-small}"
-          FLAVOR="${FLAVOR:}"
+          FLAVOR="${FLAVOR}"
           LIMIT_MB="${LIMIT_MB:-50}"
           ALL_ABI="${ALL_ABI:-false}"
           mkdir -p out/symbols
