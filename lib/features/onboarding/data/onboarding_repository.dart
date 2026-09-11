@@ -14,8 +14,4 @@ class OnboardingRepository {
   Future<void> markOnboardingAsComplete() async {
     await _prefs.setBool(_hasSeenOnboardingKey, true);
   }
-
-  Future<void> resetOnboarding() async {
-    await _prefs.remove(_hasSeenOnboardingKey);
-  }
 }

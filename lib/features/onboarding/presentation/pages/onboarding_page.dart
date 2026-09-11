@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../features/dashboard/dashboard_module.dart';
 import '../../logic/onboarding_cubit.dart';
 import 'onboarding_screen_1.dart';
 import 'onboarding_screen_2.dart';
@@ -47,7 +48,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return BlocListener<OnboardingCubit, OnboardingState>(
       listener: (context, state) {
         if (state is OnboardingCompleted) {
-          Navigator.of(context).pushReplacementNamed('/');
+          context.goHome();
         }
       },
       child: Scaffold(

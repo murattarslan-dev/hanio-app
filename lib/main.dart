@@ -31,12 +31,17 @@ Future<void> main() async {
   // Refresh basarisiz olunca oturumu kapat.
   sl<DioClient>().onSessionExpired = authCubit.sessionExpired;
 
-  runApp(HanioApp(authCubit: authCubit, onboardingCubit: onboardingCubit, settingsCubit: SettingsCubit(prefs)));
+  runApp(HanioApp(
+      authCubit: authCubit, onboardingCubit: onboardingCubit, settingsCubit: SettingsCubit(prefs)));
 }
 
 class HanioApp extends StatelessWidget {
-  HanioApp({super.key, required this.authCubit, required this.onboardingCubit, required this.settingsCubit})
-      : _router = createRouter(authCubit);
+  HanioApp(
+      {super.key,
+      required this.authCubit,
+      required this.onboardingCubit,
+      required this.settingsCubit})
+      : _router = createRouter(authCubit, onboardingCubit);
 
   final AuthCubit authCubit;
   final OnboardingCubit onboardingCubit;
@@ -71,9 +76,8 @@ class HanioApp extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: palette.background,
                   image: DecorationImage(
-                    image: AssetImage(isDark
-                        ? 'assets/textures/hay_dark.png'
-                        : 'assets/textures/hay.png'),
+                    image: AssetImage(
+                        isDark ? 'assets/textures/hay_dark.png' : 'assets/textures/hay.png'),
                     repeat: ImageRepeat.repeat,
                   ),
                 ),

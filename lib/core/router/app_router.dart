@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_module.dart';
 import '../../features/auth/logic/auth_cubit.dart';
+import '../../features/onboarding/logic/onboarding_cubit.dart';
 import '../../features/onboarding/onboarding_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/documents/documents_module.dart';
@@ -28,18 +29,24 @@ import 'route_reload.dart';
 /// `<modul>_module.dart` dosyasinda rotalarini ve navigasyon API'sini acar.
 const _authPages = {AuthRoutes.login, AuthRoutes.register, AuthRoutes.otp};
 
-GoRouter createRouter(AuthCubit authCubit) {
+GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
   return GoRouter(
     initialLocation: AuthRoutes.splash,
-    refreshListenable: _GoRouterRefreshStream(authCubit.stream),
+    refreshListenable: _GoRouterRefreshStream(authCubit.stream, onboardingCubit.stream),
     redirect: (context, state) {
-      final status = authCubit.state.status;
+      final authStatus = authCubit.state.status;
+      final onboardingState = onboardingCubit.state;
       final loc = state.matchedLocation;
 
-      if (status == AuthStatus.unknown) {
+      // Onboarding kontrolü auth durumundan bağımsız, en üstte
+      if (onboardingState is OnboardingNotSeen && loc != OnboardingRoutes.main) {
+        return OnboardingRoutes.main;
+      }
+
+      if (authStatus == AuthStatus.unknown) {
         return loc == AuthRoutes.splash ? null : AuthRoutes.splash;
       }
-      if (status == AuthStatus.unauthenticated) {
+      if (authStatus == AuthStatus.unauthenticated) {
         return _authPages.contains(loc) ? null : AuthRoutes.login;
       }
       if (loc == AuthRoutes.splash || _authPages.contains(loc)) return HomeRoutes.home;
@@ -77,16 +84,19 @@ GoRouter createRouter(AuthCubit authCubit) {
 }
 
 class _GoRouterRefreshStream extends ChangeNotifier {
-  _GoRouterRefreshStream(Stream<dynamic> stream) {
+  _GoRouterRefreshStream(Stream<dynamic> authStream, Stream<dynamic> onboardingStream) {
     notifyListeners();
-    _sub = stream.asBroadcastStream().listen((_) => notifyListeners());
+    _authSub = authStream.asBroadcastStream().listen((_) => notifyListeners());
+    _onboardingSub = onboardingStream.asBroadcastStream().listen((_) => notifyListeners());
   }
 
-  late final StreamSubscription<dynamic> _sub;
+  late final StreamSubscription<dynamic> _authSub;
+  late final StreamSubscription<dynamic> _onboardingSub;
 
   @override
   void dispose() {
-    _sub.cancel();
+    _authSub.cancel();
+    _onboardingSub.cancel();
     super.dispose();
   }
 }
