@@ -98,8 +98,7 @@ class _RouteReloadListenerState extends State<RouteReloadListener> with RouteRel
   Widget build(BuildContext context) {
     return Stack(fit: StackFit.expand, children: [
       widget.child,
-      if (_refreshing)
-        const Positioned(top: 0, left: 0, right: 0, child: _TopRefreshBar()),
+      if (_refreshing) const Positioned(top: 0, left: 0, right: 0, child: _TopRefreshBar()),
     ]);
   }
 }

@@ -13,6 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart' show AppTheme, AppPaletteX;
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/logic/auth_cubit.dart';
+import 'features/onboarding/logic/onboarding_cubit.dart';
 import 'features/settings/logic/settings_cubit.dart';
 
 Future<void> main() async {
@@ -26,17 +27,24 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final authCubit = AuthCubit(sl<AuthRepository>());
+  final onboardingCubit = OnboardingCubit(sl());
   // Refresh basarisiz olunca oturumu kapat.
   sl<DioClient>().onSessionExpired = authCubit.sessionExpired;
 
-  runApp(HanioApp(authCubit: authCubit, settingsCubit: SettingsCubit(prefs)));
+  runApp(HanioApp(
+      authCubit: authCubit, onboardingCubit: onboardingCubit, settingsCubit: SettingsCubit(prefs)));
 }
 
 class HanioApp extends StatelessWidget {
-  HanioApp({super.key, required this.authCubit, required this.settingsCubit})
-      : _router = createRouter(authCubit);
+  HanioApp(
+      {super.key,
+      required this.authCubit,
+      required this.onboardingCubit,
+      required this.settingsCubit})
+      : _router = createRouter(authCubit, onboardingCubit);
 
   final AuthCubit authCubit;
+  final OnboardingCubit onboardingCubit;
   final SettingsCubit settingsCubit;
   final GoRouter _router;
 
@@ -45,6 +53,7 @@ class HanioApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider.value(value: authCubit),
+        BlocProvider.value(value: onboardingCubit),
         BlocProvider.value(value: settingsCubit),
       ],
       child: BlocBuilder<SettingsCubit, SettingsState>(
@@ -67,9 +76,8 @@ class HanioApp extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: palette.background,
                   image: DecorationImage(
-                    image: AssetImage(isDark
-                        ? 'assets/textures/hay_dark.png'
-                        : 'assets/textures/hay.png'),
+                    image: AssetImage(
+                        isDark ? 'assets/textures/hay_dark.png' : 'assets/textures/hay.png'),
                     repeat: ImageRepeat.repeat,
                   ),
                 ),
