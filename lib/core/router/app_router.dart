@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_module.dart';
 import '../../features/auth/logic/auth_cubit.dart';
+import '../../features/onboarding/onboarding_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/documents/documents_module.dart';
 import '../../features/settings/settings_module.dart';
@@ -45,8 +46,9 @@ GoRouter createRouter(AuthCubit authCubit) {
       return null;
     },
     routes: [
-      // Kabuk disindaki ust-seviye rotalar (splash/login/register/otp).
+      // Kabuk disindaki ust-seviye rotalar (splash/login/register/otp/onboarding).
       ...authRoutes(),
+      ...onboardingRoutes(),
       // Kabuk + /home; tum moduller /home'un ALTINA eklenir.
       // Ozel rotalar once, generic CRUD (m/:key) EN SONDA.
       ShellRoute(
