@@ -13,7 +13,7 @@ class OnboardingRoutes {
 /// Onboarding rotaları (app_shell dışında, splash'dan erişilebilir).
 List<RouteBase> onboardingRoutes() => [
       GoRoute(
-        path: 'onboarding',
+        path: OnboardingRoutes.main,
         pageBuilder: (_, s) => fadePage(s, const OnboardingPage(), key: 'onboarding'),
       ),
     ];
