@@ -47,6 +47,7 @@ flutter:
     - assets/hanio_logo.svg
     - assets/textures/hay.png
     - assets/textures/hay_dark.png
+    - assets/onboarding/
 
 # Ikon uretimi: once SVG'leri PNG'ye cevir (asagidaki Docker komutu), sonra:
 #   dart run flutter_launcher_icons
