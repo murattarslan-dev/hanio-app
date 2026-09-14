@@ -127,7 +127,7 @@ class _LoginFormState extends State<LoginForm> {
                   ),
                   GestureDetector(
                     // Register'i login'in ustune push ediyoruz (auth modul nav API'si).
-                    onTap: () => context.pushRegister(),
+                    onTap: () => context.pushRegister(from: context.resumeFrom),
                     child: Text(
                       'Kayit ol',
                       style: TextStyle(

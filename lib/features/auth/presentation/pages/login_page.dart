@@ -20,7 +20,7 @@ class LoginPage extends StatelessWidget {
       child: BlocListener<LoginCubit, LoginState>(
         listener: (context, state) {
           if (state.status == LoginStatus.otpSent) {
-            context.goOtp(state.email);
+            context.goOtp(state.email, from: context.resumeFrom);
           } else if (state.status == LoginStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()

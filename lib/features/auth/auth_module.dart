@@ -28,8 +28,14 @@ List<RouteBase> authRoutes() => [
       ),
     ];
 
+String _withFrom(String path, String? from) =>
+    from == null ? path : Uri(path: path, queryParameters: {'from': from}).toString();
+
 extension AuthNav on BuildContext {
+  /// Giris sonrasi donulecek hedef (`?from=`); auth sayfalari arasinda tasinir.
+  String? get resumeFrom => GoRouterState.of(this).uri.queryParameters['from'];
+
   void goLogin() => go(AuthRoutes.login);
-  void pushRegister() => push(AuthRoutes.register);
-  void goOtp(String email) => go(AuthRoutes.otp, extra: email);
+  void pushRegister({String? from}) => push(_withFrom(AuthRoutes.register, from));
+  void goOtp(String email, {String? from}) => go(_withFrom(AuthRoutes.otp, from), extra: email);
 }

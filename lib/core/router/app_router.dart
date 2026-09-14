@@ -29,29 +29,38 @@ import 'route_reload.dart';
 /// `<modul>_module.dart` dosyasinda rotalarini ve navigasyon API'sini acar.
 const _authPages = {AuthRoutes.login, AuthRoutes.register, AuthRoutes.otp};
 
-/// Sayfa yenilemede/derin baglantida hedef yolu koru: oturum durumu henuz
-/// bilinmiyorken splash'e giderken hedef `?from=` ile tasinir, oturum
-/// dogrulaninca oraya donulur. Kabuk disi rotalar (splash/auth/onboarding)
-/// hedef olamaz; bunlar ve gecersiz degerler /home'a duser.
-String splashLocationFor(Uri target) {
-  final from = target.toString();
-  if (target.path == AuthRoutes.splash || from.isEmpty) return AuthRoutes.splash;
-  return Uri(path: AuthRoutes.splash, queryParameters: {'from': from}).toString();
+/// Sayfa yenilemede/derin baglantida hedef yolu koru. Hedef, kabuk disi
+/// rotalar (splash -> login -> register -> otp) boyunca `?from=` ile tasinir;
+/// oturum dogrulaninca oraya donulur. Yalnizca /home altindaki ic yollar
+/// hedef olabilir; gerisi (auth/onboarding, harici URL, bozuk deger) /home.
+String? _validResume(String? from) {
+  if (from == null || !from.startsWith('/') || from.startsWith('//')) return null;
+  final path = Uri.tryParse(from)?.path;
+  if (path == null) return null;
+  final inShell = path == HomeRoutes.home || path.startsWith('${HomeRoutes.home}/');
+  return inShell ? from : null;
 }
 
-String afterSplashLocation(Uri splashUri) {
-  final from = splashUri.queryParameters['from'];
-  if (from == null || !from.startsWith('/') || from.startsWith('//')) return HomeRoutes.home;
-  final path = Uri.tryParse(from)?.path;
-  if (path == null ||
-      path == AuthRoutes.splash ||
-      path == OnboardingRoutes.main ||
-      _authPages.contains(path) ||
-      !path.startsWith(HomeRoutes.home)) {
-    return HomeRoutes.home;
-  }
-  return from;
+/// [current] konumundan tasinacak hedef: kabuk disi bir sayfadaysak onun
+/// `from` parametresi, kabuk icindeysek konumun kendisi.
+String? _resumeTargetOf(Uri current) {
+  final outside = current.path == AuthRoutes.splash ||
+      current.path == OnboardingRoutes.main ||
+      _authPages.contains(current.path);
+  return _validResume(outside ? current.queryParameters['from'] : current.toString());
 }
+
+String _withFrom(String path, String? from) =>
+    from == null ? path : Uri(path: path, queryParameters: {'from': from}).toString();
+
+/// Oturum durumu bilinmiyorken gidilecek splash adresi.
+String splashLocationFor(Uri current) => _withFrom(AuthRoutes.splash, _resumeTargetOf(current));
+
+/// Oturum yokken gidilecek login adresi (hedef korunur).
+String loginLocationFor(Uri current) => _withFrom(AuthRoutes.login, _resumeTargetOf(current));
+
+/// Oturum dogrulaninca (splash veya auth sayfasindan) donulecek adres.
+String resumeLocation(Uri current) => _resumeTargetOf(current) ?? HomeRoutes.home;
 
 GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
   return GoRouter(
@@ -73,10 +82,9 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
         return loc == AuthRoutes.splash ? null : splashLocationFor(state.uri);
       }
       if (authStatus == AuthStatus.unauthenticated) {
-        return _authPages.contains(loc) ? null : AuthRoutes.login;
+        return _authPages.contains(loc) ? null : loginLocationFor(state.uri);
       }
-      if (loc == AuthRoutes.splash) return afterSplashLocation(state.uri);
-      if (_authPages.contains(loc)) return HomeRoutes.home;
+      if (loc == AuthRoutes.splash || _authPages.contains(loc)) return resumeLocation(state.uri);
       return null;
     },
     routes: [
