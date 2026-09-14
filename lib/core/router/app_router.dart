@@ -29,6 +29,30 @@ import 'route_reload.dart';
 /// `<modul>_module.dart` dosyasinda rotalarini ve navigasyon API'sini acar.
 const _authPages = {AuthRoutes.login, AuthRoutes.register, AuthRoutes.otp};
 
+/// Sayfa yenilemede/derin baglantida hedef yolu koru: oturum durumu henuz
+/// bilinmiyorken splash'e giderken hedef `?from=` ile tasinir, oturum
+/// dogrulaninca oraya donulur. Kabuk disi rotalar (splash/auth/onboarding)
+/// hedef olamaz; bunlar ve gecersiz degerler /home'a duser.
+String splashLocationFor(Uri target) {
+  final from = target.toString();
+  if (target.path == AuthRoutes.splash || from.isEmpty) return AuthRoutes.splash;
+  return Uri(path: AuthRoutes.splash, queryParameters: {'from': from}).toString();
+}
+
+String afterSplashLocation(Uri splashUri) {
+  final from = splashUri.queryParameters['from'];
+  if (from == null || !from.startsWith('/') || from.startsWith('//')) return HomeRoutes.home;
+  final path = Uri.tryParse(from)?.path;
+  if (path == null ||
+      path == AuthRoutes.splash ||
+      path == OnboardingRoutes.main ||
+      _authPages.contains(path) ||
+      !path.startsWith(HomeRoutes.home)) {
+    return HomeRoutes.home;
+  }
+  return from;
+}
+
 GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
   return GoRouter(
     initialLocation: AuthRoutes.splash,
@@ -46,12 +70,13 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
       }
 
       if (authStatus == AuthStatus.unknown) {
-        return loc == AuthRoutes.splash ? null : AuthRoutes.splash;
+        return loc == AuthRoutes.splash ? null : splashLocationFor(state.uri);
       }
       if (authStatus == AuthStatus.unauthenticated) {
         return _authPages.contains(loc) ? null : AuthRoutes.login;
       }
-      if (loc == AuthRoutes.splash || _authPages.contains(loc)) return HomeRoutes.home;
+      if (loc == AuthRoutes.splash) return afterSplashLocation(state.uri);
+      if (_authPages.contains(loc)) return HomeRoutes.home;
       return null;
     },
     routes: [
