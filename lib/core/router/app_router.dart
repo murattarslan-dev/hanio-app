@@ -38,9 +38,11 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
       final onboardingState = onboardingCubit.state;
       final loc = state.matchedLocation;
 
-      // Onboarding kontrolü auth durumundan bağımsız, en üstte
-      if (onboardingState is OnboardingNotSeen && loc != OnboardingRoutes.main) {
-        return OnboardingRoutes.main;
+      // Onboarding kontrolu auth durumundan bagimsiz, en ustte. Kullanici
+      // zaten /onboarding'deyse auth kontrolune DUSMEDEN burada kal; aksi
+      // halde /onboarding -> /login -> /onboarding dongusu olusur.
+      if (onboardingState is OnboardingNotSeen) {
+        return loc == OnboardingRoutes.main ? null : OnboardingRoutes.main;
       }
 
       if (authStatus == AuthStatus.unknown) {
