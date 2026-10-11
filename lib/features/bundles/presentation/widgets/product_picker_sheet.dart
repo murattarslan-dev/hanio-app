@@ -8,14 +8,21 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/barcode_scanner.dart';
 import '../../data/bundle_repository.dart';
 
-/// Coklu urun secici (alt panel). Arama ad/SKU/barkod uzerinden sunucuda
-/// yapilir; barkod okutulup tek sonuc donerse urun dogrudan secilir.
+/// Urun secici (alt panel). Arama ad/SKU/barkod uzerinden sunucuda, 20'ser
+/// sayfali yapilir (asagi kaydirdikca devami yuklenir). Arama bossa en cok
+/// satilanlar gelir: [customerId] verilirse once o partnere en cok satilanlar,
+/// yoksa genel ([direction]=purchase: tedarikciden en cok alinanlar).
+/// Barkod okutulup tek sonuc donerse urun dogrudan secilir.
 /// [existingIds] zaten listede olan urunler: "Eklendi" rozetiyle gosterilir
-/// ve secilemez. Donus: secilen urunler (secim sirasiyla) ya da null.
+/// ve secilemez. [single]: dokunulan urun hemen secilir (tek elemanli liste).
+/// Donus: secilen urunler (secim sirasiyla) ya da null.
 Future<List<Map<String, dynamic>>?> showProductPicker(
   BuildContext context, {
   Set<String> existingIds = const {},
   String title = 'Ürün ekle',
+  bool single = false,
+  String? customerId,
+  String direction = 'sale',
 }) {
   return showModalBottomSheet<List<Map<String, dynamic>>>(
     context: context,
@@ -28,33 +35,58 @@ Future<List<Map<String, dynamic>>?> showProductPicker(
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (_) => FractionallySizedBox(
       heightFactor: .88,
-      child: _ProductPicker(existingIds: existingIds, title: title),
+      child: _ProductPicker(
+        existingIds: existingIds,
+        title: title,
+        single: single,
+        customerId: customerId,
+        direction: direction,
+      ),
     ),
   );
 }
 
 class _ProductPicker extends StatefulWidget {
-  const _ProductPicker({required this.existingIds, required this.title});
+  const _ProductPicker({
+    required this.existingIds,
+    required this.title,
+    required this.single,
+    required this.customerId,
+    required this.direction,
+  });
   final Set<String> existingIds;
   final String title;
+  final bool single;
+  final String? customerId;
+  final String direction;
 
   @override
   State<_ProductPicker> createState() => _ProductPickerState();
 }
 
 class _ProductPickerState extends State<_ProductPicker> {
+  static const _pageSize = 20;
+
   final _repo = BundleRepository();
   final _q = TextEditingController();
+  final _scroll = ScrollController();
   final _selected = <String, Map<String, dynamic>>{}; // ekleme sirasini korur
-  List<Map<String, dynamic>> _results = const [];
+  List<Map<String, dynamic>> _results = [];
+  String _query = '';
+  int _page = 0;
+  int _total = 0;
   bool _loading = true;
+  bool _loadingMore = false;
   String? _error;
   Timer? _debounce;
   int _seq = 0;
 
+  bool get _hasMore => _results.length < _total;
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _search('');
   }
 
@@ -62,6 +94,7 @@ class _ProductPickerState extends State<_ProductPicker> {
   void dispose() {
     _debounce?.cancel();
     _q.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -70,6 +103,19 @@ class _ProductPickerState extends State<_ProductPicker> {
     _debounce = Timer(const Duration(milliseconds: 300), () => _search(v.trim()));
   }
 
+  void _onScroll() {
+    if (_scroll.position.extentAfter < 300) _loadMore();
+  }
+
+  Future<({List<Map<String, dynamic>> items, int total})> _fetch(String q, int page) => _repo.searchProducts(
+        q,
+        page: page,
+        limit: _pageSize,
+        customerId: widget.customerId,
+        direction: widget.direction,
+      );
+
+  /// Yeni arama: ilk sayfa. Donus: ilk sayfanin kayitlari (barkod eslesmesi icin).
   Future<List<Map<String, dynamic>>> _search(String q) async {
     final seq = ++_seq;
     setState(() {
@@ -77,13 +123,17 @@ class _ProductPickerState extends State<_ProductPicker> {
       _error = null;
     });
     try {
-      final r = await _repo.searchProducts(q);
-      if (!mounted || seq != _seq) return r;
+      final r = await _fetch(q, 1);
+      if (!mounted || seq != _seq) return r.items;
       setState(() {
-        _results = r;
+        _query = q;
+        _results = [...r.items];
+        _total = r.total;
+        _page = 1;
         _loading = false;
       });
-      return r;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      return r.items;
     } catch (e) {
       if (mounted && seq == _seq) {
         setState(() {
@@ -92,6 +142,25 @@ class _ProductPickerState extends State<_ProductPicker> {
         });
       }
       return const [];
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    final seq = _seq;
+    setState(() => _loadingMore = true);
+    try {
+      final r = await _fetch(_query, _page + 1);
+      if (!mounted || seq != _seq) return;
+      final have = {for (final m in _results) '${m['id']}'};
+      setState(() {
+        _results.addAll(r.items.where((m) => !have.contains('${m['id']}')));
+        _total = r.total;
+        _page += 1;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
@@ -109,13 +178,30 @@ class _ProductPickerState extends State<_ProductPicker> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${hit['name']} zaten listede')));
       return;
     }
+    if (widget.single) {
+      Navigator.pop(context, [hit]);
+      return;
+    }
     setState(() => _selected[id] = hit);
   }
 
   void _toggle(Map<String, dynamic> m) {
     final id = '${m['id']}';
     if (widget.existingIds.contains(id)) return;
+    if (widget.single) {
+      Navigator.pop(context, [m]);
+      return;
+    }
     setState(() => _selected.containsKey(id) ? _selected.remove(id) : _selected[id] = m);
+  }
+
+  /// Arama bossa listenin neye gore siralandigi.
+  String? get _sectionLabel {
+    if (_query.isNotEmpty) return null;
+    if (widget.customerId == null) {
+      return widget.direction == 'purchase' ? 'En çok alınanlar' : 'En çok satılanlar';
+    }
+    return widget.direction == 'purchase' ? 'Bu tedarikçiden en çok alınanlar' : 'Bu müşteriye en çok satılanlar';
   }
 
   @override
@@ -150,8 +236,18 @@ class _ProductPickerState extends State<_ProductPicker> {
         ),
       ),
       if (_loading) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
+      if (_sectionLabel != null && _results.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(children: [
+            Icon(Icons.trending_up, size: 15, color: p.ink3),
+            const SizedBox(width: 6),
+            Text(_sectionLabel!.toUpperCase(),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .5, color: p.ink3)),
+          ]),
+        ),
       Expanded(child: _list(p)),
-      _footer(p),
+      if (!widget.single) _footer(p),
     ]);
   }
 
@@ -161,18 +257,31 @@ class _ProductPickerState extends State<_ProductPicker> {
     }
     if (!_loading && _results.isEmpty) {
       return Center(
-        child: Text(_q.text.isEmpty ? 'Henüz ürün yok' : 'Sonuç bulunamadı', style: TextStyle(color: p.ink3)),
+        child: Text(_query.isEmpty ? 'Henüz ürün yok' : 'Sonuç bulunamadı', style: TextStyle(color: p.ink3)),
       );
     }
     return ListView.separated(
+      controller: _scroll,
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      itemCount: _results.length,
+      itemCount: _results.length + (_hasMore ? 1 : 0),
       separatorBuilder: (_, __) => Divider(height: 1, indent: 64, color: p.line),
       itemBuilder: (_, i) {
+        if (i == _results.length) {
+          // Sayfa sonu: devami yukleniyor (kaydirma tetikler; liste kisa kalirsa buton).
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: _loadingMore
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                  : TextButton(onPressed: _loadMore, child: Text('Daha fazla göster (${_total - _results.length})')),
+            ),
+          );
+        }
         final m = _results[i];
         final id = '${m['id']}';
         final existing = widget.existingIds.contains(id);
         final on = _selected.containsKey(id);
+        final customerSales = (m['customer_sales'] as num?)?.toInt() ?? 0;
         final sub = [
           if ((m['sku'] ?? '').toString().isNotEmpty) m['sku'].toString(),
           if ((m['brand'] ?? '').toString().isNotEmpty) m['brand'].toString(),
@@ -180,11 +289,23 @@ class _ProductPickerState extends State<_ProductPicker> {
         return ListTile(
           onTap: existing ? null : () => _toggle(m),
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-          leading: _check(p, on: on || existing, dim: existing),
+          leading: widget.single && !existing
+              ? Icon(Icons.inventory_2_outlined, color: p.ink3)
+              : _check(p, on: on || existing, dim: existing),
           title: Text((m['name'] ?? '').toString(),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: existing ? p.ink3 : p.onSurface)),
-          subtitle: sub.isEmpty ? null : Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
+          subtitle: (sub.isEmpty && customerSales == 0)
+              ? null
+              : Text(
+                  [
+                    if (customerSales > 0) '$customerSales kez aldı',
+                    if (sub.isNotEmpty) sub,
+                  ].join('  ·  '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.ink3),
+                ),
           trailing: existing
               ? Text('Eklendi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3))
               : Text(money(m['price'], currency: (m['currency'] ?? '').toString()),

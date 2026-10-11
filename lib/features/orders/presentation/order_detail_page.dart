@@ -99,6 +99,12 @@ class _DetailView extends StatelessWidget {
         final purchase = loaded && (state.order['direction'] ?? '') == 'purchase';
         final actions = loaded
             ? [
+                if (_editable(state.order))
+                  IconButton(
+                    tooltip: 'Teklifi düzenle',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => context.goEditOrder(id),
+                  ),
                 IconButton(
                   tooltip: 'Özet PDF',
                   icon: const Icon(Icons.picture_as_pdf_outlined),
@@ -137,6 +143,13 @@ class _DetailView extends StatelessWidget {
       },
     );
   }
+
+  /// Yalniz taslak, odemesi ve teslimati baslamamis teklif duzenlenebilir
+  /// (API PUT /orders/:id ile ayni kural).
+  bool _editable(Map<String, dynamic> o) =>
+      (o['status'] ?? '') == 'draft' &&
+      ((o['paid_amount'] as num?) ?? 0) == 0 &&
+      ((o['items'] as List?) ?? const []).every((it) => ((it as Map)['delivered_quantity'] as num? ?? 0) == 0);
 
   void _openSummary(BuildContext context, Map<String, dynamic> order) {
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(

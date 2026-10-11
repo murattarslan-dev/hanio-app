@@ -45,6 +45,12 @@ class OrderRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
+  /// Kaydedilmis TASLAK teklifi tamamen yeniden yazar (PUT; durum degismez).
+  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> body) async {
+    final resp = await _dio.put('/orders/$id', data: body);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
   Future<void> setStatus(String id, String status) async =>
       _dio.patch('/orders/$id/status', data: {'status': status});
   Future<void> delete(String id) async => _dio.delete('/orders/$id');
@@ -93,6 +99,16 @@ class OrderRepository {
     final resp = await _dio.get('/products', queryParameters: {'limit': 200});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  /// Barkoda birebir uyan urun (sunucuda arar; 200'luk liste sinirina takilmaz).
+  Future<Map<String, dynamic>?> productByBarcode(String code) async {
+    final resp = await _dio.get('/products', queryParameters: {'q': code, 'limit': 20});
+    final data = (resp.data['data'] as List?) ?? const [];
+    for (final e in data) {
+      if ((e['barcode'] ?? '').toString() == code) return Map<String, dynamic>.from(e as Map);
+    }
+    return null;
   }
 
   /// PDF ozeti icin: kullanicinin firma kimligi.

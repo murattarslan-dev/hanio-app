@@ -41,14 +41,27 @@ class BundleRepository {
 
   Future<void> delete(String id) async => _dio.delete('/bundles/$id');
 
-  /// Urun secici icin arama (ad / SKU / barkod).
-  Future<List<Map<String, dynamic>>> searchProducts(String q) async {
+  /// Urun secici: sayfali arama (ad / SKU / barkod). Arama bossa en cok
+  /// satilanlar once gelir (sort=popular); [customerId] verilirse once o
+  /// partnere satilanlar, [direction]=purchase ise tedarikciden alinanlar.
+  Future<({List<Map<String, dynamic>> items, int total})> searchProducts(
+    String q, {
+    int page = 1,
+    int limit = 20,
+    String? customerId,
+    String direction = 'sale',
+  }) async {
     final resp = await _dio.get('/products', queryParameters: {
-      'limit': 50,
+      'page': page,
+      'limit': limit,
       if (q.isNotEmpty) 'q': q,
+      if (q.isEmpty) 'sort': 'popular',
+      if (q.isEmpty && customerId != null) 'customer_id': customerId,
+      if (q.isEmpty) 'direction': direction,
     });
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
 
   Future<FxTable> rates() async {

@@ -5,12 +5,16 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/barcode_scanner.dart';
 import '../../bundles/bundles_module.dart';
 import '../data/order_repository.dart';
+import '../../documents/documents_module.dart';
 import '../orders_module.dart';
 
 class OrderFormPage extends StatefulWidget {
-  const OrderFormPage({super.key});
+  /// [id] verilirse kaydedilmis TASLAK teklif duzenlenir (PUT /orders/:id).
+  const OrderFormPage({super.key, this.id});
+  final String? id;
 
   @override
   State<OrderFormPage> createState() => _OrderFormPageState();
@@ -132,13 +136,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
       try {
         rates = await _repo.latestRates();
       } catch (_) {}
+      Map<String, dynamic>? order;
+      if (_isEdit) order = await _repo.detail(widget.id!);
       if (!mounted) return;
       setState(() {
         _allPartners = partners;
         _products = pr;
         _rates = rates;
+        if (order != null) _applyOrder(order);
         _loading = false;
       });
+      if (order != null && _customerId != null) {
+        _loadContacts(_customerId!, selectId: (order['contact_id'] ?? '').toString());
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -159,6 +169,119 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
     super.dispose();
   }
+
+  bool get _isEdit => widget.id != null;
+
+  /// Kaydedilmis teklifi forma yukler. Tutarlar korunur: tekli satirda iskonto
+  /// %'si, urunun bugunku fiyatina gore satir tutari ayni kalacak sekilde
+  /// hesaplanir; pakette kayitli paket fiyati aynen kullanilir.
+  void _applyOrder(Map<String, dynamic> o) {
+    _direction = (o['direction'] ?? 'sale') == 'purchase' ? 'purchase' : 'sale';
+    _customerId = (o['customer_id'] ?? '').toString();
+    final d = DateTime.tryParse('${o['order_date']}')?.toUtc();
+    if (d != null) _orderDate = DateTime(d.year, d.month, d.day);
+    _currency = (o['currency'] ?? 'TRY').toString();
+    final fx = parseNum(o['fx_rate_to_try']) ?? 0;
+    _fxC.text = _currency == 'TRY' || fx <= 0 ? '' : numToInput(fx);
+    final notes = (o['notes'] ?? '').toString();
+    _noteOpen = notes.isNotEmpty;
+    _notes.text = notes;
+    final insts = (o['installments'] as List?) ?? const [];
+    if (insts.length > 1) {
+      _pay = 'vadeli';
+      _installments = insts.length;
+      _instC.text = '${insts.length}';
+    }
+
+    // Kayittaki urun listede yoksa (200 siniri / silinmis) kalemden turet.
+    Map<String, dynamic> productOf(Map<String, dynamic> it) {
+      final pid = '${it['product_id']}';
+      final known = _products.where((p) => '${p['id']}' == pid);
+      if (known.isNotEmpty) return known.first;
+      final m = <String, dynamic>{
+        'id': pid,
+        'name': it['name_snapshot'],
+        'price': it['unit_price'],
+        'currency': _currency,
+        'tax_rate': it['tax_rate'],
+        'unit': '',
+      };
+      _ensureProducts([m]);
+      return m;
+    }
+
+    for (final e in _lines) {
+      if (e is _ItemRow) e.dispose();
+      if (e is _BundleGroup) e.dispose();
+    }
+    _lines.clear();
+    var skipped = 0;
+    double tryOf(double v, String c) => _rateToTry(c) > 0 ? v * _rateToTry(c) : v;
+
+    for (final b in orderLineBlocks(o)) {
+      if (b.items.any((it) => (it['product_id'] ?? '').toString().isEmpty)) {
+        skipped += b.items.length;
+        continue;
+      }
+      if (!b.isGroup) {
+        final it = b.items.first;
+        final q = parseNum(it['quantity']) ?? 0;
+        final row = _ItemRow()
+          ..productId = '${productOf(it)['id']}'
+          ..qtyC.text = numToInput(q);
+        final gross = _discountedUnit(row) * q;
+        final base = parseNum(it['line_total']) ?? 0;
+        if (gross > 0) {
+          final pct = (1 - base / gross) * 100;
+          if (pct.abs() >= 0.0001) row.discC.text = numToInput(double.parse(pct.toStringAsFixed(4)));
+        }
+        _lines.add(row);
+        continue;
+      }
+      final count = b.groupQty > 0 ? b.groupQty : 1.0;
+      final lines = [
+        for (final it in b.items) _GroupLine(productOf(it), (parseNum(it['quantity']) ?? 0) / count),
+      ];
+      final price = parseNum(b.group!['package_price']) ?? 0;
+      final listTry = lines.fold(
+        0.0,
+        (s, l) => s + tryOf(parseNum(l.product['price']) ?? 0, (l.product['currency'] ?? 'TRY').toString()) * l.perPackage,
+      );
+      final bid = (b.group!['bundle_id'] ?? '').toString();
+      _lines.add(_BundleGroup(
+        key: 'g${++_groupSeq}',
+        bundleId: bid.isEmpty ? null : bid,
+        name: b.groupName,
+        lines: lines,
+        bundlePrice: price,
+        bundleCurrency: _currency,
+        ratio: listTry > 0 ? tryOf(price, _currency) / listTry : null,
+      )..count = count);
+    }
+    if (skipped > 0) {
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _snack('$skipped serbest kalem (ürünsüz) bu ekranda düzenlenemez; kayıtta çıkarılacak'));
+    }
+  }
+
+  Future<void> _loadContacts(String customerId, {String? selectId}) async {
+    setState(() => _contactsLoading = true);
+    try {
+      final c = await _repo.contacts(customerId);
+      if (!mounted) return;
+      setState(() {
+        _contacts = c;
+        final i = c.indexWhere((m) => '${m['id']}' == selectId);
+        _contactIdx = i < 0 ? 0 : i;
+        _contactsLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _contactsLoading = false);
+    }
+  }
+
+  /// Iptal/kapat: duzenlemede teklif detayina, yeni kayitta listeye.
+  void _close() => _isEdit ? context.goOrderDetail(widget.id!) : context.goOrders();
 
   // ---------- partner / kişi ----------
 
@@ -396,7 +519,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   Future<void> _groupAddProducts(_BundleGroup g) async {
-    final picked = await showProductPicker(context, existingIds: {for (final l in g.lines) l.productId});
+    final picked = await showProductPicker(context,
+        existingIds: {for (final l in g.lines) l.productId}, customerId: _customerId, direction: _direction);
     if (picked == null || picked.isEmpty || !mounted) return;
     _ensureProducts(picked);
     setState(() {
@@ -499,43 +623,63 @@ class _OrderFormPageState extends State<OrderFormPage> {
     ];
   }
 
-  // ---------- barkod ----------
+  // ---------- ürün ekleme: arama + barkod ----------
 
+  /// Ürünleri tekli kalem olarak ekler: önce boş satırları doldurur, ürün
+  /// zaten tekli bir satırdaysa miktarını 1 artırır, yoksa yeni satır açar.
+  void _addProductRows(Iterable<Map<String, dynamic>> picked) {
+    _ensureProducts(picked);
+    setState(() {
+      for (final m in picked) {
+        final id = '${m['id']}';
+        final same = _items.where((it) => it.productId == id).toList();
+        if (same.isNotEmpty) {
+          final row = same.first;
+          row.qtyC.text = numToInput(row.qty + 1);
+          continue;
+        }
+        final empty = _items.where((it) => it.productId == null).toList();
+        final row = empty.isNotEmpty ? empty.first : _ItemRow();
+        if (empty.isEmpty) _lines.add(row);
+        row.productId = id;
+      }
+    });
+  }
+
+  /// "Ürün ekle": aramalı (ad / stok kodu / barkod) ve kamerayla barkod
+  /// okutmalı çoklu seçici.
+  Future<void> _pickProducts() async {
+    final picked = await showProductPicker(context, customerId: _customerId, direction: _direction);
+    if (picked == null || picked.isEmpty || !mounted) return;
+    _addProductRows(picked);
+  }
+
+  /// Satırdaki ürünü aramalı seçiciyle değiştirir.
+  Future<void> _changeRowProduct(_ItemRow row) async {
+    final picked = await showProductPicker(context,
+        single: true, title: 'Ürün seç', customerId: _customerId, direction: _direction);
+    if (picked == null || picked.isEmpty || !mounted) return;
+    _ensureProducts(picked);
+    _pickProduct(row, '${picked.first['id']}');
+  }
+
+  /// Kamerayla barkod okut; ürün sunucuda aranır (200'lük liste sınırı yok).
   Future<void> _scanBarcode() async {
-    final ctrl = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Barkod ile ekle'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'Barkod numarası'),
-          onSubmitted: (_) => Navigator.pop(ctx, ctrl.text.trim()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Ekle')),
-        ],
-      ),
-    );
-    if (code == null || code.isEmpty) return;
-    final match = _products.firstWhere(
+    final code = await showBarcodeScanner(context);
+    if (code == null || code.isEmpty || !mounted) return;
+    var match = _products.firstWhere(
       (p) => (p['barcode'] ?? '').toString() == code,
       orElse: () => const {},
     );
     if (match.isEmpty) {
-      _snack('Barkod eşleşmedi: $code');
-      return;
+      try {
+        match = await _repo.productByBarcode(code) ?? const {};
+      } catch (_) {}
     }
-    setState(() {
-      // Boş bir satır varsa ona koy, yoksa yeni satır ekle.
-      final empty = _items.where((it) => it.productId == null).toList();
-      final row = empty.isNotEmpty ? empty.first : (_ItemRow()..qtyC.text = '1');
-      if (empty.isEmpty) _lines.add(row);
-      row.productId = match['id'].toString();
-    });
+    if (!mounted) return;
+    if (match.isEmpty) return _snack('Barkod eşleşmedi: $code');
+    _addProductRows([match]);
+    _snack('${match['name']} eklendi');
   }
 
   // ---------- kaydet ----------
@@ -610,8 +754,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     setState(() => _submitting = true);
     try {
-      await _repo.create(body);
-      if (mounted) context.goOrders();
+      if (_isEdit) {
+        await _repo.update(widget.id!, body);
+        if (!mounted) return;
+        _snack('Teklif güncellendi');
+        context.goOrderDetail(widget.id!);
+      } else {
+        await _repo.create(body);
+        if (mounted) context.goOrders();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -652,10 +803,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
         border: Border(bottom: BorderSide(color: p.line)),
       ),
       child: Row(children: [
-        Text(_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi',
+        Text(_isEdit ? 'Teklifi düzenle' : (_direction == 'purchase' ? 'Yeni alış siparişi' : 'Yeni satış siparişi'),
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
         const Spacer(),
-        IconButton(icon: Icon(Icons.close, color: p.ink3), onPressed: () => context.goOrders()),
+        IconButton(icon: Icon(Icons.close, color: p.ink3), onPressed: _close),
       ]),
     );
   }
@@ -982,21 +1133,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       child: Column(children: [
         // Ürün seçimi + kampanya + sil
         Row(children: [
-          Expanded(
-            child: _dropdown<String>(
-              value: row.productId,
-              hint: 'Ürün seçin',
-              filled: p.surface,
-              items: [
-                for (final pr in _products)
-                  DropdownMenuItem(
-                    value: pr['id'].toString(),
-                    child: Text((pr['name'] ?? '').toString(), overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) => _pickProduct(row, v),
-            ),
-          ),
+          Expanded(child: _productField(row)),
           if (hasCampaign) ...[
             const SizedBox(width: 8),
             _campaignBadge(campaign),
@@ -1067,6 +1204,39 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
+  /// Satırın ürün alanı: dokununca aramalı (ad / stok kodu / barkod + kamera)
+  /// tek seçimli ürün seçici açılır.
+  Widget _productField(_ItemRow row) {
+    final p = context.palette;
+    final name = (_product(row)['name'] ?? '').toString();
+    final has = row.productId != null && name.isNotEmpty;
+    return InkWell(
+      onTap: () => _changeRowProduct(row),
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: p.line2),
+        ),
+        child: Row(children: [
+          Icon(Icons.search, size: 18, color: p.ink3),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              has ? name : 'Ürün ara veya seç',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, color: has ? p.onSurface : p.ink3),
+            ),
+          ),
+          Icon(Icons.expand_more, size: 20, color: p.ink3),
+        ]),
+      ),
+    );
+  }
+
   Widget _campaignBadge(double rate) {
     final p = context.palette;
     return Container(
@@ -1084,7 +1254,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _addProductButton() {
     final p = context.palette;
     return GestureDetector(
-      onTap: () => setState(() => _lines.add(_ItemRow())),
+      onTap: _pickProducts,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
@@ -1619,7 +1789,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _cancelButton() {
     final p = context.palette;
     return GestureDetector(
-      onTap: () => context.goOrders(),
+      onTap: _close,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         alignment: Alignment.center,
