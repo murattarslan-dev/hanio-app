@@ -432,6 +432,7 @@ class _DetailView extends StatelessWidget {
             Text(
               '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
               '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'])}' : ''}'
+              '${(it['discount'] ?? 0) != 0 && it['discount_qty'] != null ? ' (${qty(it['discount_qty'])} adet)' : ''}'
               '${(it['tax_rate'] ?? 0) != 0 ? '  ·  KDV %${qty(it['tax_rate'])}' : ''}',
               style: TextStyle(fontSize: 12, color: p.ink3),
             ),
