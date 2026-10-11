@@ -35,6 +35,12 @@ dependencies:
   file_saver: ^0.2.14
   pdf: ^3.11.1
   printing: ^5.13.4
+  # pdf/printing'in dolayli bagimliligi; dogrudan kullanilmiyor. image 4.11.0
+  # archive ^4.0.9 ister ama archive 4.4.0'daki ZLibDecoder.decodeLazy'yi kullanir.
+  # Flutter 3.35.5'te pdf 3.12.0 archive'i <4.1.0'a sabitledigi icin bu surum
+  # derlenmez (CI Android build). pdf guncellenip archive siniri kalkinca bu
+  # ust sinir kaldirilabilir.
+  image: ">=4.1.0 <4.11.0"
   google_fonts: ^6.2.1
   fl_chart: ^0.70.2
 
