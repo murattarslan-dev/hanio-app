@@ -136,6 +136,16 @@ final List<ModuleConfig> kModuleConfigs = [
       FieldDef('description', 'Aciklama', type: FieldType.multiline),
     ],
   ),
+  // Urun paketleri: ozel modul (features/bundles); burada yalniz menu/baslik.
+  ModuleConfig(
+    key: 'bundles',
+    path: 'bundles',
+    title: 'Paketler',
+    icon: Icons.widgets_outlined,
+    color: const Color(0xFFD97706),
+    itemTitle: (m) => _s(m['name']),
+    itemSubtitle: (m) => money(m['price'], currency: _s(m['currency'])),
+  ),
   ModuleConfig(
     key: 'warehouses',
     path: 'warehouses',

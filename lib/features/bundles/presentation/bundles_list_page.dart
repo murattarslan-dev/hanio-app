@@ -1,0 +1,354 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart';
+import '../bundles_module.dart';
+import '../data/bundle_repository.dart';
+import '../logic/bundle_list_cubit.dart';
+import 'widgets/bundle_ui.dart';
+
+class BundlesListPage extends StatelessWidget {
+  const BundlesListPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => BundleListCubit(BundleRepository()),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<BundleListCubit>().load(),
+        child: isWide(context) ? const _WebView() : const _MobileView(),
+      ),
+    );
+  }
+}
+
+Widget _search(BuildContext context) => TextField(
+      onSubmitted: (q) => context.read<BundleListCubit>().load(q),
+      decoration: const InputDecoration(isDense: true, hintText: 'Paket ara', prefixIcon: Icon(Icons.search)),
+    );
+
+// ------------------------------------------------------------- DESKTOP
+
+class _WebView extends StatelessWidget {
+  const _WebView();
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+        child: Row(children: [
+          Text('Paketler', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(width: 6),
+          BlocBuilder<BundleListCubit, BundleListState>(
+              builder: (_, s) => Text('· ${s.total} paket', style: TextStyle(color: p.ink3, fontSize: 12))),
+          const Spacer(),
+          SizedBox(width: 240, child: _search(context)),
+          const SizedBox(width: 8),
+          FilledButton.icon(onPressed: () => context.goNewBundle(), icon: const Icon(Icons.add), label: const Text('Yeni paket')),
+        ]),
+      ),
+      const Expanded(child: _Table()),
+      const Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, 12), child: _Pager(compact: false)),
+    ]);
+  }
+}
+
+class _Table extends StatelessWidget {
+  const _Table();
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return BlocBuilder<BundleListCubit, BundleListState>(
+      builder: (context, state) {
+        if (state.status == BundleListStatus.loading && state.items.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == BundleListStatus.error) return _errBox(context, state.error);
+        if (state.items.isEmpty) return Center(child: SizedBox(width: 420, child: _emptyBox(context)));
+        Widget head(String t, int flex, {bool r = false}) => Expanded(
+            flex: flex,
+            child: Text(t,
+                textAlign: r ? TextAlign.right : TextAlign.left,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.ink3, letterSpacing: .4)));
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          child: Container(
+            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              Container(
+                color: p.surfaceAlt,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(children: [
+                  head('PAKET', 4),
+                  head('İÇERİK', 3),
+                  head('LİSTE TOPLAMI', 2, r: true),
+                  head('PAKET FİYATI', 2, r: true),
+                  const SizedBox(width: 34),
+                ]),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  itemCount: state.items.length,
+                  separatorBuilder: (_, __) => Divider(height: 1, color: p.line),
+                  itemBuilder: (_, i) => _row(context, state, state.items[i]),
+                ),
+              ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _row(BuildContext context, BundleListState state, Map<String, dynamic> m) {
+    final p = context.palette;
+    final s = BundleSummary(m, state.fx);
+    final active = m['is_active'] != false;
+    return InkWell(
+      onTap: () => context.goBundleDetail('${m['id']}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(children: [
+          Expanded(
+            flex: 4,
+            child: Row(children: [
+              const BundleAvatar(size: 40),
+              const SizedBox(width: 11),
+              Flexible(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text((m['name'] ?? '').toString(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w700, color: active ? p.onSurface : p.ink3)),
+                    ),
+                    if (!active) ...[const SizedBox(width: 6), _passive(p)],
+                  ]),
+                  if ((m['code'] ?? '').toString().isNotEmpty)
+                    Text(m['code'].toString(), style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                ]),
+              ),
+            ]),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              s.lines.map((l) => '${qty(l.quantity)}× ${l.name}').join(', '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: p.ink2),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(money(s.listTotal, currency: s.currency),
+                textAlign: TextAlign.right, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          ),
+          Expanded(
+            flex: 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(money(s.price, currency: s.currency),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+              const SizedBox(height: 3),
+              SavingBadge(pct: s.savingPct),
+            ]),
+          ),
+          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
+        ]),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------- MOBILE
+
+class _MobileView extends StatelessWidget {
+  const _MobileView();
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(onPressed: () => context.goNewBundle(), child: const Icon(Icons.add)),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: _search(context)),
+        const Expanded(child: _Cards()),
+      ]),
+    );
+  }
+}
+
+class _Cards extends StatelessWidget {
+  const _Cards();
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<BundleListCubit, BundleListState>(
+      builder: (context, state) {
+        if (state.status == BundleListStatus.loading && state.items.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == BundleListStatus.error) return _errBox(context, state.error);
+        if (state.items.isEmpty) {
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 116), children: [_emptyBox(context)]);
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
+          itemCount: state.items.length + 1,
+          itemBuilder: (_, i) {
+            if (i == state.items.length) {
+              return const Padding(padding: EdgeInsets.only(top: 6), child: _Pager(compact: true));
+            }
+            return _card(context, state, state.items[i]);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, BundleListState state, Map<String, dynamic> m) {
+    final p = context.palette;
+    final s = BundleSummary(m, state.fx);
+    final active = m['is_active'] != false;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        onTap: () => context.goBundleDetail('${m['id']}'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: p.line),
+            boxShadow: p.shadowSm,
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const BundleAvatar(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text((m['name'] ?? '').toString(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: active ? p.onSurface : p.ink3)),
+                    ),
+                    if (!active) ...[const SizedBox(width: 6), _passive(p)],
+                  ]),
+                  const SizedBox(height: 3),
+                  Text(bundleCountLabel(s), style: TextStyle(fontSize: 12, color: p.ink3)),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(money(s.price, currency: s.currency),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
+                const SizedBox(height: 4),
+                SavingBadge(pct: s.savingPct),
+              ]),
+            ]),
+            if (s.lines.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final l in s.lines.take(4)) _pill(p, '${qty(l.quantity)}× ${l.name}'),
+                if (s.lines.length > 4) _pill(p, '+${s.lines.length - 4}'),
+              ]),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(AppPalette p, String t) => Container(
+        constraints: const BoxConstraints(maxWidth: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      );
+}
+
+// ------------------------------------------------------------- shared
+
+Widget _passive(AppPalette p) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+      child: Text('Pasif', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.ink3)),
+    );
+
+Widget _emptyBox(BuildContext context) {
+  final p = context.palette;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 30),
+    decoration: BoxDecoration(
+      color: p.surface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: p.line2),
+    ),
+    child: Column(children: [
+      const BundleAvatar(size: 52),
+      const SizedBox(height: 12),
+      Text('Henüz paket yok', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: p.onSurface)),
+      const SizedBox(height: 5),
+      Text(
+        'Sık birlikte satılan ürünleri paketle, tekliflere tek dokunuşla ekle.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 13, color: p.ink3, height: 1.4),
+      ),
+      const SizedBox(height: 14),
+      FilledButton.icon(
+        onPressed: () => context.goNewBundle(),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('İlk paketi oluştur'),
+      ),
+    ]),
+  );
+}
+
+Widget _errBox(BuildContext context, String? err) {
+  final p = context.palette;
+  return Center(
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.error_outline, color: p.danger, size: 34),
+      const SizedBox(height: 10),
+      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
+      const SizedBox(height: 12),
+      FilledButton(onPressed: () => context.read<BundleListCubit>().load(), child: const Text('Tekrar dene')),
+    ]),
+  );
+}
+
+class _Pager extends StatelessWidget {
+  const _Pager({required this.compact});
+  final bool compact;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return BlocBuilder<BundleListCubit, BundleListState>(
+      builder: (context, s) {
+        if (s.total <= s.pageSize) return const SizedBox.shrink();
+        final cubit = context.read<BundleListCubit>();
+        final from = (s.page - 1) * s.pageSize + 1;
+        final to = (s.page * s.pageSize).clamp(0, s.total);
+        Widget nav(IconData ic, bool on, VoidCallback cb) =>
+            IconButton(visualDensity: VisualDensity.compact, onPressed: on ? cb : null, icon: Icon(ic, size: 20));
+        return Container(
+          decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Row(children: [
+            Text(compact ? '$from–$to / ${s.total}' : '$from–$to / ${s.total} paket', style: TextStyle(fontSize: 12, color: p.ink3)),
+            const Spacer(),
+            nav(Icons.chevron_left, s.page > 1, () => cubit.setPage(s.page - 1)),
+            Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+            nav(Icons.chevron_right, s.page < s.totalPages, () => cubit.setPage(s.page + 1)),
+          ]),
+        );
+      },
+    );
+  }
+}

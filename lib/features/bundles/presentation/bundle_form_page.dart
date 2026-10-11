@@ -1,0 +1,671 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart';
+import '../bundles_module.dart';
+import '../data/bundle_pricing.dart';
+import '../data/bundle_repository.dart';
+import 'widgets/bundle_ui.dart';
+import 'widgets/product_picker_sheet.dart';
+
+enum _PriceMode { amount, percent }
+
+class BundleFormPage extends StatefulWidget {
+  const BundleFormPage({super.key, this.id});
+  final String? id;
+
+  @override
+  State<BundleFormPage> createState() => _BundleFormPageState();
+}
+
+class _BundleFormPageState extends State<BundleFormPage> {
+  final _repo = BundleRepository();
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _code = TextEditingController();
+  final _desc = TextEditingController();
+  final _priceC = TextEditingController();
+  final _pctC = TextEditingController();
+
+  final _lines = <BundleLine>[];
+  FxTable _fx = const FxTable.empty();
+  String _currency = 'TRY';
+  _PriceMode _mode = _PriceMode.amount;
+  bool _isActive = true;
+  bool _loading = true, _saving = false;
+  bool _showLineError = false;
+
+  bool get _isEdit => widget.id != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final fx = await _repo.rates();
+      Map<String, dynamic>? b;
+      if (_isEdit) b = await _repo.detail(widget.id!);
+      if (!mounted) return;
+      setState(() {
+        _fx = fx;
+        if (b != null) {
+          _name.text = (b['name'] ?? '').toString();
+          _code.text = (b['code'] ?? '').toString();
+          _desc.text = (b['description'] ?? '').toString();
+          _currency = (b['currency'] ?? 'TRY').toString();
+          _isActive = b['is_active'] != false;
+          _priceC.text = numToInput(b['price']);
+          _lines.addAll(bundleLinesOf(b));
+        }
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _snack(apiErrorMessage(e));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _code, _desc, _priceC, _pctC]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  // ---------- hesap ----------
+
+  double _num(TextEditingController c) => double.tryParse(unformatInput(c.text)) ?? 0;
+  double get _listTotal => bundleListTotal(_lines, _currency, _fx);
+
+  /// Paket fiyati (KDV haric). Tutar bos birakilirsa liste toplami kullanilir.
+  double get _price {
+    if (_mode == _PriceMode.percent) return _listTotal * (1 - _num(_pctC) / 100);
+    return _priceC.text.trim().isEmpty ? _listTotal : _num(_priceC);
+  }
+
+  double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+  void _setMode(_PriceMode m) {
+    if (m == _mode) return;
+    final price = _price;
+    setState(() {
+      if (m == _PriceMode.percent) {
+        _pctC.text = _listTotal > 0 ? pctLabel(bundleSavingPct(_listTotal, price)) : '';
+      } else {
+        _priceC.text = numToInput(_round2(price));
+      }
+      _mode = m;
+    });
+  }
+
+  /// Hizli indirim: yuzde moduna gecip degeri yazar.
+  void _quickPct(double pct) => setState(() {
+        _mode = _PriceMode.percent;
+        _pctC.text = qty(pct);
+      });
+
+  void _useListPrice() => setState(() {
+        _mode = _PriceMode.amount;
+        _priceC.clear();
+      });
+
+  void _setCurrency(String cur) {
+    if (cur == _currency) return;
+    setState(() {
+      // Elle yazilmis tutari yeni birime cevir (kur varsa); yuzde modunda gerek yok.
+      if (_mode == _PriceMode.amount && _priceC.text.trim().isNotEmpty && _fx.canConvert(_currency, cur)) {
+        _priceC.text = numToInput(_round2(_fx.convert(_num(_priceC), _currency, cur)));
+      }
+      _currency = cur;
+    });
+  }
+
+  /// Paket para birimine cevrilemeyen (kuru olmayan) urun para birimleri.
+  Set<String> get _missingRates => {
+        for (final l in _lines)
+          if (l.currency.toUpperCase() != _currency.toUpperCase() && !_fx.canConvert(l.currency, _currency))
+            l.currency.toUpperCase(),
+      };
+
+  // ---------- bilesenler ----------
+
+  Future<void> _addProducts() async {
+    final picked = await showProductPicker(context, existingIds: {for (final l in _lines) l.productId});
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() {
+      _lines.addAll(picked.map((m) => BundleLine(m, 1)));
+      _showLineError = false;
+    });
+  }
+
+  void _setQty(BundleLine l, double v) => setState(() => l.quantity = v < 0 ? 0 : v);
+
+  void _remove(BundleLine l) => setState(() => _lines.remove(l));
+
+  Future<void> _editQty(BundleLine l) async {
+    final cur = qty(l.quantity);
+    // Mevcut deger secili gelsin: yazilan sayi eskisinin yerine gecer.
+    final c = TextEditingController(text: cur)..selection = TextSelection(baseOffset: 0, extentOffset: cur.length);
+    final v = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+          decoration: InputDecoration(labelText: 'Miktar', suffixText: l.unit),
+          onSubmitted: (_) => Navigator.pop(ctx, parseNum(c.text)),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseNum(c.text)), child: const Text('Tamam')),
+        ],
+      ),
+    );
+    c.dispose();
+    if (v != null && v > 0) _setQty(l, v);
+  }
+
+  // ---------- kaydet ----------
+
+  Future<void> _save() async {
+    final formOk = _formKey.currentState!.validate();
+    final linesOk = _lines.isNotEmpty && _lines.every((l) => l.quantity > 0);
+    setState(() => _showLineError = !linesOk);
+    if (!formOk || !linesOk) {
+      if (formOk) _snack('Pakete en az bir ürün ekle');
+      return;
+    }
+    final price = _round2(_price);
+    if (price < 0) {
+      _snack('Paket fiyatı negatif olamaz');
+      return;
+    }
+    final body = <String, dynamic>{
+      'name': _name.text.trim(),
+      'code': _code.text.trim(),
+      'description': _desc.text.trim(),
+      'price': price,
+      'currency': _currency,
+      'is_active': _isActive,
+      'items': [
+        for (final l in _lines) {'product_id': l.productId, 'quantity': l.quantity},
+      ],
+    };
+    setState(() => _saving = true);
+    try {
+      if (_isEdit) {
+        await _repo.update(widget.id!, body);
+        if (!mounted) return;
+        _snack('Paket güncellendi');
+        context.goBundleDetail(widget.id!);
+      } else {
+        final created = await _repo.create(body);
+        if (!mounted) return;
+        _snack('Paket oluşturuldu');
+        context.goBundleDetail('${created['id']}');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _snack(apiErrorMessage(e));
+    }
+  }
+
+  void _close() => _isEdit ? context.goBundleDetail(widget.id!) : context.goBundles();
+
+  // ---------- UI ----------
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    if (_loading) {
+      return isWide(context)
+          ? const Center(child: CircularProgressIndicator())
+          : const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final title = _isEdit ? 'Paketi düzenle' : 'Yeni paket';
+    if (isWide(context)) {
+      return Column(children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+          child: Row(children: [
+            IconButton(icon: Icon(Icons.arrow_back, color: p.onSurface), onPressed: _close),
+            const SizedBox(width: 4),
+            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+          ]),
+        ),
+        Expanded(
+          child: Form(
+            key: _formKey,
+            child: ListView(padding: const EdgeInsets.fromLTRB(24, 18, 24, 24), children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1040),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      flex: 3,
+                      child: Column(children: [_infoSection(), const SizedBox(height: 14), _linesSection()]),
+                    ),
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: 360,
+                      child: Column(children: [_priceSection(), const SizedBox(height: 14), _statusBox()]),
+                    ),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        _footer(),
+      ]);
+    }
+    return Scaffold(
+      body: Form(
+        key: _formKey,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 116), children: [
+          _infoSection(),
+          const SizedBox(height: 14),
+          _linesSection(),
+          const SizedBox(height: 14),
+          _priceSection(),
+          const SizedBox(height: 14),
+          _statusBox(),
+          const SizedBox(height: 16),
+          _actions(),
+        ]),
+      ),
+    );
+  }
+
+  Widget _section({required IconData icon, required String title, Widget? trailing, required Widget child}) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.line),
+        boxShadow: p.shadowSm,
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(9)),
+            child: Icon(icon, size: 16, color: p.primaryInk),
+          ),
+          const SizedBox(width: 9),
+          Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: p.onSurface))),
+          if (trailing != null) trailing,
+        ]),
+        const SizedBox(height: 14),
+        child,
+      ]),
+    );
+  }
+
+  Widget _infoSection() => _section(
+        icon: Icons.inventory_2_outlined,
+        title: 'Paket bilgileri',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _labeled('Paket adı', _input(_name, hint: 'Örn. Başlangıç Seti', required: true)),
+          const SizedBox(height: 12),
+          _labeled('Paket kodu', _input(_code, hint: 'Opsiyonel, örn. SET-01')),
+          const SizedBox(height: 12),
+          _labeled('Açıklama', _input(_desc, hint: 'Ekip içi not (teklifte görünmez)', lines: 2)),
+        ]),
+      );
+
+  Widget _linesSection() {
+    final p = context.palette;
+    final missing = _missingRates;
+    return _section(
+      icon: Icons.list_alt_outlined,
+      title: _lines.isEmpty ? 'Paket içeriği' : 'Paket içeriği · ${_lines.length}',
+      trailing: _lines.isEmpty
+          ? null
+          : TextButton.icon(onPressed: _addProducts, icon: const Icon(Icons.add, size: 18), label: const Text('Ürün ekle')),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_lines.isEmpty)
+          _emptyLines(p)
+        else
+          for (var i = 0; i < _lines.length; i++) _lineRow(p, _lines[i], last: i == _lines.length - 1),
+        if (missing.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            '${missing.join(', ')} kuru bulunamadı; bu ürünlerin fiyatı çevrilmeden toplandı.',
+            style: TextStyle(fontSize: 12, color: p.danger),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _emptyLines(AppPalette p) => InkWell(
+        onTap: _addProducts,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          decoration: BoxDecoration(
+            color: p.surfaceAlt,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: _showLineError ? p.danger : p.line2, width: 1.5),
+          ),
+          child: Column(children: [
+            Icon(Icons.add_shopping_cart_outlined, size: 28, color: _showLineError ? p.danger : p.primary),
+            const SizedBox(height: 8),
+            Text('Ürün ekle', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
+            const SizedBox(height: 3),
+            Text('Ara, barkod okut ya da listeden birden fazla ürün seç',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: p.ink3)),
+          ]),
+        ),
+      );
+
+  Widget _lineRow(AppPalette p, BundleLine l, {required bool last}) {
+    final unit = l.unitIn(_currency, _fx);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+            const SizedBox(height: 2),
+            Text('${money(unit, currency: _currency)} / ${l.unit}', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        _stepper(p, l),
+        IconButton(
+          tooltip: 'Çıkar',
+          visualDensity: VisualDensity.compact,
+          icon: Icon(Icons.close, size: 18, color: p.ink3),
+          onPressed: () => _remove(l),
+        ),
+      ]),
+    );
+  }
+
+  Widget _stepper(AppPalette p, BundleLine l) {
+    Widget btn(IconData ic, VoidCallback? on) => InkWell(
+          onTap: on,
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(width: 32, height: 32, child: Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+        );
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.line2),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        btn(Icons.remove, l.quantity > 1 ? () => _setQty(l, l.quantity - 1) : null),
+        InkWell(
+          onTap: () => _editQty(l),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 34),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(qty(l.quantity), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+          ),
+        ),
+        btn(Icons.add, () => _setQty(l, l.quantity + 1)),
+      ]),
+    );
+  }
+
+  Widget _priceSection() {
+    final p = context.palette;
+    final list = _listTotal;
+    final price = _price;
+    final diff = list - price;
+    final usingList = _mode == _PriceMode.amount && _priceC.text.trim().isEmpty;
+    return _section(
+      icon: Icons.local_offer_outlined,
+      title: 'Paket fiyatı',
+      trailing: Text('KDV hariç', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SegmentedButton<_PriceMode>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: _PriceMode.amount, label: Text('Tutar gir')),
+            ButtonSegment(value: _PriceMode.percent, label: Text('İndirim %')),
+          ],
+          selected: {_mode},
+          onSelectionChanged: (s) => _setMode(s.first),
+        ),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: _mode == _PriceMode.amount
+                ? TextFormField(
+                    controller: _priceC,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [ThousandsInputFormatter()],
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.onSurface),
+                    decoration: _dec(list > 0 ? money(list) : '0,00'),
+                  )
+                : TextFormField(
+                    controller: _pctC,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))],
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.onSurface),
+                    decoration: _dec('0').copyWith(prefixText: '% '),
+                    validator: (v) => _num(_pctC) > 100 ? '%100\'den büyük olamaz' : null,
+                  ),
+          ),
+          const SizedBox(width: 8),
+          _currencySel(),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final v in const [5.0, 10.0, 15.0, 20.0])
+            _quickChip(p, '%${qty(v)}', () => _quickPct(v), selected: _mode == _PriceMode.percent && _num(_pctC) == v),
+          _quickChip(p, 'Liste fiyatı', _useListPrice, selected: usingList),
+        ]),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(13)),
+          child: Column(children: [
+            _sumRow(p, 'Liste toplamı', money(list, currency: _currency)),
+            const SizedBox(height: 6),
+            _sumRow(
+              p,
+              diff >= 0 ? 'Paket indirimi' : 'Liste üzeri fark',
+              diff.abs() < 0.005 ? '—' : '${diff > 0 ? '−' : '+'}${money(diff.abs(), currency: _currency)}',
+              color: diff > 0.005 ? p.primaryInk : (diff < -0.005 ? p.danger : null),
+            ),
+            Divider(height: 18, color: p.line2),
+            Row(children: [
+              Expanded(child: Text('Paket fiyatı', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface))),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(money(price, currency: _currency),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: p.onSurface, letterSpacing: -.3)),
+                const SizedBox(height: 3),
+                SavingBadge(pct: bundleSavingPct(list, price)),
+              ]),
+            ]),
+            if (usingList && _lines.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Tutar boş: paket liste toplamından satılır.',
+                  style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _sumRow(AppPalette p, String label, String value, {Color? color}) => Row(children: [
+        Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: p.ink2))),
+        Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: color ?? p.onSurface)),
+      ]);
+
+  Widget _quickChip(AppPalette p, String label, VoidCallback onTap, {bool selected = false}) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? p.primaryTint : p.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? p.primary : p.line2),
+          ),
+          child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: selected ? p.primaryInk : p.ink2)),
+        ),
+      );
+
+  Widget _statusBox() {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(13), border: Border.all(color: p.line2)),
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        activeThumbColor: p.primary,
+        title: Text('Aktif', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+        subtitle: Text('Pasif paketler teklife eklenirken listelenmez', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+        value: _isActive,
+        onChanged: (v) => setState(() => _isActive = v),
+      ),
+    );
+  }
+
+  // ---------- form parçaları (ürün formuyla aynı görünüm) ----------
+
+  Widget _labeled(String label, Widget field) {
+    final p = context.palette;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      const SizedBox(height: 6),
+      field,
+    ]);
+  }
+
+  InputDecoration _dec(String? hint) {
+    final p = context.palette;
+    OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: c));
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: p.ink3, fontSize: 14, fontWeight: FontWeight.w400),
+      filled: true,
+      fillColor: p.surfaceAlt,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      enabledBorder: b(p.line2),
+      border: b(p.line2),
+      focusedBorder: b(p.primary),
+      errorBorder: b(p.danger),
+      focusedErrorBorder: b(p.danger),
+    );
+  }
+
+  Widget _input(TextEditingController c, {String? hint, bool required = false, int lines = 1}) {
+    final p = context.palette;
+    return TextFormField(
+      controller: c,
+      maxLines: lines,
+      keyboardType: lines > 1 ? TextInputType.multiline : null,
+      style: TextStyle(fontSize: 14, color: p.onSurface),
+      decoration: _dec(hint),
+      validator: (v) => (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+    );
+  }
+
+  Widget _currencySel() {
+    final p = context.palette;
+    return SizedBox(
+      width: 92,
+      child: DropdownButtonFormField<String>(
+        initialValue: _currency,
+        isDense: true,
+        style: TextStyle(fontSize: 14, color: p.onSurface),
+        dropdownColor: p.surface,
+        icon: Icon(Icons.expand_more, size: 18, color: p.ink3),
+        decoration: _dec(null),
+        items: const [
+          DropdownMenuItem(value: 'TRY', child: Text('TRY')),
+          DropdownMenuItem(value: 'USD', child: Text('USD')),
+          DropdownMenuItem(value: 'EUR', child: Text('EUR')),
+        ],
+        onChanged: (v) => _setCurrency(v ?? 'TRY'),
+      ),
+    );
+  }
+
+  Widget _actions() {
+    final p = context.palette;
+    return Row(children: [
+      Expanded(
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            side: BorderSide(color: p.line2),
+            backgroundColor: p.surfaceAlt,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: _saving ? null : _close,
+          child: Text('Vazgeç', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.ink2)),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _footer() {
+    final p = context.palette;
+    return Container(
+      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            OutlinedButton(onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
+            const Spacer(),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: _saving
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Kaydet'),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

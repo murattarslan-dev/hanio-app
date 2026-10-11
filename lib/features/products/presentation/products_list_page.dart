@@ -6,6 +6,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/import_export_menu.dart';
+import '../../bundles/bundles_module.dart';
 import '../data/product_repository.dart';
 import '../logic/product_list_cubit.dart';
 import '../products_module.dart';
@@ -196,6 +197,8 @@ class _WebView extends StatelessWidget {
           const SizedBox(width: 8),
           ImportExportMenu(basePath: '/products', fileBase: 'urunler', onImported: () => context.read<ProductListCubit>().load()),
           const SizedBox(width: 8),
+          OutlinedButton.icon(onPressed: () => context.goBundles(), icon: const Icon(Icons.widgets_outlined, size: 18), label: const Text('Paketler')),
+          const SizedBox(width: 8),
           FilledButton.icon(onPressed: () => context.goNewProduct(), icon: const Icon(Icons.add), label: const Text('Ekle')),
         ]),
       ),
@@ -279,7 +282,8 @@ class _MobileView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(children: [
             Expanded(child: _search(context)),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
+            IconButton(tooltip: 'Paketler', onPressed: () => context.goBundles(), icon: const Icon(Icons.widgets_outlined)),
             ImportExportMenu(basePath: '/products', fileBase: 'urunler', onImported: () => context.read<ProductListCubit>().load()),
           ]),
         ),
