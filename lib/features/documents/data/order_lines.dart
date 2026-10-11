@@ -1,7 +1,8 @@
-/// Sipariş kalemlerini gösterim sırasına dizer: normal kalemler tek başına,
-/// paket bileşenleri (items[].group_id) kendi paket başlığı altında toplanır.
-/// Paket, ilk bileşeninin yerinde görünür. Detay ekranı ve PDF aynı sırayı
-/// kullanır (bkz. API order_summary.go — sunucu özeti de aynı mantıkta).
+/// Sipariş kalemlerini gösterim sırasına dizer: önce tekli kalemler, ardından
+/// paketler (paket bileşenleri items[].group_id ile kendi başlığı altında).
+/// Paketin altına tekli kalem gelmez. Her grup kendi içinde sort_order
+/// sırasını korur. Detay ekranı ve PDF aynı sırayı kullanır (bkz. API
+/// order_summary.go — sunucu özeti de aynı mantıkta).
 class OrderLineBlock {
   const OrderLineBlock(this.items, {this.group});
 
@@ -34,24 +35,25 @@ List<OrderLineBlock> orderLineBlocks(Map<String, dynamic> order) {
       if (g is Map) '${g['id']}': Map<String, dynamic>.from(g),
   };
 
-  final out = <OrderLineBlock>[];
+  final singles = <OrderLineBlock>[];
+  final packs = <OrderLineBlock>[];
   final byGroup = <String, OrderLineBlock>{};
   for (final e in indexed) {
     final it = e.value;
     final gid = (it['group_id'] ?? '').toString();
     final g = gid.isEmpty ? null : groups[gid];
     if (g == null) {
-      out.add(OrderLineBlock([it]));
+      singles.add(OrderLineBlock([it]));
       continue;
     }
     final block = byGroup.putIfAbsent(gid, () {
       final b = OrderLineBlock([], group: g);
-      out.add(b);
+      packs.add(b);
       return b;
     });
     block.items.add(it);
   }
-  return out;
+  return [...singles, ...packs];
 }
 
 double _d(dynamic v, double def) => v is num ? v.toDouble() : (double.tryParse('$v') ?? def);

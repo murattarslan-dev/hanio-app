@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hanio_app/features/documents/data/order_lines.dart';
 
 void main() {
-  test('paket bilesenleri ilk bileseninin yerinde, sort_order sirasinda toplanir', () {
+  test('once tekli kalemler, sonra paketler; paket ici sort_order sirasinda', () {
     final blocks = orderLineBlocks({
       'groups': [
         {'id': 'g1', 'name_snapshot': 'Set', 'quantity': 2},
@@ -15,8 +15,9 @@ void main() {
         {'name_snapshot': 'd', 'sort_order': 4, 'group_id': 'yok'},
       ],
     });
-    expect(blocks.map((b) => b.isGroup ? 'G' : b.items.first['name_snapshot']), ['a', 'G', 'c', 'd']);
-    final g = blocks[1];
+    // Paketin altinda tekli kalem yok: grubu bulunamayan 'd' de tekli sayilir.
+    expect(blocks.map((b) => b.isGroup ? 'G' : b.items.first['name_snapshot']), ['a', 'c', 'd', 'G']);
+    final g = blocks[3];
     expect(g.items.map((e) => e['name_snapshot']), ['b1', 'b2']);
     expect(g.groupName, 'Set');
     expect(g.groupQty, 2);

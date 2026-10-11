@@ -103,6 +103,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final List<Object> _lines = [_ItemRow()];
   Iterable<_ItemRow> get _items => _lines.whereType<_ItemRow>();
   Iterable<_BundleGroup> get _groups => _lines.whereType<_BundleGroup>();
+
+  /// Gösterim ve kayıt sırası: önce tekli kalemler, sonra paketler (paketin
+  /// altına tekli kalem gelmez; detay/PDF/özet de bu sırayla gösterir).
+  List<Object> get _ordered => [..._items, ..._groups];
   int _groupSeq = 0;
 
   String _pay = 'tek'; // tek | vadeli
@@ -560,9 +564,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
       'order_date': _iso(_orderDate),
       'status': _status,
       if (_noteOpen && _notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
-      // Kalemler form sırasıyla; paket bileşenleri group_key ile bağlanır.
+      // Kalemler gösterim sırasıyla (tekliler, sonra paketler); paket
+      // bileşenleri group_key ile bağlanır.
       'items': [
-        for (final e in _lines)
+        for (final e in _ordered)
           if (e is _ItemRow && validItem(e))
             {
               'product_id': e.productId,
@@ -755,7 +760,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
               if (_lines.isEmpty) _emptyProducts(),
               // ObjectKey: satır eklenip/çıkınca dropdown durumları yanlış kalemde kalmasın.
-              for (final e in _lines)
+              for (final e in _ordered)
                 KeyedSubtree(
                   key: ObjectKey(e),
                   child: e is _BundleGroup ? _groupCard(e) : _itemCard(e as _ItemRow),
