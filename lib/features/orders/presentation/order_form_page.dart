@@ -13,8 +13,11 @@ import '../orders_module.dart';
 
 class OrderFormPage extends StatefulWidget {
   /// [id] verilirse kaydedilmis TASLAK teklif duzenlenir (PUT /orders/:id).
-  const OrderFormPage({super.key, this.id});
+  const OrderFormPage({super.key, this.id, this.repository});
   final String? id;
+
+  /// Verilmezse API'ye giden [OrderRepository] kullanilir (onizleme/test icin mock).
+  final OrderRepository? repository;
 
   @override
   State<OrderFormPage> createState() => _OrderFormPageState();
@@ -96,7 +99,7 @@ class _BundleGroup {
 }
 
 class _OrderFormPageState extends State<OrderFormPage> {
-  final _repo = OrderRepository();
+  late final OrderRepository _repo = widget.repository ?? OrderRepository();
 
   List<Map<String, dynamic>> _allPartners = const [];
   List<Map<String, dynamic>> _products = const [];
