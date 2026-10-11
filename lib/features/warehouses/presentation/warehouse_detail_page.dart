@@ -7,24 +7,36 @@ import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../../stock/stock_module.dart';
 import '../data/warehouse_repository.dart';
 import '../logic/warehouse_detail_cubit.dart';
+import '../logic/warehouse_report_cubit.dart';
 import '../warehouses_module.dart';
 import 'warehouses_list_page.dart' show warehouseTypeLabels, warehouseIcon;
 import 'widgets/stock_op_dialog.dart';
+import 'widgets/stock_report_card.dart';
+import 'widgets/warehouse_movements_card.dart';
+import 'widgets/warehouse_stocks_card.dart';
 
 class WarehouseDetailPage extends StatelessWidget {
   const WarehouseDetailPage({super.key, required this.id});
   final String id;
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => WarehouseDetailCubit(WarehouseRepository(), id),
+    final repo = WarehouseRepository();
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => WarehouseDetailCubit(repo, id)),
+        BlocProvider(create: (_) => WarehouseReportCubit(repo, id)),
+      ],
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<WarehouseDetailCubit>().load(),
+        onReappear: (ctx) {
+          ctx.read<WarehouseDetailCubit>().load();
+          ctx.read<WarehouseReportCubit>().load();
+        },
         child: _DetailView(id: id),
       ),
     );
@@ -75,7 +87,10 @@ class _DetailView extends StatelessWidget {
 
   Future<void> _stockOp(BuildContext context, Map<String, String> names) async {
     final ok = await showDialog<bool>(context: context, builder: (_) => StockOpDialog(warehouseId: id, names: names));
-    if (ok == true && context.mounted) context.read<WarehouseDetailCubit>().load();
+    if (ok == true && context.mounted) {
+      context.read<WarehouseDetailCubit>().load();
+      context.read<WarehouseReportCubit>().load();
+    }
   }
 
   @override
@@ -124,16 +139,26 @@ class _DetailView extends StatelessWidget {
     final w = state.warehouse;
     final type = (w['type'] ?? '').toString();
     final city = (w['city'] ?? '').toString();
+    final totalQty = state.stocks.fold<double>(0, (s, e) => s + (parseNum(e['quantity']) ?? 0));
+    final low = state.stocks.where(isLowStock).length;
 
     final head = _headerCard(context, w, type, city);
-    final kpis = Row(children: [
-      Expanded(child: _kpiCard(context, 'Toplam Ürün', '${state.stocks.length}')),
-      const SizedBox(width: 10),
-      Expanded(child: _kpiCard(context, 'Bölge', city.isEmpty ? '—' : city)),
+    final kpis = HanioKpiGrid(tiles: [
+      HanioKpiTile(label: 'Ürün Çeşidi', value: '${state.stocks.length}'),
+      HanioKpiTile(label: 'Toplam Miktar', value: qty(totalQty)),
+      HanioKpiTile(label: 'Kritik Stok', value: '$low', valueColor: low > 0 ? context.palette.danger : null),
+      HanioKpiTile(label: 'Bölge', value: city.isEmpty ? '—' : city),
     ]);
     final ops = _stockOpsCard(context, state);
     final info = _infoCard(context, w, type, city);
-    final stocks = _stocksCard(context, state);
+    final stocks = WarehouseStocksCard(stocks: state.stocks);
+    final moves = WarehouseMovementsCard(
+      warehouseId: id,
+      movements: state.movements,
+      names: state.names,
+      onSeeAll: () => context.goStockMovements(warehouseId: id),
+    );
+    const report = StockReportCard();
     final editBtn = SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
@@ -149,25 +174,27 @@ class _DetailView extends StatelessWidget {
         children: [
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
+              constraints: const BoxConstraints(maxWidth: 1100),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 head,
                 const SizedBox(height: 16),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      ops,
+                      report,
                       const SizedBox(height: 16),
-                      _sectionTitle(context, 'Stok Kalemleri'),
-                      const SizedBox(height: 10),
                       stocks,
                     ]),
                   ),
                   const SizedBox(width: 16),
                   SizedBox(
-                    width: 320,
+                    width: 340,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       kpis,
+                      const SizedBox(height: 16),
+                      ops,
+                      const SizedBox(height: 16),
+                      moves,
                       const SizedBox(height: 16),
                       info,
                       const SizedBox(height: 16),
@@ -191,11 +218,13 @@ class _DetailView extends StatelessWidget {
         const SizedBox(height: 12),
         ops,
         const SizedBox(height: 12),
-        info,
-        const SizedBox(height: 14),
-        _sectionTitle(context, 'Stok Kalemleri'),
-        const SizedBox(height: 10),
         stocks,
+        const SizedBox(height: 12),
+        moves,
+        const SizedBox(height: 12),
+        report,
+        const SizedBox(height: 12),
+        info,
         const SizedBox(height: 14),
         editBtn,
       ],
@@ -255,24 +284,6 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  Widget _kpiCard(BuildContext context, String label, String value) {
-    final p = context.palette;
-    return Container(
-      decoration: _cardDeco(context),
-      padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface),
-        ),
-      ]),
-    );
-  }
-
   Widget _stockOpsCard(BuildContext context, WarehouseDetailState state) {
     final p = context.palette;
     return Container(
@@ -329,14 +340,6 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  Widget _sectionTitle(BuildContext context, String t) {
-    final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
-    );
-  }
-
   Widget _infoCard(BuildContext context, Map<String, dynamic> w, String type, String city) {
     final p = context.palette;
     final rows = <(String, String)>[
@@ -372,64 +375,6 @@ class _DetailView extends StatelessWidget {
               ),
             ]),
           ),
-      ]),
-    );
-  }
-
-  Widget _stocksCard(BuildContext context, WarehouseDetailState state) {
-    final p = context.palette;
-    if (state.stocks.isEmpty) {
-      return Container(
-        decoration: _cardDeco(context),
-        padding: const EdgeInsets.all(18),
-        child: Center(child: Text('Stok yok', style: TextStyle(fontSize: 13.5, color: p.ink3))),
-      );
-    }
-    return Container(
-      decoration: _cardDeco(context),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (int i = 0; i < state.stocks.length; i++)
-          _stockRow(context, state, state.stocks[i], last: i == state.stocks.length - 1),
-      ]),
-    );
-  }
-
-  Widget _stockRow(BuildContext context, WarehouseDetailState state, Map<String, dynamic> s, {required bool last}) {
-    final p = context.palette;
-    final name = state.names[(s['product_id'] ?? '').toString()] ?? 'Ürün';
-    final available = s['available_quantity'] ?? s['quantity'];
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
-      child: Row(children: [
-        Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(11)),
-          child: Icon(Icons.inventory_2_outlined, size: 16, color: p.primaryInk),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Mevcut: ${qty(available)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: p.ink3),
-            ),
-          ]),
-        ),
-        const SizedBox(width: 10),
-        Text(qty(s['quantity']), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
       ]),
     );
   }

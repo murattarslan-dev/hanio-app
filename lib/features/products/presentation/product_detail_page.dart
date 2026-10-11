@@ -10,6 +10,7 @@ import '../../../core/widgets/page_action_bar.dart';
 import '../data/product_repository.dart';
 import '../logic/product_detail_cubit.dart';
 import '../products_module.dart';
+import 'widgets/product_stocks_table.dart';
 
 class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key, required this.id});
@@ -76,7 +77,7 @@ class _View extends StatelessWidget {
         final body = switch (state.status) {
           ProductDetailStatus.loading => const Center(child: CircularProgressIndicator()),
           ProductDetailStatus.error => Center(child: Text(state.error ?? 'Hata')),
-          ProductDetailStatus.loaded => _content(context, state.product),
+          ProductDetailStatus.loaded => _content(context, state.product, state.stocks),
         };
         if (isWide(context)) {
           final p = context.palette;
@@ -104,7 +105,7 @@ class _View extends StatelessWidget {
 
   // --------------------------------------------------------------- content
 
-  Widget _content(BuildContext context, Map<String, dynamic> p) {
+  Widget _content(BuildContext context, Map<String, dynamic> p, List<Map<String, dynamic>> stocks) {
     final pal = context.palette;
     final wide = isWide(context);
 
@@ -165,18 +166,24 @@ class _View extends StatelessWidget {
     final profile = _profileCard(context, pal, p, initials, sub);
 
     // KPI (2x2) — gerçek alanlar; stok verisi state'te yok, atlandı
+    // IntrinsicHeight: ListView icinde (sinirsiz yukseklik) stretch'in
+    // "infinite height" atmasini onler; kutucuklar esit yukseklikte kalir.
     final kpi = Column(children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: _kpiTile(pal, 'Satış Fiyatı', money(price, currency: cur))),
-        const SizedBox(width: 10),
-        Expanded(child: _kpiTile(pal, 'Alış Fiyatı', money(cost, currency: costCur))),
-      ]),
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _kpiTile(pal, 'Satış Fiyatı', money(price, currency: cur))),
+          const SizedBox(width: 10),
+          Expanded(child: _kpiTile(pal, 'Alış Fiyatı', money(cost, currency: costCur))),
+        ]),
+      ),
       const SizedBox(height: 10),
-      Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: _kpiTile(pal, 'KDV Oranı', p['tax_rate'] == null ? '—' : '%${qty(p['tax_rate'])}')),
-        const SizedBox(width: 10),
-        Expanded(child: _kpiTile(pal, 'Kâr Marjı', '%${margin.toStringAsFixed(0)}')),
-      ]),
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _kpiTile(pal, 'KDV Oranı', p['tax_rate'] == null ? '—' : '%${qty(p['tax_rate'])}')),
+          const SizedBox(width: 10),
+          Expanded(child: _kpiTile(pal, 'Kâr Marjı', '%${margin.toStringAsFixed(0)}')),
+        ]),
+      ),
     ]);
 
     // Ürün Bilgileri
@@ -204,6 +211,15 @@ class _View extends StatelessWidget {
       for (var i = 0; i < pricing.length; i++) _infoRow(pal, pricing[i].$1, pricing[i].$2, last: i == pricing.length - 1),
     ]));
 
+    // Depo stokları
+    final stocksCard = _card(pal,
+        label: 'Depo Stokları',
+        child: ProductStocksTable(
+          stocks: stocks,
+          unit: (p['unit'] ?? '').toString(),
+          minLevel: parseNum(p['min_stock_level']) ?? 0,
+        ));
+
     // Açıklama
     final descText = (p['description'] ?? '').toString();
     final descCard = descText.isEmpty
@@ -224,6 +240,8 @@ class _View extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(children: [
+                      stocksCard,
+                      const SizedBox(height: 12),
                       infoCard,
                       const SizedBox(height: 12),
                       pricingCard,
@@ -245,6 +263,8 @@ class _View extends StatelessWidget {
         profile,
         const SizedBox(height: 12),
         kpi,
+        const SizedBox(height: 12),
+        stocksCard,
         const SizedBox(height: 12),
         infoCard,
         const SizedBox(height: 12),

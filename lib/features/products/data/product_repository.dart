@@ -50,6 +50,14 @@ class ProductRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
+  /// Urunun depo bazinda stoklari (warehouse_name, quantity, reserved_quantity,
+  /// available_quantity). Depo adina gore sirali.
+  Future<List<Map<String, dynamic>>> stocks(String id) async {
+    final resp = await _dio.get('/products/$id/stocks');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   Future<Map<String, dynamic>> detail(String id) async {
     final resp = await _dio.get('/products/$id');
     return Map<String, dynamic>.from(resp.data['data'] as Map);

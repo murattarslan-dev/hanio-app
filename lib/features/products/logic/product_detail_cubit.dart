@@ -11,15 +11,17 @@ class ProductDetailState extends Equatable {
   const ProductDetailState({
     this.status = ProductDetailStatus.loading,
     this.product = const {},
+    this.stocks = const [],
     this.error,
   });
 
   final ProductDetailStatus status;
   final Map<String, dynamic> product;
+  final List<Map<String, dynamic>> stocks; // depo bazinda stok
   final String? error;
 
   @override
-  List<Object?> get props => [status, product, error];
+  List<Object?> get props => [status, product, stocks, error];
 }
 
 class ProductDetailCubit extends Cubit<ProductDetailState> {
@@ -34,7 +36,12 @@ class ProductDetailCubit extends Cubit<ProductDetailState> {
     emit(const ProductDetailState(status: ProductDetailStatus.loading));
     try {
       final product = await _repo.detail(id);
-      emit(ProductDetailState(status: ProductDetailStatus.loaded, product: product));
+      // Depo stoklari ek bilgi: alinamazsa urun yine acilir.
+      var stocks = const <Map<String, dynamic>>[];
+      try {
+        stocks = await _repo.stocks(id);
+      } catch (_) {}
+      emit(ProductDetailState(status: ProductDetailStatus.loaded, product: product, stocks: stocks));
     } catch (e) {
       emit(ProductDetailState(status: ProductDetailStatus.error, error: apiErrorMessage(e)));
     }

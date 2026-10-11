@@ -23,6 +23,8 @@ import 'package:google_fonts/google_fonts.dart';
 /// - surfaceAlt    : input dolgusu / ikincil kutucuk zemini (surface-2)
 /// - surfaceAlt2   : daha koyu ikincil zemin (surface-3)
 /// - bar / bar2    : grafik çubuk renkleri (açık→orta teal)
+/// - chartSeries   : çok serili grafiklerin kategorik renkleri (sabit sıra,
+///                   döngüye girmez; açık/koyu tema için ayrı doğrulanmış adımlar)
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -47,6 +49,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.dangerBg,
     required this.bar,
     required this.bar2,
+    required this.chartSeries,
     required this.shadowSm,
     required this.shadowMd,
   });
@@ -72,6 +75,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color dangerBg;
   final Color bar;
   final Color bar2;
+  final List<Color> chartSeries;
   final List<BoxShadow> shadowSm;
   final List<BoxShadow> shadowMd;
 
@@ -97,6 +101,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
     dangerBg: Color(0xFFF8E0D2),
     bar: Color(0xFFC3E1DA),
     bar2: Color(0xFF8CC7BC),
+    chartSeries: [
+      Color(0xFF2A78D6), // mavi
+      Color(0xFFEB6834), // turuncu
+      Color(0xFF1BAF7A), // su yeşili
+      Color(0xFFEDA100), // sarı
+      Color(0xFFE87BA4), // pembe
+      Color(0xFF008300), // yeşil
+      Color(0xFF6250D6), // mor
+      Color(0xFFE34948), // kırmızı
+    ],
     shadowSm: [
       BoxShadow(color: Color(0x0D322A18), blurRadius: 2, offset: Offset(0, 1)),
       BoxShadow(color: Color(0x0F322A18), blurRadius: 22, offset: Offset(0, 8)),
@@ -129,6 +143,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
     dangerBg: Color(0x2CF87171),
     bar: Color(0xFF2C4B45),
     bar2: Color(0xFF3C6A62),
+    chartSeries: [
+      Color(0xFF3987E5),
+      Color(0xFFD95926),
+      Color(0xFF199E70),
+      Color(0xFFC98500),
+      Color(0xFFD55181),
+      Color(0xFF008300),
+      Color(0xFF9085E9),
+      Color(0xFFE66767),
+    ],
     shadowSm: [
       BoxShadow(color: Color(0x59000000), blurRadius: 2, offset: Offset(0, 1)),
       BoxShadow(color: Color(0x66000000), blurRadius: 22, offset: Offset(0, 8)),
@@ -162,6 +186,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? dangerBg,
     Color? bar,
     Color? bar2,
+    List<Color>? chartSeries,
     List<BoxShadow>? shadowSm,
     List<BoxShadow>? shadowMd,
   }) {
@@ -187,6 +212,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       dangerBg: dangerBg ?? this.dangerBg,
       bar: bar ?? this.bar,
       bar2: bar2 ?? this.bar2,
+      chartSeries: chartSeries ?? this.chartSeries,
       shadowSm: shadowSm ?? this.shadowSm,
       shadowMd: shadowMd ?? this.shadowMd,
     );
@@ -217,6 +243,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       dangerBg: Color.lerp(dangerBg, other.dangerBg, t)!,
       bar: Color.lerp(bar, other.bar, t)!,
       bar2: Color.lerp(bar2, other.bar2, t)!,
+      chartSeries: [
+        for (var i = 0; i < chartSeries.length; i++)
+          Color.lerp(chartSeries[i], i < other.chartSeries.length ? other.chartSeries[i] : chartSeries[i], t)!,
+      ],
       shadowSm: t < .5 ? shadowSm : other.shadowSm,
       shadowMd: t < .5 ? shadowMd : other.shadowMd,
     );
