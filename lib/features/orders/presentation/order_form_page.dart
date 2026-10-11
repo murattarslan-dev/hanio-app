@@ -5,6 +5,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../bundles/bundles_module.dart';
 import '../data/order_repository.dart';
 import '../orders_module.dart';
 
@@ -31,6 +32,52 @@ class _ItemRow {
   }
 }
 
+/// Paket bileşeni: ürün + paket BAŞINA miktar.
+class _GroupLine {
+  _GroupLine(this.product, this.perPackage);
+  final Map<String, dynamic> product;
+  double perPackage;
+
+  String get productId => '${product['id']}';
+  String get name => (product['name'] ?? '').toString();
+  String get unit => (product['unit'] ?? '').toString();
+}
+
+/// Teklife eklenmiş paket. Kayıtta bileşenleri ayrı kalemlere açılır ve
+/// group_key ile bağlanır; paket fiyatını kalemlere sunucu dağıtır.
+///
+/// Fiyat: elle girildiyse o; bileşenler değiştiyse tanımdaki indirim oranı
+/// yeni liste toplamına uygulanır; aksi halde paket tanımındaki fiyat.
+class _BundleGroup {
+  _BundleGroup({
+    required this.key,
+    required this.bundleId,
+    required this.name,
+    required this.lines,
+    required this.bundlePrice,
+    required this.bundleCurrency,
+    this.ratio,
+  });
+
+  final String key;
+  final String? bundleId;
+  final String name;
+  final List<_GroupLine> lines;
+  final double bundlePrice; // paket başına, KDV hariç, bundleCurrency cinsinden
+  final String bundleCurrency;
+  final double? ratio; // tanımdaki paket fiyatı / liste toplamı (ekleme anında)
+
+  double count = 1;
+  bool expanded = false;
+  bool linesEdited = false;
+  double? overridePrice; // elle girilen paket fiyatı (form para biriminde)
+  final priceC = TextEditingController();
+
+  bool get customized => linesEdited || overridePrice != null;
+
+  void dispose() => priceC.dispose();
+}
+
 class _OrderFormPageState extends State<OrderFormPage> {
   final _repo = OrderRepository();
 
@@ -52,7 +99,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Map<String, double> _rates = const {};
   static const _status = 'draft'; // durum: statik taslak
 
-  final List<_ItemRow> _items = [_ItemRow()];
+  /// Kalemler form sırasıyla: normal satırlar (_ItemRow) ve paketler (_BundleGroup).
+  final List<Object> _lines = [_ItemRow()];
+  Iterable<_ItemRow> get _items => _lines.whereType<_ItemRow>();
+  Iterable<_BundleGroup> get _groups => _lines.whereType<_BundleGroup>();
+  int _groupSeq = 0;
 
   String _pay = 'tek'; // tek | vadeli
   int _installments = 3;
@@ -98,6 +149,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
     _instC.dispose();
     for (final it in _items) {
       it.dispose();
+    }
+    for (final g in _groups) {
+      g.dispose();
     }
     super.dispose();
   }
@@ -173,6 +227,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   void _onCurrency(String c) {
+    // Elle girilmiş paket fiyatları yeni para birimine taşınır (TRY üzerinden).
+    final overridesTry = {
+      for (final g in _groups)
+        if (g.overridePrice != null) g: g.overridePrice! * _fxRate,
+    };
     setState(() {
       _currency = c;
       if (_currency == 'TRY') {
@@ -181,6 +240,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
         final r = _rates[_currency] ?? 0;
         if (r > 0) _fxC.text = numToInput(double.parse(r.toStringAsFixed(4)));
       }
+      overridesTry.forEach((g, v) {
+        final fx = _fxRate;
+        final conv = fx > 0 ? _r2(v / fx) : g.overridePrice!;
+        g.overridePrice = conv;
+        g.priceC.text = numToInput(conv);
+      });
     });
   }
 
@@ -217,11 +282,201 @@ class _OrderFormPageState extends State<OrderFormPage> {
   double _base(_ItemRow row) => _discountedUnit(row) * row.qty * (1 - row.lineDisc / 100);
   double _tax(_ItemRow row) => _base(row) * _taxRate(row) / 100;
 
-  double get _subtotal => _items.fold(0, (s, it) => s + _base(it));
-  double get _taxTotal => _items.fold(0, (s, it) => s + _tax(it));
+  double get _subtotal =>
+      _items.fold(0.0, (s, it) => s + _base(it)) + _groups.fold(0.0, (s, g) => s + _groupBase(g));
+  double get _taxTotal =>
+      _items.fold(0.0, (s, it) => s + _tax(it)) + _groups.fold(0.0, (s, g) => s + _groupTax(g));
   double get _grand => _subtotal + _taxTotal;
 
   void _pickProduct(_ItemRow row, String? id) => setState(() => row.productId = id);
+
+  // ---------- paket ----------
+
+  double _r2(double v) => (v * 100).roundToDouble() / 100;
+
+  /// [amount] ([cur] cinsinden) → form para birimi. Kur yoksa ham tutar.
+  double _conv(double amount, String cur) {
+    if (amount == 0) return 0;
+    final src = _rateToTry(cur);
+    final dst = _fxRate;
+    if (src <= 0 || dst <= 0) return amount;
+    return amount * src / dst;
+  }
+
+  /// Bileşenin liste birim fiyatı (form para biriminde). Paket fiyatı
+  /// kampanyaların yerine geçtiğinden ürünün discount_rate'i uygulanmaz.
+  double _lineUnit(_GroupLine l) =>
+      _conv(parseNum(l.product['price']) ?? 0, (l.product['currency'] ?? 'TRY').toString());
+  double _lineTaxRate(_GroupLine l) => parseNum(l.product['tax_rate']) ?? 0;
+
+  /// Paket başına liste toplamı.
+  double _groupList(_BundleGroup g) => g.lines.fold(0.0, (s, l) => s + _lineUnit(l) * l.perPackage);
+
+  /// Paket başına fiyat (KDV hariç, form para biriminde, kuruşa yuvarlı —
+  /// sunucuya giden package_price ile aynı).
+  double _groupPrice(_BundleGroup g) {
+    if (g.overridePrice != null) return _r2(g.overridePrice!);
+    if (g.linesEdited && g.ratio != null) return _r2(_groupList(g) * g.ratio!);
+    return _r2(_conv(g.bundlePrice, g.bundleCurrency));
+  }
+
+  /// Sunucudaki dağıtımın önizlemesi: kalem başına (birim fiyat, iskonto).
+  List<({double unitPrice, double discount})> _groupAlloc(_BundleGroup g) => allocateBundle(
+        [for (final l in g.lines) (qty: l.perPackage * g.count, unitPrice: _lineUnit(l))],
+        _groupPrice(g) * g.count,
+      );
+
+  double _groupLineBase(_BundleGroup g, int i, List<({double unitPrice, double discount})> a) =>
+      g.lines[i].perPackage * g.count * a[i].unitPrice - a[i].discount;
+
+  double _groupBase(_BundleGroup g) {
+    final a = _groupAlloc(g);
+    var s = 0.0;
+    for (var i = 0; i < g.lines.length; i++) {
+      s += _groupLineBase(g, i, a);
+    }
+    return s;
+  }
+
+  double _groupTax(_BundleGroup g) {
+    final a = _groupAlloc(g);
+    var s = 0.0;
+    for (var i = 0; i < g.lines.length; i++) {
+      s += _groupLineBase(g, i, a) * _lineTaxRate(g.lines[i]) / 100;
+    }
+    return s;
+  }
+
+  /// Seçicilerden gelen ürünler kalem dropdown'ında da bulunsun (limit 200 dışı olabilir).
+  void _ensureProducts(Iterable<Map<String, dynamic>> ps) {
+    final have = {for (final p in _products) '${p['id']}'};
+    final missing = [
+      for (final p in ps)
+        if (!have.contains('${p['id']}')) p,
+    ];
+    if (missing.isNotEmpty) _products = [..._products, ...missing];
+  }
+
+  Future<void> _addBundle() async {
+    final b = await showBundlePicker(context);
+    if (b == null || !mounted) return;
+    final lines = [for (final l in bundleLinesOf(b)) _GroupLine(l.product, l.quantity)];
+    if (lines.isEmpty) return _snack('Paketin içeriği boş');
+
+    // İndirim oranı TRY bazında: bileşenler değişirse yeni liste toplamına uygulanır.
+    final price = parseNum(b['price']) ?? 0;
+    final cur = (b['currency'] ?? 'TRY').toString();
+    double tryOf(double v, String c) => _rateToTry(c) > 0 ? v * _rateToTry(c) : v;
+    final listTry = lines.fold(
+      0.0,
+      (s, l) => s + tryOf(parseNum(l.product['price']) ?? 0, (l.product['currency'] ?? 'TRY').toString()) * l.perPackage,
+    );
+
+    _ensureProducts(lines.map((l) => l.product));
+    setState(() {
+      // Boş açılış satırlarını paketle değiştir (kayıtta zaten yok sayılıyorlar).
+      for (final e in _items.where((it) => it.productId == null).toList()) {
+        _lines.remove(e);
+        e.dispose();
+      }
+      _lines.add(_BundleGroup(
+        key: 'g${++_groupSeq}',
+        bundleId: '${b['id']}',
+        name: (b['name'] ?? 'Paket').toString(),
+        lines: lines,
+        bundlePrice: price,
+        bundleCurrency: cur,
+        ratio: listTry > 0 ? tryOf(price, cur) / listTry : null,
+      ));
+    });
+  }
+
+  Future<void> _groupAddProducts(_BundleGroup g) async {
+    final picked = await showProductPicker(context, existingIds: {for (final l in g.lines) l.productId});
+    if (picked == null || picked.isEmpty || !mounted) return;
+    _ensureProducts(picked);
+    setState(() {
+      g.lines.addAll(picked.map((m) => _GroupLine(m, 1)));
+      g.linesEdited = true;
+    });
+  }
+
+  void _groupSetLineQty(_BundleGroup g, _GroupLine l, double v) => setState(() {
+        l.perPackage = v;
+        g.linesEdited = true;
+      });
+
+  void _groupRemoveLine(_BundleGroup g, _GroupLine l) => setState(() {
+        g.lines.remove(l);
+        g.linesEdited = true;
+      });
+
+  void _groupSetPrice(_BundleGroup g, String text) => setState(() {
+        final t = text.trim();
+        g.overridePrice = t.isEmpty ? null : (double.tryParse(unformatInput(t)) ?? 0);
+      });
+
+  void _groupResetPrice(_BundleGroup g) => setState(() {
+        g.overridePrice = null;
+        g.priceC.clear();
+      });
+
+  void _removeGroup(_BundleGroup g) => setState(() {
+        _lines.remove(g);
+        g.dispose();
+      });
+
+  /// Paketi çöz: bileşenler normal satırlara döner; satır iskontosu paket
+  /// fiyatını koruyacak şekilde hesaplanır (kampanya dahil).
+  void _dissolveGroup(_BundleGroup g) {
+    final a = _groupAlloc(g);
+    final rows = <_ItemRow>[];
+    for (var i = 0; i < g.lines.length; i++) {
+      final l = g.lines[i];
+      final q = l.perPackage * g.count;
+      final row = _ItemRow()
+        ..productId = l.productId
+        ..qtyC.text = numToInput(q);
+      final gross = _discountedUnit(row) * q;
+      final base = _groupLineBase(g, i, a);
+      if (gross > 0) {
+        final pct = (1 - base / gross) * 100;
+        if (pct.abs() >= 0.0001) row.discC.text = numToInput(double.parse(pct.toStringAsFixed(4)));
+      }
+      rows.add(row);
+    }
+    setState(() {
+      final at = _lines.indexOf(g);
+      _lines.replaceRange(at, at + 1, rows);
+      g.dispose();
+    });
+    _snack('Paket çözüldü; ürünler ayrı kalem olarak düzenlenebilir');
+  }
+
+  Future<double?> _askNumber(String title, double current, {String? suffix}) async {
+    final cur = numToInput(current);
+    final c = TextEditingController(text: cur)..selection = TextSelection(baseOffset: 0, extentOffset: cur.length);
+    final v = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+          decoration: InputDecoration(labelText: 'Miktar', suffixText: suffix),
+          onSubmitted: (_) => Navigator.pop(ctx, parseNum(c.text)),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseNum(c.text)), child: const Text('Tamam')),
+        ],
+      ),
+    );
+    c.dispose();
+    return (v != null && v > 0) ? v : null;
+  }
 
   // ---------- ödeme planı ----------
 
@@ -274,7 +529,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       // Boş bir satır varsa ona koy, yoksa yeni satır ekle.
       final empty = _items.where((it) => it.productId == null).toList();
       final row = empty.isNotEmpty ? empty.first : (_ItemRow()..qtyC.text = '1');
-      if (empty.isEmpty) _items.add(row);
+      if (empty.isEmpty) _lines.add(row);
       row.productId = match['id'].toString();
     });
   }
@@ -290,9 +545,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
     if (_customerId == null) {
       return _snack(_direction == 'purchase' ? 'Tedarikçi seç' : 'Müşteri seç');
     }
-    final validItems = _items.where((it) => it.qty > 0 && it.productId != null).toList();
-    if (validItems.isEmpty) return _snack('En az bir ürün seç');
+    bool validItem(_ItemRow it) => it.qty > 0 && it.productId != null;
+    final groups = _groups.where((g) => g.lines.isNotEmpty && g.count > 0).toList();
+    if (!_items.any(validItem) && groups.isEmpty) return _snack('En az bir ürün ya da paket ekle');
     if (_currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
+    if (_groups.any((g) => g.lines.isEmpty)) return _snack('İçeriği boş paketi kaldır');
 
     final body = <String, dynamic>{
       'customer_id': _customerId,
@@ -303,19 +560,43 @@ class _OrderFormPageState extends State<OrderFormPage> {
       'order_date': _iso(_orderDate),
       'status': _status,
       if (_noteOpen && _notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
+      // Kalemler form sırasıyla; paket bileşenleri group_key ile bağlanır.
       'items': [
-        for (final it in validItems)
-          {
-            'product_id': it.productId,
-            'name_snapshot': (_product(it)['name'] ?? '').toString(),
-            'quantity': it.qty,
-            'unit_price': _unit(it),
-            // Kampanya + satır iskontosu mutlak indirim olarak katlanır:
-            // base = qty*unit_price - discount  (backend ile birebir).
-            'discount': double.parse((it.qty * _unit(it) - _base(it)).toStringAsFixed(2)),
-            'tax_rate': _taxRate(it),
-          },
+        for (final e in _lines)
+          if (e is _ItemRow && validItem(e))
+            {
+              'product_id': e.productId,
+              'name_snapshot': (_product(e)['name'] ?? '').toString(),
+              'quantity': e.qty,
+              'unit_price': _unit(e),
+              // Kampanya + satır iskontosu mutlak indirim olarak katlanır:
+              // base = qty*unit_price - discount  (backend ile birebir).
+              'discount': double.parse((e.qty * _unit(e) - _base(e)).toStringAsFixed(2)),
+              'tax_rate': _taxRate(e),
+            }
+          else if (e is _BundleGroup && groups.contains(e))
+            for (final l in e.lines)
+              {
+                'product_id': l.productId,
+                'name_snapshot': l.name,
+                'quantity': l.perPackage * e.count,
+                // Liste fiyatı; paket fiyatını kalemlere sunucu dağıtır.
+                'unit_price': _lineUnit(l),
+                'tax_rate': _lineTaxRate(l),
+                'group_key': e.key,
+              },
       ],
+      if (groups.isNotEmpty)
+        'groups': [
+          for (final g in groups)
+            {
+              'key': g.key,
+              if (g.bundleId != null) 'bundle_id': g.bundleId,
+              'name_snapshot': g.name,
+              'quantity': g.count,
+              'package_price': _groupPrice(g),
+            },
+        ],
       if (_pay == 'vadeli')
         'installments': [
           for (final p in _plan) {'seq': p.no, 'due_date': _iso(p.due), 'amount': p.amount},
@@ -472,15 +753,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
               ],
               const SizedBox(height: 12),
 
-              if (_items.isEmpty) _emptyProducts(),
-              for (final row in _items) _itemCard(row),
+              if (_lines.isEmpty) _emptyProducts(),
+              // ObjectKey: satır eklenip/çıkınca dropdown durumları yanlış kalemde kalmasın.
+              for (final e in _lines)
+                KeyedSubtree(
+                  key: ObjectKey(e),
+                  child: e is _BundleGroup ? _groupCard(e) : _itemCard(e as _ItemRow),
+                ),
               const SizedBox(height: 2),
 
-              // Ürün ekle + Barkod
+              // Ürün ekle + Paket ekle + Barkod
               Row(children: [
                 Expanded(child: _addProductButton()),
                 const SizedBox(width: 8),
-                Expanded(child: _barcodeButton()),
+                Expanded(child: _addBundleButton()),
+                const SizedBox(width: 8),
+                _barcodeButton(),
               ]),
               const SizedBox(height: 14),
 
@@ -708,11 +996,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
             const SizedBox(width: 8),
             _campaignBadge(campaign),
           ],
-          if (_items.length > 1) ...[
+          if (_lines.length > 1) ...[
             const SizedBox(width: 8),
             GestureDetector(
               onTap: () => setState(() {
-                _items.remove(row);
+                _lines.remove(row);
                 row.dispose();
               }),
               child: Container(
@@ -791,7 +1079,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _addProductButton() {
     final p = context.palette;
     return GestureDetector(
-      onTap: () => setState(() => _items.add(_ItemRow())),
+      onTap: () => setState(() => _lines.add(_ItemRow())),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
@@ -806,27 +1094,318 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  Widget _barcodeButton() {
+  Widget _addBundleButton() {
     final p = context.palette;
     return GestureDetector(
-      onTap: _scanBarcode,
+      onTap: _addBundle,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: p.line2),
-        ),
+        decoration: BoxDecoration(color: p.accentBg, borderRadius: BorderRadius.circular(11)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.qr_code_scanner, size: 16, color: p.ink2),
+          Icon(Icons.inventory_2_outlined, size: 16, color: p.accentInk),
           const SizedBox(width: 7),
-          Text('Barkod',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: p.ink2)),
+          Text('Paket ekle', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: p.accentInk)),
         ]),
       ),
     );
   }
+
+  Widget _barcodeButton() {
+    final p = context.palette;
+    return Tooltip(
+      message: 'Barkod ile ekle',
+      child: GestureDetector(
+        onTap: _scanBarcode,
+        child: Container(
+          width: 46,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: p.line2),
+          ),
+          child: Icon(Icons.qr_code_scanner, size: 17, color: p.ink2),
+        ),
+      ),
+    );
+  }
+
+  // ---------- paket kartı ----------
+
+  Widget _groupCard(_BundleGroup g) {
+    final p = context.palette;
+    final list = _groupList(g);
+    final price = _groupPrice(g);
+    final saving = list > 0 ? (1 - price / list) * 100 : 0.0;
+    final total = _groupBase(g) + _groupTax(g);
+
+    String priceNote() {
+      if (g.overridePrice != null) return 'Elle girildi';
+      if (g.linesEdited && g.ratio != null) {
+        return 'İçerik değişti, paket indirim oranı korunuyor';
+      }
+      return 'Paket fiyatı';
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.line2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Başlık: ikon + ad + rozetler + menü
+        Container(
+          color: p.accentBg,
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(10)),
+              child: Icon(Icons.inventory_2_outlined, size: 18, color: p.accentInk),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(g.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: p.onSurface)),
+                const SizedBox(height: 2),
+                Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text('Paket · ${g.lines.length} ürün',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.accentInk)),
+                  if (g.customized) _tinyBadge('Özelleştirildi', p.surface, p.ink2),
+                ]),
+              ]),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Paket işlemleri',
+              icon: Icon(Icons.more_vert, color: p.ink2),
+              color: p.surface,
+              onSelected: (v) {
+                if (v == 'dissolve') _dissolveGroup(g);
+                if (v == 'remove') _removeGroup(g);
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'dissolve',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.call_split, size: 20),
+                    title: Text('Paketi çöz'),
+                    subtitle: Text('Ürünler ayrı kalem olur'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'remove',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.delete_outline, size: 20, color: p.danger),
+                    title: Text('Paketi kaldır', style: TextStyle(color: p.danger)),
+                  ),
+                ),
+              ],
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _labeledSm(
+              'Paket adedi',
+              _stepper(
+                g.count,
+                onChanged: (v) => setState(() => g.count = v),
+                onTap: () async {
+                  final v = await _askNumber('Paket adedi', g.count);
+                  if (v != null) setState(() => g.count = v);
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _labeledSm(
+                'Paket fiyatı (KDV hariç)',
+                TextField(
+                  controller: g.priceC,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [ThousandsInputFormatter()],
+                  onChanged: (t) => _groupSetPrice(g, t),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface),
+                  decoration: _inputDec(money(price), fill: p.surface).copyWith(
+                    hintStyle: TextStyle(color: p.onSurface, fontSize: 14, fontWeight: FontWeight.w700),
+                    suffixText: _currency,
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                '${priceNote()} · Liste ${money(list, currency: _currency)}',
+                style: TextStyle(fontSize: 11.5, color: p.ink3),
+              ),
+            ),
+            if (saving.abs() >= 0.05)
+              _tinyBadge(
+                saving > 0 ? '%${qty(double.parse(saving.toStringAsFixed(1)))} avantaj' : 'Liste üzeri',
+                saving > 0 ? p.primaryTint : p.dangerBg,
+                saving > 0 ? p.primaryInk : p.danger,
+              ),
+          ]),
+        ),
+        if (g.overridePrice != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: TextButton(onPressed: () => _groupResetPrice(g), child: const Text('Paket fiyatına dön')),
+            ),
+          ),
+        // İçerik aç/kapa
+        InkWell(
+          onTap: () => setState(() => g.expanded = !g.expanded),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Row(children: [
+              Icon(g.expanded ? Icons.expand_less : Icons.expand_more, size: 20, color: p.primary),
+              const SizedBox(width: 6),
+              Text(g.expanded ? 'İçeriği gizle' : 'İçeriği göster ve düzenle',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.primary)),
+              const Spacer(),
+              if (!g.expanded)
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    g.lines.map((l) => '${qty(l.perPackage * g.count)}× ${l.name}').join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontSize: 11.5, color: p.ink3),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+        if (g.expanded) _groupLines(g),
+        // Paket tutarı (KDV dahil) — kalem kartlarındaki "Satır tutarı" ile aynı
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('Paket tutarı', style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text(money(total, currency: _currency),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: p.onSurface)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _groupLines(_BundleGroup g) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < g.lines.length; i++)
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(g.lines[i].name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+                  const SizedBox(height: 2),
+                  Text(
+                    g.count == 1
+                        ? '${money(_lineUnit(g.lines[i]), currency: _currency)} / ${g.lines[i].unit}'
+                        : 'Paket başına · toplam ${qty(g.lines[i].perPackage * g.count)} ${g.lines[i].unit}',
+                    style: TextStyle(fontSize: 11.5, color: p.ink3),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              _stepper(
+                g.lines[i].perPackage,
+                onChanged: (v) => _groupSetLineQty(g, g.lines[i], v),
+                onTap: () async {
+                  final l = g.lines[i];
+                  final v = await _askNumber(l.name, l.perPackage, suffix: l.unit);
+                  if (v != null) _groupSetLineQty(g, l, v);
+                },
+              ),
+              IconButton(
+                tooltip: g.lines.length > 1 ? 'Paketten çıkar' : 'Son ürün; paketi menüden kaldır',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close, size: 17, color: g.lines.length > 1 ? p.ink3 : p.line2),
+                onPressed: g.lines.length > 1 ? () => _groupRemoveLine(g, g.lines[i]) : null,
+              ),
+            ]),
+          ),
+        TextButton.icon(
+          onPressed: () => _groupAddProducts(g),
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Pakete ürün ekle'),
+        ),
+      ]),
+    );
+  }
+
+  Widget _stepper(double value, {required ValueChanged<double> onChanged, VoidCallback? onTap}) {
+    final p = context.palette;
+    Widget btn(IconData ic, VoidCallback? on) => InkWell(
+          onTap: on,
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(width: 32, height: 34, child: Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+        );
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.line2),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        btn(Icons.remove, value > 1 ? () => onChanged(value - 1) : null),
+        InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 32),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(qty(value), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+          ),
+        ),
+        btn(Icons.add, () => onChanged(value + 1)),
+      ]),
+    );
+  }
+
+  Widget _tinyBadge(String t, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: fg)),
+      );
 
   Widget _totalsCard() {
     final p = context.palette;

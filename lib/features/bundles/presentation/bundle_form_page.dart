@@ -9,7 +9,6 @@ import '../bundles_module.dart';
 import '../data/bundle_pricing.dart';
 import '../data/bundle_repository.dart';
 import 'widgets/bundle_ui.dart';
-import 'widgets/product_picker_sheet.dart';
 
 enum _PriceMode { amount, percent }
 
