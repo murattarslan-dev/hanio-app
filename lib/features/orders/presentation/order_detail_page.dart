@@ -6,6 +6,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../documents/documents_module.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
@@ -73,9 +74,10 @@ class _DetailView extends StatelessWidget {
       warehouses = await repo.warehouseNames();
     } catch (_) {}
     if (!context.mounted) return;
-    final items = ((order['items'] as List?) ?? const [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
+    final items = [
+      for (final b in orderLineBlocks(order))
+        for (final it in b.items) {...it, if (b.isGroup) '_group_name': b.groupName},
+    ];
     final result = await showDialog<DeliverResult>(
       context: context,
       builder: (_) => DeliverDialog(items: items, warehouses: warehouses),
@@ -258,7 +260,7 @@ class _DetailView extends StatelessWidget {
     children.add(_softCard(
       p,
       child: Column(children: [
-        for (int i = 0; i < items.length; i++) _deliveryLine(context, p, Map<String, dynamic>.from(items[i] as Map), cur, last: i == items.length - 1),
+        ..._groupedLines(p, o, cur, (it, last) => _deliveryLine(context, p, it, cur, last: last)),
         const SizedBox(height: 12),
         _totRow(p, 'Ara toplam', o['subtotal'], cur),
         _totRow(p, 'KDV', o['tax_total'], cur),
@@ -353,6 +355,80 @@ class _DetailView extends StatelessWidget {
     );
   }
 
+  // ------------------------------------------------------------------
+  // Kalem listesi: paket bilesenleri paket basligi altinda, girintili
+  // ------------------------------------------------------------------
+
+  /// [row] her kalem icin cagrilir; ikinci arguman listenin son satiri mi.
+  List<Widget> _groupedLines(
+    AppPalette p,
+    Map<String, dynamic> o,
+    String cur,
+    Widget Function(Map<String, dynamic> it, bool last) row,
+  ) {
+    final blocks = orderLineBlocks(o);
+    final out = <Widget>[];
+    for (var bi = 0; bi < blocks.length; bi++) {
+      final b = blocks[bi];
+      final lastBlock = bi == blocks.length - 1;
+      if (!b.isGroup) {
+        out.add(row(b.items.first, lastBlock));
+        continue;
+      }
+      out.add(_groupHeader(p, b, cur));
+      out.add(Container(
+        margin: const EdgeInsets.only(left: 7),
+        padding: const EdgeInsets.only(left: 12),
+        decoration: BoxDecoration(border: Border(left: BorderSide(color: p.accentBg, width: 2))),
+        child: Column(children: [
+          for (var j = 0; j < b.items.length; j++) row(b.items[j], lastBlock && j == b.items.length - 1),
+        ]),
+      ));
+    }
+    return out;
+  }
+
+  /// Paket basligi (ayrac): ad (+ adet) solda, paketin KDV haric toplami
+  /// sagda (tutar sutunuyla hizali), altinda cizgi.
+  Widget _groupHeader(AppPalette p, OrderLineBlock b, String cur) => Container(
+        margin: const EdgeInsets.only(top: 12, bottom: 2),
+        padding: const EdgeInsets.only(bottom: 6),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.accentInk.withValues(alpha: .45)))),
+        child: Row(children: [
+          Icon(Icons.inventory_2_outlined, size: 16, color: p.accentInk),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              b.groupQty == 1 ? b.groupName : '${b.groupName}  ×${qty(b.groupQty)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(money(b.groupTotal, currency: cur),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.ink2)),
+        ]),
+      );
+
+  Widget _wideItemRow(AppPalette p, Map<String, dynamic> it, String cur) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text((it['name_snapshot'] ?? 'Ürün').toString(), style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+            Text(
+              '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
+              '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'])}' : ''}'
+              '${(it['tax_rate'] ?? 0) != 0 ? '  ·  KDV %${qty(it['tax_rate'])}' : ''}',
+              style: TextStyle(fontSize: 12, color: p.ink3),
+            ),
+            if ((it['delivered_quantity'] ?? 0) != 0)
+              Text('Teslim: ${qty(it['delivered_quantity'])} / ${qty(it['quantity'])}', style: TextStyle(fontSize: 12, color: p.primaryInk)),
+          ])),
+          Text(money(it['line_total'], currency: cur), style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+        ]),
+      );
+
   Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last}) {
     final status = (t['status'] ?? '').toString();
     final paid = status == 'paid';
@@ -430,24 +506,7 @@ class _DetailView extends StatelessWidget {
     ]);
 
     final itemsCard = _card(p, title: 'Ürünler (${items.length})', child: Column(children: [
-      for (final it in items)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((it['name_snapshot'] ?? 'Ürün').toString(), style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-              Text(
-                '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
-                '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'])}' : ''}'
-                '${(it['tax_rate'] ?? 0) != 0 ? '  ·  KDV %${qty(it['tax_rate'])}' : ''}',
-                style: TextStyle(fontSize: 12, color: p.ink3),
-              ),
-              if ((it['delivered_quantity'] ?? 0) != 0)
-                Text('Teslim: ${qty(it['delivered_quantity'])} / ${qty(it['quantity'])}', style: TextStyle(fontSize: 12, color: p.primaryInk)),
-            ])),
-            Text(money(it['line_total'], currency: cur), style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-          ]),
-        ),
+      ..._groupedLines(p, o, cur, (it, _) => _wideItemRow(p, it, cur)),
       Divider(height: 20, color: p.line),
       _totRow(p, 'Ara toplam', o['subtotal'], cur),
       _totRow(p, 'KDV', o['tax_total'], cur),

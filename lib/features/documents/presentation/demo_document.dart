@@ -39,7 +39,9 @@ DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
           'tax_rate': 20,
           'line_total': 30000,
         },
+        // Paket bilesenleri: sablon onizlemesinde paket gorunumu de gorulsun.
         {
+          'group_id': 'demo-paket',
           'name_snapshot': 'Endüstriyel Conta Seti (10\'lu)',
           'quantity': 40,
           'unit_price': 350,
@@ -48,6 +50,7 @@ DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
           'line_total': 13000,
         },
         {
+          'group_id': 'demo-paket',
           'name_snapshot': 'Montaj ve devreye alma hizmeti',
           'quantity': 1,
           'unit_price': 5500,
@@ -55,6 +58,9 @@ DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
           'tax_rate': 20,
           'line_total': 5500,
         },
+      ],
+      'groups': [
+        {'id': 'demo-paket', 'name_snapshot': 'Bakım ve Devreye Alma Paketi', 'quantity': 1},
       ],
       'installments': [
         {

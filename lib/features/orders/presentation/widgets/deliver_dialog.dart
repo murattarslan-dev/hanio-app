@@ -167,6 +167,10 @@ class _DeliverDialogState extends State<DeliverDialog> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Paket bileseni ise paket adi (detay sayfasi '_group_name' ekler).
+          if ((l.item['_group_name'] ?? '').toString().isNotEmpty)
+            Text('Paket: ${l.item['_group_name']}',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: scheme.tertiary)),
           Text((l.item['name_snapshot'] ?? 'Urun').toString(),
               style: const TextStyle(fontWeight: FontWeight.w600)),
           Text('Sipariş: ${qty(l.ordered)}  ·  Teslim: ${qty(l.delivered)}  ·  Kalan: ${qty(l.remaining)}',

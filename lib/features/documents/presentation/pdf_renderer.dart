@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' show PdfGoogleFonts, networkImage;
 
 import '../../../core/utils/format.dart';
+import '../data/order_lines.dart';
 import '../data/pdf_template.dart';
 
 /// Marka rengi disindaki notr tonlar sabittir.
@@ -82,7 +83,6 @@ Future<Uint8List> renderDocumentPdf({
   final cur = _s(order['currency']);
   final fx = _d(order['fx_rate_to_try']);
   final grand = _d(order['grand_total']);
-  final items = (order['items'] as List?) ?? const [];
   final insts = (order['installments'] as List?) ?? const [];
   final partnerLabel = data.kind == DocKind.purchase ? 'Tedarikçi' : 'Müşteri';
 
@@ -98,8 +98,10 @@ Future<Uint8List> renderDocumentPdf({
         block = _partiesBlock(data, partnerLabel);
         break;
       case SectionKeys.items:
-        block = _itemsBlock(items, sec.columns, cur, accent);
-        break;
+        // Birden fazla parca: MultiPage tablolari sayfalar arasinda bolebilsin.
+        if (blocks.isNotEmpty) blocks.add(pw.SizedBox(height: 16));
+        blocks.addAll(_itemsBlocks(order, sec.columns, cur, accent));
+        continue;
       case SectionKeys.totals:
         block = _totalsBlock(order, sec.rows, cur, fx, grand, accent);
         break;
@@ -239,7 +241,11 @@ pw.Widget _partiesBlock(DocumentPdfData data, String partnerLabel) {
 
 // ------------------------------------------------------------ urun tablosu
 
-pw.Widget _itemsBlock(List<dynamic> items, List<String> columns, String cur, PdfColor accent) {
+/// Urun tablosu. Paket bilesenleri, paket adinin yazdigi bir ayracin altinda
+/// bir girinti icerden ve diger satirlarla ayni tasarimda listelenir. Ayrac
+/// tablo satiri olamadigindan (colspan yok) tablo, ayni sutun genislikleriyle
+/// parcalara bolunur; sutunlar hizali kalir.
+List<pw.Widget> _itemsBlocks(Map<String, dynamic> order, List<String> columns, String cur, PdfColor accent) {
   final cols = columns.isEmpty ? ItemColumns.all : columns;
 
   final widths = <int, pw.TableColumnWidth>{};
@@ -268,32 +274,114 @@ pw.Widget _itemsBlock(List<dynamic> items, List<String> columns, String cur, Pdf
     return '';
   }
 
-  return pw.Table(
-    border: const pw.TableBorder(bottom: pw.BorderSide(color: _line)),
-    columnWidths: widths,
-    children: [
+  /// [tree]: paket bileseni; ad hucresine agac baglantisi cizilir (son bilesende └).
+  pw.TableRow row(Map<String, dynamic> it, {_Tree? tree}) => pw.TableRow(
+        decoration: const pw.BoxDecoration(
+          border: pw.Border(bottom: pw.BorderSide(color: _line, width: .5)),
+        ),
+        children: [
+          for (final c in cols)
+            tree != null && c == ItemColumns.name
+                ? _treeCell(cell(it, c), last: tree == _Tree.last, color: accent)
+                : _td(cell(it, c), right: rightAligned(c)),
+        ],
+      );
+
+  // full: agac cizgisi satir yuksekliginin tamamini kaplasin (kesintisiz dikey hat).
+  pw.Widget table(List<pw.TableRow> rows) => pw.Table(
+        columnWidths: widths,
+        defaultVerticalAlignment: pw.TableCellVerticalAlignment.full,
+        children: rows,
+      );
+
+  final out = <pw.Widget>[
+    table([
       pw.TableRow(
         decoration: pw.BoxDecoration(
           border: pw.Border(bottom: pw.BorderSide(color: accent, width: 1.5)),
         ),
         children: [
-          for (final c in cols)
-            _th(ItemColumns.labels[c] ?? c, right: rightAligned(c)),
+          for (final c in cols) _th(ItemColumns.labels[c] ?? c, right: rightAligned(c)),
         ],
       ),
-      for (final raw in items)
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(
-            border: pw.Border(bottom: pw.BorderSide(color: _line, width: .5)),
-          ),
-          children: [
-            for (final c in cols)
-              _td(cell(Map<String, dynamic>.from(raw as Map), c), right: rightAligned(c)),
-          ],
-        ),
-    ],
+    ]),
+  ];
+  var pending = <pw.TableRow>[];
+  void flush() {
+    if (pending.isEmpty) return;
+    out.add(table(pending));
+    pending = [];
+  }
+
+  for (final b in orderLineBlocks(order)) {
+    if (!b.isGroup) {
+      pending.add(row(b.items.first));
+      continue;
+    }
+    flush();
+    out.add(_groupDivider(b, accent));
+    out.add(table([
+      for (var i = 0; i < b.items.length; i++)
+        row(b.items[i], tree: i == b.items.length - 1 ? _Tree.last : _Tree.mid),
+    ]));
+  }
+  flush();
+  return out;
+}
+
+enum _Tree { mid, last }
+
+/// Paket bileseninin ad hucresi: solda agac baglantisi (├ / son bilesende └),
+/// uygulamadaki girintili sol cizgiyle ayni fikir; paket ici/disi satirlar
+/// karismaz. Cizgiler kenarlik ile cizilir (boyut icerikten gelir): ara
+/// bilesende dikey hat hucrenin sol kenarligi (TableCellVerticalAlignment.full
+/// ile satir boyu uzanir), kol kucuk kutunun alt kenarligi; son bilesende
+/// sol+alt kenarlikli kutu └ olusturur.
+pw.Widget _treeCell(String t, {required bool last, required PdfColor color}) {
+  final side = pw.BorderSide(color: color, width: .8);
+  final text = pw.Expanded(
+    child: pw.Padding(
+      padding: const pw.EdgeInsets.fromLTRB(2, 6, 3, 6),
+      child: pw.Text(t, style: const pw.TextStyle(fontSize: 9.5)),
+    ),
+  );
+  // Kol, ilk metin satirinin ortasinda (ust bosluk 6 + yarim satir).
+  const armTop = 11.5;
+  if (last) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(left: 7),
+      child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Container(width: 8, height: armTop, decoration: pw.BoxDecoration(border: pw.Border(left: side, bottom: side))),
+        text,
+      ]),
+    );
+  }
+  return pw.Container(
+    margin: const pw.EdgeInsets.only(left: 7),
+    decoration: pw.BoxDecoration(border: pw.Border(left: side)),
+    child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Container(width: 8, height: armTop, decoration: pw.BoxDecoration(border: pw.Border(bottom: side))),
+      text,
+    ]),
   );
 }
+
+/// Paket ayraci: paket adi (+ adet), altinda marka renginde ince cizgi
+/// (sunucu ozetindeki tr.grp ile ayni gorunum).
+pw.Widget _groupDivider(OrderLineBlock b, PdfColor accent) => pw.Container(
+      margin: const pw.EdgeInsets.only(top: 9),
+      padding: const pw.EdgeInsets.fromLTRB(3, 0, 3, 3),
+      decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: accent, width: .8))),
+      // Row + Expanded: cizgi tablo genisliginde uzansin (Container kendiliginden daralir).
+      child: pw.Row(children: [
+        pw.Expanded(
+          child: pw.Text(
+            b.groupQty == 1 ? b.groupName : '${b.groupName}  ×${qty(b.groupQty)}',
+            style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: accent),
+          ),
+        ),
+      ]),
+    );
 
 // -------------------------------------------------------------- toplamlar
 
