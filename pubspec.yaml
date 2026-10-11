@@ -29,6 +29,8 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^13.0.1
   mobile_scanner: ^7.4.0
+  # Web'de kamera izlerini durdurmak icin (core/widgets/camera_release_web.dart).
+  web: ^1.1.1
   file_picker: ^8.1.2
   file_saver: ^0.2.14
   pdf: ^3.11.1

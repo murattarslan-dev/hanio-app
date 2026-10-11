@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import 'camera_release.dart';
+
 /// Kamerayi acip barkod okutmak icin dialog acar. Okunan kodu dondurur (iptalde/izin
-/// reddinde null).
+/// reddinde null). Kamera; okuma, kapatma (buton/geri/disari dokunma) ve uygulama
+/// arka plana alindiginda durdurulur — arkada calismaya devam etmez.
 Future<String?> showBarcodeScanner(BuildContext context) {
   return showDialog<String>(
     context: context,
@@ -37,17 +42,55 @@ class _BarcodeScannerDialog extends StatefulWidget {
   State<_BarcodeScannerDialog> createState() => _BarcodeScannerDialogState();
 }
 
-class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
+class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> with WidgetsBindingObserver {
   final _controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates);
   bool _handled = false;
+  bool _closing = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Disaridan verilen controller'in yasam dongusunu MobileScanner yonetmez
+  /// (mobile_scanner 7): uygulama arka plana gecince kamerayi biz durdururuz,
+  /// donunce yeniden baslatiriz.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_closing || !_controller.value.hasCameraPermission) return;
+    switch (state) {
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        return;
+      case AppLifecycleState.resumed:
+        unawaited(_controller.start().catchError(_onControllerError));
+      case AppLifecycleState.inactive:
+        releaseCameraStreams();
+        unawaited(_controller.stop());
+    }
+  }
+
+  /// Once kamerayi durdur, sonra kapat: dialog giderken kamera acik kalmasin.
+  /// Web'de akis izleri ayrica birakilir (mobile_scanner web stop() birakmiyor).
+  Future<void> _close([String? code]) async {
+    if (_closing) return;
+    _closing = true;
+    releaseCameraStreams();
+    try {
+      await _controller.stop();
+    } catch (_) {}
+    if (mounted) Navigator.pop(context, code);
+  }
 
   void _onDetect(BarcodeCapture capture) {
     if (_handled) return;
     final code = firstValidBarcode(capture.barcodes);
     if (code == null) return;
     _handled = true;
-    Navigator.pop(context, code);
+    _close(code);
   }
 
   void _onControllerError(Object error) {
@@ -66,13 +109,27 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    // dispose kamerayi da kapatir; _close'tan gecmeyen yollar icin guvence.
+    releaseCameraStreams();
+    unawaited(_controller.dispose());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    // Geri tusu / disari dokunma: once kamerayi durdurup sonra kapat.
+    return PopScope(
+      canPop: _closing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: _dialog(context, size),
+    );
+  }
+
+  Widget _dialog(BuildContext context, Size size) {
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -84,7 +141,7 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(children: [
                 Expanded(child: Text('Barkod okut', style: Theme.of(context).textTheme.titleLarge)),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => _close()),
               ]),
             ),
             Expanded(
