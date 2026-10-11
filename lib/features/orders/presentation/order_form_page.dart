@@ -20,19 +20,32 @@ class OrderFormPage extends StatefulWidget {
   State<OrderFormPage> createState() => _OrderFormPageState();
 }
 
-/// Sipariş kalemi: ürün + miktar + satır iskontosu (%).
+/// Sipariş kalemi: ürün + miktar + satır iskontosu (%) + iskontolu adet.
 /// Birim fiyat, KDV ve kampanya oranı seçili üründen gelir.
 class _ItemRow {
   String? productId;
   final qtyC = TextEditingController(text: '1');
   final discC = TextEditingController(); // İskonto (%)
+  final discQtyC = TextEditingController(); // İskontolu adet (boş = tümü)
 
   double get qty => double.tryParse(unformatInput(qtyC.text)) ?? 0;
   double get lineDisc => double.tryParse(unformatInput(discC.text)) ?? 0;
 
+  /// İskontonun uygulandığı adet: boşsa ya da miktarı aşıyorsa tüm miktar
+  /// (örn. 20 adetin yalnız 3'ü iskontolu).
+  double get discQty {
+    final v = double.tryParse(unformatInput(discQtyC.text));
+    if (v == null || v < 0 || v >= qty) return qty;
+    return v;
+  }
+
+  /// İskonto miktarın yalnız bir kısmına mı uygulanıyor?
+  bool get partialDisc => lineDisc != 0 && discQty < qty;
+
   void dispose() {
     qtyC.dispose();
     discC.dispose();
+    discQtyC.dispose();
   }
 }
 
@@ -231,9 +244,21 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ..qtyC.text = numToInput(q);
         final gross = _discountedUnit(row) * q;
         final base = parseNum(it['line_total']) ?? 0;
-        if (gross > 0) {
-          final pct = (1 - base / gross) * 100;
-          if (pct.abs() >= 0.0001) row.discC.text = numToInput(double.parse(pct.toStringAsFixed(4)));
+        // Kayıtta iskontolu adet varsa % yalnız o adede göre hesaplanır.
+        final dq = parseNum(it['discount_qty']);
+        final partial = dq != null && dq > 0 && dq < q;
+        final discGross = partial ? _discountedUnit(row) * dq : gross;
+        if (discGross > 0) {
+          final pct = (gross - base) / discGross * 100;
+          if (pct.abs() >= 0.0001) {
+            // Fiyat değişimi %100'ü aşan bir iskonto doğurursa tüm miktara yay.
+            if (partial && pct <= 100) {
+              row.discC.text = numToInput(double.parse(pct.toStringAsFixed(4)));
+              row.discQtyC.text = numToInput(dq);
+            } else if (gross > 0) {
+              row.discC.text = numToInput(double.parse(((1 - base / gross) * 100).toStringAsFixed(4)));
+            }
+          }
         }
         _lines.add(row);
         continue;
@@ -405,8 +430,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
   double _campaign(_ItemRow row) => parseNum(_product(row)['discount_rate']) ?? 0;
   double _discountedUnit(_ItemRow row) => _unit(row) * (1 - _campaign(row) / 100);
 
-  /// Satır matrahı (KDV hariç): kampanyalı birim × miktar × (1 - satır iskonto %).
-  double _base(_ItemRow row) => _discountedUnit(row) * row.qty * (1 - row.lineDisc / 100);
+  /// Satır matrahı (KDV hariç): kampanyalı birim × (miktar - iskontolu adet × satır iskonto %).
+  /// İskontolu adet boşsa tüm miktardır: birim × miktar × (1 - iskonto %).
+  double _base(_ItemRow row) => _discountedUnit(row) * (row.qty - row.discQty * row.lineDisc / 100);
   double _tax(_ItemRow row) => _base(row) * _taxRate(row) / 100;
 
   double get _subtotal =>
@@ -721,6 +747,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
               // Kampanya + satır iskontosu mutlak indirim olarak katlanır:
               // base = qty*unit_price - discount  (backend ile birebir).
               'discount': double.parse((e.qty * _unit(e) - _base(e)).toStringAsFixed(2)),
+              if (e.partialDisc) 'discount_qty': e.discQty,
               'tax_rate': _taxRate(e),
             }
           else if (e is _BundleGroup && groups.contains(e))
@@ -1183,12 +1210,24 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ]),
         ],
         const SizedBox(height: 12),
-        // Miktar + İskonto (%)
-        Row(children: [
+        // Miktar + İskonto (%) + İskontolu adet (boş = tümü)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: _labeledSm('Miktar', _numField(row.qtyC, 'Miktar', dense: true))),
           const SizedBox(width: 10),
           Expanded(child: _labeledSm('İskonto (%)', _numField(row.discC, '0', dense: true))),
+          const SizedBox(width: 10),
+          Expanded(child: _labeledSm('İskontolu adet', _numField(row.discQtyC, 'Tümü', dense: true))),
         ]),
+        if (row.partialDisc) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${qty(row.qty)} adetin ${qty(row.discQty)} tanesine %${qty(row.lineDisc)} iskonto',
+              style: TextStyle(fontSize: 11.5, color: p.accentInk, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         // Satır tutarı
         Container(
