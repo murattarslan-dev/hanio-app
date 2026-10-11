@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hanio_app/core/theme/app_theme.dart';
+import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
+
+import 'mock_order_repository.dart';
+
+/// Kayitli taslak: 20 adetin 3'une %10 (17*100 + 3*90 = 1970) ve
+/// tum miktara %10 iskontolu 4 adet (4*250*0.9 = 900).
+Map<String, dynamic> _draft() => {
+      'direction': 'sale',
+      'status': 'draft',
+      'customer_id': 'c1',
+      'order_date': '2026-10-11T00:00:00Z',
+      'currency': 'TRY',
+      'items': [
+        {'product_id': 'p1', 'name_snapshot': 'Seramik Karo', 'quantity': 20, 'unit_price': 100,
+          'discount': 30, 'discount_qty': 3, 'tax_rate': 20, 'line_total': 1970, 'sort_order': 0},
+        {'product_id': 'p2', 'name_snapshot': 'Derz Dolgu', 'quantity': 4, 'unit_price': 250,
+          'discount': 100, 'tax_rate': 20, 'line_total': 900, 'sort_order': 1},
+      ],
+    };
+
+Future<void> _pumpForm(WidgetTester tester, MockOrderRepository repo, {String? id}) async {
+  // Test fontu (Ahem) genis oldugundan mobil yerlesimin ust sinirina yakin genislik.
+  tester.view.physicalSize = const Size(700, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final router = GoRouter(initialLocation: '/form', routes: [
+    GoRoute(path: '/form', builder: (_, __) => OrderFormPage(id: id, repository: repo)),
+    GoRoute(
+      path: '/home/m/orders',
+      builder: (_, __) => const Text('SIPARIS LISTESI'),
+      routes: [GoRoute(path: ':id', builder: (_, s) => Text('DETAY ${s.pathParameters['id']}'))],
+    ),
+  ]);
+  await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpAndSettle();
+}
+
+/// [label] etiketli kucuk alanlarin [index]'inci satirdaki TextField'i.
+/// Etiket metni alanin hint'inde de gectiginden alan hint'inden bulunur.
+const _hints = {'Miktar': 'Miktar', 'İskonto (%)': '0', 'İskontolu adet': 'Tümü'};
+Finder _field(String label, {int index = 0}) => find
+    .byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == _hints[label])
+    .at(index);
+
+String _text(WidgetTester tester, Finder f) => tester.widget<TextField>(f).controller!.text;
+
+Future<void> _save(WidgetTester tester) async {
+  final btn = find.text('Kaydet').last;
+  await tester.ensureVisible(btn);
+  await tester.tap(btn);
+  await tester.pumpAndSettle();
+}
+
+List<Map<String, dynamic>> _sentItems(MockOrderRepository repo, String method) {
+  final body = repo.calls[method]!.last as Map<String, dynamic>;
+  return (body['items'] as List).cast<Map<String, dynamic>>();
+}
+
+void main() {
+  group('OrderFormPage (mock repository)', () {
+    testWidgets('yeni sipariste musteri, urun ve kurlar repository\'den yuklenir', (tester) async {
+      final repo = MockOrderRepository();
+      await _pumpForm(tester, repo);
+
+      expect(repo.countOf('partnersFull'), 1);
+      expect(repo.countOf('products'), 1);
+      expect(repo.countOf('latestRates'), 1);
+      expect(repo.countOf('detail'), 0);
+      expect(find.text('İskontolu adet'), findsOneWidget);
+    });
+
+    testWidgets('kur alinamasa da form acilir', (tester) async {
+      final repo = MockOrderRepository()..failOn.add('latestRates');
+      await _pumpForm(tester, repo);
+
+      expect(find.text('Kaydet'), findsWidgets);
+    });
+
+    testWidgets('taslak acilinca kismi iskonto (adet + %) geri yuklenir', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      expect(repo.calls['detail'], ['o1']);
+      expect(_text(tester, _field('Miktar')), '20');
+      expect(_text(tester, _field('İskonto (%)')), '10');
+      expect(_text(tester, _field('İskontolu adet')), '3');
+      expect(find.text('20 adetin 3 tanesine %10 iskonto'), findsOneWidget);
+    });
+
+    testWidgets('discount_qty olmayan kalemde iskontolu adet bos (tumu) kalir', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      expect(_text(tester, _field('Miktar', index: 1)), '4');
+      expect(_text(tester, _field('İskonto (%)', index: 1)), '10');
+      expect(_text(tester, _field('İskontolu adet', index: 1)), '');
+    });
+
+    testWidgets('ara toplam, KDV ve satir tutari kismi iskontoya gore hesaplanir', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      expect(find.text('2.364,00 TRY'), findsOneWidget); // 1970 + %20 KDV
+      expect(find.text('1.080,00 TRY'), findsOneWidget); // 900 + %20 KDV
+      expect(find.text('2.870,00 TRY'), findsWidgets); // ara toplam
+      expect(find.text('574,00 TRY'), findsWidgets); // KDV
+    });
+
+    testWidgets('kaydet: kismi iskontoda discount_qty gonderilir, tumu iskontoda gonderilmez', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+      await _save(tester);
+
+      final items = _sentItems(repo, 'update');
+      expect(items[0]['discount'], 30);
+      expect(items[0]['discount_qty'], 3);
+      expect(items[1]['discount'], 100);
+      expect(items[1].containsKey('discount_qty'), isFalse);
+      expect(find.text('DETAY o1'), findsOneWidget);
+    });
+
+    testWidgets('iskontolu adet degisince satir yeniden hesaplanir', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      await tester.enterText(_field('İskontolu adet'), '5');
+      await tester.pump();
+      // 15*100 + 5*90 = 1950 -> KDV dahil 2340
+      expect(find.text('20 adetin 5 tanesine %10 iskonto'), findsOneWidget);
+      expect(find.text('2.340,00 TRY'), findsOneWidget);
+
+      await _save(tester);
+      expect(_sentItems(repo, 'update')[0]['discount'], 50);
+      expect(_sentItems(repo, 'update')[0]['discount_qty'], 5);
+    });
+
+    testWidgets('iskontolu adet miktara esit/ustundeyse tum miktar sayilir', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      await tester.enterText(_field('İskontolu adet'), '25');
+      await tester.pump();
+      expect(find.textContaining('tanesine'), findsNothing);
+      expect(find.text('2.160,00 TRY'), findsOneWidget); // 20*90 + %20 KDV
+
+      await _save(tester);
+      final it = _sentItems(repo, 'update')[0];
+      expect(it['discount'], 200);
+      expect(it.containsKey('discount_qty'), isFalse);
+    });
+
+    testWidgets('iskonto yuzdesi silinince iskontolu adet etkisiz kalir', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      await tester.enterText(_field('İskonto (%)'), '');
+      await tester.pump();
+      expect(find.textContaining('tanesine'), findsNothing);
+
+      await _save(tester);
+      final it = _sentItems(repo, 'update')[0];
+      expect(it['discount'], 0);
+      expect(it.containsKey('discount_qty'), isFalse);
+    });
+
+    testWidgets('miktar artinca iskontolu adet sabit kalir, yalniz o adet iskontolu', (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      await tester.enterText(_field('Miktar'), '30');
+      await tester.pump();
+      expect(find.text('30 adetin 3 tanesine %10 iskonto'), findsOneWidget);
+
+      await _save(tester);
+      final it = _sentItems(repo, 'update')[0];
+      expect(it['quantity'], 30);
+      expect(it['discount'], 30);
+      expect(it['discount_qty'], 3);
+    });
+
+    testWidgets('musteri secilmeden kaydedilmez', (tester) async {
+      final repo = MockOrderRepository();
+      await _pumpForm(tester, repo);
+      await _save(tester);
+
+      expect(find.text('Müşteri seç'), findsOneWidget);
+      expect(repo.countOf('create'), 0);
+    });
+
+    testWidgets('kayit hatasi mesaj olarak gosterilir, sayfada kalinir', (tester) async {
+      final repo = MockOrderRepository(order: _draft())..failOn.add('update');
+      await _pumpForm(tester, repo, id: 'o1');
+      await _save(tester);
+
+      expect(repo.countOf('update'), 1);
+      expect(find.text('Bir seyler ters gitti. Tekrar dene.'), findsOneWidget);
+      expect(find.textContaining('DETAY'), findsNothing);
+    });
+
+    testWidgets('taslak yuklenemezse kayit yapilmaz', (tester) async {
+      final repo = MockOrderRepository()..failOn.add('detail');
+      await _pumpForm(tester, repo, id: 'o1');
+
+      expect(repo.countOf('update'), 0);
+      expect(find.textContaining('20 adetin'), findsNothing);
+    });
+  });
+}

@@ -1,0 +1,113 @@
+import 'package:hanio_app/features/orders/data/order_repository.dart';
+
+/// Testler icin bellek ici [OrderRepository]. API'ye gitmez; cagrilari
+/// kaydeder, donecek veriyi alanlardan okur. [failOn] icindeki metotlar
+/// [error] firlatir.
+class MockOrderRepository implements OrderRepository {
+  MockOrderRepository({
+    List<Map<String, dynamic>>? orders,
+    List<Map<String, dynamic>>? partners,
+    List<Map<String, dynamic>>? products,
+    Map<String, dynamic>? order,
+    this.total,
+    this.rates = const {'USD': 40, 'EUR': 50},
+  })  : orders = orders ?? [],
+        partners = partners ?? [defaultPartner],
+        productList = products ?? List.of(defaultProducts),
+        order = order ?? {};
+
+  static const defaultPartner = {'id': 'c1', 'name': 'Yildiz Yapi', 'is_customer': true, 'is_supplier': false};
+  static const defaultProducts = [
+    {'id': 'p1', 'name': 'Seramik Karo', 'unit': 'adet', 'price': 100, 'currency': 'TRY', 'tax_rate': 20},
+    {'id': 'p2', 'name': 'Derz Dolgu', 'unit': 'adet', 'price': 250, 'currency': 'TRY', 'tax_rate': 20},
+  ];
+
+  List<Map<String, dynamic>> orders;
+  List<Map<String, dynamic>> partners;
+  List<Map<String, dynamic>> productList;
+  Map<String, dynamic> order;
+  int? total;
+  Map<String, double> rates;
+
+  final Set<String> failOn = {};
+  Object error = Exception('mock hata');
+
+  /// Cagri kaydi: metot adi -> son argumanlar.
+  final Map<String, List<Object?>> calls = {};
+  int countOf(String m) => _counts[m] ?? 0;
+  final Map<String, int> _counts = {};
+
+  Future<T> _run<T>(String m, List<Object?> args, T Function() result) async {
+    calls[m] = args;
+    _counts[m] = countOf(m) + 1;
+    if (failOn.contains(m)) throw error;
+    return result();
+  }
+
+  @override
+  Future<({List<Map<String, dynamic>> items, int total})> list({
+    String? status,
+    String? paymentStatus,
+    String? deliveryStatus,
+    String? customerId,
+    String? dateFrom,
+    String? dateTo,
+    double? minTotal,
+    double? maxTotal,
+    int page = 1,
+    int limit = 20,
+  }) =>
+      _run('list', [status, paymentStatus, deliveryStatus, customerId, dateFrom, dateTo, minTotal, maxTotal, page, limit],
+          () => (items: orders, total: total ?? orders.length));
+
+  @override
+  Future<Map<String, dynamic>> detail(String id) => _run('detail', [id], () => {'id': id, ...order});
+
+  @override
+  Future<Map<String, dynamic>> create(Map<String, dynamic> body) => _run('create', [body], () => {'id': 'new', ...body});
+
+  @override
+  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> body) =>
+      _run('update', [id, body], () => {'id': id, ...body});
+
+  @override
+  Future<void> setStatus(String id, String status) => _run('setStatus', [id, status], () {});
+
+  @override
+  Future<void> delete(String id) => _run('delete', [id], () {});
+
+  @override
+  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt}) =>
+      _run('deliver', [id, lines, deliveredAt], () {});
+
+  @override
+  Future<Map<String, String>> partnerNames() =>
+      _run('partnerNames', [], () => {for (final p in partners) '${p['id']}': '${p['name']}'});
+
+  @override
+  Future<List<Map<String, dynamic>>> partnersFull() => _run('partnersFull', [], () => partners);
+
+  @override
+  Future<List<Map<String, dynamic>>> contacts(String customerId) => _run('contacts', [customerId], () => []);
+
+  @override
+  Future<List<Map<String, dynamic>>> products() => _run('products', [], () => [for (final p in productList) Map.of(p)]);
+
+  @override
+  Future<Map<String, dynamic>?> productByBarcode(String code) => _run('productByBarcode', [code], () => null);
+
+  @override
+  Future<Map<String, double>> latestRates() => _run('latestRates', [], () => rates);
+
+  @override
+  Future<Map<String, String>> warehouseNames() => _run('warehouseNames', [], () => {});
+
+  @override
+  Future<Map<String, dynamic>> company() => _run('company', [], () => {});
+
+  @override
+  Future<Map<String, dynamic>> customerDetail(String id) => _run('customerDetail', [id], () => {'id': id});
+
+  @override
+  Future<List<Map<String, dynamic>>> teamUsers() => _run('teamUsers', [], () => []);
+}
