@@ -191,7 +191,14 @@ class _Table extends StatelessWidget {
             Flexible(child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: p.onSurface))),
           ])),
           Expanded(flex: 2, child: Text(taskPriorityLabels[t.priority] ?? t.priority, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: pr.$2))),
-          Expanded(flex: 2, child: Text(t.dueDate?.split('T').first ?? '—', style: TextStyle(fontSize: 12.5, color: p.ink3))),
+          Expanded(
+            flex: 2,
+            child: Text(t.due == null ? '—' : formatTaskDue(t.due!),
+                style: TextStyle(
+                    fontSize: 12.5,
+                    color: isTaskOverdue(t.due, t.status) ? p.danger : p.ink3,
+                    fontWeight: isTaskOverdue(t.due, t.status) ? FontWeight.w700 : null)),
+          ),
           Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: _tag(taskStatusLabels[t.status] ?? t.status, st.$1, st.$2))),
           SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
         ]),
@@ -229,7 +236,11 @@ class _Cards extends StatelessWidget {
         final groups = <String, List<Task>>{};
         final order = <String>[];
         for (final t in state.items) {
-          final key = t.dueDate?.split('T').first ?? '';
+          // Yerel gune gore (UTC metninden kesmek gece yarisina yakin gorevleri kaydirirdi).
+          final d = t.due;
+          final key = d == null
+              ? ''
+              : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
           if (!groups.containsKey(key)) {
             groups[key] = <Task>[];
             order.add(key);
@@ -272,6 +283,7 @@ class _Cards extends StatelessWidget {
 
   Widget _row(BuildContext context, AppPalette p, Task t) {
     final done = t.status == 'done';
+    final overdue = isTaskOverdue(t.due, t.status);
     final st = _statusChip(p, t.status);
     final pr = _priorityChip(p, t.priority);
     return Padding(
@@ -321,6 +333,22 @@ class _Cards extends StatelessWidget {
                     Icon(Icons.flag_outlined, size: 13, color: pr.$2),
                     const SizedBox(width: 5),
                     Text(taskPriorityLabels[t.priority] ?? t.priority, style: TextStyle(fontSize: 12, color: p.ink3)),
+                    if (t.due != null && taskDueHasTime(t.due!)) ...[
+                      const SizedBox(width: 10),
+                      Icon(Icons.schedule, size: 13, color: overdue ? p.danger : p.ink3),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${t.due!.hour.toString().padLeft(2, '0')}:${t.due!.minute.toString().padLeft(2, '0')}',
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: overdue ? p.danger : p.ink3,
+                            fontWeight: overdue ? FontWeight.w700 : null),
+                      ),
+                    ],
+                    if (overdue) ...[
+                      const SizedBox(width: 8),
+                      Text('Gecikti', style: TextStyle(fontSize: 12, color: p.danger, fontWeight: FontWeight.w800)),
+                    ],
                   ]),
                 ]),
               ),

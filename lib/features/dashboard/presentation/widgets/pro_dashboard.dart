@@ -40,7 +40,8 @@ String _taskSubtitle(Map<String, dynamic> t) {
       break;
     }
   }
-  final due = DateTime.tryParse((t['due_date'] ?? '').toString());
+  // API UTC doner; yerel saate cevrilmezse Turkiye'de 3 saat geri gorunurdu.
+  final due = DateTime.tryParse((t['due_date'] ?? '').toString())?.toLocal();
   var when = '';
   if (due != null) {
     final now = DateTime.now();

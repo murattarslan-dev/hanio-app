@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/responsive/responsive_layout.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/location_picker.dart';
 import '../../logic/list_cubit.dart';
@@ -62,10 +63,17 @@ Future<void> openCrudForm(
       },
     );
   }
-  return Navigator.of(context).push<void>(
+  // Kok navigator: form kabugun (dis appbar + alt hub) USTUNE tam sayfa acilir;
+  // ic navigator'da acilinca iki baslik ve hub ayni anda gorunuyordu.
+  return Navigator.of(context, rootNavigator: true).push<void>(
     MaterialPageRoute<void>(
-      builder: (_) => Scaffold(
-        appBar: AppBar(title: Text(_titleFor(config, initial))),
+      builder: (ctx) => Scaffold(
+        appBar: AppBar(
+          backgroundColor: ctx.palette.primary,
+          foregroundColor: Colors.white,
+          titleTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 19, letterSpacing: -0.3),
+          title: Text(_titleFor(config, initial)),
+        ),
         body: CrudFormView(config: config, initial: initial, onSave: onSave, onDelete: onDelete, showHeader: false),
       ),
     ),
@@ -104,6 +112,7 @@ class _CrudFormViewState extends State<CrudFormView> {
   final _toggles = <String, bool>{};
   final _locLat = <String, double?>{};
   final _locLng = <String, double?>{};
+  final _dateTimes = <String, DateTime?>{};
   bool _submitting = false;
 
   bool get _readOnly => !widget.config.canWrite;
@@ -121,6 +130,8 @@ class _CrudFormViewState extends State<CrudFormView> {
         case FieldType.location:
           _locLat[f.key] = _toDouble(widget.initial?[f.latKey]);
           _locLng[f.key] = _toDouble(widget.initial?[f.lngKey]);
+        case FieldType.dateTime:
+          _dateTimes[f.key] = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
         case FieldType.date:
           final s = v?.toString() ?? '';
           _controllers[f.key] = TextEditingController(text: s.length >= 10 ? s.substring(0, 10) : '');
@@ -308,7 +319,7 @@ class _CrudFormViewState extends State<CrudFormView> {
           decoration: InputDecoration(labelText: f.label),
           items: [
             for (final o in f.options ?? const [])
-              DropdownMenuItem(value: o, child: Text(o)),
+              DropdownMenuItem(value: o, child: Text(f.optionLabels?[o] ?? o)),
           ],
           onChanged: _readOnly ? null : (v) => setState(() => _selects[f.key] = v),
           validator: (v) => (f.required && (v == null || v.isEmpty)) ? 'Zorunlu' : null,
@@ -350,6 +361,31 @@ class _CrudFormViewState extends State<CrudFormView> {
           onTap: _readOnly ? null : () => _pickDate(f),
           validator: (v) => (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
         );
+      case FieldType.dateTime:
+        final v = _dateTimes[f.key];
+        return FormField<DateTime>(
+          initialValue: v,
+          validator: (_) => (f.required && _dateTimes[f.key] == null) ? 'Zorunlu' : null,
+          builder: (state) => InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _readOnly ? null : () => _pickDateTime(f),
+            child: InputDecorator(
+              isEmpty: v == null,
+              decoration: InputDecoration(
+                labelText: f.label,
+                errorText: state.errorText,
+                suffixIcon: v != null && !_readOnly
+                    ? IconButton(
+                        tooltip: 'Temizle',
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(() => _dateTimes[f.key] = null),
+                      )
+                    : const Icon(Icons.event_outlined, size: 18),
+              ),
+              child: v == null ? null : Text(_dateTimeText(v)),
+            ),
+          ),
+        );
       default:
         return TextFormField(
           controller: _controllers[f.key],
@@ -385,6 +421,38 @@ class _CrudFormViewState extends State<CrudFormView> {
     }
   }
 
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  /// "14.10.2026 15:30"; saat 00:00 ise yalniz gun.
+  static String _dateTimeText(DateTime d) {
+    final day = '${_two(d.day)}.${_two(d.month)}.${d.year}';
+    return d.hour == 0 && d.minute == 0 ? day : '$day ${_two(d.hour)}:${_two(d.minute)}';
+  }
+
+  /// Once gun, ardindan saat. Saat secimi vazgecilirse gun saatsiz (00:00) kalir.
+  Future<void> _pickDateTime(FieldDef f) async {
+    final current = _dateTimes[f.key];
+    final day = await showDatePicker(
+      context: context,
+      initialDate: current ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (day == null || !mounted) return;
+    final hasTime = current != null && (current.hour != 0 || current.minute != 0);
+    final time = await showTimePicker(
+      context: context,
+      initialTime: hasTime ? TimeOfDay.fromDateTime(current) : const TimeOfDay(hour: 9, minute: 0),
+      helpText: 'Saat (isteğe bağlı)',
+      cancelText: 'Saatsiz',
+      builder: (ctx, child) =>
+          MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
+    if (!mounted) return;
+    setState(() => _dateTimes[f.key] =
+        DateTime(day.year, day.month, day.day, time?.hour ?? 0, time?.minute ?? 0));
+  }
+
   Map<String, dynamic> _collect() {
     final body = <String, dynamic>{};
     for (final f in widget.config.fields) {
@@ -405,6 +473,8 @@ class _CrudFormViewState extends State<CrudFormView> {
         case FieldType.date:
           final t = _controllers[f.key]!.text.trim();
           body[f.key] = t.isEmpty ? null : '${t}T00:00:00Z';
+        case FieldType.dateTime:
+          body[f.key] = _dateTimes[f.key]?.toUtc().toIso8601String();
         default:
           final t = _controllers[f.key]!.text.trim();
           if (t.isNotEmpty) body[f.key] = t;

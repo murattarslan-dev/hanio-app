@@ -1,4 +1,6 @@
-enum FieldType { text, multiline, number, email, phone, select, toggle, date, location }
+/// [dateTime]: gun + saat (yerel). API'ye UTC ISO gonderilir; saat secilmezse
+/// gun 00:00 olarak kaydedilir (saatsiz).
+enum FieldType { text, multiline, number, email, phone, select, toggle, date, dateTime, location }
 
 /// Metadata tabanli form alani tanimi.
 class FieldDef {
@@ -8,6 +10,7 @@ class FieldDef {
     this.type = FieldType.text,
     this.required = false,
     this.options,
+    this.optionLabels,
     this.defaultBool = false,
     this.latKey = 'lat',
     this.lngKey = 'lng',
@@ -19,7 +22,9 @@ class FieldDef {
   final String label;
   final FieldType type;
   final bool required;
-  final List<String>? options; // select icin
+  final List<String>? options; // select icin (API degerleri)
+  /// Secenegin kullaniciya gosterilen etiketi; yoksa deger aynen gosterilir.
+  final Map<String, String>? optionLabels;
   final bool defaultBool; // toggle icin varsayilan
   final String latKey; // location icin enlem anahtari
   final String lngKey; // location icin boylam anahtari

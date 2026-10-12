@@ -49,7 +49,7 @@ class AppSidebar extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                _navTile(context, Icons.dashboard_outlined, 'Genel Bakis', HomeRoutes.home,
+                _navTile(context, Icons.dashboard_outlined, 'Genel Bakış', HomeRoutes.home,
                     scheme.primary),
                 _navTile(context, Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar,
                     scheme.primary),

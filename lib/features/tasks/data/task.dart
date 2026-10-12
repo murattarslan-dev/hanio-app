@@ -17,6 +17,10 @@ class Task {
   final String? dueDate;
   final bool requiresMediaOnComplete;
 
+  /// Bitis zamani YEREL saatte. API UTC doner ("...T11:00:00Z"); dogrudan
+  /// gosterilirse Turkiye'de 3 saat geri gorunur.
+  DateTime? get due => parseTaskDue(dueDate);
+
   factory Task.fromJson(Map<String, dynamic> j) => Task(
         id: (j['id'] ?? '').toString(),
         title: (j['title'] ?? '').toString(),
@@ -39,3 +43,34 @@ const taskPriorityLabels = {
   'normal': 'Normal',
   'high': 'Yüksek',
 };
+
+/// API'nin due_date degerini yerel saate cevirir (bos/gecersizse null).
+DateTime? parseTaskDue(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
+
+/// Yalniz gun girilmis gorev (saat 00:00) saatsiz gosterilir.
+bool taskDueHasTime(DateTime d) => d.hour != 0 || d.minute != 0;
+
+const _shortMonths = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// "Bugün 14:30", "Yarın", "Dün 09:00", "9 Eki 17:00", "9 Eki 2027".
+String formatTaskDue(DateTime d, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final diff = DateTime(d.year, d.month, d.day).difference(DateTime(n.year, n.month, n.day)).inDays;
+  final day = switch (diff) {
+    0 => 'Bugün',
+    1 => 'Yarın',
+    -1 => 'Dün',
+    _ => '${d.day} ${_shortMonths[d.month - 1]}${d.year != n.year ? ' ${d.year}' : ''}',
+  };
+  return taskDueHasTime(d) ? '$day ${_hm(d)}' : day;
+}
+
+/// Bitisi gecmis ve tamamlanmamis mi. Saatsiz gorev gun sonuna kadar gecikmez.
+bool isTaskOverdue(DateTime? due, String status, {DateTime? now}) {
+  if (due == null || status == 'done') return false;
+  final n = now ?? DateTime.now();
+  final limit = taskDueHasTime(due) ? due : DateTime(due.year, due.month, due.day + 1);
+  return limit.isBefore(n);
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
@@ -66,6 +67,11 @@ class HanioApp extends StatelessWidget {
             darkTheme: AppTheme.dark(),
             themeMode: settings.themeMode,
             routerConfig: _router,
+            // Uygulama Turkce: tarih/saat secicileri, "Tamam/Iptal" ve
+            // haftanin pazartesiden baslamasi bu ayardan gelir.
+            locale: const Locale('tr', 'TR'),
+            supportedLocales: const [Locale('tr', 'TR')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             // Zemin + saman kagidi dokusu tum ekranlarin ARKASINDA
             // (scaffold'lar saydam; doku her ekranda gorunur). Koyu temada
             // doku yok, duz koyu gri zemin.

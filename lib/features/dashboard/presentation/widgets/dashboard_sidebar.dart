@@ -44,7 +44,7 @@ class DashboardSidebar extends StatelessWidget {
               children: [
                 ListTile(
                   leading: Icon(Icons.dashboard_outlined, color: scheme.primary),
-                  title: const Text('Genel Bakis'),
+                  title: const Text('Genel Bakış'),
                   selected: true,
                   selectedTileColor: scheme.primary.withValues(alpha: 0.08),
                   onTap: () {},

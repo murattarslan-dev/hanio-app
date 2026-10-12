@@ -159,6 +159,7 @@ class _DetailViewState extends State<_DetailView> {
     final requiresMedia = task['requires_media_on_complete'] == true;
     final status = (task['status'] ?? 'todo').toString();
     final priority = (task['priority'] ?? 'normal').toString();
+    final due = parseTaskDue(task['due_date']);
 
     // --- Başlık kartı -------------------------------------------------------
     final head = Container(
@@ -211,6 +212,8 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(children: [
+        _infoRow(p, 'Bitiş', due == null ? 'Belirtilmedi' : formatTaskDue(due),
+            valueColor: isTaskOverdue(due, status) ? p.danger : null),
         _infoRow(p, 'Öncelik', taskPriorityLabels[priority] ?? priority, last: true),
       ]),
     );
@@ -389,7 +392,7 @@ class _DetailViewState extends State<_DetailView> {
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3),
       );
 
-  Widget _infoRow(AppPalette p, String label, String value, {bool last = false}) => Container(
+  Widget _infoRow(AppPalette p, String label, String value, {bool last = false, Color? valueColor}) => Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
           border: last ? null : Border(bottom: BorderSide(color: p.line)),
@@ -401,7 +404,7 @@ class _DetailViewState extends State<_DetailView> {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: valueColor ?? p.onSurface),
             ),
           ),
         ]),
