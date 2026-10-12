@@ -5,6 +5,7 @@ import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/task.dart';
@@ -205,8 +206,10 @@ class _MobileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      body: const Column(children: [_FilterBar(), Expanded(child: _Cards())]),
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
+        child: const Column(children: [_FilterBar(), Expanded(child: _Cards())]),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -210,8 +211,9 @@ class _MobileView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      body: Column(children: [
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
+        child: Column(children: [
         PageActionBar(actions: [
           if (_isOwner(context)) IconButton(tooltip: 'Anket Soruları', icon: const Icon(Icons.quiz_outlined), onPressed: () => context.goSurveyQuestions()),
         ]),
@@ -220,6 +222,7 @@ class _MobileView extends StatelessWidget {
         const SizedBox(height: 6),
         const Expanded(child: _Cards()),
       ]),
+      ),
     );
   }
 }

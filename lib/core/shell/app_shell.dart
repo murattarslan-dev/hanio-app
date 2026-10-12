@@ -10,6 +10,7 @@ import '../responsive/responsive_layout.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hanio_logo.dart';
 import 'hub_inset.dart';
+import 'shell_actions.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
 import '../../features/orders/orders_module.dart';
@@ -44,7 +45,7 @@ class AppShell extends StatelessWidget {
 // ======================= Shell appbar (mobil, tek dis appbar) =======================
 /// home -> logo + "Hanio" (geri yok). Diger ekranlar -> geri + baslik.
 /// Geri: mumkunse stack pop, degilse /home.
-PreferredSizeWidget _shellAppBar(BuildContext context, String location) {
+PreferredSizeWidget _shellAppBar(BuildContext context, String location, {List<Widget> actions = const []}) {
   final palette = context.palette;
   // Appbar + status bar teal. Home header (dashboard _TopBar) ile birebir ayni
   // renk: palette.primary. Boylece home'da appbar ile teal band arasinda dikis
@@ -93,6 +94,8 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location) {
       icon: const Icon(Icons.arrow_back),
       onPressed: () => context.canPop() ? context.pop() : context.goHome(),
     ),
+    // Ekranin kaydettigi eylemler (orn. liste "Ekle"); bkz. ShellAppBarActions.
+    actions: [...actions, if (actions.isNotEmpty) const SizedBox(width: 4)],
     title: Text(_shellTitleFor(location),
         style: const TextStyle(
             color: fg,
@@ -143,6 +146,14 @@ class _MobileShell extends StatefulWidget {
 }
 
 class _MobileShellState extends State<_MobileShell> {
+  final _actions = ShellActions();
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
   void _go(String route) => context.go(route);
 
   /// Izgara butonu: modul + hizli islem menusunu gercek bir modal bottom
@@ -186,28 +197,37 @@ class _MobileShellState extends State<_MobileShell> {
   Widget build(BuildContext context) {
     // Tek dis appbar: home'da logo+ad, diger tum ekranlarda geri+baslik.
     // Ekranlar (widget.child) bu appbar'in ve yuzen hub'in arkasindan gecer.
-    // Klavye acikken hub gizlenir: form alanlarinin ustunu kapatmasin.
+    // Hub yalniz ana sayfa ve liste ekranlarinda; detay/formlarda ve klavye
+    // acikken gizli (form alanlarinin ustunu kapatmasin).
     final mq = MediaQuery.of(context);
-    final keyboard = mq.viewInsets.bottom > 0;
-    final inset = keyboard
-        ? 0.0
-        : HubInset.hubHeight + HubInset.hubBottom + HubInset.gap + mq.viewPadding.bottom;
-    return Scaffold(
-      appBar: _shellAppBar(context, widget.location),
-      body: Stack(children: [
-        Positioned.fill(child: HubInset(height: inset, child: widget.child)),
-        if (!keyboard)
-          Positioned(
-            left: 0, right: 0, bottom: 0,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: HubInset.hubBottom),
-                child: Center(child: _hub(context)),
-              ),
+    final showHub = shellShowsHub(widget.location) && mq.viewInsets.bottom == 0;
+    final inset = showHub
+        ? HubInset.hubHeight + HubInset.hubBottom + HubInset.gap + mq.viewPadding.bottom
+        : 0.0;
+    return ListenableBuilder(
+      listenable: _actions,
+      builder: (context, _) => Scaffold(
+        appBar: _shellAppBar(context, widget.location, actions: _actions.actionsFor(widget.location)),
+        body: Stack(children: [
+          Positioned.fill(
+            child: ShellActionsScope(
+              actions: _actions,
+              child: HubInset(height: inset, child: widget.child),
             ),
           ),
-      ]),
+          if (showHub)
+            Positioned(
+              left: 0, right: 0, bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: HubInset.hubBottom),
+                  child: Center(child: _hub(context)),
+                ),
+              ),
+            ),
+        ]),
+      ),
     );
   }
 

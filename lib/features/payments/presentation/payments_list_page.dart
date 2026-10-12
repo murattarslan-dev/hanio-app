@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
@@ -148,14 +149,16 @@ class _MobileView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      body: Column(children: [
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
+        child: Column(children: [
         PageActionBar(actions: [
           IconButton(tooltip: 'Çek/Senet Portföyü', icon: const Icon(Icons.description_outlined), onPressed: () => context.goChecks()),
           IconButton(tooltip: 'Kasalar', icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => context.goCashAccounts()),
         ]),
         const Expanded(child: _Cards()),
       ]),
+      ),
     );
   }
 }

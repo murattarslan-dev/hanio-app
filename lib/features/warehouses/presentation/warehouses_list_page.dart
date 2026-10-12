@@ -5,6 +5,7 @@ import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
@@ -192,14 +193,16 @@ class _MobileView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      body: Column(children: [
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
+        child: Column(children: [
         PageActionBar(actions: [
           IconButton(tooltip: 'Depo hareketleri', icon: const Icon(Icons.receipt_long_outlined), onPressed: () => context.goStockMovements()),
         ]),
         const _FilterBar(),
         const Expanded(child: _Cards()),
       ]),
+      ),
     );
   }
 }

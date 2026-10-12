@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/shell/shell_actions.dart';
+import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
@@ -86,8 +88,11 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Scaffold(
-      floatingActionButton: FloatingActionButton(onPressed: _openCreate, child: const Icon(Icons.add)),
-      body: _loading
+      // Mobilde "Ekle" kabuk appbar'inda; geniste (appbar yok) FAB.
+      floatingActionButton: isWide(context) ? FloatingActionButton(onPressed: _openCreate, child: const Icon(Icons.add)) : null,
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: _openCreate)],
+        child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? _buildError(p)
@@ -104,6 +109,7 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                         ],
                       ],
                     ),
+      ),
     );
   }
 

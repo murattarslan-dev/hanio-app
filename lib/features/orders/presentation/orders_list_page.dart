@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
@@ -212,8 +213,10 @@ class _MobileView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      body: const Column(children: [_Filters(), Expanded(child: _Cards())]),
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
+        child: const Column(children: [_Filters(), Expanded(child: _Cards())]),
+      ),
     );
   }
 }

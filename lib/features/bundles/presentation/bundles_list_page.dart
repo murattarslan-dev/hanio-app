@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../bundles_module.dart';
@@ -173,11 +174,13 @@ class _MobileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton(onPressed: () => context.goNewBundle(), child: const Icon(Icons.add)),
-      body: Column(children: [
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: () => context.goNewBundle())],
+        child: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: _search(context)),
         const Expanded(child: _Cards()),
       ]),
+      ),
     );
   }
 }

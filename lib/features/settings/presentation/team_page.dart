@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
@@ -116,12 +118,17 @@ class _TeamPageState extends State<TeamPage> {
     final p = context.palette;
     final meId = context.select((AuthCubit c) => c.state.user?.id);
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _invite,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Davet et'),
-      ),
-      body: _loading
+      // Mobilde "Davet et" kabuk appbar'inda; geniste (appbar yok) FAB.
+      floatingActionButton: isWide(context)
+          ? FloatingActionButton.extended(
+              onPressed: _invite,
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Davet et'),
+            )
+          : null,
+      body: ShellAppBarActions(
+        actions: () => [ShellAddAction(onPressed: _invite, tooltip: 'Davet et', icon: Icons.person_add_alt_1)],
+        child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(
@@ -258,6 +265,7 @@ class _TeamPageState extends State<TeamPage> {
                     ),
                   ),
                 ),
+      ),
     );
   }
 

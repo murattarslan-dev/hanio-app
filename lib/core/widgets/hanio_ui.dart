@@ -52,9 +52,14 @@ class HanioBody extends StatelessWidget {
       spaced.add(children[i]);
       if (i != children.length - 1) spaced.add(SizedBox(height: gap));
     }
+    // Hub yalniz liste ekranlarinda: oradaysa altinda kalmamak icin genis
+    // bosluk, yoksa (detay/form) yalniz guvenli alan + kucuk bosluk.
+    final bottom = HubInset.of(context) > 0
+        ? HanioScale.bodyBottom
+        : 24 + MediaQuery.viewPaddingOf(context).bottom;
     return ListView(
       controller: controller,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, HanioScale.bodyBottom),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
       children: spaced,
     );
   }

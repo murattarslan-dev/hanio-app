@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
@@ -15,28 +16,27 @@ class CrudModuleMobile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Scaffold(
-      floatingActionButton: config.canWrite
-          ? FloatingActionButton(
-              onPressed: () =>
-                  openItemForm(context, config, context.read<CrudCubit>()),
-              child: const Icon(Icons.add),
-            )
-          : null,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: TextField(
-              onSubmitted: (q) => context.read<CrudCubit>().load(q),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'Ara',
-                prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
-              ),
-            ),
-          ),
-          Expanded(child: _CrudCardList(config: config)),
+      body: ShellAppBarActions(
+        actions: () => [
+          if (config.canWrite)
+            ShellAddAction(onPressed: () => openItemForm(context, config, context.read<CrudCubit>())),
         ],
+        child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: TextField(
+                  onSubmitted: (q) => context.read<CrudCubit>().load(q),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Ara',
+                    prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
+                  ),
+                ),
+              ),
+              Expanded(child: _CrudCardList(config: config)),
+            ],
+        ),
       ),
     );
   }
