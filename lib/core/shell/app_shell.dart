@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/hanio_logo.dart';
 import 'hub_inset.dart';
 import 'shell_actions.dart';
+import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
 import '../../features/orders/orders_module.dart';
@@ -110,6 +111,7 @@ String _shellTitleFor(String loc) {
   if (loc == '/home') return 'Hanio';
   const exact = {
     '/home/settings': 'Ayarlar',
+    '/home/calendar': 'Takvim',
     '/home/document-template': 'Belge Şablonu',
     '/home/team': 'Ekip / Çalışanlar',
     '/home/sessions': 'Oturumlar',
@@ -296,6 +298,7 @@ class _MenuSheet extends StatelessWidget {
 
     final mods = <(IconData, String, String)>[
       (Icons.home_outlined, 'Anasayfa', HomeRoutes.home),
+      (Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar),
       for (final c in kModuleConfigs) (c.icon, c.title, c.route),
     ];
 
@@ -418,6 +421,7 @@ class _TopBand extends StatelessWidget {
 
     final items = <(IconData, String, String)>[
       (Icons.dashboard_outlined, 'Genel Bakış', HomeRoutes.home),
+      (Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar),
       for (final c in kModuleConfigs) (c.icon, c.title, c.route),
     ];
 

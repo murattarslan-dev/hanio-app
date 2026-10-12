@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/router/route_reload.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
+import '../../calendar_module.dart';
+import '../../data/calendar_event.dart';
+import '../../data/calendar_repository.dart';
+import '../../logic/calendar_cubit.dart' show trWeekdaysShort, moneyTotals;
+import 'event_visuals.dart';
+
+/// Anasayfa karti: bugunden itibaren 7 gun, her gunde tur ikonlari; hafta
+/// ozeti (beklenen giris / odenecek / ziyaret / gorev) ve gecikenler.
+/// Gune dokununca takvim o gun secili acilir.
+class CalendarWeekCard extends StatelessWidget {
+  const CalendarWeekCard({super.key, this.repository, this.today});
+  final CalendarRepository? repository;
+  final DateTime? today;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = dayOnly(today ?? DateTime.now());
+    return BlocProvider(
+      create: (_) => _WeekCubit(repository ?? CalendarRepository(), t),
+      // RouteReloadListener Stack(expand) kullanir; anasayfa ListView'inde
+      // sinirsiz yukseklikte cokerdi. Mixin yalniz yeniden yukler.
+      child: _ReloadOnReveal(
+        child: BlocBuilder<_WeekCubit, _WeekState>(builder: (context, s) => _card(context, s, t)),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, _WeekState s, DateTime t) {
+    final p = context.palette;
+    final days = [for (var i = 0; i < 7; i++) t.add(Duration(days: i))];
+    final byDay = <DateTime, List<CalendarEvent>>{};
+    for (final e in s.data.events) {
+      (byDay[e.date] ??= []).add(e);
+    }
+    final (inc, out) = moneyTotals(s.data.events);
+    final visits = s.data.events.where((e) => e.type == CalendarEventType.visit).length;
+    final tasks = s.data.events.where((e) => e.type == CalendarEventType.task && e.status != 'done').length;
+    final od = s.data;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.line),
+        boxShadow: p.shadowSm,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.calendar_month_outlined, size: 17, color: p.primaryInk),
+          const SizedBox(width: 7),
+          Text('BU HAFTA',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3)),
+          const Spacer(),
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => context.goCalendar(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('Takvim', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.primaryInk)),
+                Icon(Icons.chevron_right, size: 18, color: p.primaryInk),
+              ]),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          for (final d in days)
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => context.goCalendarDay(d),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  constraints: const BoxConstraints(minHeight: 66),
+                  decoration: BoxDecoration(
+                    color: d == t ? p.primaryTint : null,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(children: [
+                    Text(trWeekdaysShort[d.weekday - 1],
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.ink3)),
+                    Text('${d.day}',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w800, color: d == t ? p.primaryInk : p.onSurface)),
+                    const SizedBox(height: 3),
+                    DayTypeIcons(events: byDay[d] ?? const [], size: 11, max: 3),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+        if (s.loading && s.data.events.isEmpty) ...[
+          const SizedBox(height: 8),
+          const LinearProgressIndicator(minHeight: 2),
+        ] else ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 12, runSpacing: 4, children: [
+            if (inc > 0) _stat(p, Icons.south_west, 'Giriş ${money(inc)}', p.primaryInk),
+            if (out > 0) _stat(p, Icons.north_east, 'Ödenecek ${money(out)}', p.danger),
+            if (visits > 0) _stat(p, Icons.place_outlined, '$visits ziyaret', p.ink2),
+            if (tasks > 0) _stat(p, Icons.task_alt, '$tasks görev', p.ink2),
+            if (inc == 0 && out == 0 && visits == 0 && tasks == 0)
+              Text('Bu hafta planlı kayıt yok', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          ]),
+          if (od.overdueInstallments > 0 || od.overdueTasks > 0) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () => context.goCalendar(),
+              child: Row(children: [
+                Icon(Icons.warning_amber_rounded, size: 15, color: p.danger),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    'Gecikmiş: ${[
+                      if (od.overdueInstallments > 0) '${od.overdueInstallments} taksit',
+                      if (od.overdueTasks > 0) '${od.overdueTasks} görev',
+                    ].join(' · ')}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.danger),
+                  ),
+                ),
+              ]),
+            ),
+          ],
+        ],
+      ]),
+    );
+  }
+
+  Widget _stat(AppPalette p, IconData icon, String text, Color color) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
+      ]);
+}
+
+/// Ustteki sayfa (takvim, detay) kapaninca haftayi yeniden yukler.
+class _ReloadOnReveal extends StatefulWidget {
+  const _ReloadOnReveal({required this.child});
+  final Widget child;
+
+  @override
+  State<_ReloadOnReveal> createState() => _ReloadOnRevealState();
+}
+
+class _ReloadOnRevealState extends State<_ReloadOnReveal> with RouteReloadStateMixin {
+  @override
+  void onRouteReappear() => context.read<_WeekCubit>().load();
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _WeekState {
+  const _WeekState({this.loading = true, this.data = const CalendarData()});
+  final bool loading;
+  final CalendarData data;
+}
+
+class _WeekCubit extends Cubit<_WeekState> {
+  _WeekCubit(this._repo, this._today) : super(const _WeekState()) {
+    load();
+  }
+
+  final CalendarRepository _repo;
+  final DateTime _today;
+
+  Future<void> load() async {
+    emit(_WeekState(loading: true, data: state.data));
+    try {
+      final data = await _repo.range(_today, _today.add(const Duration(days: 6)));
+      if (!isClosed) emit(_WeekState(loading: false, data: data));
+    } catch (_) {
+      // Anasayfa karti: hata halinde sessizce bos kalir (takvim sayfasi hatayi gosterir).
+      if (!isClosed) emit(_WeekState(loading: false, data: state.data));
+    }
+  }
+}

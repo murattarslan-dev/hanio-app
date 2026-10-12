@@ -6,6 +6,7 @@ import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
 import '../widgets/hanio_logo.dart';
+import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/settings/settings_module.dart';
 
@@ -49,6 +50,8 @@ class AppSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 _navTile(context, Icons.dashboard_outlined, 'Genel Bakis', HomeRoutes.home,
+                    scheme.primary),
+                _navTile(context, Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar,
                     scheme.primary),
                 for (final c in kModuleConfigs)
                   _navTile(context, c.icon, c.title, c.route, c.color),

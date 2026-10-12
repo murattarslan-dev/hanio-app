@@ -131,6 +131,7 @@ class ShellAddAction extends StatelessWidget {
 bool shellShowsHub(String path) {
   if (path == '/home') return true;
   const lists = {
+    '/home/calendar',
     '/home/m/payments/checks',
     '/home/m/payments/cash-accounts',
     '/home/stock-movements',

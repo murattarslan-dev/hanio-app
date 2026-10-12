@@ -7,6 +7,7 @@ import '../../features/auth/auth_module.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/onboarding/logic/onboarding_cubit.dart';
 import '../../features/onboarding/onboarding_module.dart';
+import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/documents/documents_module.dart';
 import '../../features/settings/settings_module.dart';
@@ -100,6 +101,7 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
         routes: [
           homeRoute([
             ...settingsRoutes(),
+            ...calendarRoutes(),
             ...documentRoutes(),
             ...taskRoutes(),
             ...partnerRoutes(),

@@ -6,6 +6,7 @@ import '../../../../core/router/route_reload.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../auth/logic/auth_cubit.dart';
+import '../../../calendar/presentation/widgets/calendar_week_card.dart';
 import '../../../partners/partners_module.dart';
 import '../../data/dashboard_repository.dart';
 import '../../logic/dashboard_cubit.dart';
@@ -82,6 +83,8 @@ class DashboardBody extends StatelessWidget {
       final List<Widget> children;
       if (mob) {
         children = [
+          const CalendarWeekCard(),
+          SizedBox(height: gap),
           const QuickAccess(),
           SizedBox(height: gap),
           tasksCard,
@@ -94,6 +97,8 @@ class DashboardBody extends StatelessWidget {
         ];
       } else {
         children = [
+          const CalendarWeekCard(),
+          SizedBox(height: gap),
           const QuickAccess(),
           SizedBox(height: gap),
           IntrinsicHeight(

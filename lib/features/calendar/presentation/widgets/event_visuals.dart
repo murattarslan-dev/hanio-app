@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
+import '../../../orders/orders_module.dart';
+import '../../../payments/payments_module.dart';
+import '../../../tasks/tasks_module.dart';
+import '../../../visits/visits_module.dart';
+import '../../data/calendar_event.dart';
+
+/// Tur ikonu. Takvim hucresinde kucuk, gun detayinda kutu icinde kullanilir.
+IconData eventIcon(CalendarEventType t) => switch (t) {
+      CalendarEventType.visit => Icons.place_outlined,
+      CalendarEventType.task => Icons.task_alt,
+      CalendarEventType.receivable => Icons.south_west,
+      CalendarEventType.payable => Icons.north_east,
+      CalendarEventType.check => Icons.receipt_outlined,
+      CalendarEventType.note => Icons.description_outlined,
+      CalendarEventType.pos => Icons.credit_card_outlined,
+    };
+
+/// Tur rengi (on plan, arka plan) — yalniz paletten.
+(Color, Color) eventColors(AppPalette p, CalendarEventType t) => switch (t) {
+      CalendarEventType.visit => (p.primaryInk, p.primaryTint),
+      CalendarEventType.task => (p.ink2, p.surfaceAlt),
+      CalendarEventType.receivable => (p.primaryInk, p.primaryTint),
+      CalendarEventType.payable => (p.danger, p.dangerBg),
+      CalendarEventType.check || CalendarEventType.note || CalendarEventType.pos => (p.accentInk, p.accentBg),
+    };
+
+/// Olayin kaydina git (ziyaret, gorev, siparis, cek/senet, kasa).
+void openEvent(BuildContext context, CalendarEvent e) {
+  final id = e.refId;
+  if (id == null) return;
+  switch (e.refType) {
+    case 'visit':
+      context.goVisitDetail(id);
+    case 'task':
+      context.goTaskDetail(id);
+    case 'order':
+      context.goOrderDetail(id);
+    case 'check':
+      context.goCheckDetail(id);
+    case 'cash_account':
+      context.goCashAccountDetail(id);
+  }
+}
+
+/// Gun detayindaki satir: tur ikonu, baslik/aciklama, tutar ve durum.
+class CalendarEventTile extends StatelessWidget {
+  const CalendarEventTile({super.key, required this.event});
+  final CalendarEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final e = event;
+    final (fg, bg) = eventColors(p, e.type);
+    final done = e.status == 'done';
+    final sub = [
+      if (e.time != null) e.time!,
+      e.type.label,
+      if (e.subtitle.isNotEmpty) e.subtitle,
+    ].join(' · ');
+    final status = e.statusLabel;
+    return HanioListCard(
+      onTap: e.refId == null ? null : () => openEvent(context, e),
+      leading: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        child: Icon(eventIcon(e.type), size: 19, color: fg),
+      ),
+      title: Text(
+        e.title.isEmpty ? e.type.label : e.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: done ? TextStyle(color: p.ink3, decoration: TextDecoration.lineThrough) : null,
+      ),
+      subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+        if (e.amount != null)
+          Text(
+            '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: e.type == CalendarEventType.payable ? p.danger : p.onSurface),
+          ),
+        if (status.isNotEmpty)
+          Text(status,
+              style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: e.overdue || e.status == 'missed' ? p.danger : (done ? p.ink3 : p.primaryInk))),
+      ]),
+    );
+  }
+}
+
+/// Takvim hucresindeki kucuk tur ikonlari (tur basina bir tane, en fazla 4).
+class DayTypeIcons extends StatelessWidget {
+  const DayTypeIcons({super.key, required this.events, this.size = 12, this.max = 4});
+  final List<CalendarEvent> events;
+  final double size;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final types = <CalendarEventType>[];
+    for (final t in CalendarEventType.values) {
+      if (events.any((e) => e.type == t)) types.add(t);
+    }
+    final shown = types.take(types.length > max ? max - 1 : max).toList();
+    final more = types.length - shown.length;
+    return Wrap(
+      spacing: 2,
+      runSpacing: 2,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final t in shown) Icon(eventIcon(t), size: size, color: eventColors(p, t).$1),
+        if (more > 0)
+          Text('+$more', style: TextStyle(fontSize: size - 2, height: 1.1, fontWeight: FontWeight.w800, color: p.ink3)),
+      ],
+    );
+  }
+}
