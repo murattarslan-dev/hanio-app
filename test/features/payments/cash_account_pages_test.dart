@@ -23,6 +23,7 @@ Future<void> _pump(WidgetTester tester, Widget page, {Size size = const Size(800
 }
 
 MockPaymentRepository _repo() => MockPaymentRepository(accounts: [
+      {'id': 'kasa', 'name': 'Merkez Kasa', 'type': 'cash', 'balance': 0, 'currency': 'TRY', 'is_liquid': true},
       {'id': 'cc', 'name': 'POS', 'type': 'credit_card', 'balance': 1000, 'currency': 'TRY', 'is_liquid': false},
       {'id': 'bk', 'name': 'Vadesiz Banka', 'type': 'bank', 'balance': 0, 'currency': 'TRY', 'is_liquid': true},
       {'id': 'usd', 'name': 'Dolar', 'type': 'bank', 'balance': 0, 'currency': 'USD', 'is_liquid': true},
@@ -81,7 +82,8 @@ void main() {
     expect(find.text('Ödenen komisyon · 1'), findsOneWidget);
     expect(find.text('Komisyon gideri'), findsOneWidget);
     expect(find.text('− 50,00 TRY'), findsOneWidget);
-    expect(find.text('Aktarım → Vadesiz Banka'), findsOneWidget);
+    expect(find.text('Giden aktarım'), findsOneWidget);
+    expect(find.textContaining('→ Vadesiz Banka'), findsOneWidget);
     expect(find.text('+ 2.000,00 TRY'), findsOneWidget);
 
     await tester.tap(find.text('Tahsilat'));

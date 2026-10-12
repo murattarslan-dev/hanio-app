@@ -65,6 +65,9 @@ class _TransferDialogState extends State<_TransferDialog> {
     super.dispose();
   }
 
+  /// Hedef sirasi: vadesiz banka, vadesiz diger (kasa), vadeli hesaplar.
+  static int _targetRank(Map<String, dynamic> a) => a['is_liquid'] == true ? (a['type'] == 'bank' ? 0 : 1) : 2;
+
   Future<void> _loadTargets() async {
     try {
       final all = await widget.repo.cashAccounts();
@@ -76,7 +79,7 @@ class _TransferDialogState extends State<_TransferDialog> {
               a['type'] != 'check_portfolio' &&
               (a['currency'] ?? 'TRY') == _currency)
           .toList()
-        ..sort((a, b) => (b['is_liquid'] == true ? 1 : 0) - (a['is_liquid'] == true ? 1 : 0));
+        ..sort((a, b) => _targetRank(a) - _targetRank(b));
       if (!mounted) return;
       setState(() {
         _targets = targets;

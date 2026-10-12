@@ -209,7 +209,7 @@ class _TxRow extends StatelessWidget {
       'commission' => (Icons.percent, 'Komisyon gideri', p.dangerBg, p.danger),
       'transfer' => (
           out ? Icons.north_east : Icons.south_west,
-          out ? 'Aktarım → $other' : 'Aktarım ← $other',
+          out ? 'Giden aktarım' : 'Gelen aktarım',
           p.primaryTint,
           p.primaryInk,
         ),
@@ -222,11 +222,12 @@ class _TxRow extends StatelessWidget {
       _ => (Icons.edit_note, (tx['description'] ?? 'Hareket').toString(), p.surfaceAlt, p.ink2),
     };
 
+    // Karsi hesap adi alt satirin BASINDA: dar ekranda kirpilan tarih olsun, ad degil.
     final sub = <String>[
-      checkDate(tx['occurred_at']),
+      if (ref == 'transfer' && other.isNotEmpty) out ? '→ $other' : '← $other',
       if (ref == 'commission' && tx['commission_rate'] != null) '%${rateText(tx['commission_rate'] as num?)}',
-      if (ref == 'commission' && other.isNotEmpty) '→ $other',
       if (ref == 'payment' && customer.isNotEmpty) customer,
+      checkDate(tx['occurred_at']),
     ].where((e) => e.isNotEmpty).join(' · ');
 
     final amount = money(tx['amount'], currency: currency);
