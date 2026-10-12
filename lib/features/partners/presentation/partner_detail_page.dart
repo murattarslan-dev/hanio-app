@@ -539,7 +539,7 @@ class _PaymentsCard extends StatelessWidget {
   }
 }
 
-/// "En Çok Aldığı Ürünler" karti (MOCK).
+/// "En Çok Aldığı Ürünler" karti — GET /customers/:id/top-products.
 class _TopProductsCard extends StatelessWidget {
   const _TopProductsCard({required this.products});
   final List<PartnerTopProduct> products;

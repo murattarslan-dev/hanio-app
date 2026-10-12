@@ -5,7 +5,9 @@
 ///       -> GET /orders?customer_id=...   (created_at DESC)
 ///   - Bize Odemeler (7 aylik cubuk + son odemeler)
 ///       -> GET /payments?customer_id=... (received_at DESC, direction=in)
-///   - Ort. Tahsilat ve "En Cok Aldigi Urunler" icin HENUZ servis yok -> mock.
+///   - En Cok Aldigi Urunler
+///       -> GET /customers/:id/top-products (iptal disi satis kalemleri, miktar DESC)
+///   - Ort. Tahsilat icin HENUZ servis yok -> mock.
 library;
 
 class PartnerInsights {
@@ -30,7 +32,7 @@ class PartnerInsights {
 
   final PartnerPayments payments;
 
-  /// MOCK — siparis kalemi kirilimi donen servis yok.
+  /// En cok alinan urunler (GET /customers/:id/top-products).
   final List<PartnerTopProduct> topProducts;
   final List<PartnerRecentOrder> recentOrders;
 

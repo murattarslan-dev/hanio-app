@@ -117,21 +117,23 @@ class PartnerRepository {
 
   /// Detaydaki ciro / odeme / urun / siparis kartlarinin verisi.
   ///
-  /// Iki istek atar:
+  /// Uc istek atar:
   ///   GET /orders?customer_id=..&limit=100    (created_at DESC)
   ///   GET /payments?customer_id=..&limit=100  (received_at DESC)
+  ///   GET /customers/:id/top-products         (en cok alinan urunler)
   ///
   /// Bunlardan turetilenler GERCEK: son siparisler, siparis adedi, 12 ay ciro,
-  /// vade gecikmesi, odeme grafigi ve son odemeler.
-  /// MOCK kalanlar: [PartnerInsights.avgCollectionDays] ve
-  /// [PartnerInsights.topProducts] — bu ikisini besleyen servis henuz yok.
+  /// vade gecikmesi, odeme grafigi, son odemeler ve en cok alinan urunler.
+  /// MOCK kalan: [PartnerInsights.avgCollectionDays] — servisi henuz yok.
   Future<PartnerInsights> insights(String id) async {
     final results = await Future.wait([
       _orders(id),
       _paymentsIn(id),
+      _topProducts(id),
     ]);
     final orders = results[0] as ({List<Map<String, dynamic>> items, int total});
     final payments = results[1] as List<Map<String, dynamic>>;
+    final topProducts = results[2] as List<PartnerTopProduct>;
 
     final now = DateTime.now();
     final since12m = DateTime(now.year - 1, now.month, now.day);
@@ -189,7 +191,7 @@ class PartnerRepository {
       orderCount: orders.total,
       avgCollectionDays: _avgCollectionDaysMock(id),
       payments: PartnerPayments(total: total, deltaPercent: delta, months: months, recent: recentPayments),
-      topProducts: _topProductsMock(id),
+      topProducts: topProducts,
       recentOrders: recentOrders,
       hasOverdue: hasOverdue,
     );
@@ -258,6 +260,24 @@ class PartnerRepository {
         .toList();
   }
 
+  /// Partnerin en cok aldigi urunler (iptal disi satis kalemleri, miktar DESC).
+  /// Ikincil bir kart oldugu icin hata detay ekranini dusurmez; bos liste doner.
+  Future<List<PartnerTopProduct>> _topProducts(String customerId) async {
+    try {
+      final resp = await _dio.get('/customers/$customerId/top-products', queryParameters: {'limit': 4});
+      final data = (resp.data['data'] as List?) ?? const [];
+      return [
+        for (final e in data)
+          PartnerTopProduct(
+            name: ((e as Map)['name'] ?? '').toString(),
+            quantity: (e['quantity'] as num?)?.toDouble() ?? 0,
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Tutari TRY'ye normalize eder (kasa/cari her zaman TRY tutuluyor).
   static double _try(dynamic amount, dynamic fxRate) {
     final a = (amount as num?)?.toDouble() ?? 0;
@@ -295,20 +315,6 @@ class PartnerRepository {
   /// MOCK — ortalama tahsilat suresini veren servis yok.
   /// TODO(api): GET /customers/:id/stats
   static int _avgCollectionDaysMock(String id) => 7 + (_seedOf(id) % 24);
-
-  /// MOCK — siparis kalemi kirilimi (en cok alinan urunler) donen servis yok.
-  /// TODO(api): GET /customers/:id/top-products
-  static List<PartnerTopProduct> _topProductsMock(String id) {
-    final seed = _seedOf(id);
-    const names = ['Ayçiçek Yağı 5L', 'Toz Şeker 25kg', 'Un 50kg', 'Zeytinyağı 2L'];
-    return <PartnerTopProduct>[
-      for (var i = 0; i < names.length; i++)
-        PartnerTopProduct(
-          name: names[i],
-          quantity: (120 + ((seed >> (i * 3)) % 100) / 100 * 320 - i * 60).roundToDouble(),
-        ),
-    ]..sort((a, b) => b.quantity.compareTo(a.quantity));
-  }
 
   static int _seedOf(String id) {
     var h = 7;
