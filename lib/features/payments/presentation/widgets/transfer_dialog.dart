@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/network/api_error.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
+import '../../data/payment_repository.dart';
+import '../../logic/cash_account_cubit.dart';
+import '../../logic/transfer_math.dart';
+
+/// Kaynak hesaptan (kredi karti / vadeli) baska hesaba aktarim.
+///
+/// Girilen tutar kaynaktan cikan BRUT tutardir. Komisyon oran (%) ya da
+/// gercek kesinti tutari olarak girilir; hedefe net tutar gecer, kesinti
+/// kaynak hesapta "komisyon" gideri olarak kalir. Basariliysa true doner.
+Future<bool?> showTransferDialog(
+  BuildContext context, {
+  required PaymentRepository repo,
+  required Map<String, dynamic> source,
+}) =>
+    showDialog<bool>(context: context, builder: (_) => _TransferDialog(repo: repo, source: source));
+
+class _TransferDialog extends StatefulWidget {
+  const _TransferDialog({required this.repo, required this.source});
+  final PaymentRepository repo;
+  final Map<String, dynamic> source;
+
+  @override
+  State<_TransferDialog> createState() => _TransferDialogState();
+}
+
+enum _ComMode { rate, amount }
+
+class _TransferDialogState extends State<_TransferDialog> {
+  final _amount = TextEditingController();
+  final _rate = TextEditingController();
+  final _comAmount = TextEditingController();
+  final _note = TextEditingController();
+
+  List<Map<String, dynamic>> _targets = const [];
+  String? _targetId;
+  bool _loading = true;
+  bool _submitting = false;
+  String? _error;
+  _ComMode _mode = _ComMode.rate;
+  DateTime _date = DateTime.now();
+
+  Map<String, dynamic> get _src => widget.source;
+  String get _currency => (_src['currency'] ?? 'TRY').toString();
+  double get _balance => parseNum(_src['balance']) ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _amount.text = money(_balance);
+    _rate.text = rateText(parseNum(_src['commission_rate']) ?? 0);
+    _loadTargets();
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _rate.dispose();
+    _comAmount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadTargets() async {
+    try {
+      final all = await widget.repo.cashAccounts();
+      // Ayni para birimindeki diger aktif hesaplar; likit (vadesiz) olanlar once.
+      final targets = all
+          .where((a) =>
+              '${a['id']}' != '${_src['id']}' &&
+              a['is_active'] != false &&
+              a['type'] != 'check_portfolio' &&
+              (a['currency'] ?? 'TRY') == _currency)
+          .toList()
+        ..sort((a, b) => (b['is_liquid'] == true ? 1 : 0) - (a['is_liquid'] == true ? 1 : 0));
+      if (!mounted) return;
+      setState(() {
+        _targets = targets;
+        _targetId = targets.isEmpty ? null : '${targets.first['id']}';
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = apiErrorMessage(e);
+        _loading = false;
+      });
+    }
+  }
+
+  /// Binlik ayracli tutar alani ("5.000,50") -> 5000.5.
+  double _moneyOf(TextEditingController c) => double.tryParse(unformatInput(c.text)) ?? 0;
+
+  TransferSplit get _split {
+    final gross = _moneyOf(_amount);
+    if (_mode == _ComMode.amount) {
+      return splitTransfer(gross, commission: _moneyOf(_comAmount));
+    }
+    return splitTransfer(gross, rate: parseNum(_rate.text) ?? 0);
+  }
+
+  String? get _invalidReason {
+    final s = _split;
+    if (_targetId == null) return 'Aktarılacak hesap yok';
+    if (s.gross <= 0) return 'Tutar girin';
+    if (s.gross > _balance + 0.005) return 'Tutar bakiyeyi aşıyor';
+    if (!s.isValid) return 'Komisyon tutarı geçersiz';
+    return null;
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: now);
+    if (d != null) setState(() => _date = d);
+  }
+
+  Future<void> _submit() async {
+    final reason = _invalidReason;
+    if (reason != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
+      return;
+    }
+    final s = _split;
+    setState(() => _submitting = true);
+    try {
+      final d = _date;
+      await widget.repo.createTransfer({
+        'from_account_id': '${_src['id']}',
+        'to_account_id': _targetId,
+        'amount': s.gross,
+        if (_mode == _ComMode.rate) 'commission_rate': parseNum(_rate.text) ?? 0,
+        if (_mode == _ComMode.amount) 'commission_amount': s.commission,
+        'value_date':
+            '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+        if (_note.text.trim().isNotEmpty) 'description': _note.text.trim(),
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return AlertDialog(
+      title: const Text('Hesaba aktar'),
+      content: SizedBox(
+        width: 400,
+        child: _loading
+            ? const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
+            : _error != null
+                ? Text(_error!, style: TextStyle(color: p.danger))
+                : _targets.isEmpty
+                    ? Text('Aktarım için aynı para biriminde ($_currency) başka bir hesap yok. '
+                        'Önce bir vadesiz hesap ekleyin.')
+                    : _form(p),
+      ),
+      actions: [
+        TextButton(onPressed: _submitting ? null : () => Navigator.pop(context), child: const Text('İptal')),
+        if (!_loading && _targets.isNotEmpty)
+          FilledButton(
+            onPressed: _submitting ? null : _submit,
+            child: _submitting
+                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Aktar'),
+          ),
+      ],
+    );
+  }
+
+  Widget _form(AppPalette p) {
+    final s = _split;
+    final reason = _invalidReason;
+    final d = _date;
+    return SingleChildScrollView(
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${_src['name'] ?? ''} · bakiye ${money(_balance, currency: _currency)}',
+            style: TextStyle(fontSize: 12.5, color: p.ink3, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _targetId,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Aktarılacak hesap'),
+          items: [
+            for (final a in _targets)
+              DropdownMenuItem(
+                value: '${a['id']}',
+                child: Text(
+                  '${a['name'] ?? ''} · ${accountTypeLabels[a['type']] ?? a['type']}'
+                  '${a['is_liquid'] == true ? '' : ' (vadeli)'}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) => setState(() => _targetId = v),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _amount,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [ThousandsInputFormatter()],
+          decoration: InputDecoration(
+            labelText: 'Çekilen tutar (brüt)',
+            suffixText: _currency,
+            helperText: 'Hesaptan düşecek toplam tutar',
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 14),
+        SegmentedButton<_ComMode>(
+          segments: const [
+            ButtonSegment(value: _ComMode.rate, label: Text('Oran %')),
+            ButtonSegment(value: _ComMode.amount, label: Text('Tutar')),
+          ],
+          selected: {_mode},
+          onSelectionChanged: (v) => setState(() => _mode = v.first),
+        ),
+        const SizedBox(height: 10),
+        if (_mode == _ComMode.rate)
+          TextField(
+            controller: _rate,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Komisyon oranı', suffixText: '%'),
+            onChanged: (_) => setState(() {}),
+          )
+        else
+          TextField(
+            controller: _comAmount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [ThousandsInputFormatter()],
+            decoration: InputDecoration(
+              labelText: 'Kesilen komisyon',
+              suffixText: _currency,
+              helperText: 'Banka ekstresindeki gerçek kesinti',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        const SizedBox(height: 12),
+        InkWell(
+          onTap: _pickDate,
+          borderRadius: BorderRadius.circular(12),
+          child: InputDecorator(
+            decoration: const InputDecoration(labelText: 'Tarih', suffixIcon: Icon(Icons.event_outlined)),
+            child: Text('${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(controller: _note, decoration: const InputDecoration(labelText: 'Açıklama (opsiyonel)')),
+        const SizedBox(height: 16),
+        _preview(p, s, reason),
+      ]),
+    );
+  }
+
+  /// Brut -> komisyon -> net ozeti.
+  Widget _preview(AppPalette p, TransferSplit s, String? reason) {
+    Widget row(String label, String value, {Color? color, bool bold = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: p.ink2))),
+            Text(value,
+                style: TextStyle(
+                    fontSize: bold ? 15 : 13.5,
+                    fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+                    color: color ?? p.onSurface)),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.line),
+      ),
+      child: Column(children: [
+        row('Hesaptan düşecek', money(s.gross, currency: _currency)),
+        row('Komisyon gideri (%${rateText(s.rate)})', '− ${money(s.commission, currency: _currency)}', color: p.danger),
+        Divider(height: 14, color: p.line),
+        row('Aktarılacak hesaba geçecek', money(s.net, currency: _currency), bold: true, color: p.primaryInk),
+        if (reason != null) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(reason, style: TextStyle(fontSize: 12, color: p.danger, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ]),
+    );
+  }
+}

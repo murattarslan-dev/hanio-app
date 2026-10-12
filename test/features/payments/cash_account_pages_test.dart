@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hanio_app/core/theme/app_theme.dart';
+import 'package:hanio_app/features/payments/presentation/cash_account_detail_page.dart';
+
+import 'mock_payment_repository.dart';
+
+Future<void> _pump(WidgetTester tester, Widget page, {Size size = const Size(800, 2600)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(initialLocation: '/x', routes: [
+    GoRoute(path: '/x', builder: (_, __) => page),
+    GoRoute(
+      path: '/home/m/payments',
+      builder: (_, __) => const Text('TAHSILATLAR'),
+      routes: [GoRoute(path: ':id', builder: (_, s) => Text('ODEME ${s.pathParameters['id']}'))],
+    ),
+  ]);
+  await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpAndSettle();
+}
+
+MockPaymentRepository _repo() => MockPaymentRepository(accounts: [
+      {'id': 'cc', 'name': 'POS', 'type': 'credit_card', 'balance': 1000, 'currency': 'TRY', 'is_liquid': false},
+      {'id': 'bk', 'name': 'Vadesiz Banka', 'type': 'bank', 'balance': 0, 'currency': 'TRY', 'is_liquid': true},
+      {'id': 'usd', 'name': 'Dolar', 'type': 'bank', 'balance': 0, 'currency': 'USD', 'is_liquid': true},
+    ])
+      ..accountHead = {
+        'account': {
+          'id': 'cc',
+          'name': 'POS',
+          'type': 'credit_card',
+          'balance': 1000,
+          'commission_rate': 5,
+          'currency': 'TRY',
+          'is_liquid': false,
+        },
+        'summary': {'total_in': 2000, 'commission_total': 50, 'commission_count': 1, 'transferred_out': 1950},
+      }
+      ..accountTx = [
+        {
+          'id': '1',
+          'ref_type': 'commission',
+          'direction': 'out',
+          'amount': 50,
+          'ref_id': 't1',
+          'commission_rate': 5,
+          'counterpart_account_name': 'Vadesiz Banka',
+          'occurred_at': '2026-10-12T10:00:00Z',
+          'balance_after': 1000,
+        },
+        {
+          'id': '2',
+          'ref_type': 'transfer',
+          'direction': 'out',
+          'amount': 950,
+          'ref_id': 't1',
+          'counterpart_account_name': 'Vadesiz Banka',
+          'occurred_at': '2026-10-12T10:00:00Z',
+          'balance_after': 1050,
+        },
+        {
+          'id': '3',
+          'ref_type': 'payment',
+          'direction': 'in',
+          'amount': 2000,
+          'ref_id': 'p1',
+          'customer_name': 'Yildiz Yapi',
+          'occurred_at': '2026-10-01T00:00:00Z',
+        },
+      ];
+
+void main() {
+  testWidgets('hesap detayi: komisyon ozeti ve gider satiri', (tester) async {
+    await _pump(tester, CashAccountDetailPage(id: 'cc', repository: _repo()));
+
+    expect(find.text('Komisyon %5'), findsOneWidget);
+    expect(find.text('Vadeli'), findsOneWidget);
+    expect(find.text('Ödenen komisyon · 1'), findsOneWidget);
+    expect(find.text('Komisyon gideri'), findsOneWidget);
+    expect(find.text('− 50,00 TRY'), findsOneWidget);
+    expect(find.text('Aktarım → Vadesiz Banka'), findsOneWidget);
+    expect(find.text('+ 2.000,00 TRY'), findsOneWidget);
+
+    await tester.tap(find.text('Tahsilat'));
+    await tester.pumpAndSettle();
+    expect(find.text('ODEME p1'), findsOneWidget);
+  });
+
+  testWidgets('hesaba aktar: varsayilan oranla net onizleme ve govde', (tester) async {
+    final repo = _repo();
+    await _pump(tester, CashAccountDetailPage(id: 'cc', repository: repo));
+
+    await tester.tap(find.text('Hesaba aktar'));
+    await tester.pumpAndSettle();
+
+    // Hedef listesinde kaynak ve farkli para birimi yok.
+    expect(find.textContaining('Vadesiz Banka · Banka'), findsOneWidget);
+    expect(find.textContaining('Dolar'), findsNothing);
+    // Tum bakiye, hesabin %5'i ile.
+    expect(find.text('950,00 TRY'), findsOneWidget);
+    expect(find.text('− 50,00 TRY'), findsWidgets);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Çekilen tutar (brüt)'), '400');
+    await tester.pumpAndSettle();
+    expect(find.text('380,00 TRY'), findsOneWidget);
+
+    await tester.tap(find.text('Aktar'));
+    await tester.pumpAndSettle();
+    final body = repo.calls['createTransfer']!.single as Map<String, dynamic>;
+    expect(body['from_account_id'], 'cc');
+    expect(body['to_account_id'], 'bk');
+    expect(body['amount'], 400);
+    expect(body['commission_rate'], 5);
+    expect(find.text('Aktarım kaydedildi'), findsOneWidget);
+  });
+
+  testWidgets('hesaba aktar: gercek kesinti tutari ile, bakiye ustu engellenir', (tester) async {
+    final repo = _repo();
+    await _pump(tester, CashAccountDetailPage(id: 'cc', repository: repo));
+    await tester.tap(find.text('Hesaba aktar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tutar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Kesilen komisyon'), '12,5');
+    await tester.pumpAndSettle();
+    expect(find.text('987,50 TRY'), findsOneWidget);
+    expect(find.text('Komisyon gideri (%1,25)'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Çekilen tutar (brüt)'), '5000');
+    await tester.pumpAndSettle();
+    expect(find.text('Tutar bakiyeyi aşıyor'), findsOneWidget);
+    await tester.tap(find.text('Aktar'));
+    await tester.pumpAndSettle();
+    expect(repo.calls['createTransfer'], isNull);
+  });
+
+  testWidgets('dar ekranda tasma yok', (tester) async {
+    await _pump(tester, CashAccountDetailPage(id: 'cc', repository: _repo()), size: const Size(360, 2400));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Hesaba aktar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

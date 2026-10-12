@@ -6,6 +6,7 @@ import 'presentation/payments_list_page.dart';
 import 'presentation/payment_detail_page.dart';
 import 'presentation/payment_form_page.dart';
 import 'presentation/cash_accounts_page.dart';
+import 'presentation/cash_account_detail_page.dart';
 import 'presentation/check_detail_page.dart';
 import 'presentation/checks_page.dart';
 
@@ -16,6 +17,7 @@ class PaymentRoutes {
   static const create = '/home/m/payments/new';
   static String detail(String id) => '/home/m/payments/$id';
   static const cashAccounts = '/home/m/payments/cash-accounts';
+  static String cashAccountDetail(String id) => '/home/m/payments/cash-accounts/$id';
   static const checks = '/home/m/payments/checks';
   static String checkDetail(String id) => '/home/m/payments/checks/$id';
 
@@ -39,6 +41,14 @@ List<RouteBase> paymentRoutes() => [
           GoRoute(
             path: 'cash-accounts',
             pageBuilder: (_, s) => fadePage(s, const CashAccountsPage(), key: 'cash-accounts'),
+            routes: [
+              // Hesap detayi: hareketler, komisyon ozeti, hesaba aktarim.
+              GoRoute(
+                path: ':id',
+                pageBuilder: (_, s) => fadePage(s, CashAccountDetailPage(id: s.pathParameters['id']!),
+                    key: 'cash-account-${s.pathParameters['id']}'),
+              ),
+            ],
           ),
           // Cek/senet portfoyu: tahsilat listesinin ALTINDA (':id'den once).
           GoRoute(
@@ -67,6 +77,7 @@ extension PaymentNav on BuildContext {
   void goNewPayment() => go(PaymentRoutes.create);
   Future<bool?> pushNewPayment() => push<bool>(PaymentRoutes.create);
   void goCashAccounts() => go(PaymentRoutes.cashAccounts);
+  void goCashAccountDetail(String id) => go(PaymentRoutes.cashAccountDetail(id));
   void goChecks() => go(PaymentRoutes.checks);
   void goCheckDetail(String id) => go(PaymentRoutes.checkDetail(id));
   void goEndorseCheck(String checkId) => go(PaymentRoutes.endorse(checkId));

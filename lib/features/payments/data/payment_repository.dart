@@ -53,6 +53,40 @@ class PaymentRepository {
   Future<void> createCashAccount(Map<String, dynamic> body) async =>
       _dio.post('/cash-accounts', data: body);
 
+  /// {account, summary: {total_in, total_out, commission_total, commission_count, transferred_out}}
+  Future<Map<String, dynamic>> cashAccount(String id) async {
+    final resp = await _dio.get('/cash-accounts/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  Future<Map<String, dynamic>> updateCashAccount(String id, Map<String, dynamic> body) async {
+    final resp = await _dio.put('/cash-accounts/$id', data: body);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Hesap hareketleri (yeni -> eski). [type]: payment | transfer | commission.
+  Future<({List<Map<String, dynamic>> items, int total})> accountTransactions(String id,
+      {String? type, int page = 1, int limit = 20}) async {
+    final resp = await _dio.get('/cash-accounts/$id/transactions', queryParameters: {
+      'page': page,
+      'limit': limit,
+      if (type != null && type.isNotEmpty) 'type': type,
+    });
+    final data = (resp.data['data'] as List?) ?? const [];
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+  }
+
+  /// Hesaplar arasi aktarim. amount = kaynaktan cikan BRUT tutar; kesinti
+  /// kaynak hesapta komisyon gideri olarak yazilir, hedefe net tutar girer.
+  Future<Map<String, dynamic>> createTransfer(Map<String, dynamic> body) async {
+    final resp = await _dio.post('/cash-accounts/transfers', data: body);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Aktarimi (net + komisyon hareketleriyle) geri alir.
+  Future<void> deleteTransfer(String id) async => _dio.delete('/cash-accounts/transfers/$id');
+
   // ---- cek/senet portfoyu ----
 
   /// Portfoy listesi. [endorsable]: yalniz tedarikciye verilebilenler

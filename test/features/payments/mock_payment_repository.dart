@@ -78,6 +78,35 @@ class MockPaymentRepository implements PaymentRepository {
   Future<void> deleteCheckAttachment(String checkId, String attachmentId) =>
       _run('deleteCheckAttachment', [checkId, attachmentId], () {});
 
+  // ---- hesap detayi / aktarim ----
+  Map<String, dynamic> accountHead = {
+    'account': {'id': 'cc', 'name': 'POS', 'type': 'credit_card', 'balance': 1000, 'commission_rate': 5, 'currency': 'TRY'},
+    'summary': {'total_in': 1000, 'commission_total': 0, 'commission_count': 0, 'transferred_out': 0},
+  };
+  List<Map<String, dynamic>> accountTx = [];
+
+  @override
+  Future<Map<String, dynamic>> cashAccount(String id) => _run('cashAccount', [id], () => accountHead);
+
+  @override
+  Future<({List<Map<String, dynamic>> items, int total})> accountTransactions(String id,
+          {String? type, int page = 1, int limit = 20}) =>
+      _run('accountTransactions', [id, type, page], () {
+        final items = accountTx.where((t) => type == null || type.isEmpty || t['ref_type'] == type).toList();
+        return (items: items, total: items.length);
+      });
+
+  @override
+  Future<Map<String, dynamic>> updateCashAccount(String id, Map<String, dynamic> body) =>
+      _run('updateCashAccount', [id, body], () => {...accountHead['account'] as Map<String, dynamic>, ...body});
+
+  @override
+  Future<Map<String, dynamic>> createTransfer(Map<String, dynamic> body) =>
+      _run('createTransfer', [body], () => {'id': 't-new', ...body});
+
+  @override
+  Future<void> deleteTransfer(String id) => _run('deleteTransfer', [id], () {});
+
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('mock: ${invocation.memberName}');
 }

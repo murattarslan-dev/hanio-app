@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/router/route_reload.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
-
-const _accountTypeLabels = {
-  'cash': 'Nakit kasa',
-  'bank': 'Banka',
-  'credit_card': 'Kredi Karti',
-  'check_portfolio': 'Cek portfoyu',
-};
+import '../logic/cash_account_cubit.dart';
+import '../logic/transfer_math.dart';
+import '../payments_module.dart';
+import 'cash_account_detail_page.dart' show accountIcon;
 
 class CashAccountsPage extends StatefulWidget {
   const CashAccountsPage({super.key});
@@ -59,22 +57,11 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
     if (ok == true) _load();
   }
 
-  IconData _iconFor(String type) => switch (type) {
-        'bank' => Icons.account_balance_outlined,
-        'credit_card' => Icons.credit_card_outlined,
-        'check_portfolio' => Icons.receipt_long_outlined,
-        _ => Icons.payments_outlined,
-      };
-
-  double _totalBalance() {
+  double _totalBalance({bool? liquid}) {
     var total = 0.0;
     for (final a in _items) {
-      final b = a['balance'];
-      if (b is num) {
-        total += b.toDouble();
-      } else {
-        total += double.tryParse('$b') ?? 0;
-      }
+      if (liquid != null && (a['is_liquid'] == true) != liquid) continue;
+      total += parseNum(a['balance']) ?? 0;
     }
     return total;
   }
@@ -89,26 +76,31 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
     final p = context.palette;
     return Scaffold(
       // Mobilde "Ekle" kabuk appbar'inda; geniste (appbar yok) FAB.
-      floatingActionButton: isWide(context) ? FloatingActionButton(onPressed: _openCreate, child: const Icon(Icons.add)) : null,
+      floatingActionButton:
+          isWide(context) ? FloatingActionButton(onPressed: _openCreate, child: const Icon(Icons.add)) : null,
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: _openCreate)],
-        child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? _buildError(p)
-              : _items.isEmpty
-                  ? _buildEmpty(p)
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-                      children: [
-                        _buildTotalBand(p),
-                        const SizedBox(height: 14),
-                        for (final a in _items) ...[
-                          _buildCard(p, a),
-                          const SizedBox(height: 10),
-                        ],
-                      ],
-                    ),
+        // Hesap detayindan (aktarim sonrasi) donunce bakiyeler tazelensin.
+        child: RouteReloadListener(
+          onReappear: (_) => _load(),
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? _buildError(p)
+                  : _items.isEmpty
+                      ? _buildEmpty(p)
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                          children: [
+                            _buildTotalBand(p),
+                            const SizedBox(height: 14),
+                            for (final a in _items) ...[
+                              _buildCard(p, a),
+                              const SizedBox(height: 10),
+                            ],
+                          ],
+                        ),
+        ),
       ),
     );
   }
@@ -150,7 +142,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
           ),
           const SizedBox(height: 3),
           Text(
-            '${_items.length} kasa · tüm hesaplar',
+            '${_items.length} kasa · vadesiz ${money(_totalBalance(liquid: true))} · '
+            'vadeli ${money(_totalBalance(liquid: false))}',
             style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.78)),
           ),
         ],
@@ -160,71 +153,84 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
 
   Widget _buildCard(AppPalette p, Map<String, dynamic> a) {
     final type = (a['type'] ?? '').toString();
-    final typeLabel = _accountTypeLabels[type] ?? (type.isEmpty ? 'Kasa' : type);
+    final typeLabel = accountTypeLabels[type] ?? (type.isEmpty ? 'Kasa' : type);
     final isLiquid = a['is_liquid'] == true;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
+    final rate = parseNum(a['commission_rate']) ?? 0;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.line),
-        boxShadow: p.shadowSm,
-      ),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: p.primaryTint,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(_iconFor(type), size: 22, color: p.primaryInk),
+        onTap: () => context.goCashAccountDetail('${a['id']}'),
+        child: Container(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: p.line),
+            boxShadow: p.shadowSm,
           ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  (a['name'] ?? '').toString(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: p.onSurface,
-                  ),
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: p.primaryTint,
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                child: Icon(accountIcon(type), size: 22, color: p.primaryInk),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _chip(p, typeLabel, bg: p.primaryTint, fg: p.primaryInk),
-                    if (isLiquid) _chip(p, 'Likit', bg: p.accentBg, fg: p.accentInk),
+                    Text(
+                      (a['name'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: p.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _chip(p, typeLabel, bg: p.primaryTint, fg: p.primaryInk),
+                        isLiquid
+                            ? _chip(p, 'Vadesiz', bg: p.accentBg, fg: p.accentInk)
+                            : _chip(p, 'Vadeli', bg: p.surfaceAlt, fg: p.ink2),
+                        if (rate > 0) _chip(p, 'Komisyon %${rateText(rate)}', bg: p.dangerBg, fg: p.danger),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                money(a['balance'], currency: (a['currency'] ?? '').toString()),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface,
-                ),
               ),
-              const SizedBox(height: 2),
-              Text('bakiye', style: TextStyle(fontSize: 11, color: p.ink3)),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    money(a['balance'], currency: (a['currency'] ?? '').toString()),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text('bakiye', style: TextStyle(fontSize: 11, color: p.ink3)),
+                ],
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right, size: 20, color: p.ink3),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -312,6 +318,7 @@ class _AccountForm extends StatefulWidget {
 
 class _AccountFormState extends State<_AccountForm> {
   final _name = TextEditingController();
+  final _rate = TextEditingController(text: '0');
   String _type = 'cash';
   String _currency = 'TRY';
   bool _liquid = true;
@@ -320,12 +327,18 @@ class _AccountFormState extends State<_AccountForm> {
   @override
   void dispose() {
     _name.dispose();
+    _rate.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_name.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ad gir')));
+      return;
+    }
+    final rate = parseNum(_rate.text) ?? 0;
+    if (rate < 0 || rate >= 100) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Oran 0 ile 100 arasında olmalı')));
       return;
     }
     setState(() => _submitting = true);
@@ -335,6 +348,7 @@ class _AccountFormState extends State<_AccountForm> {
         'type': _type,
         'currency': _currency,
         'is_liquid': _liquid,
+        'commission_rate': rate,
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -360,10 +374,13 @@ class _AccountFormState extends State<_AccountForm> {
                 initialValue: _type,
                 decoration: const InputDecoration(labelText: 'Tip'),
                 items: [
-                  for (final e in _accountTypeLabels.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  for (final e in accountTypeLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
-                onChanged: (v) => setState(() => _type = v ?? 'cash'),
+                // Kredi karti tahsilati vadeye kadar harcanamaz: varsayilan vadeli.
+                onChanged: (v) => setState(() {
+                  _type = v ?? 'cash';
+                  _liquid = _type != 'credit_card' && _type != 'check_portfolio';
+                }),
               ),
             ),
             const SizedBox(width: 8),
@@ -382,15 +399,24 @@ class _AccountFormState extends State<_AccountForm> {
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Likit (harcanabilir)'),
+            title: const Text('Vadesiz (harcanabilir)'),
             value: _liquid,
             onChanged: (v) => setState(() => _liquid = v),
           ),
+          if (!_liquid)
+            TextField(
+              controller: _rate,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Komisyon oranı',
+                suffixText: '%',
+                helperText: 'Vadesiz hesaba aktarırken kesilen oran (örn. POS için 5)',
+              ),
+            ),
         ]),
       ),
       actions: [
-        TextButton(
-            onPressed: _submitting ? null : () => Navigator.pop(context), child: const Text('Iptal')),
+        TextButton(onPressed: _submitting ? null : () => Navigator.pop(context), child: const Text('Iptal')),
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
