@@ -9,6 +9,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../bundles/bundles_module.dart';
 import '../data/order_repository.dart';
+import '../logic/payment_plan.dart';
 import '../../documents/documents_module.dart';
 import '../orders_module.dart';
 
@@ -134,6 +135,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
   int _installments = 3;
   final _instC = TextEditingController(text: '3');
 
+  // Odeme takvimi: ilk vade + elle degistirilen taksit tarih/tutarlari.
+  DateTime? _firstDue; // null = varsayilan (tek: siparis tarihi, vadeli: +1 ay)
+  final Map<int, DateTime> _dueOverrides = {};
+  final Map<int, double> _amountOverrides = {};
+  final List<TextEditingController> _amountCs = [];
+  final List<FocusNode> _amountFocus = [];
+
   bool _noteOpen = false;
   final _notes = TextEditingController();
 
@@ -178,6 +186,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
     _notes.dispose();
     _fxC.dispose();
     _instC.dispose();
+    for (final c in _amountCs) {
+      c.dispose();
+    }
+    for (final f in _amountFocus) {
+      f.dispose();
+    }
     for (final it in _items) {
       it.dispose();
     }
@@ -203,12 +217,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final notes = (o['notes'] ?? '').toString();
     _noteOpen = notes.isNotEmpty;
     _notes.text = notes;
-    final insts = (o['installments'] as List?) ?? const [];
-    if (insts.length > 1) {
-      _pay = 'vadeli';
-      _installments = insts.length;
-      _instC.text = '${insts.length}';
-    }
+    _applyInstallments([
+      for (final t in (o['installments'] as List?) ?? const [])
+        if (t is Map) Map<String, dynamic>.from(t),
+    ]);
 
     // Kayittaki urun listede yoksa (200 siniri / silinmis) kalemden turet.
     Map<String, dynamic> productOf(Map<String, dynamic> it) {
@@ -638,20 +650,70 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   // ---------- ödeme planı ----------
 
-  int get _planCount => _pay == 'vadeli' ? (_installments < 1 ? 1 : _installments) : 1;
+  PaymentPlan get _paymentPlan => PaymentPlan(
+        mode: _pay == 'vadeli' ? PayMode.installments : PayMode.single,
+        orderDate: _orderDate,
+        total: _grand,
+        count: _installments,
+        firstDue: _firstDue,
+        dueOverrides: _dueOverrides,
+        amountOverrides: _amountOverrides,
+      );
 
-  List<({int no, DateTime due, double amount})> get _plan {
-    final n = _planCount;
-    final per = double.parse((_grand / n).toStringAsFixed(2));
-    return [
-      for (var i = 0; i < n; i++)
-        (
-          no: i + 1,
-          due: DateTime(_orderDate.year, _orderDate.month + i + 1, _orderDate.day),
-          amount: i == n - 1 ? double.parse((_grand - per * (n - 1)).toStringAsFixed(2)) : per,
-        ),
-    ];
+  List<PlanEntry> get _plan => _paymentPlan.entries;
+
+  /// Kayitli taksitleri forma yukler: tarihler ve (esit dagilimdan farkliysa)
+  /// tutarlar korunur.
+  void _applyInstallments(List<Map<String, dynamic>> insts) {
+    insts.sort((a, b) => (parseNum(a['seq']) ?? 0).compareTo(parseNum(b['seq']) ?? 0));
+    final dues = [for (final t in insts) DateTime.tryParse('${t['due_date']}')?.toUtc()];
+    if (insts.isEmpty || dues.any((d) => d == null)) return;
+    _pay = insts.length > 1 ? 'vadeli' : 'tek';
+    if (insts.length > 1) {
+      _installments = insts.length;
+      _instC.text = '${insts.length}';
+    }
+    final first = DateTime(dues.first!.year, dues.first!.month, dues.first!.day);
+    _firstDue = first;
+    _dueOverrides.clear();
+    _amountOverrides.clear();
+    for (var i = 1; i < dues.length; i++) {
+      final d = DateTime(dues[i]!.year, dues[i]!.month, dues[i]!.day);
+      if (d != PaymentPlan.addMonths(first, i)) _dueOverrides[i] = d;
+    }
+    // Esit dagilimdan farkli tutarlar elle girilmis sayilir.
+    final total = insts.fold(0.0, (s, t) => s + (parseNum(t['amount']) ?? 0));
+    final even = PaymentPlan(
+      mode: insts.length > 1 ? PayMode.installments : PayMode.single,
+      orderDate: _orderDate,
+      total: total,
+      count: insts.length,
+      firstDue: first,
+    ).entries;
+    for (var i = 0; i < insts.length && insts.length > 1; i++) {
+      final amt = parseNum(insts[i]['amount']) ?? 0;
+      if ((amt - even[i].amount).abs() >= 0.005) {
+        for (var j = 0; j < insts.length; j++) {
+          _amountOverrides[j] = parseNum(insts[j]['amount']) ?? 0;
+        }
+        break;
+      }
+    }
   }
+
+  /// Takvimin yapisi degisince (mod/taksit sayisi) elle girilenler sifirlanir.
+  void _resetPlanEdits({bool firstDue = false}) {
+    _dueOverrides.clear();
+    _amountOverrides.clear();
+    if (firstDue) _firstDue = null;
+  }
+
+  Future<DateTime?> _pickDay(DateTime initial) => showDatePicker(
+        context: context,
+        initialDate: initial,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100),
+      );
 
   // ---------- ürün ekleme: arama + barkod ----------
 
@@ -728,6 +790,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
     if (!_items.any(validItem) && groups.isEmpty) return _snack('En az bir ürün ya da paket ekle');
     if (_currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
     if (_groups.any((g) => g.lines.isEmpty)) return _snack('İçeriği boş paketi kaldır');
+    final planErr = _paymentPlan.error;
+    if (planErr != null) return _snack(planErr);
 
     final body = <String, dynamic>{
       'customer_id': _customerId,
@@ -777,10 +841,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
               'package_price': _groupPrice(g),
             },
         ],
-      if (_pay == 'vadeli')
-        'installments': [
-          for (final p in _plan) {'seq': p.no, 'due_date': _iso(p.due), 'amount': p.amount},
-        ],
+      // Ekranda gorunen takvim neyse o kaydedilir (tek cekim dahil).
+      'installments': [
+        for (final p in _plan) {'seq': p.no, 'due_date': _iso(p.due), 'amount': p.amount},
+      ],
     };
 
     setState(() => _submitting = true);
@@ -967,11 +1031,40 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 const SizedBox(height: 10),
                 _installmentChips(),
               ],
+              const SizedBox(height: 12),
+              _labeled(
+                _pay == 'vadeli' ? 'İlk ödeme tarihi' : 'Ödeme tarihi',
+                _dueField(_paymentPlan.effectiveFirstDue, () async {
+                  final d = await _pickDay(_paymentPlan.effectiveFirstDue);
+                  if (d != null) {
+                    setState(() {
+                      _firstDue = d;
+                      _dueOverrides.clear(); // sonraki taksitler yeni gune gore
+                    });
+                  }
+                }),
+              ),
+              if (_pay == 'vadeli')
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Sonraki taksitler her ay aynı güne düşer. Tarih ve tutarları aşağıdan tek tek değiştirebilirsin.',
+                      style: TextStyle(fontSize: 11.5, color: context.palette.ink3)),
+                ),
               const SizedBox(height: 14),
 
               // Ödeme takvimi
-              Text('Ödeme takvimi',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.palette.ink3)),
+              Row(children: [
+                Expanded(
+                  child: Text('Ödeme takvimi',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.palette.ink3)),
+                ),
+                if (_dueOverrides.isNotEmpty || _amountOverrides.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => setState(_resetPlanEdits),
+                    icon: const Icon(Icons.restart_alt, size: 16),
+                    label: const Text('Sıfırla'),
+                  ),
+              ]),
               const SizedBox(height: 8),
               _planList(),
               const SizedBox(height: 16),
@@ -1656,7 +1749,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final sel = _pay == value;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _pay = value),
+        onTap: () => setState(() {
+          if (_pay == value) return;
+          _pay = value;
+          _resetPlanEdits(firstDue: true); // tek: siparis gunu, vadeli: +1 ay
+        }),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
@@ -1684,7 +1781,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       style: TextStyle(fontSize: 14, color: p.onSurface),
       decoration: _inputDec('Taksit sayısı'),
-      onChanged: (v) => setState(() => _installments = int.tryParse(v) ?? 1),
+      onChanged: (v) => setState(() {
+        _installments = int.tryParse(v) ?? 1;
+        _resetPlanEdits();
+      }),
     );
   }
 
@@ -1702,6 +1802,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     return GestureDetector(
       onTap: () => setState(() {
         _installments = n;
+        _resetPlanEdits();
         _instC.text = '$n';
         _instC.selection = TextSelection.collapsed(offset: _instC.text.length);
       }),
@@ -1719,46 +1820,143 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
+  /// Takvim satirlari: tarih (dokun -> sec) ve vadelide tutar (yazilabilir).
+  /// Elle degistirilenler vurgulanir; toplam tutmazsa uyari + esitle.
   Widget _planList() {
     final p = context.palette;
-    final plan = _plan;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: p.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: [
-        for (var i = 0; i < plan.length; i++)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: BoxDecoration(
-              border: i == plan.length - 1
-                  ? null
-                  : Border(bottom: BorderSide(color: p.line)),
-            ),
-            child: Row(children: [
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: p.primaryTint,
-                  borderRadius: BorderRadius.circular(8),
+    final plan = _paymentPlan;
+    final rows = plan.entries;
+    final editable = _pay == 'vadeli';
+    _syncAmountControllers(rows);
+    final err = plan.error;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: err == null ? p.line : p.danger),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var i = 0; i < rows.length; i++)
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: editable ? 7 : 11),
+              decoration: BoxDecoration(
+                border: i == rows.length - 1 ? null : Border(bottom: BorderSide(color: p.line)),
+              ),
+              child: Row(children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(8)),
+                  child: Text('${rows[i].no}',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: p.primaryInk)),
                 ),
-                child: Text('${plan[i].no}',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: p.primaryInk)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(_planDate(plan[i].due),
-                    style: TextStyle(fontSize: 13, color: p.ink2)),
-              ),
-              Text(money(plan[i].amount, currency: _currency),
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
-            ]),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () async {
+                      final d = await _pickDay(rows[i].due);
+                      if (d == null) return;
+                      setState(() => i == 0 ? (_firstDue = d) : (_dueOverrides[i] = d));
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                      child: Row(children: [
+                        Flexible(
+                          child: Text(_planDate(rows[i].due),
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  color: rows[i].customDate ? p.primaryInk : p.ink2,
+                                  fontWeight: rows[i].customDate ? FontWeight.w700 : FontWeight.w400)),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.edit_calendar_outlined, size: 14, color: p.ink3),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (editable)
+                  SizedBox(
+                    width: 128,
+                    child: TextField(
+                      controller: _amountCs[i],
+                      focusNode: _amountFocus[i],
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [ThousandsInputFormatter()],
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: rows[i].customAmount ? p.primaryInk : p.onSurface),
+                      decoration: _inputDec('0', fill: rows[i].customAmount ? p.primaryTint : p.surface)
+                          .copyWith(isDense: true, suffixText: _currency, suffixStyle: TextStyle(fontSize: 11, color: p.ink3)),
+                      onChanged: (v) => setState(() {
+                        final n = double.tryParse(unformatInput(v));
+                        if (n == null) {
+                          _amountOverrides.remove(i); // bos: otomatik paya don
+                        } else {
+                          _amountOverrides[i] = n;
+                        }
+                      }),
+                    ),
+                  )
+                else
+                  Text(money(rows[i].amount, currency: _currency),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+              ]),
+            ),
+        ]),
+      ),
+      if (err != null) ...[
+        const SizedBox(height: 6),
+        Row(children: [
+          Icon(Icons.error_outline, size: 15, color: p.danger),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text('$err (${money(plan.scheduledTotal, currency: _currency)} / ${money(_grand, currency: _currency)})',
+                style: TextStyle(fontSize: 12, color: p.danger, fontWeight: FontWeight.w600)),
           ),
-      ]),
+          if (_amountOverrides.isNotEmpty)
+            TextButton(onPressed: () => setState(_amountOverrides.clear), child: const Text('Eşitle')),
+        ]),
+      ],
+    ]);
+  }
+
+  /// Tutar alanlari: satir sayisina gore controller; elle yazilmayan ve odakta
+  /// olmayan alanlar hesaplanan paya gore guncellenir.
+  void _syncAmountControllers(List<PlanEntry> rows) {
+    while (_amountCs.length < rows.length) {
+      _amountCs.add(TextEditingController());
+      _amountFocus.add(FocusNode());
+    }
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].customAmount || _amountFocus[i].hasFocus) continue;
+      final text = numToInput(rows[i].amount);
+      if (_amountCs[i].text != text) _amountCs[i].text = text;
+    }
+  }
+
+  Widget _dueField(DateTime d, VoidCallback onTap) {
+    final p = context.palette;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+        decoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: p.line2),
+        ),
+        child: Row(children: [
+          Expanded(child: Text(_planDate(d), style: TextStyle(fontSize: 14, color: p.onSurface))),
+          Icon(Icons.calendar_today_outlined, size: 17, color: p.ink3),
+        ]),
+      ),
     );
   }
 
