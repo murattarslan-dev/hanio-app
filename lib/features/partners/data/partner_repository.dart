@@ -117,23 +117,22 @@ class PartnerRepository {
 
   /// Detaydaki ciro / odeme / urun / siparis kartlarinin verisi.
   ///
-  /// Uc istek atar:
+  /// Dort istek atar:
   ///   GET /orders?customer_id=..&limit=100    (created_at DESC)
   ///   GET /payments?customer_id=..&limit=100  (received_at DESC)
   ///   GET /customers/:id/top-products         (en cok alinan urunler)
-  ///
-  /// Bunlardan turetilenler GERCEK: son siparisler, siparis adedi, 12 ay ciro,
-  /// vade gecikmesi, odeme grafigi, son odemeler ve en cok alinan urunler.
-  /// MOCK kalan: [PartnerInsights.avgCollectionDays] — servisi henuz yok.
+  ///   GET /customers/:id/stats                (ort. tahsilat suresi)
   Future<PartnerInsights> insights(String id) async {
     final results = await Future.wait([
       _orders(id),
       _paymentsIn(id),
       _topProducts(id),
+      _avgCollectionDays(id),
     ]);
     final orders = results[0] as ({List<Map<String, dynamic>> items, int total});
     final payments = results[1] as List<Map<String, dynamic>>;
     final topProducts = results[2] as List<PartnerTopProduct>;
+    final avgCollectionDays = results[3] as int?;
 
     final now = DateTime.now();
     final since12m = DateTime(now.year - 1, now.month, now.day);
@@ -189,7 +188,7 @@ class PartnerRepository {
     return PartnerInsights(
       revenue12m: revenue12m,
       orderCount: orders.total,
-      avgCollectionDays: _avgCollectionDaysMock(id),
+      avgCollectionDays: avgCollectionDays,
       payments: PartnerPayments(total: total, deltaPercent: delta, months: months, recent: recentPayments),
       topProducts: topProducts,
       recentOrders: recentOrders,
@@ -278,6 +277,17 @@ class PartnerRepository {
     }
   }
 
+  /// Ortalama tahsilat suresi (gun). Dagitilmis tahsilat yoksa ya da istek
+  /// basarisizsa null — kart "—" gosterir.
+  Future<int?> _avgCollectionDays(String customerId) async {
+    try {
+      final resp = await _dio.get('/customers/$customerId/stats');
+      return (resp.data['data']?['avg_collection_days'] as num?)?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Tutari TRY'ye normalize eder (kasa/cari her zaman TRY tutuluyor).
   static double _try(dynamic amount, dynamic fxRate) {
     final a = (amount as num?)?.toDouble() ?? 0;
@@ -308,20 +318,6 @@ class PartnerRepository {
         _ => OrderTone.neutral,
       },
     );
-  }
-
-  // ---- hala servissiz olanlar (MOCK) ----
-
-  /// MOCK — ortalama tahsilat suresini veren servis yok.
-  /// TODO(api): GET /customers/:id/stats
-  static int _avgCollectionDaysMock(String id) => 7 + (_seedOf(id) % 24);
-
-  static int _seedOf(String id) {
-    var h = 7;
-    for (final c in id.codeUnits) {
-      h = (h * 31 + c) & 0x7FFFFFFF;
-    }
-    return h;
   }
 
   static String _dayLabel(DateTime d) {

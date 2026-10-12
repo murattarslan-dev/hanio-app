@@ -7,14 +7,15 @@
 ///       -> GET /payments?customer_id=... (received_at DESC, direction=in)
 ///   - En Cok Aldigi Urunler
 ///       -> GET /customers/:id/top-products (iptal disi satis kalemleri, miktar DESC)
-///   - Ort. Tahsilat icin HENUZ servis yok -> mock.
+///   - Ort. Tahsilat
+///       -> GET /customers/:id/stats (avg_collection_days)
 library;
 
 class PartnerInsights {
   const PartnerInsights({
     required this.revenue12m,
     required this.orderCount,
-    required this.avgCollectionDays,
+    this.avgCollectionDays,
     required this.payments,
     required this.topProducts,
     required this.recentOrders,
@@ -27,8 +28,8 @@ class PartnerInsights {
   /// KPI: toplam siparis adedi.
   final int orderCount;
 
-  /// KPI: ortalama tahsilat suresi (gun). MOCK — servisi yok.
-  final int avgCollectionDays;
+  /// KPI: ortalama tahsilat suresi (gun). Tahsilat verisi yoksa null.
+  final int? avgCollectionDays;
 
   final PartnerPayments payments;
 
@@ -42,7 +43,6 @@ class PartnerInsights {
   static const empty = PartnerInsights(
     revenue12m: 0,
     orderCount: 0,
-    avgCollectionDays: 0,
     payments: PartnerPayments.empty,
     topProducts: [],
     recentOrders: [],

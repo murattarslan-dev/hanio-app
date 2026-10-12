@@ -194,7 +194,7 @@ class _View extends StatelessWidget {
       HanioKpiTile(label: 'Net Bakiye', value: net.text, valueColor: net.color(p)),
       HanioKpiTile(label: '12 Ay Ciro', value: tlCompact(i.revenue12m)),
       HanioKpiTile(label: 'Sipariş Adedi', value: '${i.orderCount}'),
-      HanioKpiTile(label: 'Ort. Tahsilat', value: '${i.avgCollectionDays} gün'),
+      HanioKpiTile(label: 'Ort. Tahsilat', value: i.avgCollectionDays == null ? '—' : '${i.avgCollectionDays} gün'),
     ]);
   }
 }
