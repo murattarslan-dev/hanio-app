@@ -8,7 +8,8 @@ import '../../../core/network/dio_client.dart';
 class PaymentRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<({List<Map<String, dynamic>> items, int total})> list({String? customerId, int page = 1, int limit = 20}) async {
+  Future<({List<Map<String, dynamic>> items, int total})> list(
+      {String? customerId, int page = 1, int limit = 20}) async {
     final resp = await _dio.get('/payments', queryParameters: {
       'page': page,
       'limit': limit,
@@ -31,8 +32,7 @@ class PaymentRepository {
 
   /// Musterinin acik (odenmemis) taksitleri.
   Future<List<Map<String, dynamic>>> openInstallments(String customerId) async {
-    final resp = await _dio
-        .get('/wallet/open-installments', queryParameters: {'customer_id': customerId});
+    final resp = await _dio.get('/wallet/open-installments', queryParameters: {'customer_id': customerId});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -50,8 +50,7 @@ class PaymentRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<void> createCashAccount(Map<String, dynamic> body) async =>
-      _dio.post('/cash-accounts', data: body);
+  Future<void> createCashAccount(Map<String, dynamic> body) async => _dio.post('/cash-accounts', data: body);
 
   /// {account, summary: {total_in, total_out, commission_total, commission_count, transferred_out}}
   Future<Map<String, dynamic>> cashAccount(String id) async {
@@ -75,6 +74,13 @@ class PaymentRepository {
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
     return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+  }
+
+  /// Vade takvimi: {items: [{kind, customer_name, received_at, due_date, amount,
+  /// remaining, days_to_due, matured}], totals: {matured, upcoming}, maturity_days}
+  Future<Map<String, dynamic>> accountMaturities(String id) async {
+    final resp = await _dio.get('/cash-accounts/$id/maturities');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
   /// Hesaplar arasi aktarim. amount = kaynaktan cikan BRUT tutar; kesinti
@@ -130,8 +136,7 @@ class PaymentRepository {
     final resp = await _dio.get('/exchange-rates/latest');
     final data = (resp.data['data'] as List?) ?? const [];
     return {
-      for (final e in data)
-        (e['currency'] ?? '').toString(): (e['rate'] as num?)?.toDouble() ?? 0,
+      for (final e in data) (e['currency'] ?? '').toString(): (e['rate'] as num?)?.toDouble() ?? 0,
     };
   }
 }

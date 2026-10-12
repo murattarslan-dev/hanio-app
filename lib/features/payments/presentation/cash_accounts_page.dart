@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/router/route_reload.dart';
@@ -319,6 +320,7 @@ class _AccountForm extends StatefulWidget {
 class _AccountFormState extends State<_AccountForm> {
   final _name = TextEditingController();
   final _rate = TextEditingController(text: '0');
+  final _days = TextEditingController(text: '0');
   String _type = 'cash';
   String _currency = 'TRY';
   bool _liquid = true;
@@ -328,6 +330,7 @@ class _AccountFormState extends State<_AccountForm> {
   void dispose() {
     _name.dispose();
     _rate.dispose();
+    _days.dispose();
     super.dispose();
   }
 
@@ -349,6 +352,7 @@ class _AccountFormState extends State<_AccountForm> {
         'currency': _currency,
         'is_liquid': _liquid,
         'commission_rate': rate,
+        if (!_liquid) 'maturity_days': int.tryParse(_days.text.trim()) ?? 0,
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -403,16 +407,24 @@ class _AccountFormState extends State<_AccountForm> {
             value: _liquid,
             onChanged: (v) => setState(() => _liquid = v),
           ),
-          if (!_liquid)
+          if (!_liquid) ...[
+            TextField(
+              controller: _days,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: 'Vade',
+                suffixText: 'gün',
+                helperText: 'Tahsilat kaç gün sonra çekilebilir (örn. POS için 30)',
+              ),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _rate,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Komisyon oranı',
-                suffixText: '%',
-                helperText: 'Vadesiz hesaba aktarırken kesilen oran (örn. POS için 5)',
-              ),
+              decoration: const InputDecoration(labelText: 'Komisyon oranı', suffixText: '%'),
             ),
+          ],
         ]),
       ),
       actions: [

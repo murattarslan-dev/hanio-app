@@ -37,8 +37,34 @@ MockPaymentRepository _repo() => MockPaymentRepository(accounts: [
           'commission_rate': 5,
           'currency': 'TRY',
           'is_liquid': false,
+          'maturity_days': 30,
         },
         'summary': {'total_in': 2000, 'commission_total': 50, 'commission_count': 1, 'transferred_out': 1950},
+      }
+      ..maturities = {
+        'items': [
+          {
+            'kind': 'payment',
+            'customer_name': 'Ege Toptan',
+            'received_at': '2026-09-01T00:00:00Z',
+            'due_date': '2026-10-01T00:00:00Z',
+            'amount': 8500,
+            'remaining': 450,
+            'days_to_due': -11,
+            'matured': true,
+          },
+          {
+            'kind': 'payment',
+            'customer_name': 'Akin Mobilya',
+            'received_at': '2026-09-15T00:00:00Z',
+            'due_date': '2026-10-15T00:00:00Z',
+            'amount': 550,
+            'remaining': 550,
+            'days_to_due': 3,
+            'matured': false,
+          },
+        ],
+        'totals': {'matured': 450, 'upcoming': 550},
       }
       ..accountTx = [
         {
@@ -95,17 +121,17 @@ void main() {
     final repo = _repo();
     await _pump(tester, CashAccountDetailPage(id: 'cc', repository: repo));
 
-    await tester.tap(find.text('Hesaba aktar'));
+    await tester.tap(find.text('Hesaba aktar').first);
     await tester.pumpAndSettle();
 
     // Hedef listesinde kaynak ve farkli para birimi yok.
     expect(find.textContaining('Vadesiz Banka · Banka'), findsOneWidget);
     expect(find.textContaining('Dolar'), findsNothing);
-    // Tum bakiye, hesabin %5'i ile.
-    expect(find.text('950,00 TRY'), findsOneWidget);
-    expect(find.text('− 50,00 TRY'), findsWidgets);
+    // Vadeli hesap: vadesi dolan toplam (450), hesabin %5'i ile.
+    expect(find.text('427,50 TRY'), findsOneWidget);
+    expect(find.text('− 22,50 TRY'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Çekilen tutar (brüt)'), '400');
+    await tester.enterText(find.widgetWithText(TextField, 'Tutar'), '400');
     await tester.pumpAndSettle();
     expect(find.text('380,00 TRY'), findsOneWidget);
 
@@ -122,17 +148,19 @@ void main() {
   testWidgets('hesaba aktar: gercek kesinti tutari ile, bakiye ustu engellenir', (tester) async {
     final repo = _repo();
     await _pump(tester, CashAccountDetailPage(id: 'cc', repository: repo));
-    await tester.tap(find.text('Hesaba aktar'));
+    await tester.tap(find.text('Hesaba aktar').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tutar'));
+    await tester.enterText(find.widgetWithText(TextField, 'Tutar'), '1000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kesinti tutarı'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Kesilen komisyon'), '12,5');
     await tester.pumpAndSettle();
     expect(find.text('987,50 TRY'), findsOneWidget);
     expect(find.text('Komisyon gideri (%1,25)'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Çekilen tutar (brüt)'), '5000');
+    await tester.enterText(find.widgetWithText(TextField, 'Tutar'), '5000');
     await tester.pumpAndSettle();
     expect(find.text('Tutar bakiyeyi aşıyor'), findsOneWidget);
     await tester.tap(find.text('Aktar'));
@@ -143,8 +171,38 @@ void main() {
   testWidgets('dar ekranda tasma yok', (tester) async {
     await _pump(tester, CashAccountDetailPage(id: 'cc', repository: _repo()), size: const Size(360, 2400));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Hesaba aktar'));
+    await tester.tap(find.text('Hesaba aktar').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('vade takvimi: vadesi dolan aktarilabilir, bekleyen kalan gunle', (tester) async {
+    final repo = _repo();
+    await _pump(tester, CashAccountDetailPage(id: 'cc', repository: repo));
+
+    expect(find.text('VADE TAKVIMI · 30 GÜN'), findsOneWidget);
+    expect(find.text('Ege Toptan'), findsOneWidget);
+    expect(find.text('Vadesi doldu'), findsOneWidget);
+    expect(find.text('/ 8.500,00'), findsOneWidget);
+    expect(find.text('3 gün kaldı'), findsOneWidget);
+    // Yalniz vadesi dolan satirda aktar dugmesi (+ ust kart).
+    expect(find.text('Hesaba aktar'), findsNWidgets(2));
+
+    await tester.ensureVisible(find.text('Hesaba aktar').last);
+    await tester.tap(find.text('Hesaba aktar').last);
+    await tester.pumpAndSettle();
+    // Kalan tutarla dolu acilir: 450 - %5 = 427,50.
+    expect(find.text('427,50 TRY'), findsOneWidget);
+    expect(find.text('Hesaba geçecek'), findsOneWidget);
+  });
+
+  testWidgets('ust Hesaba aktar vadeli hesapta vadesi dolan toplamla acilir', (tester) async {
+    final repo = _repo();
+    await _pump(tester, CashAccountDetailPage(id: 'cc', repository: repo));
+    expect(find.textContaining('Vadesi dolan 450,00'), findsOneWidget);
+    await tester.tap(find.text('Hesaba aktar').first);
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.widgetWithText(TextField, 'Tutar'));
+    expect(field.controller!.text, '450,00');
   });
 }

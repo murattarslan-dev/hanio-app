@@ -16,13 +16,18 @@ Future<bool?> showTransferDialog(
   BuildContext context, {
   required PaymentRepository repo,
   required Map<String, dynamic> source,
+  double? amount,
 }) =>
-    showDialog<bool>(context: context, builder: (_) => _TransferDialog(repo: repo, source: source));
+    showDialog<bool>(
+        context: context, builder: (_) => _TransferDialog(repo: repo, source: source, initialAmount: amount));
 
 class _TransferDialog extends StatefulWidget {
-  const _TransferDialog({required this.repo, required this.source});
+  const _TransferDialog({required this.repo, required this.source, this.initialAmount});
   final PaymentRepository repo;
   final Map<String, dynamic> source;
+
+  /// Baslangic tutari (orn. vadesi dolan tahsilatin kalani); yoksa tum bakiye.
+  final double? initialAmount;
 
   @override
   State<_TransferDialog> createState() => _TransferDialogState();
@@ -51,7 +56,7 @@ class _TransferDialogState extends State<_TransferDialog> {
   @override
   void initState() {
     super.initState();
-    _amount.text = money(_balance);
+    _amount.text = money(widget.initialAmount ?? _balance);
     _rate.text = rateText(parseNum(_src['commission_rate']) ?? 0);
     _loadTargets();
   }
@@ -108,7 +113,7 @@ class _TransferDialogState extends State<_TransferDialog> {
 
   String? get _invalidReason {
     final s = _split;
-    if (_targetId == null) return 'Aktarılacak hesap yok';
+    if (_targetId == null) return 'Hedef hesap yok';
     if (s.gross <= 0) return 'Tutar girin';
     if (s.gross > _balance + 0.005) return 'Tutar bakiyeyi aşıyor';
     if (!s.isValid) return 'Komisyon tutarı geçersiz';
@@ -190,7 +195,7 @@ class _TransferDialogState extends State<_TransferDialog> {
         DropdownButtonFormField<String>(
           initialValue: _targetId,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Aktarılacak hesap'),
+          decoration: const InputDecoration(labelText: 'Hedef hesap'),
           items: [
             for (final a in _targets)
               DropdownMenuItem(
@@ -210,17 +215,16 @@ class _TransferDialogState extends State<_TransferDialog> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [ThousandsInputFormatter()],
           decoration: InputDecoration(
-            labelText: 'Çekilen tutar (brüt)',
+            labelText: 'Tutar',
             suffixText: _currency,
-            helperText: 'Hesaptan düşecek toplam tutar',
           ),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 14),
         SegmentedButton<_ComMode>(
           segments: const [
-            ButtonSegment(value: _ComMode.rate, label: Text('Oran %')),
-            ButtonSegment(value: _ComMode.amount, label: Text('Tutar')),
+            ButtonSegment(value: _ComMode.rate, label: Text('Oran (%)')),
+            ButtonSegment(value: _ComMode.amount, label: Text('Kesinti tutarı')),
           ],
           selected: {_mode},
           onSelectionChanged: (v) => setState(() => _mode = v.first),
@@ -241,7 +245,7 @@ class _TransferDialogState extends State<_TransferDialog> {
             decoration: InputDecoration(
               labelText: 'Kesilen komisyon',
               suffixText: _currency,
-              helperText: 'Banka ekstresindeki gerçek kesinti',
+              helperText: 'Ekstredeki kesinti',
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -284,9 +288,11 @@ class _TransferDialogState extends State<_TransferDialog> {
       ),
       child: Column(children: [
         row('Hesaptan düşecek', money(s.gross, currency: _currency)),
-        row('Komisyon gideri (%${rateText(s.rate)})', '− ${money(s.commission, currency: _currency)}', color: p.danger),
+        row('Komisyon gideri (%${rateText((s.rate * 100).round() / 100)})',
+            '− ${money(s.commission, currency: _currency)}',
+            color: p.danger),
         Divider(height: 14, color: p.line),
-        row('Aktarılacak hesaba geçecek', money(s.net, currency: _currency), bold: true, color: p.primaryInk),
+        row('Hesaba geçecek', money(s.net, currency: _currency), bold: true, color: p.primaryInk),
         if (reason != null) ...[
           const SizedBox(height: 6),
           Align(

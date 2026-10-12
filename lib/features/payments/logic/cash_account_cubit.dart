@@ -32,6 +32,9 @@ class CashAccountState extends Equatable {
     this.page = 1,
     this.filter = '',
     this.txLoading = false,
+    this.maturities = const [],
+    this.maturedTotal = 0,
+    this.upcomingTotal = 0,
     this.error,
   });
 
@@ -49,6 +52,13 @@ class CashAccountState extends Equatable {
 
   /// Yalniz hareket listesi yenilenirken (filtre/sayfa); ust kisim yerinde kalir.
   final bool txLoading;
+
+  /// Vade takvimi: hesaba girip henuz cekilmemis tutarlar (vadeye gore).
+  final List<Map<String, dynamic>> maturities;
+
+  /// Vadesi dolmus (cekilebilir) ve henuz dolmamis toplamlar.
+  final double maturedTotal;
+  final double upcomingTotal;
   final String? error;
 
   double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
@@ -64,6 +74,10 @@ class CashAccountState extends Equatable {
   /// Bakiye varsa baska hesaba aktarilabilir (portfoy haric: o senetle cikar).
   bool get canTransfer => balance > 0 && account['type'] != 'check_portfolio';
 
+  /// Vadeli hesap: girisler vadesi dolunca cekilir; vade takvimi gosterilir.
+  bool get isTerm => account['is_liquid'] != true && account['type'] != 'check_portfolio';
+  int get maturityDays => _num(account['maturity_days']).toInt();
+
   CashAccountState copyWith({
     CashAccountStatus? status,
     Map<String, dynamic>? account,
@@ -73,6 +87,9 @@ class CashAccountState extends Equatable {
     int? page,
     String? filter,
     bool? txLoading,
+    List<Map<String, dynamic>>? maturities,
+    double? maturedTotal,
+    double? upcomingTotal,
     String? error,
   }) =>
       CashAccountState(
@@ -84,11 +101,15 @@ class CashAccountState extends Equatable {
         page: page ?? this.page,
         filter: filter ?? this.filter,
         txLoading: txLoading ?? this.txLoading,
+        maturities: maturities ?? this.maturities,
+        maturedTotal: maturedTotal ?? this.maturedTotal,
+        upcomingTotal: upcomingTotal ?? this.upcomingTotal,
         error: error,
       );
 
   @override
-  List<Object?> get props => [status, account, summary, items, total, page, filter, txLoading, error];
+  List<Object?> get props =>
+      [status, account, summary, items, total, page, filter, txLoading, maturities, maturedTotal, upcomingTotal, error];
 }
 
 /// Hesap detayi: bakiye + komisyon ozeti ve filtrelenebilir hareket listesi.
@@ -108,13 +129,18 @@ class CashAccountCubit extends Cubit<CashAccountState> {
       final head = await _repo.cashAccount(id);
       final tx =
           await _repo.accountTransactions(id, type: state.filter, page: state.page, limit: CashAccountState.pageSize);
+      final mat = await _repo.accountMaturities(id);
       if (isClosed) return;
+      final totals = (mat['totals'] as Map?) ?? const {};
       emit(state.copyWith(
         status: CashAccountStatus.loaded,
         account: Map<String, dynamic>.from((head['account'] as Map?) ?? const {}),
         summary: Map<String, dynamic>.from((head['summary'] as Map?) ?? const {}),
         items: tx.items,
         total: tx.total,
+        maturities: [for (final m in (mat['items'] as List?) ?? const []) Map<String, dynamic>.from(m as Map)],
+        maturedTotal: (totals['matured'] as num?)?.toDouble() ?? 0,
+        upcomingTotal: (totals['upcoming'] as num?)?.toDouble() ?? 0,
       ));
     } catch (e) {
       if (isClosed) return;

@@ -11,9 +11,10 @@ class MockPaymentRepository implements PaymentRepository {
     List<Map<String, dynamic>>? checkList,
     Map<String, Map<String, dynamic>>? details,
   })  : partners = partners ?? {'c1': 'Yildiz Yapi', 's1': 'Ege Toptan'},
-        accounts = accounts ?? [
-          {'id': 'k1', 'name': 'Merkez Kasa', 'type': 'cash'},
-        ],
+        accounts = accounts ??
+            [
+              {'id': 'k1', 'name': 'Merkez Kasa', 'type': 'cash'},
+            ],
         checkList = checkList ?? [],
         details = details ?? {};
 
@@ -67,8 +68,8 @@ class MockPaymentRepository implements PaymentRepository {
       _run('checkDetail', [id], () => details[id] ?? {'check': checkList.firstWhere((c) => c['id'] == id)});
 
   @override
-  Future<Map<String, dynamic>> uploadFile(Uint8List bytes, String name, String mime) =>
-      _run('uploadFile', [name, mime], () => {'url': 'https://cdn/$name', 'file_name': name, 'mime_type': mime, 'size_bytes': bytes.length});
+  Future<Map<String, dynamic>> uploadFile(Uint8List bytes, String name, String mime) => _run('uploadFile', [name, mime],
+      () => {'url': 'https://cdn/$name', 'file_name': name, 'mime_type': mime, 'size_bytes': bytes.length});
 
   @override
   Future<Map<String, dynamic>> addCheckAttachment(String checkId, Map<String, dynamic> file) =>
@@ -80,10 +81,24 @@ class MockPaymentRepository implements PaymentRepository {
 
   // ---- hesap detayi / aktarim ----
   Map<String, dynamic> accountHead = {
-    'account': {'id': 'cc', 'name': 'POS', 'type': 'credit_card', 'balance': 1000, 'commission_rate': 5, 'currency': 'TRY'},
+    'account': {
+      'id': 'cc',
+      'name': 'POS',
+      'type': 'credit_card',
+      'balance': 1000,
+      'commission_rate': 5,
+      'currency': 'TRY'
+    },
     'summary': {'total_in': 1000, 'commission_total': 0, 'commission_count': 0, 'transferred_out': 0},
   };
   List<Map<String, dynamic>> accountTx = [];
+  Map<String, dynamic> maturities = {
+    'items': [],
+    'totals': {'matured': 0, 'upcoming': 0}
+  };
+
+  @override
+  Future<Map<String, dynamic>> accountMaturities(String id) => _run('accountMaturities', [id], () => maturities);
 
   @override
   Future<Map<String, dynamic>> cashAccount(String id) => _run('cashAccount', [id], () => accountHead);
