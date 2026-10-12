@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import '../payments_module.dart';
@@ -469,58 +470,49 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   Widget _footer(BuildContext context) {
     final p = context.palette;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Dağıtılan: ${money(_allocated, currency: _cur)}',
-                    style: TextStyle(color: p.ink3, fontSize: 12)),
-                const SizedBox(height: 2),
-                Text(money(_amount, currency: _cur),
-                    style: TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800, color: p.primaryInk)),
-              ]),
-            ),
-            const SizedBox(width: 12),
-            OutlinedButton(
-              onPressed: () => context.goPayments(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: p.ink2,
-                side: BorderSide(color: p.line2),
-                backgroundColor: p.surfaceAlt,
-                minimumSize: const Size(0, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-              ),
-              child: const Text('İptal'),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Kaydet'),
-            ),
+    return HanioBottomBar(
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Dağıtılan: ${money(_allocated, currency: _cur)}',
+                style: TextStyle(color: p.ink3, fontSize: 12)),
+            const SizedBox(height: 2),
+            Text(money(_amount, currency: _cur),
+                style: TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w800, color: p.primaryInk)),
           ]),
         ),
-      ),
+        const SizedBox(width: 12),
+        OutlinedButton(
+          onPressed: () => context.goPayments(),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: p.ink2,
+            side: BorderSide(color: p.line2),
+            backgroundColor: p.surfaceAlt,
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+          ),
+          child: const Text('İptal'),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          onPressed: _submitting ? null : _submit,
+          child: _submitting
+              ? const SizedBox(
+                  height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Kaydet'),
+        ),
+      ]),
     );
   }
 
   Widget _formList(BuildContext context) {
     final p = context.palette;
+    // Alt cubuk (HanioBottomBar) hub seridini zaten birakir; ek bosluk gerekmez.
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         // Yon secimi (Tahsilat / Odeme)
         Row(children: [

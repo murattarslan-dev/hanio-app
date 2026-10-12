@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../shell/hub_inset.dart';
 import '../theme/app_theme.dart';
 
 /// # Hanio UI Kit
@@ -540,5 +541,103 @@ class HanioField extends StatelessWidget {
       const SizedBox(height: 6),
       child,
     ]);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sabit alt cubuk (Kaydet/Vazgec, toplam) — mobil hub ile uyumlu
+// ---------------------------------------------------------------------------
+/// Ekranin altina sabitlenen eylem cubugu. Mobilde kabugun yuzen hub'i
+/// cubugun ALTINDAKI seritte durur: icerik hub'in ustunde kalir, hub cubugun
+/// yuzeyi uzerinde yuzer. Klavye acikken (hub gizli) ve geniste serit 0'dir;
+/// o zaman yalniz cihazin alt guvenli alani birakilir.
+///
+/// Kullanim: `Column(children: [Expanded(child: liste), HanioBottomBar(child: Row(...))])`.
+/// Ustundeki kaydirilabilir icerik ayrica hub boslugu birakmak zorunda degildir.
+class HanioBottomBar extends StatelessWidget {
+  const HanioBottomBar({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 10)});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final hub = HubInset.of(context);
+    final bottom = hub > 0 ? hub : MediaQuery.viewPaddingOf(context).bottom;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.line)),
+      ),
+      child: Padding(
+        padding: padding.copyWith(bottom: padding.bottom + bottom),
+        child: child,
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sayfalayici — "1–20 / 45   ‹ 1 / 3 ›"
+// ---------------------------------------------------------------------------
+/// [inline]: mobilde listenin SONUNDA kart gibi durur (sabit alt cubuk
+/// degil; boylece yuzen hub'in altinda kalmaz). Geniste tablo altinda serit.
+class HanioPager extends StatelessWidget {
+  const HanioPager({
+    super.key,
+    required this.page,
+    required this.pageSize,
+    required this.total,
+    required this.onPage,
+    this.inline = true,
+    this.noun = '',
+  });
+
+  final int page;
+  final int pageSize;
+  final int total;
+  final ValueChanged<int> onPage;
+  final bool inline;
+
+  /// Sayac sonuna eklenen kelime (orn. "siparis"); bos olabilir.
+  final String noun;
+
+  int get totalPages => total <= 0 ? 1 : (total + pageSize - 1) ~/ pageSize;
+
+  @override
+  Widget build(BuildContext context) {
+    if (total == 0) return const SizedBox.shrink();
+    final p = context.palette;
+    final from = (page - 1) * pageSize + 1;
+    final to = (page * pageSize).clamp(0, total);
+    Widget nav(IconData ic, bool on, int target) => IconButton(
+          visualDensity: VisualDensity.compact,
+          onPressed: on ? () => onPage(target) : null,
+          icon: Icon(ic, size: 20),
+        );
+    final row = Row(children: [
+      Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}', style: TextStyle(fontSize: 12, color: p.ink3)),
+      const Spacer(),
+      nav(Icons.chevron_left, page > 1, page - 1),
+      Text('$page / $totalPages', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+      nav(Icons.chevron_right, page < totalPages, page + 1),
+    ]);
+    if (inline) {
+      return Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(HanioScale.boxRadius),
+          border: Border.all(color: p.line),
+        ),
+        child: row,
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: row),
+    );
   }
 }

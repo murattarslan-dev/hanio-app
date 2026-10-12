@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../data/product_repository.dart';
@@ -474,20 +475,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
   }
 
   Widget _footer(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            OutlinedButton(onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
-            const Spacer(),
-            FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Kaydet')),
-          ]),
-        ),
-      ),
+    return HanioBottomBar(
+      child: Row(children: [
+        OutlinedButton(onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
+        const Spacer(),
+        FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Kaydet')),
+      ]),
     );
   }
 }

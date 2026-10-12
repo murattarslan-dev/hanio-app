@@ -9,6 +9,7 @@ import '../../features/dashboard/presentation/widgets/profile_menu.dart' show in
 import '../responsive/responsive_layout.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hanio_logo.dart';
+import 'hub_inset.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
 import '../../features/orders/orders_module.dart';
@@ -185,20 +186,27 @@ class _MobileShellState extends State<_MobileShell> {
   Widget build(BuildContext context) {
     // Tek dis appbar: home'da logo+ad, diger tum ekranlarda geri+baslik.
     // Ekranlar (widget.child) bu appbar'in ve yuzen hub'in arkasindan gecer.
+    // Klavye acikken hub gizlenir: form alanlarinin ustunu kapatmasin.
+    final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom > 0;
+    final inset = keyboard
+        ? 0.0
+        : HubInset.hubHeight + HubInset.hubBottom + HubInset.gap + mq.viewPadding.bottom;
     return Scaffold(
       appBar: _shellAppBar(context, widget.location),
       body: Stack(children: [
-        Positioned.fill(child: widget.child),
-        Positioned(
-          left: 0, right: 0, bottom: 0,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Center(child: _hub(context)),
+        Positioned.fill(child: HubInset(height: inset, child: widget.child)),
+        if (!keyboard)
+          Positioned(
+            left: 0, right: 0, bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: HubInset.hubBottom),
+                child: Center(child: _hub(context)),
+              ),
             ),
           ),
-        ),
       ]),
     );
   }

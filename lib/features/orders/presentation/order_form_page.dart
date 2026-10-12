@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../bundles/bundles_module.dart';
@@ -843,32 +844,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Widget _footer(BuildContext context) {
     final p = context.palette;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Genel toplam', style: TextStyle(color: p.ink3, fontSize: 12)),
-                Text(money(_grand, currency: _currency),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
-              ]),
-            ),
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Kaydet'),
-            ),
+    return HanioBottomBar(
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Genel toplam', style: TextStyle(color: p.ink3, fontSize: 12)),
+            Text(money(_grand, currency: _currency),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
           ]),
         ),
-      ),
+        FilledButton(
+          onPressed: _submitting ? null : _submit,
+          child: _submitting
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Kaydet'),
+        ),
+      ]),
     );
   }
 

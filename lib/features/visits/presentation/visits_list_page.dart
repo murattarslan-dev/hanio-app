@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../survey/survey_module.dart';
@@ -130,7 +131,7 @@ class _WebView extends StatelessWidget {
       ),
       const _Filters(),
       const Expanded(child: _Table()),
-      const _Pager(),
+      const _Pager(compact: false),
     ]);
   }
 }
@@ -210,7 +211,6 @@ class _MobileView extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      bottomNavigationBar: const _Pager(),
       body: Column(children: [
         PageActionBar(actions: [
           if (_isOwner(context)) IconButton(tooltip: 'Anket Soruları', icon: const Icon(Icons.quiz_outlined), onPressed: () => context.goSurveyQuestions()),
@@ -236,8 +236,9 @@ class _Cards extends StatelessWidget {
         if (state.items.isEmpty) return Center(child: Text('Ziyaret yok', style: TextStyle(color: p.ink3)));
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
-          itemCount: state.items.length,
-          itemBuilder: (_, i) => _card(context, state, state.items[i]),
+          itemCount: state.items.length + 1,
+          // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
+          itemBuilder: (_, i) => i == state.items.length ? const _Pager(compact: true) : _card(context, state, state.items[i]),
         );
       },
     );
@@ -299,35 +300,20 @@ Widget _errBox(BuildContext context, String? err) {
   );
 }
 
+/// Mobilde liste sonunda kart (inline), geniste tablo altinda serit.
 class _Pager extends StatelessWidget {
-  const _Pager();
+  const _Pager({required this.compact});
+  final bool compact;
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<VisitListCubit, VisitListState>(
-      builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
-        final cubit = context.read<VisitListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(visualDensity: VisualDensity.compact, onPressed: on ? cb : null, icon: Icon(ic, size: 20));
-        return Container(
-          decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(children: [
-                Text('$from–$to / ${s.total}', style: TextStyle(fontSize: 12, color: p.ink3)),
-                const Spacer(),
-                nav(Icons.chevron_left, s.page > 1, () => cubit.setPage(s.page - 1)),
-                Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-                nav(Icons.chevron_right, s.page < s.totalPages, () => cubit.setPage(s.page + 1)),
-              ]),
-            ),
-          ),
-        );
-      },
+      builder: (context, s) => HanioPager(
+        page: s.page,
+        pageSize: s.pageSize,
+        total: s.total,
+        inline: compact,
+        onPage: context.read<VisitListCubit>().setPage,
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../data/payment_repository.dart';
@@ -148,7 +149,6 @@ class _MobileView extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
-      bottomNavigationBar: const _Pager(compact: true),
       body: Column(children: [
         PageActionBar(actions: [
           IconButton(tooltip: 'Çek/Senet Portföyü', icon: const Icon(Icons.description_outlined), onPressed: () => context.goChecks()),
@@ -187,8 +187,9 @@ class _Cards extends StatelessWidget {
         }
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-          itemCount: state.items.length,
-          itemBuilder: (_, i) => _card(context, state.items[i], state.names),
+          itemCount: state.items.length + 1,
+          // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
+          itemBuilder: (_, i) => i == state.items.length ? const _Pager(compact: true) : _card(context, state.items[i], state.names),
         );
       },
     );
@@ -260,36 +261,20 @@ Widget _errBox(BuildContext context, String? err) {
   );
 }
 
+/// Mobilde liste sonunda kart (inline), geniste tablo altinda serit.
 class _Pager extends StatelessWidget {
   const _Pager({required this.compact});
   final bool compact;
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<PaymentListCubit, PaymentListState>(
-      builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
-        final cubit = context.read<PaymentListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(visualDensity: VisualDensity.compact, onPressed: on ? cb : null, icon: Icon(ic, size: 20));
-        return Container(
-          decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(children: [
-                Text('$from–$to / ${s.total}', style: TextStyle(fontSize: 12, color: p.ink3)),
-                const Spacer(),
-                nav(Icons.chevron_left, s.page > 1, () => cubit.setPage(s.page - 1)),
-                Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-                nav(Icons.chevron_right, s.page < s.totalPages, () => cubit.setPage(s.page + 1)),
-              ]),
-            ),
-          ),
-        );
-      },
+      builder: (context, s) => HanioPager(
+        page: s.page,
+        pageSize: s.pageSize,
+        total: s.total,
+        inline: compact,
+        onPage: context.read<PaymentListCubit>().setPage,
+      ),
     );
   }
 }
