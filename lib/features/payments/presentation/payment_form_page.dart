@@ -7,9 +7,17 @@ import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import '../payments_module.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
+import '../logic/checks_cubit.dart' show checkDate, dueText;
+import 'widgets/check_attachments.dart';
 
 class PaymentFormPage extends StatefulWidget {
-  const PaymentFormPage({super.key});
+  /// [endorseCheckId]: portfoydeki bu cek/senedi tedarikciye vermek icin
+  /// form "Odeme" + ilgili yontem + senet secili acilir.
+  const PaymentFormPage({super.key, this.endorseCheckId, this.repository});
+  final String? endorseCheckId;
+
+  /// Verilmezse API'ye giden [PaymentRepository] (testte mock).
+  final PaymentRepository? repository;
 
   @override
   State<PaymentFormPage> createState() => _PaymentFormPageState();
@@ -25,7 +33,7 @@ class _Alloc {
 }
 
 class _PaymentFormPageState extends State<PaymentFormPage> {
-  final _repo = PaymentRepository();
+  late final PaymentRepository _repo = widget.repository ?? PaymentRepository();
 
   Map<String, String> _partners = {};
   List<Map<String, dynamic>> _accounts = const [];
@@ -45,11 +53,25 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   List<_Alloc> _allocs = [];
   bool _loadingInst = false;
 
-  // cek alanlari
+  // cek/senet alanlari (tahsilat)
   final _checkNoC = TextEditingController();
   final _bankC = TextEditingController();
   final _drawerC = TextEditingController();
+  final _guarantorC = TextEditingController();
   DateTime? _checkDue;
+  final List<Map<String, dynamic>> _files = []; // yuklenen foto/PDF
+
+  // portfoyden ciro (odeme)
+  List<Map<String, dynamic>> _endorsable = const [];
+  final Set<String> _selectedNotes = {};
+  bool _loadingNotes = false;
+
+  bool get _isNote => _method == 'check' || _method == 'promissory_note';
+
+  /// Odemede cek/senet: portfoydeki senetler tedarikciye verilir (ciro).
+  bool get _endorseMode => _direction == 'out' && _isNote;
+  List<Map<String, dynamic>> get _picked =>
+      _endorsable.where((c) => _selectedNotes.contains('${c['id']}')).toList();
 
   bool _submitting = false;
 
@@ -70,11 +92,24 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!mounted) return;
       setState(() {
         _partners = p;
-        _accounts = acc;
+        // Cek/senet portfoyu otomatik yonetilir (API); kasa seciminde gosterilmez.
+        _accounts = acc.where((a) => a['type'] != 'check_portfolio').toList();
         _rates = rates;
-        if (acc.isNotEmpty) _accountId = acc.first['id'].toString();
+        if (_accounts.isNotEmpty) _accountId = _accounts.first['id'].toString();
         _loading = false;
       });
+      final eid = widget.endorseCheckId;
+      if (eid != null) {
+        final d = await _repo.checkDetail(eid);
+        final kind = (d['check']?['kind'] ?? 'promissory_note').toString();
+        if (!mounted) return;
+        setState(() {
+          _direction = 'out';
+          _method = kind;
+          _selectedNotes.add(eid);
+        });
+        await _loadEndorsable();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -108,6 +143,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     _checkNoC.dispose();
     _bankC.dispose();
     _drawerC.dispose();
+    _guarantorC.dispose();
     for (final a in _allocs) {
       a.dispose();
     }
@@ -117,7 +153,39 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   void _snack(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  double get _amount => double.tryParse(unformatInput(_amountC.text)) ?? 0;
+  double get _amount => _endorseMode
+      ? _picked.fold(0.0, (s, c) => s + ((c['amount'] as num?)?.toDouble() ?? 0))
+      : double.tryParse(unformatInput(_amountC.text)) ?? 0;
+
+  /// Ciroda para birimi senetlerden gelir.
+  String get _cur => _endorseMode && _picked.isNotEmpty ? (_picked.first['currency'] ?? 'TRY').toString() : _currency;
+
+  /// Yon/yontem degisince: ciro modunda portfoydeki uygun senetleri getir.
+  Future<void> _setMode({String? direction, String? method}) async {
+    setState(() {
+      if (direction != null) _direction = direction;
+      if (method != null) _method = method;
+      _selectedNotes.clear();
+    });
+    if (_endorseMode) await _loadEndorsable();
+  }
+
+  Future<void> _loadEndorsable() async {
+    setState(() => _loadingNotes = true);
+    try {
+      final list = await _repo.checks(kind: _method, endorsable: true);
+      if (!mounted) return;
+      setState(() {
+        _endorsable = list;
+        _selectedNotes.removeWhere((id) => !list.any((c) => '${c['id']}' == id));
+        _loadingNotes = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingNotes = false);
+      _snack(apiErrorMessage(e));
+    }
+  }
   double get _allocated => _allocs.fold(0, (s, a) => s + a.amount);
 
   Future<void> _onCustomer(String? id) async {
@@ -185,8 +253,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   Future<void> _submit() async {
     if (_customerId == null) return _snack(_direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç');
+    final noteName = _method == 'check' ? 'çek' : 'senet';
+    if (_endorseMode && _picked.isEmpty) return _snack('Portföyden verilecek $noteName seç');
     if (_amount <= 0) return _snack('Tutar gir');
-    if (_currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
+    if (!_endorseMode && _currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
+    if (_isNote && !_endorseMode && _checkDue == null) return _snack('Vade tarihi seç');
     if (_allocated - _amount > 0.05) {
       return _snack('Dagitim (${money(_allocated)}) tutardan (${money(_amount)}) fazla olamaz');
     }
@@ -199,20 +270,25 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       'direction': _direction,
       'method': _method,
       'amount': _amount,
-      'currency': _currency,
-      if (_currency != 'TRY') 'fx_rate_to_try': _fxRate,
-      if (_accountId != null) 'target_account_id': _accountId,
+      if (_endorseMode) 'endorse_check_ids': [for (final c in _picked) c['id']],
+      if (!_endorseMode) 'currency': _currency,
+      if (!_endorseMode && _currency != 'TRY') 'fx_rate_to_try': _fxRate,
+      // Cek/senet kasaya girmez: tahsilatta portfoy hesabina, ciroda oradan cikar (API).
+      if (_accountId != null && !_isNote) 'target_account_id': _accountId,
       'received_at': _iso(_receivedAt),
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
       if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
       if (allocations.isNotEmpty) 'allocations': allocations,
-      if (_method == 'check')
+      if (_isNote && !_endorseMode)
         'check': {
           if (_checkNoC.text.trim().isNotEmpty) 'check_no': _checkNoC.text.trim(),
-          if (_bankC.text.trim().isNotEmpty) 'bank_name': _bankC.text.trim(),
+          if (_method == 'check' && _bankC.text.trim().isNotEmpty) 'bank_name': _bankC.text.trim(),
           if (_drawerC.text.trim().isNotEmpty) 'drawer_name': _drawerC.text.trim(),
+          if (_method == 'promissory_note' && _guarantorC.text.trim().isNotEmpty)
+            'guarantor_name': _guarantorC.text.trim(),
           if (_checkDue != null) 'due_date': _iso(_checkDue!),
           'amount': _amount,
+          if (_files.isNotEmpty) 'attachments': _files,
         },
     };
 
@@ -405,10 +481,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Dağıtılan: ${money(_allocated, currency: _currency)}',
+                Text('Dağıtılan: ${money(_allocated, currency: _cur)}',
                     style: TextStyle(color: p.ink3, fontSize: 12)),
                 const SizedBox(height: 2),
-                Text(money(_amount, currency: _currency),
+                Text(money(_amount, currency: _cur),
                     style: TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w800, color: p.primaryInk)),
               ]),
@@ -452,14 +528,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             icon: Icons.south_west,
             label: 'Tahsilat',
             selected: _direction == 'in',
-            onTap: () => setState(() => _direction = 'in'),
+            onTap: () => _setMode(direction: 'in'),
           ),
           const SizedBox(width: 8),
           _segChip(
             icon: Icons.north_east,
             label: 'Ödeme',
             selected: _direction == 'out',
-            onTap: () => setState(() => _direction = 'out'),
+            onTap: () => _setMode(direction: 'out'),
           ),
         ]),
         const SizedBox(height: 14),
@@ -480,12 +556,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         ),
         const SizedBox(height: 12),
 
-        // Tutar
-        _labeled('Tutar', _numField(_amountC, 'Tutar')),
+        // Tutar (ciroda secilen senetlerin toplami)
+        if (_endorseMode)
+          _labeled('Tutar', _readOnlyBox(money(_amount, currency: _cur), 'Seçilen ${_method == 'check' ? 'çeklerin' : 'senetlerin'} toplamı'))
+        else
+          _labeled('Tutar', _numField(_amountC, 'Tutar')),
         const SizedBox(height: 12),
 
         // Doviz cipleri
-        _labeled(
+        if (!_endorseMode) _labeled(
           'Döviz',
           Wrap(
             spacing: 8,
@@ -496,7 +575,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             ],
           ),
         ),
-        if (_currency != 'TRY') ...[
+        if (!_endorseMode && _currency != 'TRY') ...[
           const SizedBox(height: 12),
           _labeled('Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
           if (_fxRate > 0)
@@ -519,13 +598,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               _pill(
                 label: e.value,
                 selected: _method == e.key,
-                onTap: () => setState(() => _method = e.key),
+                onTap: () => _setMode(method: e.key),
               ),
           ],
         ),
         const SizedBox(height: 14),
 
-        // Kasa/Hesap
+        // Kasa/Hesap (cek/senet kasaya girmez)
+        if (_isNote)
+          _infoBox(_endorseMode
+              ? 'Seçilen ${_method == 'check' ? 'çekler' : 'senetler'} Çek/Senet Portföyü hesabından çıkar, tedarikçinin borcundan düşülür.'
+              : '${_method == 'check' ? 'Çek' : 'Senet'} Çek/Senet Portföyü hesabına girer; vadesinden önce tedarikçiye verilebilir.')
+        else
         _labeled(
           'Kasa/Hesap',
           Column(
@@ -566,28 +650,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         // Not
         _labeled('Not', TextField(controller: _noteC, maxLines: 3, decoration: _dec())),
 
-        // Cek/Senet alanlari
-        if (_method == 'check') ...[
-          const SizedBox(height: 20),
-          _sectionLabel('Çek/Senet'),
-          const SizedBox(height: 10),
-          _labeled('Çek no', TextField(controller: _checkNoC, decoration: _dec())),
-          const SizedBox(height: 12),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: _labeled('Banka', TextField(controller: _bankC, decoration: _dec()))),
-            const SizedBox(width: 10),
-            Expanded(
-                child: _labeled('Keşideci', TextField(controller: _drawerC, decoration: _dec()))),
-          ]),
-          const SizedBox(height: 12),
-          _labeled(
-            'Vade',
-            _dateField(
-              _checkDue == null ? 'Seçilmedi' : _checkDue!.toIso8601String().split('T').first,
-              () => _pickDate(true),
-            ),
-          ),
-        ],
+        // Cek/Senet: tahsilatta bilgiler + belgeler, odemede portfoyden secim
+        if (_isNote && !_endorseMode) ..._noteFields(),
+        if (_endorseMode) ..._portfolioPicker(),
 
         // Acik taksitler / dagitim
         const SizedBox(height: 20),
@@ -610,6 +675,146 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         else
           for (final a in _allocs) _allocCard(a),
       ],
+    );
+  }
+
+  List<Widget> _noteFields() {
+    final senet = _method == 'promissory_note';
+    return [
+      const SizedBox(height: 20),
+      _sectionLabel(senet ? 'Senet' : 'Çek'),
+      const SizedBox(height: 10),
+      _labeled(senet ? 'Senet no' : 'Çek no', TextField(controller: _checkNoC, decoration: _dec())),
+      const SizedBox(height: 12),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (senet)
+          Expanded(child: _labeled('Borçlu', TextField(controller: _drawerC, decoration: _dec())))
+        else ...[
+          Expanded(child: _labeled('Banka', TextField(controller: _bankC, decoration: _dec()))),
+          const SizedBox(width: 10),
+          Expanded(child: _labeled('Keşideci', TextField(controller: _drawerC, decoration: _dec()))),
+        ],
+        if (senet) ...[
+          const SizedBox(width: 10),
+          Expanded(child: _labeled('Kefil (opsiyonel)', TextField(controller: _guarantorC, decoration: _dec()))),
+        ],
+      ]),
+      const SizedBox(height: 12),
+      _labeled(
+        'Vade',
+        _dateField(
+          _checkDue == null ? 'Seçilmedi' : _checkDue!.toIso8601String().split('T').first,
+          () => _pickDate(true),
+        ),
+      ),
+      const SizedBox(height: 14),
+      _labeled(
+        'Belgeler (fotoğraf / PDF)',
+        CheckAttachmentsField(
+          files: _files,
+          upload: _repo.uploadFile,
+          onAdded: (f) async => setState(() => _files.add(f)),
+          onRemove: (f) async => setState(() => _files.remove(f)),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _portfolioPicker() {
+    final p = context.palette;
+    final noun = _method == 'check' ? 'çek' : 'senet';
+    return [
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: _sectionLabel('Portföyden ver')),
+        if (_selectedNotes.isNotEmpty)
+          Text('${_selectedNotes.length} seçili', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
+      ]),
+      const SizedBox(height: 8),
+      if (_loadingNotes)
+        const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator())
+      else if (_endorsable.isEmpty)
+        _hintBox('Portföyde vadesi gelmemiş $noun yok.')
+      else
+        for (final c in _endorsable) _noteTile(c),
+    ];
+  }
+
+  Widget _noteTile(Map<String, dynamic> c) {
+    final p = context.palette;
+    final id = '${c['id']}';
+    final on = _selectedNotes.contains(id);
+    final no = (c['check_no'] ?? '').toString();
+    final from = (c['customer_name'] ?? c['drawer_name'] ?? '').toString();
+    final due = checkDate(c['due_date']);
+    final days = (c['days_to_due'] as num?)?.toInt();
+    final files = (c['attachment_count'] as num?)?.toInt() ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => on ? _selectedNotes.remove(id) : _selectedNotes.add(id)),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: on ? p.primaryTint : p.surfaceAlt,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: on ? p.primary : p.line2),
+          ),
+          child: Row(children: [
+            Checkbox(
+              value: on,
+              onChanged: (v) => setState(() => v == true ? _selectedNotes.add(id) : _selectedNotes.remove(id)),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(no.isEmpty ? (from.isEmpty ? 'Senet' : from) : no,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+                const SizedBox(height: 2),
+                Text(
+                  [if (no.isNotEmpty && from.isNotEmpty) from, 'Vade $due${days == null ? '' : ' · ${dueText(days)}'}', if (files > 0) '$files belge']
+                      .join(' · '),
+                  style: TextStyle(fontSize: 12, color: p.ink3),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Text(money(c['amount'], currency: (c['currency'] ?? 'TRY').toString()),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _readOnlyBox(String value, String hint) {
+    final p = context.palette;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: p.line2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(hint, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+      ]),
+    );
+  }
+
+  Widget _infoBox(String text) {
+    final p = context.palette;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_outline, size: 18, color: p.primaryInk),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
+      ]),
     );
   }
 

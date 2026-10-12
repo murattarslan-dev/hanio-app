@@ -115,6 +115,9 @@ String _shellTitleFor(String loc) {
   };
   final e = exact[loc];
   if (e != null) return e;
+  if (loc.startsWith('/home/m/payments/checks')) {
+    return loc == '/home/m/payments/checks' ? 'Çek/Senet Portföyü' : 'Çek/Senet';
+  }
   if (loc.startsWith('/home/m/')) {
     final parts = loc.split('/').where((s) => s.isNotEmpty).toList(); // [home, m, <key>, ...]
     final key = parts.length > 2 ? parts[2] : '';

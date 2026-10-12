@@ -6,6 +6,8 @@ import 'presentation/payments_list_page.dart';
 import 'presentation/payment_detail_page.dart';
 import 'presentation/payment_form_page.dart';
 import 'presentation/cash_accounts_page.dart';
+import 'presentation/check_detail_page.dart';
+import 'presentation/checks_page.dart';
 
 /// Tahsilat modulunun disa actigi TEK yuzey (kasalar dahil).
 class PaymentRoutes {
@@ -14,6 +16,11 @@ class PaymentRoutes {
   static const create = '/home/m/payments/new';
   static String detail(String id) => '/home/m/payments/$id';
   static const cashAccounts = '/home/m/payments/cash-accounts';
+  static const checks = '/home/m/payments/checks';
+  static String checkDetail(String id) => '/home/m/payments/checks/$id';
+
+  /// Portfoydeki cek/senedi tedarikciye vermek icin dolu odeme formu.
+  static String endorse(String checkId) => '/home/m/payments/new?endorse=$checkId';
 }
 
 List<RouteBase> paymentRoutes() => [
@@ -23,12 +30,27 @@ List<RouteBase> paymentRoutes() => [
         routes: [
           GoRoute(
             path: 'new',
-            pageBuilder: (_, s) => fadePage(s, const PaymentFormPage(), key: 'payment-new'),
+            pageBuilder: (_, s) {
+              final endorse = s.uri.queryParameters['endorse'];
+              return fadePage(s, PaymentFormPage(endorseCheckId: endorse), key: 'payment-new-${endorse ?? ''}');
+            },
           ),
           // Kasalar: tahsilat listesinin ALTINDA -> geri liste'ye doner.
           GoRoute(
             path: 'cash-accounts',
             pageBuilder: (_, s) => fadePage(s, const CashAccountsPage(), key: 'cash-accounts'),
+          ),
+          // Cek/senet portfoyu: tahsilat listesinin ALTINDA (':id'den once).
+          GoRoute(
+            path: 'checks',
+            pageBuilder: (_, s) => fadePage(s, const ChecksPage(), key: 'checks'),
+            routes: [
+              GoRoute(
+                path: ':id',
+                pageBuilder: (_, s) => fadePage(s, CheckDetailPage(id: s.pathParameters['id']!),
+                    key: 'check-${s.pathParameters['id']}'),
+              ),
+            ],
           ),
           GoRoute(
             path: ':id',
@@ -45,4 +67,7 @@ extension PaymentNav on BuildContext {
   void goNewPayment() => go(PaymentRoutes.create);
   Future<bool?> pushNewPayment() => push<bool>(PaymentRoutes.create);
   void goCashAccounts() => go(PaymentRoutes.cashAccounts);
+  void goChecks() => go(PaymentRoutes.checks);
+  void goCheckDetail(String id) => go(PaymentRoutes.checkDetail(id));
+  void goEndorseCheck(String checkId) => go(PaymentRoutes.endorse(checkId));
 }

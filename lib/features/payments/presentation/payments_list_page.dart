@@ -10,12 +10,20 @@ import '../data/payment_repository.dart';
 import '../logic/payment_list_cubit.dart';
 import '../payments_module.dart';
 
-const paymentMethodLabels = {'cash': 'Nakit', 'transfer': 'Havale/EFT', 'card': 'Kart', 'check': 'Çek/Senet'};
+/// Odeme yontemleri (API degerleri). Formdaki sira budur.
+const paymentMethodLabels = {
+  'cash': 'Nakit',
+  'eft': 'Havale/EFT',
+  'credit_card': 'Kart',
+  'check': 'Çek',
+  'promissory_note': 'Senet',
+};
 const paymentMethodIcons = {
   'cash': Icons.payments_outlined,
-  'transfer': Icons.account_balance_outlined,
-  'card': Icons.credit_card_outlined,
+  'eft': Icons.account_balance_outlined,
+  'credit_card': Icons.credit_card_outlined,
   'check': Icons.receipt_outlined,
+  'promissory_note': Icons.description_outlined,
 };
 
 class PaymentsListPage extends StatelessWidget {
@@ -54,6 +62,8 @@ class _WebView extends StatelessWidget {
           const SizedBox(width: 6),
           BlocBuilder<PaymentListCubit, PaymentListState>(builder: (_, s) => Text('· ${s.total} kayıt', style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
+          OutlinedButton.icon(onPressed: () => context.goChecks(), icon: const Icon(Icons.description_outlined), label: const Text('Çek/Senet')),
+          const SizedBox(width: 8),
           OutlinedButton.icon(onPressed: () => context.goCashAccounts(), icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('Kasalar')),
           const SizedBox(width: 12),
           FilledButton.icon(onPressed: () => _openCreate(context), icon: const Icon(Icons.add), label: const Text('Yeni tahsilat')),
@@ -140,7 +150,10 @@ class _MobileView extends StatelessWidget {
       floatingActionButton: FloatingActionButton(onPressed: () => _openCreate(context), child: const Icon(Icons.add)),
       bottomNavigationBar: const _Pager(compact: true),
       body: Column(children: [
-        PageActionBar(actions: [IconButton(tooltip: 'Kasalar', icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => context.goCashAccounts())]),
+        PageActionBar(actions: [
+          IconButton(tooltip: 'Çek/Senet Portföyü', icon: const Icon(Icons.description_outlined), onPressed: () => context.goChecks()),
+          IconButton(tooltip: 'Kasalar', icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => context.goCashAccounts()),
+        ]),
         const Expanded(child: _Cards()),
       ]),
     );

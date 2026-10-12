@@ -8,6 +8,7 @@ import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import '../logic/payment_detail_cubit.dart';
 import '../payments_module.dart';
+import 'checks_page.dart' show CheckListTile;
 import 'payments_list_page.dart' show paymentMethodLabels;
 
 class PaymentDetailPage extends StatelessWidget {
@@ -168,7 +169,26 @@ class _DetailView extends StatelessWidget {
             ],
     );
 
-    final List<Widget> children = [summaryCard, const SizedBox(height: 12)];
+    // Bu odemeyle alinan ya da tedarikciye verilen cek/senetler.
+    final notes = [
+      for (final c in (pay['checks'] as List?) ?? const [])
+        if (c is Map) {...Map<String, dynamic>.from(c), 'currency': cur},
+    ];
+    final notesCard = notes.isEmpty
+        ? null
+        : _sectionCard(context, out ? 'Verilen çek/senet (${notes.length})' : 'Alınan çek/senet', [
+            for (final c in notes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: CheckListTile(check: c, onTap: () => context.goCheckDetail('${c['id']}')),
+              ),
+          ]);
+
+    final List<Widget> children = [
+      summaryCard,
+      const SizedBox(height: 12),
+      if (notesCard != null) ...[notesCard, const SizedBox(height: 12)],
+    ];
     if (wide) {
       children.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: infoCard),

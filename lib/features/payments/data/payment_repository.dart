@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
@@ -50,6 +52,44 @@ class PaymentRepository {
 
   Future<void> createCashAccount(Map<String, dynamic> body) async =>
       _dio.post('/cash-accounts', data: body);
+
+  // ---- cek/senet portfoyu ----
+
+  /// Portfoy listesi. [endorsable]: yalniz tedarikciye verilebilenler
+  /// (portfoyde + vadesi gelmemis). Vadesi en yakin once.
+  Future<List<Map<String, dynamic>>> checks({String? status, String? kind, bool endorsable = false}) async {
+    final resp = await _dio.get('/checks', queryParameters: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (kind != null && kind.isNotEmpty) 'kind': kind,
+      if (endorsable) 'endorsable': '1',
+    });
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  /// {check, attachments, payment?, endorsed_payment?}
+  Future<Map<String, dynamic>> checkDetail(String id) async {
+    final resp = await _dio.get('/checks/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Dosyayi yukler: {url, file_name, mime_type, size_bytes}.
+  Future<Map<String, dynamic>> uploadFile(Uint8List bytes, String name, String mime) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: name, contentType: DioMediaType.parse(mime)),
+      'folder': 'checks',
+    });
+    final resp = await _dio.post('/uploads', data: form);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  Future<Map<String, dynamic>> addCheckAttachment(String checkId, Map<String, dynamic> file) async {
+    final resp = await _dio.post('/checks/$checkId/attachments', data: file);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  Future<void> deleteCheckAttachment(String checkId, String attachmentId) async =>
+      _dio.delete('/checks/$checkId/attachments/$attachmentId');
 
   /// Guncel kurlar: {'USD': 34.2, 'EUR': 37.1}
   Future<Map<String, double>> latestRates() async {
