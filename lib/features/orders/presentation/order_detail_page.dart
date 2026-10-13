@@ -14,6 +14,7 @@ import '../orders_module.dart';
 import 'order_summary_page.dart';
 import 'orders_list_page.dart' show orderStatusLabels, paymentLabels, deliveryLabels;
 import 'widgets/deliver_dialog.dart';
+import 'widgets/share_document_sheet.dart';
 
 const _instLabels = {'pending': 'Bekliyor', 'partial': 'Kısmi', 'paid': 'Ödendi', 'overdue': 'Gecikmiş'};
 
@@ -139,6 +140,11 @@ class _DetailView extends StatelessWidget {
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => context.goEditOrder(id),
                   ),
+                IconButton(
+                  tooltip: 'E-posta / WhatsApp ile gönder',
+                  icon: const Icon(Icons.send_outlined),
+                  onPressed: () => showShareOrderSheet(context, state.order),
+                ),
                 IconButton(
                   tooltip: 'Özet PDF',
                   icon: const Icon(Icons.picture_as_pdf_outlined),
