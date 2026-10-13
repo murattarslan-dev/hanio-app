@@ -62,11 +62,89 @@ class _DetailView extends StatelessWidget {
     }
   }
 
-  Future<void> _setStatus(BuildContext context, String s) async {
-    final err = await context.read<OrderDetailCubit>().setStatus(s);
-    if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
+  /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
+  Future<void> _setStatus(BuildContext context, Map<String, dynamic> order, String s) async {
+    final cubit = context.read<OrderDetailCubit>();
+    final ok = await _confirmStatus(context, order, s);
+    if (ok != true || !context.mounted) return;
+    final err = await cubit.setStatus(s);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(err ?? 'Durum güncellendi: ${orderStatusLabels[s] ?? s}')));
+  }
+
+  /// API kuraliyla ayni (order.statusTransitionError): taslaga donus yok;
+  /// taslak dogrudan "Teslim" yapilamaz.
+  static bool _canTransition(String from, String to) =>
+      from == to || (to != 'draft' && !(from == 'draft' && to == 'delivered'));
+
+  Future<bool?> _confirmStatus(BuildContext context, Map<String, dynamic> o, String to) {
+    final p = context.palette;
+    final from = (o['status'] ?? '').toString();
+    final purchase = (o['direction'] ?? '') == 'purchase';
+    final total = money(o['grand_total'], currency: (o['currency'] ?? '').toString());
+    final party = purchase ? 'tedarikçi' : 'müşteri';
+    final (String title, List<String> lines, String action, bool danger) = switch (to) {
+      'confirmed' => (
+          from == 'draft' ? 'Teklif onaylansın mı?' : 'Sipariş yeniden onaylansın mı?',
+          [
+            'Tutar ($total) $party cari hesabına ${purchase ? 'alacak' : 'borç'} olarak yazılır.',
+            'Ödeme planı takibe girer; ${purchase ? 'ödeme yapılabilir' : 'tahsilat alınabilir'}.',
+            'Onaylanan sipariş artık düzenlenemez ve taslağa döndürülemez.',
+          ],
+          'Onayla',
+          false,
+        ),
+      'delivered' => (
+          'Teslim edildi olarak işaretlensin mi?',
+          [
+            'Siparişin durumu "Teslim" olur.',
+            'Stok hareketi yapılmaz; ürün çıkışı için "Teslim et" kullanın.',
+          ],
+          'Teslim olarak işaretle',
+          false,
+        ),
+      'cancelled' => (
+          from == 'draft' ? 'Teklif iptal edilsin mi?' : 'Sipariş iptal edilsin mi?',
+          from == 'draft'
+              ? ['Teklif iptal edilir; cari hesap etkilenmez.']
+              : [
+                  'Cari hesaba yazılan tutar ($total) geri alınır.',
+                  'Siparişe dağıtılmış tahsilatlar $party avansına döner.',
+                  'Yapılmış teslimatlar ve stok hareketleri geri alınmaz.',
+                ],
+          'İptal et',
+          true,
+        ),
+      _ => ('Durum değiştirilsin mi?', <String>[], 'Değiştir', false),
+    };
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 8),
+                  child: Icon(Icons.circle, size: 6, color: danger ? p.danger : p.primary),
+                ),
+                Expanded(child: Text(l, style: TextStyle(fontSize: 13.5, height: 1.4, color: p.ink2))),
+              ]),
+            ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          FilledButton(
+            style: danger ? FilledButton.styleFrom(backgroundColor: p.danger) : null,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _deliver(BuildContext context, Map<String, dynamic> order) async {
@@ -242,6 +320,7 @@ class _DetailView extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(code, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
               ),
+            if (state.contact != null) _contactLine(p, state.contact!),
           ]),
         ),
         const SizedBox(width: 10),
@@ -253,7 +332,7 @@ class _DetailView extends StatelessWidget {
     // Etiket satırı (alış/satış · ödeme · teslim)
     children.add(Wrap(spacing: 6, runSpacing: 6, children: [
       _chip(p, purchase ? 'Alış' : 'Satış', bg: p.primaryTint, fg: p.primaryInk),
-      _paymentChip(p, paymentLabels[ps] ?? ps, ps),
+      if (st != 'draft') _paymentChip(p, paymentLabels[ps] ?? ps, ps),
       _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}', bg: p.surfaceAlt, fg: p.ink2),
     ]));
     children.add(const SizedBox(height: 12));
@@ -262,11 +341,18 @@ class _DetailView extends StatelessWidget {
     // olduğundan, stretch'in sonsuz yüksekliğe gitmemesi için gerekli.
     children.add(IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
-        const SizedBox(width: 8),
-        _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
-        const SizedBox(width: 8),
-        _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+        // Taslak teklif borc degildir: odenen/kalan yerine teklif tutari.
+        if (st == 'draft') ...[
+          _kpi(p, 'Teklif tutarı', money(o['grand_total'], currency: cur), p.onSurface),
+          const SizedBox(width: 8),
+          _kpi(p, 'Ödeme', 'Onaylanınca başlar', p.ink3),
+        ] else ...[
+          _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
+          const SizedBox(width: 8),
+          _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
+          const SizedBox(width: 8),
+          _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+        ],
       ]),
     ));
     children.add(const SizedBox(height: 12));
@@ -276,7 +362,7 @@ class _DetailView extends StatelessWidget {
       children.add(SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          onPressed: () => _setStatus(context, 'confirmed'),
+          onPressed: () => _setStatus(context, o, 'confirmed'),
           icon: const Icon(Icons.done_all, size: 18),
           label: const Text('Alışverişi Onayla', style: TextStyle(fontWeight: FontWeight.w800)),
         ),
@@ -303,7 +389,10 @@ class _DetailView extends StatelessWidget {
     children.add(const SizedBox(height: 8));
     children.add(Wrap(spacing: 8, runSpacing: 8, children: [
       for (final e in orderStatusLabels.entries)
-        _selectChip(p, e.value, selected: st == e.key, onTap: st == e.key ? null : () => _setStatus(context, e.key)),
+        _selectChip(p, e.value,
+              selected: st == e.key,
+              enabled: _canTransition(st, e.key),
+              onTap: st == e.key || !_canTransition(st, e.key) ? null : () => _setStatus(context, o, e.key)),
     ]));
     children.add(const SizedBox(height: 14));
 
@@ -324,7 +413,8 @@ class _DetailView extends StatelessWidget {
     ));
 
     // Teslim et / al
-    if (ds != 'delivered' && items.isNotEmpty) {
+    // Teslimat yalniz onayli sipariste (taslak/iptal: API de reddeder).
+    if (ds != 'delivered' && items.isNotEmpty && st != 'draft' && st != 'cancelled') {
       children.add(const SizedBox(height: 12));
       children.add(SizedBox(
         width: double.infinity,
@@ -339,12 +429,12 @@ class _DetailView extends StatelessWidget {
     // Ödeme Planı
     if (insts.isNotEmpty) {
       children.add(const SizedBox(height: 14));
-      children.add(_sectionTitle(p, 'Ödeme Planı'));
+      children.add(_sectionTitle(p, st == 'draft' ? 'Ödeme Planı · taslak, borç oluşmaz' : 'Ödeme Planı'));
       children.add(const SizedBox(height: 8));
       children.add(_softCard(
         p,
         child: Column(children: [
-          for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1),
+          for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, draft: st == 'draft'),
         ]),
       ));
     }
@@ -499,7 +589,8 @@ class _DetailView extends StatelessWidget {
         ]),
       );
 
-  Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last}) {
+  /// [draft]: taslak teklifin plani — borc degildir, "Taslak" olarak gosterilir.
+  Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last, bool draft = false}) {
     final status = (t['status'] ?? '').toString();
     final paid = status == 'paid';
     return Container(
@@ -522,7 +613,9 @@ class _DetailView extends StatelessWidget {
             Text('Vade: ${(t['due_date'] ?? '').toString().split('T').first}', style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),
-        if (paid)
+        if (draft)
+          _chip(p, 'Taslak', bg: p.surfaceAlt, fg: p.ink3)
+        else if (paid)
           _iconChip(p, Icons.check_circle_outline, 'Ödendi', bg: p.primaryTint, fg: p.primaryInk)
         else
           _chip(p, _instLabels[status] ?? status, bg: p.surfaceAlt, fg: p.ink2),
@@ -557,22 +650,29 @@ class _DetailView extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(state.customerName.isEmpty ? (purchase ? 'Alış' : 'Satış') : state.customerName, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.onSurface)),
         if ((o['code'] ?? '').toString().isNotEmpty) Text(o['code'].toString(), style: TextStyle(color: p.ink3)),
+        if (state.contact != null) _contactLine(p, state.contact!),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 4, children: [
           _chip(p, purchase ? 'Alış' : 'Satış', bg: p.primaryTint, fg: p.primaryInk),
           _statusChip(p, orderStatusLabels[st] ?? st, st),
-          _paymentChip(p, paymentLabels[ps] ?? ps, ps),
+          if (st != 'draft') _paymentChip(p, paymentLabels[ps] ?? ps, ps),
           _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}', bg: p.surfaceAlt, fg: p.ink2),
         ]),
       ])),
     ]);
 
     final kpi = Row(children: [
-      _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur), p.onSurface),
-      const SizedBox(width: 10),
-      _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
-      const SizedBox(width: 10),
-      _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+      if (st == 'draft') ...[
+        _kpi(p, 'Teklif tutarı', money(o['grand_total'], currency: cur), p.onSurface),
+        const SizedBox(width: 10),
+        _kpi(p, 'Ödeme', 'Onaylanınca başlar', p.ink3),
+      ] else ...[
+        _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur), p.onSurface),
+        const SizedBox(width: 10),
+        _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
+        const SizedBox(width: 10),
+        _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+      ],
     ]);
 
     final itemsCard = _card(p, title: 'Ürünler (${items.length})', child: Column(children: [
@@ -584,8 +684,8 @@ class _DetailView extends StatelessWidget {
       if (cur != 'TRY' && fx > 0) _totRow(p, 'TRY karşılığı (kur $fx)', grand * fx, 'TRY', muted: true),
     ]));
 
-    final instCard = insts.isEmpty ? null : _card(p, title: 'Ödeme takvimi (${insts.length})', child: Column(children: [
-      for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1),
+    final instCard = insts.isEmpty ? null : _card(p, title: st == 'draft' ? 'Ödeme takvimi · taslak, borç oluşmaz' : 'Ödeme takvimi (${insts.length})', child: Column(children: [
+      for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, draft: st == 'draft'),
     ]));
 
     final notesCard = (o['notes'] ?? '').toString().isEmpty ? null : _card(p, title: 'Not', child: Text(o['notes'].toString(), style: TextStyle(height: 1.5, color: p.onSurface)));
@@ -593,7 +693,7 @@ class _DetailView extends StatelessWidget {
     final side = _card(p, title: 'İşlemler', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Tarih: ${(o['order_date'] ?? '').toString().split('T').first}', style: TextStyle(fontSize: 12, color: p.ink3)),
       const SizedBox(height: 12),
-      if (ds != 'delivered' && items.isNotEmpty)
+      if (ds != 'delivered' && items.isNotEmpty && st != 'draft' && st != 'cancelled')
         FilledButton.tonalIcon(
           onPressed: () => _deliver(context, o),
           icon: Icon(purchase ? Icons.call_received : Icons.local_shipping_outlined),
@@ -604,7 +704,10 @@ class _DetailView extends StatelessWidget {
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final e in orderStatusLabels.entries)
-          _selectChip(p, e.value, selected: st == e.key, onTap: st == e.key ? null : () => _setStatus(context, e.key)),
+          _selectChip(p, e.value,
+              selected: st == e.key,
+              enabled: _canTransition(st, e.key),
+              onTap: st == e.key || !_canTransition(st, e.key) ? null : () => _setStatus(context, o, e.key)),
       ]),
     ]));
 
@@ -756,19 +859,52 @@ class _DetailView extends StatelessWidget {
     return _chip(p, label, bg: bg, fg: fg);
   }
 
-  Widget _selectChip(AppPalette p, String label, {required bool selected, VoidCallback? onTap}) => Material(
+  /// Siparise bagli yetkili kisi (baglanti): ad · unvan, altinda telefon / e-posta.
+  Widget _contactLine(AppPalette p, Map<String, dynamic> c) {
+    String s(String k) => (c[k] ?? '').toString().trim();
+    final head = [s('name'), if (s('title').isNotEmpty) s('title')].join(' · ');
+    final reach = [if (s('phone').isNotEmpty) s('phone'), if (s('email').isNotEmpty) s('email')].join('  ·  ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(Icons.person_outline, size: 15, color: p.primary),
+        ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Yetkili: $head',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+            if (reach.isNotEmpty)
+              Text(reach, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// [enabled]=false: bu duruma gecilemez (soluk, tiklanmaz).
+  Widget _selectChip(AppPalette p, String label, {required bool selected, bool enabled = true, VoidCallback? onTap}) =>
+      Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? p.primary : p.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: selected ? p.primary : p.line2),
+          child: Opacity(
+            opacity: enabled || selected ? 1 : .4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected ? p.primary : p.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: selected ? p.primary : p.line2),
+              ),
+              child: Text(label,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.ink2)),
             ),
-            child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.ink2)),
           ),
         ),
       );

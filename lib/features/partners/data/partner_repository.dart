@@ -145,7 +145,7 @@ class PartnerRepository {
       if (d != null && d.isAfter(since12m)) revenue12m += _try(o['grand_total'], o['fx_rate_to_try']);
       final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
       final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-      if (remaining > 0 && due != null && due.isBefore(DateTime(now.year, now.month, now.day))) {
+      if (_isDebt(o) && remaining > 0 && due != null && due.isBefore(DateTime(now.year, now.month, now.day))) {
         hasOverdue = true;
       }
     }
@@ -215,13 +215,19 @@ class PartnerRepository {
       for (final o in batch) {
         final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
         final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-        if (remaining > 0 && due != null && due.isBefore(midnight)) {
+        if (_isDebt(o) && remaining > 0 && due != null && due.isBefore(midnight)) {
           out.add((o['customer_id'] ?? '').toString());
         }
       }
     }
     out.remove('');
     return out;
+  }
+
+  /// Taslak teklif ve iptal edilmis siparis borc degildir (gecikme sayilmaz).
+  static bool _isDebt(Map<String, dynamic> o) {
+    final st = (o['status'] ?? '').toString();
+    return st != 'draft' && st != 'cancelled';
   }
 
   Future<({List<Map<String, dynamic>> items, int total})> _orders(String customerId) async {

@@ -134,7 +134,12 @@ class _View extends StatelessWidget {
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
       ),
-      if (_isCustomer(s)) CustomerEntitlementsCard(customerId: id, reloadKey: s.partner),
+      if (_isCustomer(s))
+        CustomerEntitlementsCard(
+          customerId: id,
+          reloadKey: s.partner,
+          onDelivered: () => context.read<PartnerDetailCubit>().load(),
+        ),
       _PaymentsCard(payments: s.insights.payments),
       _TopProductsCard(products: s.insights.topProducts),
       _RecentOrdersCard(orders: s.insights.recentOrders),
@@ -146,7 +151,12 @@ class _View extends StatelessWidget {
 
   Widget _web(BuildContext context, PartnerDetailState s) {
     final left = <Widget>[
-      if (_isCustomer(s)) CustomerEntitlementsCard(customerId: id, reloadKey: s.partner),
+      if (_isCustomer(s))
+        CustomerEntitlementsCard(
+          customerId: id,
+          reloadKey: s.partner,
+          onDelivered: () => context.read<PartnerDetailCubit>().load(),
+        ),
       _ContactsCard(
         contacts: s.contacts,
         addLabel: 'Kişi Ekle',

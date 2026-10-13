@@ -11,16 +11,20 @@ class OrderDetailState extends Equatable {
     this.status = OrderDetailStatus.loading,
     this.order = const {},
     this.customerName = '',
+    this.contact,
     this.error,
   });
 
   final OrderDetailStatus status;
   final Map<String, dynamic> order;
   final String customerName;
+
+  /// Siparise bagli yetkili kisi (orders.contact_id) — ad, unvan, telefon, e-posta.
+  final Map<String, dynamic>? contact;
   final String? error;
 
   @override
-  List<Object?> get props => [status, order, customerName, error];
+  List<Object?> get props => [status, order, customerName, contact, error];
 }
 
 class OrderDetailCubit extends Cubit<OrderDetailState> {
@@ -36,11 +40,25 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     try {
       final order = await _repo.detail(id);
       String name = '';
-      try {
-        final names = await _repo.partnerNames();
-        name = names[(order['customer_id'] ?? '').toString()] ?? '';
-      } catch (_) {}
-      emit(OrderDetailState(status: OrderDetailStatus.loaded, order: order, customerName: name));
+      Map<String, dynamic>? contact;
+      final cid = (order['customer_id'] ?? '').toString();
+      final ctId = (order['contact_id'] ?? '').toString();
+      await Future.wait([
+        () async {
+          try {
+            name = (await _repo.partnerNames())[cid] ?? '';
+          } catch (_) {}
+        }(),
+        () async {
+          if (ctId.isEmpty) return;
+          try {
+            for (final c in await _repo.contacts(cid)) {
+              if ('${c['id']}' == ctId) contact = c;
+            }
+          } catch (_) {}
+        }(),
+      ]);
+      emit(OrderDetailState(status: OrderDetailStatus.loaded, order: order, customerName: name, contact: contact));
     } catch (e) {
       emit(OrderDetailState(status: OrderDetailStatus.error, error: apiErrorMessage(e)));
     }

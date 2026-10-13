@@ -11,11 +11,14 @@ import 'entitlement_deliver_dialog.dart';
 /// Musteri profili: teslim edilmemis urun/kategori haklari ("30 Abutment",
 /// "20 Abutment 3102") ve son teslimatlar (seri/lot numaralariyla).
 /// Kendi verisini yukler; [reloadKey] degisince (profil yenilenince) tazelenir.
+/// [onDelivered]: haktan teslimat sonrasi (ilgili siparisler degisti) — profil
+/// yenilenir, kart da [reloadKey] uzerinden tazelenir.
 class CustomerEntitlementsCard extends StatefulWidget {
-  const CustomerEntitlementsCard({super.key, required this.customerId, this.reloadKey});
+  const CustomerEntitlementsCard({super.key, required this.customerId, this.reloadKey, this.onDelivered});
 
   final String customerId;
   final Object? reloadKey;
+  final VoidCallback? onDelivered;
 
   @override
   State<CustomerEntitlementsCard> createState() => _CustomerEntitlementsCardState();
@@ -67,7 +70,8 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
     final ok = await showEntitlementDeliverDialog(context, customerId: widget.customerId, entitlement: e);
     if (ok != true || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Teslim edildi, haktan düşüldü')));
-    _load();
+    final cb = widget.onDelivered;
+    cb == null ? _load() : cb();
   }
 
   @override
