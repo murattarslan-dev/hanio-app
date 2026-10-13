@@ -206,7 +206,8 @@ class _View extends StatelessWidget {
     final unit = l.unitIn(cur, fx);
     final foreign = l.currency.toUpperCase() != cur.toUpperCase();
     return InkWell(
-      onTap: () => context.goProductDetail(l.productId),
+      // Kategori bileseninin urun sayfasi yok (urun teslimatta secilir).
+      onTap: l.category != null ? null : () => context.goProductDetail(l.productId),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
@@ -222,11 +223,18 @@ class _View extends StatelessWidget {
           const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+              Row(children: [
+                if (l.category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+                Flexible(
+                  child: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+                ),
+              ]),
               const SizedBox(height: 2),
               Text(
-                foreign
+                l.category != null
+                    ? 'Ort. ${money(unit, currency: cur)} / ${l.unit} · ürün teslimatta seçilir'
+                    : foreign
                     ? '${money(unit, currency: cur)} / ${l.unit}  ·  ${money(l.listPrice, currency: l.currency)}'
                     : '${money(unit, currency: cur)} / ${l.unit}',
                 style: TextStyle(fontSize: 11.5, color: p.ink3),

@@ -26,11 +26,36 @@ class FxTable {
   bool canConvert(String from, String to) => rate(from) > 0 && rate(to) > 0;
 }
 
-/// Paket bileseni: urun Map'i (API'den gelen) + paket basina miktar.
+/// Kategori bileseni ("50 Abutment") icin urun yerine gecen harita. Fiyat
+/// onizlemesi kategorinin ortalama liste fiyatiyla (API `category_info` /
+/// `/products/categories`) yapilir; hangi urunun verilecegi teslimatta secilir.
+/// `_category` anahtari kalemin kategori oldugunu belirtir.
+Map<String, dynamic> categoryProduct(String name, [Map? info]) => {
+      'id': 'category:$name',
+      '_category': name,
+      'name': name,
+      'price': info?['avg_price'] ?? 0,
+      'currency': info?['currency'] ?? 'TRY',
+      'unit': info?['unit'] ?? 'adet',
+      'tax_rate': info?['tax_rate'] ?? 0,
+      'product_count': info?['product_count'] ?? 0,
+    };
+
+/// Haritanin kategori bileseni olup olmadigi; oyleyse kategori adi.
+String? categoryOf(Map p) {
+  final c = p['_category'];
+  return c is String && c.isNotEmpty ? c : null;
+}
+
+/// Paket bileseni: urun Map'i (API'den gelen) ya da kategori haritasi
+/// ([categoryProduct]) + paket basina miktar.
 class BundleLine {
   BundleLine(this.product, this.quantity);
   final Map<String, dynamic> product;
   double quantity;
+
+  /// Kategori bileseniyse kategori adi, urunse null.
+  String? get category => categoryOf(product);
 
   String get productId => '${product['id']}';
   String get name => (product['name'] ?? '').toString();

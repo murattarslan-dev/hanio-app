@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/network/api_error.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
+import '../../data/entitlement_repository.dart';
+import 'serial_entry.dart';
+
+/// Musterinin bir hakkindan teslimat. Kategori hakkinda verilecek urun
+/// (ör. Abutment 3102) burada secilir; seri/lot takipli urunde numaralar
+/// girilir. Miktar sunucuda en eski siparisten baslayarak dusulur.
+/// Basarili teslimatta true doner.
+Future<bool?> showEntitlementDeliverDialog(
+  BuildContext context, {
+  required String customerId,
+  required Map<String, dynamic> entitlement,
+}) =>
+    showDialog<bool>(
+      context: context,
+      builder: (_) => _EntitlementDeliverDialog(customerId: customerId, ent: entitlement),
+    );
+
+class _EntitlementDeliverDialog extends StatefulWidget {
+  const _EntitlementDeliverDialog({required this.customerId, required this.ent});
+  final String customerId;
+  final Map<String, dynamic> ent;
+
+  @override
+  State<_EntitlementDeliverDialog> createState() => _EntitlementDeliverDialogState();
+}
+
+class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
+  final _repo = EntitlementRepository();
+  final _qtyC = TextEditingController(text: '1');
+  final _noteC = TextEditingController();
+  final _serial = SerialEntryController();
+
+  Map<String, String> _warehouses = const {};
+  List<Map<String, dynamic>> _contacts = const [];
+  List<Map<String, dynamic>> _products = const [];
+  String? _warehouseId, _contactId, _productId;
+  DateTime _at = DateTime.now();
+  bool _loading = true, _saving = false;
+  String? _error;
+
+  bool get _isCategory => widget.ent['kind'] == 'category';
+  double get _remaining => parseNum(widget.ent['remaining']) ?? 0;
+  double get _qty => parseNum(unformatInput(_qtyC.text)) ?? 0;
+
+  Map<String, dynamic>? get _product {
+    if (!_isCategory) {
+      final p = widget.ent['product'];
+      return p is Map ? Map<String, dynamic>.from(p) : null;
+    }
+    for (final p in _products) {
+      if ('${p['id']}' == _productId) return p;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final results = await Future.wait([
+        _repo.warehouses(),
+        _repo.contacts(widget.customerId),
+        if (_isCategory) _repo.categoryProducts('${widget.ent['category']}'),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _warehouses = results[0] as Map<String, String>;
+        _contacts = results[1] as List<Map<String, dynamic>>;
+        if (_isCategory) _products = results[2] as List<Map<String, dynamic>>;
+        _warehouseId = _warehouses.isNotEmpty ? _warehouses.keys.first : null;
+        if (_contacts.length == 1) _contactId = '${_contacts.first['id']}';
+        if (!_isCategory) _serial.reset('${_product?['tracking'] ?? 'none'}', _qty);
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = apiErrorMessage(e);
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _qtyC.dispose();
+    _noteC.dispose();
+    _serial.dispose();
+    super.dispose();
+  }
+
+  void _pickProduct(String? id) => setState(() {
+        _productId = id;
+        _serial.reset('${_product?['tracking'] ?? 'none'}', _qty);
+      });
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _at,
+      firstDate: DateTime(now.year - 5),
+      lastDate: now,
+      helpText: 'Teslim tarihi',
+    );
+    if (d != null) setState(() => _at = d);
+  }
+
+  Future<void> _submit() async {
+    final q = _qty;
+    String? err;
+    if (q <= 0) {
+      err = 'Miktar gir';
+    } else if (q > _remaining + 0.00005) {
+      err = 'Kalan haktan fazla (${qty(_remaining)})';
+    } else if (_isCategory && _productId == null) {
+      err = 'Verilecek ürünü seç';
+    } else if (_warehouseId == null) {
+      err = 'Depo seç';
+    } else {
+      err = _serial.validate(q);
+    }
+    if (err != null) return setState(() => _error = err);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await _repo.deliver({
+        'customer_id': widget.customerId,
+        'key': widget.ent['key'],
+        if (_isCategory) 'product_id': _productId,
+        'warehouse_id': _warehouseId,
+        'quantity': q,
+        if (_serial.active) 'serials': _serial.toJson(),
+        if (_contactId != null) 'contact_id': _contactId,
+        'delivered_at': _at.toIso8601String(),
+        if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = apiErrorMessage(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final unit = (widget.ent['unit'] ?? '').toString();
+    return AlertDialog(
+      title: Text('Haktan teslim et', style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+      content: SizedBox(
+        width: 440,
+        child: _loading
+            ? const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
+            : SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  Text('${widget.ent['name']}',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+                  Text('Kalan hak: ${qty(_remaining)} $unit',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
+                  const SizedBox(height: 12),
+                  if (_isCategory)
+                    DropdownButtonFormField<String>(
+                      initialValue: _productId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Verilecek ürün', isDense: true),
+                      items: [
+                        for (final pr in _products)
+                          DropdownMenuItem(
+                            value: '${pr['id']}',
+                            child: Text(
+                              [pr['name'], if ((pr['sku'] ?? '').toString().isNotEmpty) pr['sku']].join(' · '),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: _pickProduct,
+                    ),
+                  if (_isCategory && _products.isEmpty)
+                    Text('Bu kategoride aktif ürün yok.', style: TextStyle(fontSize: 12, color: p.danger)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    SizedBox(
+                      width: 110,
+                      child: TextField(
+                        controller: _qtyC,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [ThousandsInputFormatter()],
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(labelText: 'Miktar', isDense: true, suffixText: unit),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _warehouseId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Depo', isDense: true),
+                        items: [
+                          for (final e in _warehouses.entries)
+                            DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: (v) => setState(() => _warehouseId = v),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _contactId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Teslim alan hekim / kişi', isDense: true),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('Belirtilmedi')),
+                      for (final ct in _contacts)
+                        DropdownMenuItem<String?>(
+                          value: '${ct['id']}',
+                          child: Text(
+                            [ct['name'], if ((ct['title'] ?? '').toString().isNotEmpty) ct['title']].join(' · '),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _contactId = v),
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: _pickDate,
+                    child: InputDecorator(
+                      decoration: const InputDecoration(labelText: 'Teslim tarihi', isDense: true),
+                      child: Text(trDate(_at.toIso8601String())),
+                    ),
+                  ),
+                  if (_product != null) ...[
+                    const SizedBox(height: 4),
+                    SerialEntry(controller: _serial, quantity: _qty),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _noteC,
+                    decoration: const InputDecoration(labelText: 'Not (opsiyonel)', isDense: true),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(_error!, style: TextStyle(color: p.danger, fontWeight: FontWeight.w600)),
+                  ],
+                ]),
+              ),
+      ),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Vazgeç')),
+        FilledButton(
+          onPressed: _loading || _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Teslim et'),
+        ),
+      ],
+    );
+  }
+}

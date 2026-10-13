@@ -24,6 +24,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
   final _c = <String, TextEditingController>{};
   String _currency = 'TRY';
   String _costCurrency = 'TRY';
+  String _tracking = 'none'; // none | serial | lot (UTS)
   bool _isActive = true;
   bool _isFeatured = false;
   String? _image;
@@ -55,6 +56,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       }
       _currency = (m['currency'] ?? 'TRY').toString();
       _costCurrency = (m['cost_currency'] ?? 'TRY').toString();
+      _tracking = (m['tracking'] ?? 'none').toString();
       _isActive = m['is_active'] != false;
       _isFeatured = m['is_featured'] == true;
       _image = (m['image_url'] ?? '').toString();
@@ -102,6 +104,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       'name': _c['name']!.text.trim(),
       'currency': _currency,
       'cost_currency': _costCurrency,
+      'tracking': _tracking,
       'is_active': _isActive,
       'is_featured': _isFeatured,
       if ((_image ?? '').isNotEmpty) 'image_url': _image,
@@ -193,7 +196,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                _labeled('Kategori', _input('category', hint: 'Kategori')),
+                _labeled('Kategori', _input('category', hint: 'Örn. Abutment (paket haklarında kullanılır)')),
+                const SizedBox(height: 14),
+                _labeled('Seri / lot takibi (ÜTS)', _trackingSel()),
                 const SizedBox(height: 14),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(child: _labeled('Stok kodu', _input('sku', hint: 'AYC-5L'))),
@@ -296,6 +301,26 @@ class _ProductFormPageState extends State<ProductFormPage> {
       inputFormatters: [ThousandsInputFormatter()],
       style: TextStyle(fontSize: 14, color: p.onSurface),
       decoration: _dec('0,00'),
+    );
+  }
+
+  /// Takip turu: seri/lot takipli urunde satis teslimatinda numara girmek
+  /// zorunludur; numaralar Seri / Lot Takibi ekraninda sorgulanir.
+  Widget _trackingSel() {
+    final p = context.palette;
+    return DropdownButtonFormField<String>(
+      initialValue: _tracking,
+      isExpanded: true,
+      style: TextStyle(fontSize: 14, color: p.onSurface),
+      dropdownColor: p.surface,
+      icon: Icon(Icons.expand_more, size: 18, color: p.ink3),
+      decoration: _dec(null),
+      items: const [
+        DropdownMenuItem(value: 'none', child: Text('Takip yok')),
+        DropdownMenuItem(value: 'serial', child: Text('Seri no — her adet tekil (ör. implant)')),
+        DropdownMenuItem(value: 'lot', child: Text('Lot / parti no + miktar')),
+      ],
+      onChanged: (v) => setState(() => _tracking = v ?? 'none'),
     );
   }
 

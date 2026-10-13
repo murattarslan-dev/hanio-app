@@ -193,6 +193,11 @@ class _View extends StatelessWidget {
       ('Marka', (p['brand'] ?? '').toString()),
       ('Kategori', (p['category'] ?? '').toString()),
       ('Birim', (p['unit'] ?? '').toString()),
+      ('Seri / lot takibi', switch (p['tracking']) {
+        'serial' => 'Seri no (ÜTS)',
+        'lot' => 'Lot no (ÜTS)',
+        _ => '',
+      }),
     ].where((e) => e.$2.isNotEmpty).toList();
     final infoCard = _card(pal, label: 'Ürün Bilgileri', child: info.isEmpty
         ? Text('—', style: TextStyle(color: pal.ink3))

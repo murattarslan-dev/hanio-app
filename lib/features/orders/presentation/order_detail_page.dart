@@ -6,6 +6,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
@@ -70,23 +71,55 @@ class _DetailView extends StatelessWidget {
   Future<void> _deliver(BuildContext context, Map<String, dynamic> order) async {
     final cubit = context.read<OrderDetailCubit>();
     final repo = OrderRepository();
-    Map<String, String> warehouses = const {};
-    try {
-      warehouses = await repo.warehouseNames();
-    } catch (_) {}
-    if (!context.mounted) return;
     final items = [
       for (final b in orderLineBlocks(order))
         for (final it in b.items) {...it, if (b.isGroup) '_group_name': b.groupName},
     ];
+    final purchase = (order['direction'] ?? '') == 'purchase';
+    Map<String, String> warehouses = const {};
+    final products = <String, Map<String, dynamic>>{};
+    final categoryProducts = <String, List<Map<String, dynamic>>>{};
+    List<Map<String, dynamic>> contacts = const [];
+    try {
+      // Teslimat diyalogu icin: urunlerin takip turu (seri/lot), kategori
+      // kalemlerinde secilecek urunler ve teslim alan hekim listesi.
+      final pids = {
+        for (final it in items)
+          if ((it['product_id'] ?? '').toString().isNotEmpty) '${it['product_id']}',
+      };
+      final cats = {
+        for (final it in items)
+          if ((it['category'] ?? '').toString().isNotEmpty && (it['product_id'] ?? '').toString().isEmpty)
+            '${it['category']}',
+      };
+      final r = await Future.wait([
+        repo.warehouseNames(),
+        Future.wait(pids.map((id) async {
+          try {
+            products[id] = await repo.product(id);
+          } catch (_) {} // silinmis urun: takipsiz kabul edilir
+        })),
+        Future.wait(cats.map((c) => repo.categoryProducts(c).then((ps) => categoryProducts[c] = ps))),
+        if (!purchase) repo.contacts('${order['customer_id']}'),
+      ]);
+      warehouses = r[0] as Map<String, String>;
+      if (!purchase) contacts = r[3] as List<Map<String, dynamic>>;
+    } catch (_) {}
+    if (!context.mounted) return;
     final result = await showDialog<DeliverResult>(
       context: context,
-      builder: (_) => DeliverDialog(items: items, warehouses: warehouses),
+      builder: (_) => DeliverDialog(
+        items: items,
+        warehouses: warehouses,
+        products: products,
+        categoryProducts: categoryProducts,
+        contacts: contacts,
+        purchase: purchase,
+      ),
     );
     if (result == null) return;
-    final err = await cubit.deliver(result.lines, deliveredAt: result.deliveredAt);
+    final err = await cubit.deliver(result.lines, deliveredAt: result.deliveredAt, contactId: result.contactId);
     if (!context.mounted) return;
-    final purchase = (order['direction'] ?? '') == 'purchase';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(err ?? (purchase ? 'Teslim alındı, stok girişi yapıldı' : 'Teslim edildi, stok çıkışı yapıldı'))));
   }
@@ -329,6 +362,10 @@ class _DetailView extends StatelessWidget {
     );
   }
 
+  /// Kategori hakki kalemi (urunsuz; urun teslimatta secilir).
+  static bool _isCategory(Map it) =>
+      (it['category'] ?? '').toString().isNotEmpty && (it['product_id'] ?? '').toString().isEmpty;
+
   Widget _deliveryLine(BuildContext context, AppPalette p, Map<String, dynamic> it, String cur, {required bool last}) {
     final q = (it['quantity'] is num) ? (it['quantity'] as num).toDouble() : 0.0;
     final dq = (it['delivered_quantity'] is num) ? (it['delivered_quantity'] as num).toDouble() : 0.0;
@@ -343,7 +380,13 @@ class _DetailView extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((it['name_snapshot'] ?? 'Ürün').toString(), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
+              Row(children: [
+                if (_isCategory(it)) ...[const CategoryBadge(), const SizedBox(width: 6)],
+                Flexible(
+                  child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
+                ),
+              ]),
               const SizedBox(height: 2),
               Text('${qty(it['delivered_quantity'] ?? 0)} / ${qty(it['quantity'])} teslim  ·  ${money(it['line_total'], currency: cur)}',
                   style: TextStyle(fontSize: 12, color: p.ink3)),
@@ -429,7 +472,13 @@ class _DetailView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((it['name_snapshot'] ?? 'Ürün').toString(), style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+            Row(children: [
+              if (_isCategory(it)) ...[const CategoryBadge(), const SizedBox(width: 6)],
+              Flexible(
+                child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+              ),
+            ]),
             Text(
               '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
               '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'])}' : ''}'

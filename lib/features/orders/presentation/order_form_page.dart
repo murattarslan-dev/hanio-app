@@ -54,12 +54,14 @@ class _ItemRow {
   }
 }
 
-/// Paket bileşeni: ürün + paket BAŞINA miktar.
+/// Paket bileşeni: ürün (ya da kategori — bkz. categoryProduct) + paket BAŞINA miktar.
+/// Kategori bileşeninde müşteri miktarı kategorideki ürünlerden teslimatta seçer.
 class _GroupLine {
   _GroupLine(this.product, this.perPackage);
   final Map<String, dynamic> product;
   double perPackage;
 
+  String? get category => categoryOf(product);
   String get productId => '${product['id']}';
   String get name => (product['name'] ?? '').toString();
   String get unit => (product['unit'] ?? '').toString();
@@ -224,6 +226,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     // Kayittaki urun listede yoksa (200 siniri / silinmis) kalemden turet.
     Map<String, dynamic> productOf(Map<String, dynamic> it) {
+      // Kategori kalemi: kayittaki liste birim fiyati (form para biriminde) ile.
+      final cat = (it['category'] ?? '').toString();
+      if (cat.isNotEmpty && (it['product_id'] ?? '').toString().isEmpty) {
+        return categoryProduct(cat, {
+          'avg_price': it['unit_price'],
+          'currency': _currency,
+          'tax_rate': it['tax_rate'],
+        });
+      }
       final pid = '${it['product_id']}';
       final known = _products.where((p) => '${p['id']}' == pid);
       if (known.isNotEmpty) return known.first;
@@ -248,7 +259,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     double tryOf(double v, String c) => _rateToTry(c) > 0 ? v * _rateToTry(c) : v;
 
     for (final b in orderLineBlocks(o)) {
-      if (b.items.any((it) => (it['product_id'] ?? '').toString().isEmpty)) {
+      // Urunsuz kalem: paket icindeki kategori kalemi duzenlenebilir; serbest kalem degil.
+      bool editable(Map it) =>
+          (it['product_id'] ?? '').toString().isNotEmpty || (b.isGroup && (it['category'] ?? '').toString().isNotEmpty);
+      if (!b.items.every(editable)) {
         skipped += b.items.length;
         continue;
       }
@@ -521,7 +535,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final have = {for (final p in _products) '${p['id']}'};
     final missing = [
       for (final p in ps)
-        if (!have.contains('${p['id']}')) p,
+        if (categoryOf(p) == null && !have.contains('${p['id']}')) p,
     ];
     if (missing.isNotEmpty) _products = [..._products, ...missing];
   }
@@ -571,6 +585,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
     });
   }
 
+  /// Pakete kategori kalemi ekler (yalniz satista): urun teslimatta secilir.
+  Future<void> _groupAddCategories(_BundleGroup g) async {
+    final picked = await showCategoryPicker(context, existing: {
+      for (final l in g.lines)
+        if (l.category != null) l.category!,
+    });
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() {
+      g.lines.addAll(picked.map((m) => _GroupLine(m, 1)));
+      g.linesEdited = true;
+    });
+  }
+
   void _groupSetLineQty(_BundleGroup g, _GroupLine l, double v) => setState(() {
         l.perPackage = v;
         g.linesEdited = true;
@@ -599,6 +626,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
   /// Paketi çöz: bileşenler normal satırlara döner; satır iskontosu paket
   /// fiyatını koruyacak şekilde hesaplanır (kampanya dahil).
   void _dissolveGroup(_BundleGroup g) {
+    if (g.lines.any((l) => l.category != null)) {
+      return _snack('Kategori kalemi olan paket çözülemez; kategori hakkı yalnız paket içinde satılır');
+    }
     final a = _groupAlloc(g);
     final rows = <_ItemRow>[];
     for (var i = 0; i < g.lines.length; i++) {
@@ -821,7 +851,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           else if (e is _BundleGroup && groups.contains(e))
             for (final l in e.lines)
               {
-                'product_id': l.productId,
+                if (l.category != null) 'category': l.category else 'product_id': l.productId,
                 'name_snapshot': l.name,
                 'quantity': l.perPackage * e.count,
                 // Liste fiyatı; paket fiyatını kalemlere sunucu dağıtır.
@@ -1633,10 +1663,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.lines[i].name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+                  Row(children: [
+                    if (g.lines[i].category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+                    Flexible(
+                      child: Text(g.lines[i].name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+                    ),
+                  ]),
                   const SizedBox(height: 2),
                   Text(
                     g.count == 1
@@ -1664,11 +1699,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
               ),
             ]),
           ),
-        TextButton.icon(
-          onPressed: () => _groupAddProducts(g),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Pakete ürün ekle'),
-        ),
+        Wrap(alignment: WrapAlignment.center, children: [
+          TextButton.icon(
+            onPressed: () => _groupAddProducts(g),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Pakete ürün ekle'),
+          ),
+          if (_direction == 'sale')
+            TextButton.icon(
+              onPressed: () => _groupAddCategories(g),
+              icon: const Icon(Icons.category_outlined, size: 18),
+              label: const Text('Kategori ekle'),
+            ),
+        ]),
       ]),
     );
   }

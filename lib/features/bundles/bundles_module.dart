@@ -8,9 +8,11 @@ import 'presentation/bundles_list_page.dart';
 
 // Diger modullerin (teklif formu) kullandigi yuzey: paket/urun secicileri
 // ve sunucuyla birebir fiyat dagitimi. Ic dosyalara dogrudan import edilmez.
-export 'data/bundle_pricing.dart' show allocateBundle, BundleLine;
+export 'data/bundle_pricing.dart' show allocateBundle, BundleLine, categoryOf, categoryProduct;
 export 'data/bundle_repository.dart' show bundleLinesOf;
 export 'presentation/widgets/bundle_picker_sheet.dart' show showBundlePicker;
+export 'presentation/widgets/bundle_ui.dart' show CategoryBadge;
+export 'presentation/widgets/category_picker_sheet.dart' show showCategoryPicker;
 export 'presentation/widgets/product_picker_sheet.dart' show showProductPicker;
 
 /// Urun paketleri modulunun disa actigi TEK yuzey.

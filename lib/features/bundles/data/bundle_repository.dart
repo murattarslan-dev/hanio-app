@@ -30,7 +30,7 @@ class BundleRepository {
   }
 
   /// Body: {name, code?, description?, price, currency, is_active,
-  ///        items:[{product_id, quantity}]}
+  ///        items:[{product_id | category, quantity}]}
   Future<Map<String, dynamic>> create(Map<String, dynamic> body) async {
     final resp = await _dio.post('/bundles', data: body);
     return Map<String, dynamic>.from(resp.data['data'] as Map);
@@ -64,6 +64,14 @@ class BundleRepository {
     return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
   }
 
+  /// Kategoriler ve ozetleri (urun sayisi, TRY ortalama liste fiyati, en sik
+  /// birim/KDV) — pakete kategori bileseni eklerken.
+  Future<List<Map<String, dynamic>>> categories() async {
+    final resp = await _dio.get('/products/categories');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   Future<FxTable> rates() async {
     try {
       final resp = await _dio.get('/exchange-rates/latest');
@@ -77,11 +85,17 @@ class BundleRepository {
   }
 }
 
-/// API yanitindaki bilesenleri (items[].product + quantity) satirlara cevirir.
+/// API yanitindaki bilesenleri satirlara cevirir: urun bileseni
+/// (items[].product) ya da kategori bileseni (items[].category + category_info).
 List<BundleLine> bundleLinesOf(Map<String, dynamic> bundle) => [
       for (final it in (bundle['items'] as List? ?? const []))
         if (it is Map && it['product'] is Map)
-          BundleLine(Map<String, dynamic>.from(it['product'] as Map), parseQty(it['quantity'])),
+          BundleLine(Map<String, dynamic>.from(it['product'] as Map), parseQty(it['quantity']))
+        else if (it is Map && (it['category'] ?? '').toString().isNotEmpty)
+          BundleLine(
+            categoryProduct('${it['category']}', it['category_info'] is Map ? it['category_info'] as Map : null),
+            parseQty(it['quantity']),
+          ),
     ];
 
 double parseQty(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;

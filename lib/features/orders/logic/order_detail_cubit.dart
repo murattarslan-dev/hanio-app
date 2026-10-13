@@ -56,9 +56,9 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     }
   }
 
-  Future<String?> deliver(List<Map<String, dynamic>> lines, {DateTime? deliveredAt}) async {
+  Future<String?> deliver(List<Map<String, dynamic>> lines, {DateTime? deliveredAt, String? contactId}) async {
     try {
-      await _repo.deliver(id, lines, deliveredAt: deliveredAt);
+      await _repo.deliver(id, lines, deliveredAt: deliveredAt, contactId: contactId);
       await load();
       return null;
     } catch (e) {

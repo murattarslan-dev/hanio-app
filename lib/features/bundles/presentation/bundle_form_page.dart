@@ -148,6 +148,19 @@ class _BundleFormPageState extends State<BundleFormPage> {
     });
   }
 
+  /// Kategori bileseni: musteri miktari kategorideki urunlerden teslimatta secer.
+  Future<void> _addCategories() async {
+    final picked = await showCategoryPicker(context, existing: {
+      for (final l in _lines)
+        if (l.category != null) l.category!,
+    });
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() {
+      _lines.addAll(picked.map((m) => BundleLine(m, 1)));
+      _showLineError = false;
+    });
+  }
+
   void _setQty(BundleLine l, double v) => setState(() => l.quantity = v < 0 ? 0 : v);
 
   void _remove(BundleLine l) => setState(() => _lines.remove(l));
@@ -201,7 +214,10 @@ class _BundleFormPageState extends State<BundleFormPage> {
       'currency': _currency,
       'is_active': _isActive,
       'items': [
-        for (final l in _lines) {'product_id': l.productId, 'quantity': l.quantity},
+        for (final l in _lines)
+          l.category != null
+              ? {'category': l.category, 'quantity': l.quantity}
+              : {'product_id': l.productId, 'quantity': l.quantity},
       ],
     };
     setState(() => _saving = true);
@@ -340,11 +356,21 @@ class _BundleFormPageState extends State<BundleFormPage> {
       title: _lines.isEmpty ? 'Paket içeriği' : 'Paket içeriği · ${_lines.length}',
       trailing: _lines.isEmpty
           ? null
-          : TextButton.icon(onPressed: _addProducts, icon: const Icon(Icons.add, size: 18), label: const Text('Ürün ekle')),
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton.icon(
+                  onPressed: _addCategories, icon: const Icon(Icons.category_outlined, size: 18), label: const Text('Kategori')),
+              TextButton.icon(onPressed: _addProducts, icon: const Icon(Icons.add, size: 18), label: const Text('Ürün')),
+            ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_lines.isEmpty)
-          _emptyLines(p)
-        else
+        if (_lines.isEmpty) ...[
+          _emptyLines(p),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _addCategories,
+            icon: const Icon(Icons.category_outlined, size: 18),
+            label: const Text('Kategori ekle (ör. 50 Abutment, ürün teslimatta seçilir)'),
+          ),
+        ] else
           for (var i = 0; i < _lines.length; i++) _lineRow(p, _lines[i], last: i == _lines.length - 1),
         if (missing.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -386,10 +412,20 @@ class _BundleFormPageState extends State<BundleFormPage> {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+            Row(children: [
+              if (l.category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+              Flexible(
+                child: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+              ),
+            ]),
             const SizedBox(height: 2),
-            Text('${money(unit, currency: _currency)} / ${l.unit}', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(
+              l.category != null
+                  ? 'Ort. ${money(unit, currency: _currency)} / ${l.unit} · ${l.product['product_count'] ?? 0} ürün'
+                  : '${money(unit, currency: _currency)} / ${l.unit}',
+              style: TextStyle(fontSize: 11.5, color: p.ink3),
+            ),
           ]),
         ),
         const SizedBox(width: 8),

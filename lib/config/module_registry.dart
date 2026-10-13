@@ -155,6 +155,16 @@ final List<ModuleConfig> kModuleConfigs = [
     itemTitle: (m) => _s(m['name']),
     itemSubtitle: (m) => money(m['price'], currency: _s(m['currency'])),
   ),
+  // Seri / lot (UTS) takibi: ozel modul (features/entitlements); burada yalniz menu/baslik.
+  ModuleConfig(
+    key: 'serials',
+    path: 'serials',
+    title: 'Seri / Lot Takibi',
+    icon: Icons.qr_code_2,
+    color: const Color(0xFF7C3AED),
+    itemTitle: (m) => _s(m['serial_no'] ?? m['lot_no']),
+    itemSubtitle: (m) => _s(m['customer_name']),
+  ),
   ModuleConfig(
     key: 'warehouses',
     path: 'warehouses',

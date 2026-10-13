@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/location_picker.dart';
+import '../../entitlements/entitlements_module.dart';
 import '../../orders/orders_module.dart';
 import '../data/partner_insights.dart';
 import '../data/partner_repository.dart';
@@ -133,14 +134,19 @@ class _View extends StatelessWidget {
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
       ),
+      if (_isCustomer(s)) CustomerEntitlementsCard(customerId: id, reloadKey: s.partner),
       _PaymentsCard(payments: s.insights.payments),
       _TopProductsCard(products: s.insights.topProducts),
       _RecentOrdersCard(orders: s.insights.recentOrders),
     ]);
   }
 
+  /// Haklar karti yalniz musteri rolundeki partnerlerde (tedarikcide anlamsiz).
+  static bool _isCustomer(PartnerDetailState s) => s.partner['is_customer'] != false;
+
   Widget _web(BuildContext context, PartnerDetailState s) {
     final left = <Widget>[
+      if (_isCustomer(s)) CustomerEntitlementsCard(customerId: id, reloadKey: s.partner),
       _ContactsCard(
         contacts: s.contacts,
         addLabel: 'Kişi Ekle',
