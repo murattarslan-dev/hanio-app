@@ -170,13 +170,20 @@ class _EntityFormState extends State<EntityForm> {
           width: 96,
           height: 96,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(shape: shape, borderRadius: radius, color: scheme.surfaceContainerHighest),
+          // Beyaz zemin: logo/fotograf renkli zeminle cakismasin; gorsel yoksa ana renkte ikon.
+          decoration: BoxDecoration(
+            shape: shape,
+            borderRadius: radius,
+            color: Colors.white,
+            border: Border.all(color: scheme.outlineVariant),
+          ),
           child: _uploading
               ? const Center(child: CircularProgressIndicator())
               : (url.isEmpty
-                  ? Icon(widget.circleImage ? Icons.person : Icons.business, size: 40, color: scheme.outline)
+                  ? Icon(widget.circleImage ? Icons.person_outline : Icons.business_outlined,
+                      size: 40, color: scheme.primary)
                   : Image.network(url, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(Icons.broken_image_outlined, color: scheme.outline))),
+                      errorBuilder: (_, __, ___) => Icon(Icons.broken_image_outlined, color: scheme.primary))),
         ),
         TextButton.icon(
           onPressed: _uploading ? null : _pickImage,

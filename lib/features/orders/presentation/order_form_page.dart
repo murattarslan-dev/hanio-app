@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
+import '../../../core/widgets/vat_mode.dart';
 import '../../bundles/bundles_module.dart';
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
@@ -94,7 +95,8 @@ class _BundleGroup {
   double count = 1;
   bool expanded = false;
   bool linesEdited = false;
-  double? overridePrice; // elle girilen paket fiyatı (form para biriminde)
+  double? overridePrice; // elle girilen paket fiyatı (KDV hariç, form para biriminde)
+  VatMode vat = VatMode.excl; // fiyat kutusuna KDV dahil mi yazılıyor
   final priceC = TextEditingController();
 
   bool get customized => linesEdited || overridePrice != null;
@@ -426,7 +428,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         final fx = _fxRate;
         final conv = fx > 0 ? _r2(v / fx) : g.overridePrice!;
         g.overridePrice = conv;
-        g.priceC.text = numToInput(conv);
+        g.priceC.text = numToInput(g.vat == VatMode.incl ? vatInclusive(conv, _groupVatRate(g)) : conv);
       });
     });
   }
@@ -610,7 +612,30 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   void _groupSetPrice(_BundleGroup g, String text) => setState(() {
         final t = text.trim();
-        g.overridePrice = t.isEmpty ? null : (double.tryParse(unformatInput(t)) ?? 0);
+        final v = double.tryParse(unformatInput(t)) ?? 0;
+        // KDV dahil yazildiysa paketin agirlikli KDV oraniyla hariçe cevrilir.
+        g.overridePrice = t.isEmpty ? null : (g.vat == VatMode.incl ? vatExclusive(v, _groupVatRate(g)) : v);
+      });
+
+  /// Paketin efektif KDV orani: bilesen liste tutarlariyla agirlikli ortalama
+  /// (sunucu paket fiyatini kalemlere bu oranla dagittigi icin birebir tutar).
+  double _groupVatRate(_BundleGroup g) {
+    var w = 0.0, wt = 0.0;
+    for (final l in g.lines) {
+      final v = _lineUnit(l) * l.perPackage;
+      w += v;
+      wt += v * _lineTaxRate(l);
+    }
+    if (w > 0) return wt / w;
+    return g.lines.isEmpty ? 0 : g.lines.fold(0.0, (s, l) => s + _lineTaxRate(l)) / g.lines.length;
+  }
+
+  /// KDV modunu degistir: elle girilmis tutar ayni fiyati gosterecek sekilde cevrilir.
+  void _groupSetVat(_BundleGroup g, VatMode m) => setState(() {
+        g.vat = m;
+        if (g.overridePrice != null) {
+          g.priceC.text = numToInput(m == VatMode.incl ? vatInclusive(g.overridePrice!, _groupVatRate(g)) : g.overridePrice!);
+        }
       });
 
   void _groupResetPrice(_BundleGroup g) => setState(() {
@@ -1564,18 +1589,36 @@ class _OrderFormPageState extends State<OrderFormPage> {
             const SizedBox(width: 10),
             Expanded(
               child: _labeledSm(
-                'Paket fiyatı (KDV hariç)',
+                g.vat == VatMode.incl ? 'Paket fiyatı (KDV dahil)' : 'Paket fiyatı (KDV hariç)',
                 TextField(
                   controller: g.priceC,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
                   onChanged: (t) => _groupSetPrice(g, t),
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface),
-                  decoration: _inputDec(money(price), fill: p.surface).copyWith(
+                  decoration: _inputDec(
+                          money(g.vat == VatMode.incl ? vatInclusive(price, _groupVatRate(g)) : price),
+                          fill: p.surface)
+                      .copyWith(
                     hintStyle: TextStyle(color: p.onSurface, fontSize: 14, fontWeight: FontWeight.w700),
                     suffixText: _currency,
                   ),
                 ),
+              ),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+          child: Row(children: [
+            VatModeToggle(mode: g.vat, onChanged: (m) => _groupSetVat(g, m)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                g.vat == VatMode.incl
+                    ? 'KDV hariç ${money(price, currency: _currency)} kaydedilir'
+                    : 'KDV dahil ${money(vatInclusive(price, _groupVatRate(g)), currency: _currency)}',
+                style: TextStyle(fontSize: 11.5, color: g.vat == VatMode.incl ? p.primaryInk : p.ink3),
               ),
             ),
           ]),

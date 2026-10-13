@@ -68,6 +68,26 @@ class BundleLine {
 
   /// Liste fiyati [cur] birimine cevrilmis.
   double unitIn(String cur, FxTable fx) => fx.convert(listPrice, currency, cur);
+
+  /// Bilesenin KDV orani (%); kategori bileseninde kategorinin en sik orani.
+  double get taxRate => parseNum(product['tax_rate']) ?? 0;
+}
+
+/// Paketin efektif KDV orani: bilesenlerin liste tutarlariyla agirlikli
+/// ortalama. Sunucu paket fiyatini kalemlere liste tutariyla orantili
+/// dagittigindan, KDV dahil fiyat / (1 + bu oran) kalemlerin KDV dahil
+/// toplamini girilen tutara esitler. Liste toplami 0 ise miktarla agirliklanir.
+double bundleVatRate(Iterable<BundleLine> lines, String cur, FxTable fx) {
+  var w = 0.0, wt = 0.0, q = 0.0, qt = 0.0;
+  for (final l in lines) {
+    final v = l.unitIn(cur, fx) * l.quantity;
+    w += v;
+    wt += v * l.taxRate;
+    q += l.quantity;
+    qt += l.quantity * l.taxRate;
+  }
+  if (w > 0) return wt / w;
+  return q > 0 ? qt / q : 0;
 }
 
 /// Bilesenlerin liste toplami, paket para biriminde (paket basina).

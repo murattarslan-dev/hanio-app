@@ -5,6 +5,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/vat_mode.dart';
 import '../../../core/utils/format.dart';
 import '../bundles_module.dart';
 import '../data/bundle_pricing.dart';
@@ -34,6 +35,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
   FxTable _fx = const FxTable.empty();
   String _currency = 'TRY';
   _PriceMode _mode = _PriceMode.amount;
+  VatMode _vat = VatMode.excl; // tutar girisi KDV dahil mi (kayit her zaman haric)
   bool _isActive = true;
   bool _loading = true, _saving = false;
   bool _showLineError = false;
@@ -87,13 +89,36 @@ class _BundleFormPageState extends State<BundleFormPage> {
   double _num(TextEditingController c) => double.tryParse(unformatInput(c.text)) ?? 0;
   double get _listTotal => bundleListTotal(_lines, _currency, _fx);
 
+  /// Bilesenlerin agirlikli KDV orani (KDV dahil girisi hariçe cevirmek icin).
+  double get _vatRate => bundleVatRate(_lines, _currency, _fx);
+
   /// Paket fiyati (KDV haric). Tutar bos birakilirsa liste toplami kullanilir.
+  /// KDV dahil girildiyse efektif oranla hariçe cevrilir.
   double get _price {
     if (_mode == _PriceMode.percent) return _listTotal * (1 - _num(_pctC) / 100);
-    return _priceC.text.trim().isEmpty ? _listTotal : _num(_priceC);
+    if (_priceC.text.trim().isEmpty) return _listTotal;
+    return _vat == VatMode.incl ? vatExclusive(_num(_priceC), _vatRate) : _num(_priceC);
+  }
+
+  /// KDV modunu degistir: yazili tutar ayni paket fiyatini gosterecek sekilde cevrilir.
+  void _setVat(VatMode m) {
+    if (m == _vat) return;
+    setState(() {
+      if (_priceC.text.trim().isNotEmpty) {
+        final v = _num(_priceC);
+        _priceC.text = numToInput(m == VatMode.incl ? vatInclusive(v, _vatRate) : _round2(vatExclusive(v, _vatRate)));
+      }
+      _vat = m;
+    });
   }
 
   double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+  /// Oran etiketi: tum bilesenler ayni orandaysa "%20", degilse "ort. %18,3".
+  String get _vatRateLabel {
+    final rates = {for (final l in _lines) l.taxRate};
+    return rates.length <= 1 ? '%${qty(_vatRate)}' : 'ort. %${pctLabel(_vatRate)}';
+  }
 
   void _setMode(_PriceMode m) {
     if (m == _mode) return;
@@ -102,7 +127,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
       if (m == _PriceMode.percent) {
         _pctC.text = _listTotal > 0 ? pctLabel(bundleSavingPct(_listTotal, price)) : '';
       } else {
-        _priceC.text = numToInput(_round2(price));
+        _priceC.text = numToInput(_vat == VatMode.incl ? vatInclusive(price, _vatRate) : _round2(price));
       }
       _mode = m;
     });
@@ -513,6 +538,22 @@ class _BundleFormPageState extends State<BundleFormPage> {
           const SizedBox(width: 8),
           _currencySel(),
         ]),
+        if (_mode == _PriceMode.amount) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            VatModeToggle(mode: _vat, onChanged: _setVat),
+          ]),
+          if (_priceC.text.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            VatHint(
+              mode: _vat,
+              amount: _num(_priceC),
+              ratePct: _vatRate,
+              currency: _currency,
+              rateLabel: _vatRateLabel,
+            ),
+          ],
+        ],
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final v in const [5.0, 10.0, 15.0, 20.0])
@@ -542,6 +583,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                 SavingBadge(pct: bundleSavingPct(list, price)),
               ]),
             ]),
+            const SizedBox(height: 6),
+            _sumRow(p, 'KDV dahil ($_vatRateLabel)', money(vatInclusive(price, _vatRate), currency: _currency)),
             if (usingList && _lines.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text('Tutar boş: paket liste toplamından satılır.',

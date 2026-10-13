@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
+import '../../../core/widgets/vat_mode.dart';
 import '../data/product_repository.dart';
 import '../products_module.dart';
 
@@ -25,6 +26,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
   String _currency = 'TRY';
   String _costCurrency = 'TRY';
   String _tracking = 'none'; // none | serial | lot (UTS)
+  /// Fiyat giris modu (alis/satis ayri). Kayitta her zaman KDV haric gider.
+  final _vat = {'price': VatMode.excl, 'cost': VatMode.excl};
   bool _isActive = true;
   bool _isFeatured = false;
   String? _image;
@@ -39,6 +42,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
     for (final k in _keys) {
       _c[k] = TextEditingController();
     }
+    // KDV orani degisince "KDV dahil/haric karsiligi" ipucu tazelensin.
+    _c['tax_rate']!.addListener(() {
+      if (mounted) setState(() {});
+    });
     if (widget.id == null) {
       _c['unit']!.text = 'adet';
       _loading = false;
@@ -114,6 +121,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
       final t = _c[k]!.text.trim();
       if (t.isEmpty) continue;
       body[k] = (_money.contains(k) || k == 'tax_rate' || k == 'discount_rate') ? _num(t) : t;
+      // KDV dahil girilen fiyat KDV haric olarak kaydedilir.
+      if (_money.contains(k) && _vat[k] == VatMode.incl) body[k] = vatExclusive(_num(t), _taxRate);
     }
     setState(() => _saving = true);
     try {
@@ -293,10 +302,26 @@ class _ProductFormPageState extends State<ProductFormPage> {
     );
   }
 
+  double get _taxRate => _num(_c['tax_rate']!.text);
+
+  /// Modu degistirirken girilen tutari cevir: ayni fiyat korunur.
+  void _setVat(String key, VatMode m) {
+    if (_vat[key] == m) return;
+    setState(() {
+      final t = _c[key]!.text.trim();
+      if (t.isNotEmpty) {
+        final v = _num(t);
+        _c[key]!.text = numToInput(m == VatMode.incl ? vatInclusive(v, _taxRate) : vatExclusive(v, _taxRate));
+      }
+      _vat[key] = m;
+    });
+  }
+
   Widget _moneyInput(String key) {
     final p = context.palette;
     return TextFormField(
       controller: _c[key],
+      onChanged: (_) => setState(() {}),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [ThousandsInputFormatter()],
       style: TextStyle(fontSize: 14, color: p.onSurface),
@@ -399,7 +424,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
             child: Icon(icon, size: 15, color: iconColor),
           ),
           const SizedBox(width: 8),
-          Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+          Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface))),
+          VatModeToggle(mode: _vat[key]!, onChanged: (m) => _setVat(key, m)),
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -407,6 +433,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
           const SizedBox(width: 7),
           _currencySel(currency, onCurrency),
         ]),
+        if (_c[key]!.text.trim().isNotEmpty) ...[
+          const SizedBox(height: 6),
+          VatHint(mode: _vat[key]!, amount: _num(_c[key]!.text), ratePct: _taxRate, currency: currency),
+        ],
       ]),
     );
   }
