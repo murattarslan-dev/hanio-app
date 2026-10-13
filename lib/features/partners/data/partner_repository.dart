@@ -119,7 +119,7 @@ class PartnerRepository {
   /// Dort istek atar:
   ///   GET /orders?customer_id=..&limit=100    (created_at DESC)
   ///   GET /payments?customer_id=..&limit=100  (received_at DESC)
-  ///   GET /customers/:id/top-products         (en cok alinan urunler)
+  ///   GET /customers/:id/top-products         (en cok alinan urunler — teslim edilen miktara gore)
   ///   GET /customers/:id/stats                (ort. tahsilat suresi)
   Future<PartnerInsights> insights(String id) async {
     final results = await Future.wait([

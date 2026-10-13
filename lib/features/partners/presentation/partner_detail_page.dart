@@ -583,7 +583,7 @@ class _TopProductsCard extends StatelessWidget {
     if (products.isEmpty) {
       return HanioSectionCard(
         label: 'En Çok Aldığı Ürünler',
-        child: Text('Henüz ürün hareketi yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text('Henüz teslim edilmiş ürün yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
       );
     }
     final maxQ = products.map((e) => e.quantity).reduce((a, b) => a > b ? a : b);
