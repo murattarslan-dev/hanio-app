@@ -349,8 +349,10 @@ pw.TableRow _packageRow(OrderLineBlock b, List<String> cols, String cur, PdfColo
             pw.Container(
               padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               decoration: pw.BoxDecoration(color: accent, borderRadius: pw.BorderRadius.circular(3)),
+              // const degil: Flutter 3.35 (CI) analizcisi PdfColors.white'i const ifadede kabul etmez.
+              // ignore: prefer_const_constructors
               child: pw.Text('PAKET',
-                  style: const pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white)),
+                  style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white)),
             ),
             pw.SizedBox(width: 5),
             pw.Expanded(child: pw.Text(b.groupName, style: bold)),
