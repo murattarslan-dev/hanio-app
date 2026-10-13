@@ -37,31 +37,6 @@ class _DetailView extends StatelessWidget {
   const _DetailView({required this.id});
   final String id;
 
-  Future<void> _delete(BuildContext context) async {
-    final p = context.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu sipariş ve kalemleri/taksitleri silinecek. Cari hesaptaki borç kaydı geri alınır; '
-            'bu siparişe alınan tahsilatlar müşterinin avansına geçer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    if (!context.mounted) return;
-    final err = await context.read<OrderDetailCubit>().remove();
-    if (!context.mounted) return;
-    if (err == null) {
-      context.goOrders();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
-  }
-
   /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
   Future<void> _setStatus(BuildContext context, Map<String, dynamic> order, String s) async {
     final cubit = context.read<OrderDetailCubit>();
@@ -72,11 +47,6 @@ class _DetailView extends StatelessWidget {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(err ?? 'Durum güncellendi: ${orderStatusLabels[s] ?? s}')));
   }
-
-  /// API kuraliyla ayni (order.statusTransitionError): taslaga donus yok;
-  /// taslak dogrudan "Teslim" yapilamaz.
-  static bool _canTransition(String from, String to) =>
-      from == to || (to != 'draft' && !(from == 'draft' && to == 'delivered'));
 
   Future<bool?> _confirmStatus(BuildContext context, Map<String, dynamic> o, String to) {
     final p = context.palette;
@@ -228,7 +198,6 @@ class _DetailView extends StatelessWidget {
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   onPressed: () => _openSummary(context, state.order),
                 ),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
               ]
             : <Widget>[];
         final title = purchase ? 'Alış siparişi' : 'Sipariş';
@@ -367,6 +336,8 @@ class _DetailView extends StatelessWidget {
           label: const Text('Alışverişi Onayla', style: TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
+      children.add(const SizedBox(height: 8));
+      children.add(_cancelButton(context, o, label: 'İptal et'));
       children.add(const SizedBox(height: 10));
       children.add(Container(
         decoration: BoxDecoration(
@@ -384,17 +355,8 @@ class _DetailView extends StatelessWidget {
       children.add(const SizedBox(height: 12));
     }
 
-    // Durum seçici (setStatus için korunur)
-    children.add(_sectionLabel(p, 'Durum'));
-    children.add(const SizedBox(height: 8));
-    children.add(Wrap(spacing: 8, runSpacing: 8, children: [
-      for (final e in orderStatusLabels.entries)
-        _selectChip(p, e.value,
-              selected: st == e.key,
-              enabled: _canTransition(st, e.key),
-              onTap: st == e.key || !_canTransition(st, e.key) ? null : () => _setStatus(context, o, e.key)),
-    ]));
-    children.add(const SizedBox(height: 14));
+    // Durum cipleri yok: durum yalniz aksiyonlarla degisir (onay/iptal
+    // dugmeleri; "Teslim" tum kalemler teslim edilince kendiliginden).
 
     // Ürün Teslimatı
     children.add(_sectionTitle(p, 'Ürün Teslimatı'));
@@ -424,6 +386,12 @@ class _DetailView extends StatelessWidget {
           label: Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
+    }
+
+    // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol).
+    if (st == 'confirmed') {
+      children.add(const SizedBox(height: 8));
+      children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
     }
 
     // Ödeme Planı
@@ -699,16 +667,18 @@ class _DetailView extends StatelessWidget {
           icon: Icon(purchase ? Icons.call_received : Icons.local_shipping_outlined),
           label: Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)'),
         ),
-      const SizedBox(height: 14),
-      Text('Durum', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final e in orderStatusLabels.entries)
-          _selectChip(p, e.value,
-              selected: st == e.key,
-              enabled: _canTransition(st, e.key),
-              onTap: st == e.key || !_canTransition(st, e.key) ? null : () => _setStatus(context, o, e.key)),
-      ]),
+      if (st == 'draft') ...[
+        FilledButton.icon(
+          onPressed: () => _setStatus(context, o, 'confirmed'),
+          icon: const Icon(Icons.done_all, size: 18),
+          label: const Text('Alışverişi Onayla'),
+        ),
+        const SizedBox(height: 8),
+        _cancelButton(context, o, label: 'İptal et'),
+      ] else if (st == 'confirmed') ...[
+        const SizedBox(height: 8),
+        _cancelButton(context, o, label: 'Siparişi iptal et'),
+      ],
     ]));
 
     final mainCol = <Widget>[itemsCard];
@@ -745,9 +715,6 @@ class _DetailView extends StatelessWidget {
         padding: const EdgeInsets.only(left: 2),
         child: Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
       );
-
-  Widget _sectionLabel(AppPalette p, String t) => Text(t.toUpperCase(),
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3));
 
   Widget _softCard(AppPalette p, {required Widget child, EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 16)}) => Container(
         width: double.infinity,
@@ -886,26 +853,17 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  /// [enabled]=false: bu duruma gecilemez (soluk, tiklanmaz).
-  Widget _selectChip(AppPalette p, String label, {required bool selected, bool enabled = true, VoidCallback? onTap}) =>
-      Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Opacity(
-            opacity: enabled || selected ? 1 : .4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: selected ? p.primary : p.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: selected ? p.primary : p.line2),
-              ),
-              child: Text(label,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.ink2)),
-            ),
-          ),
-        ),
-      );
+  /// Iptal: onay penceresi etkisini anlatir (taslakta cari etkilenmez).
+  Widget _cancelButton(BuildContext context, Map<String, dynamic> o, {required String label}) {
+    final p = context.palette;
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () => _setStatus(context, o, 'cancelled'),
+        icon: Icon(Icons.close, size: 18, color: p.danger),
+        label: Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: p.danger)),
+        style: OutlinedButton.styleFrom(side: BorderSide(color: p.danger.withValues(alpha: .5))),
+      ),
+    );
+  }
 }

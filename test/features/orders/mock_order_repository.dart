@@ -73,8 +73,6 @@ class MockOrderRepository implements OrderRepository {
   @override
   Future<void> setStatus(String id, String status) => _run('setStatus', [id, status], () {});
 
-  @override
-  Future<void> delete(String id) => _run('delete', [id], () {});
 
   @override
   Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt, String? contactId}) =>

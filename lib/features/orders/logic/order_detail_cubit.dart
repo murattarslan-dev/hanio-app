@@ -83,13 +83,4 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
       return apiErrorMessage(e);
     }
   }
-
-  Future<String?> remove() async {
-    try {
-      await _repo.delete(id);
-      return null;
-    } catch (e) {
-      return apiErrorMessage(e);
-    }
-  }
 }

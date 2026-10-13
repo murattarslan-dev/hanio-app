@@ -53,7 +53,6 @@ class OrderRepository {
 
   Future<void> setStatus(String id, String status) async =>
       _dio.patch('/orders/$id/status', data: {'status': status});
-  Future<void> delete(String id) async => _dio.delete('/orders/$id');
 
   /// Teslimat: kalemleri (order_item_id + warehouse_id + quantity) teslim eder,
   /// urunlu kalemlerde depodan stok cikisi yapar.
