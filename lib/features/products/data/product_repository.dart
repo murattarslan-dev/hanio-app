@@ -66,7 +66,6 @@ class ProductRepository {
   Future<void> create(Map<String, dynamic> body) async => _dio.post('/products', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/products/$id', data: body);
-  Future<void> delete(String id) async => _dio.delete('/products/$id');
 
   /// Gorsel sec+yukle, sonra urune image_url olarak yaz.
   Future<void> setImage(String id, XFile file) async {

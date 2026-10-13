@@ -54,9 +54,11 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
     }
   }
 
-  Future<String?> remove() async {
+  /// Partner silinmez; pasife alinir (status=passive) ya da yeniden aktiflesir.
+  Future<String?> setActive(bool active) async {
     try {
-      await _repo.delete(id);
+      await _repo.update(id, {'status': active ? 'active' : 'passive'});
+      await load();
       return null;
     } catch (e) {
       return apiErrorMessage(e);

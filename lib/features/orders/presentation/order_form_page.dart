@@ -167,6 +167,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
       } catch (_) {}
       Map<String, dynamic>? order;
       if (_isEdit) order = await _repo.detail(widget.id!);
+      // Duzenlenen teklifin partneri sonradan pasife alinmis olabilir: secici
+      // yalniz aktifleri getirdiginden kendi partnerini listeye ekle.
+      final ocid = (order?['customer_id'] ?? '').toString();
+      if (ocid.isNotEmpty && !partners.any((m) => '${m['id']}' == ocid)) {
+        try {
+          partners.add(await _repo.customerDetail(ocid));
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _allPartners = partners;

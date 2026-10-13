@@ -39,28 +39,34 @@ class _View extends StatelessWidget {
     if (err != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
   }
 
-  Future<void> _delete(BuildContext context) async {
+  /// Urun silinmez: pasife alinir / yeniden aktiflesir (onay penceresiyle).
+  Future<void> _toggleActive(BuildContext context, Map<String, dynamic> product) async {
     final p = context.palette;
+    final cubit = context.read<ProductDetailCubit>();
+    final passive = product['is_active'] == false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu ürün kalıcı olarak silinecek.'),
+        title: Text(passive ? 'Ürün aktifleştirilsin mi?' : 'Ürün pasife alınsın mı?'),
+        content: Text(passive
+            ? 'Ürün yeniden teklif ve sipariş oluştururken listelenir.'
+            : 'Pasif ürün yeni teklif, sipariş ve paket oluştururken listelenmez. Geçmiş siparişler, '
+                'stok ve seri kayıtları korunur; istediğinizde yeniden aktifleştirebilirsiniz.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          FilledButton(
+            style: passive ? null : FilledButton.styleFrom(backgroundColor: p.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
+          ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !context.mounted) return;
+    final err = await cubit.setActive(passive);
     if (!context.mounted) return;
-    final err = await context.read<ProductDetailCubit>().remove();
-    if (!context.mounted) return;
-    if (err == null) {
-      context.goProducts();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(err ?? (passive ? 'Ürün aktifleştirildi' : 'Ürün pasife alındı'))));
   }
 
   @override
@@ -71,7 +77,11 @@ class _View extends StatelessWidget {
         final actions = loaded
             ? [
                 IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => context.goEditProduct(id)),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
+                IconButton(
+                  tooltip: state.product['is_active'] == false ? 'Aktifleştir' : 'Pasife al',
+                  icon: Icon(state.product['is_active'] == false ? Icons.check_circle_outline : Icons.block),
+                  onPressed: () => _toggleActive(context, state.product),
+                ),
               ]
             : <Widget>[];
         final body = switch (state.status) {
@@ -299,6 +309,7 @@ class _View extends StatelessWidget {
 
     final tagChips = <Widget>[
       if (pr['is_active'] == true) _chip(p, 'Aktif', p.primaryTint, p.primaryInk),
+      if (pr['is_active'] == false) _chip(p, 'Pasif', p.surfaceAlt, p.ink3),
       if (pr['is_featured'] == true) _chip(p, 'Öne çıkan', p.accentBg, p.accentInk),
       if ((pr['category'] ?? '').toString().isNotEmpty) _chip(p, pr['category'].toString(), p.surfaceAlt, p.ink2),
     ];

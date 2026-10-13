@@ -99,7 +99,6 @@ class PartnerRepository {
   Future<void> create(Map<String, dynamic> body) async => _dio.post('/customers', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/customers/$id', data: body);
-  Future<void> delete(String id) async => _dio.delete('/customers/$id');
 
   Future<String> uploadImage(XFile file) async {
     final MultipartFile mf = kIsWeb

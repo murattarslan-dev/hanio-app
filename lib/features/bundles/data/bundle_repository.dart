@@ -54,6 +54,7 @@ class BundleRepository {
     final resp = await _dio.get('/products', queryParameters: {
       'page': page,
       'limit': limit,
+      'active': true, // pasif urun teklif/pakete eklenemez
       if (q.isNotEmpty) 'q': q,
       if (q.isEmpty) 'sort': 'popular',
       if (q.isEmpty && customerId != null) 'customer_id': customerId,

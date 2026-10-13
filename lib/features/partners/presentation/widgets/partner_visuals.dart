@@ -52,7 +52,11 @@ class PartnerNet {
 List<Widget> partnerRoleChips(Map<String, dynamic> m) => [
       if (m['is_customer'] == true) const HanioChip('Müşteri'),
       if (m['is_supplier'] == true) const HanioChip('Tedarikçi', tone: HanioTone.amber),
+      if (isPassivePartner(m)) const HanioChip('Pasif', tone: HanioTone.neutral),
     ];
+
+/// Pasif partner: silinmez; teklif/siparis secicilerinde listelenmez.
+bool isPassivePartner(Map<String, dynamic> m) => (m['status'] ?? '') == 'passive';
 
 /// "Borçlu" kirmizi rozeti — YALNIZCA vadesi gecmis odemesi olan partnerlerde.
 class PartnerDebtorChip extends StatelessWidget {

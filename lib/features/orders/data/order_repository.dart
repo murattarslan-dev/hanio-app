@@ -81,8 +81,9 @@ class OrderRepository {
 
   /// Partner tam kayitlari: satis/alis yonune gore (is_customer/is_supplier)
   /// filtreleme icin ham kayitlar.
+  /// Teklif/siparis secicisi: yalniz aktif partnerler (pasifler listelenmez).
   Future<List<Map<String, dynamic>>> partnersFull() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
+    final resp = await _dio.get('/customers', queryParameters: {'limit': 100, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -95,8 +96,9 @@ class OrderRepository {
   }
 
   /// Urun kalemleri icin: fiyat/kdv otomatik doldurma.
+  /// Yalniz aktif urunler (pasif urun teklifte secilemez).
   Future<List<Map<String, dynamic>>> products() async {
-    final resp = await _dio.get('/products', queryParameters: {'limit': 200});
+    final resp = await _dio.get('/products', queryParameters: {'limit': 200, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -119,7 +121,7 @@ class OrderRepository {
 
   /// Barkoda birebir uyan urun (sunucuda arar; 200'luk liste sinirina takilmaz).
   Future<Map<String, dynamic>?> productByBarcode(String code) async {
-    final resp = await _dio.get('/products', queryParameters: {'q': code, 'limit': 20});
+    final resp = await _dio.get('/products', queryParameters: {'q': code, 'limit': 20, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     for (final e in data) {
       if ((e['barcode'] ?? '').toString() == code) return Map<String, dynamic>.from(e as Map);
