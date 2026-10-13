@@ -33,30 +33,52 @@ class _View extends StatelessWidget {
   const _View({required this.id});
   final String id;
 
-  Future<void> _delete(BuildContext context) async {
+  /// Paket silinmez: pasife alinir / aktiflesir. Pasif urun iceren paket
+  /// aktiflestirilemez; pencere urunu cikarmak icin duzenlemeye yonlendirir.
+  Future<void> _toggleActive(BuildContext context, Map<String, dynamic> b) async {
     final p = context.palette;
+    final cubit = context.read<BundleDetailCubit>();
+    final passive = b['is_active'] == false;
+    final blocked = passiveProductsOf(b);
+    if (passive && blocked.isNotEmpty) {
+      final edit = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Paket aktifleştirilemez'),
+          content: Text('Pakette pasif ürün var: ${blocked.join(', ')}.\n\n'
+              'Paketi aktifleştirmek için önce bu ürünü paketten çıkarın ya da ürünü yeniden aktifleştirin.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Kapat')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Paketi düzenle')),
+          ],
+        ),
+      );
+      if (edit == true && context.mounted) context.goEditBundle(id);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Paket silinsin mi?'),
-        content: const Text('Paket tanımı silinir. Bu paketin eklendiği teklifler etkilenmez.'),
+        title: Text(passive ? 'Paket aktifleştirilsin mi?' : 'Paket pasife alınsın mı?'),
+        content: Text(passive
+            ? 'Paket yeniden teklif oluştururken listelenir.'
+            : 'Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği teklifler etkilenmez; '
+                'istediğinizde yeniden aktifleştirebilirsiniz.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: p.danger),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil')),
+            style: passive ? null : FilledButton.styleFrom(backgroundColor: p.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
+          ),
         ],
       ),
     );
     if (ok != true || !context.mounted) return;
-    final err = await context.read<BundleDetailCubit>().remove();
+    final err = await cubit.setActive(passive);
     if (!context.mounted) return;
-    if (err == null) {
-      context.goBundles();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(err ?? (passive ? 'Paket aktifleştirildi' : 'Paket pasife alındı'))));
   }
 
   @override
@@ -67,7 +89,11 @@ class _View extends StatelessWidget {
         final actions = loaded
             ? [
                 IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => context.goEditBundle(id)),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
+                IconButton(
+                  tooltip: state.bundle['is_active'] == false ? 'Aktifleştir' : 'Pasife al',
+                  icon: Icon(state.bundle['is_active'] == false ? Icons.check_circle_outline : Icons.block),
+                  onPressed: () => _toggleActive(context, state.bundle),
+                ),
               ]
             : <Widget>[];
         final body = switch (state.status) {
@@ -104,6 +130,7 @@ class _View extends StatelessWidget {
     final b = state.bundle;
     final s = BundleSummary(b, state.fx);
     final desc = (b['description'] ?? '').toString();
+    final blocked = passiveProductsOf(b);
 
     final profile = _card(p, child: Column(children: [
       const BundleAvatar(size: 64),
@@ -121,6 +148,24 @@ class _View extends StatelessWidget {
             : _chip(p, 'Pasif', p.surfaceAlt, p.ink3),
         _chip(p, bundleCountLabel(s), p.surfaceAlt, p.ink2),
       ]),
+      if (blocked.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Pakette pasif ürün var: ${blocked.join(', ')}. Paket bu ürün çıkarılana kadar pasif kalır.',
+                style: TextStyle(fontSize: 12.5, height: 1.35, color: p.danger, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ]),
+        ),
+      ],
       const SizedBox(height: 14),
       SizedBox(
         width: double.infinity,
@@ -225,6 +270,7 @@ class _View extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 if (l.category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+                if (l.isPassive) ...[const CategoryBadge(label: 'Pasif', muted: true), const SizedBox(width: 6)],
                 Flexible(
                   child: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),

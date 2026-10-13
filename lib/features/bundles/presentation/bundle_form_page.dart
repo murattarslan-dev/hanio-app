@@ -186,6 +186,12 @@ class _BundleFormPageState extends State<BundleFormPage> {
     });
   }
 
+  /// Paketteki pasif urunler: varken paket aktif olamaz.
+  List<String> get _passiveNames => [
+        for (final l in _lines)
+          if (l.isPassive) l.name,
+      ];
+
   void _setQty(BundleLine l, double v) => setState(() => l.quantity = v < 0 ? 0 : v);
 
   void _remove(BundleLine l) => setState(() => _lines.remove(l));
@@ -237,7 +243,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
       'description': _desc.text.trim(),
       'price': price,
       'currency': _currency,
-      'is_active': _isActive,
+      // Pasif urun iceren paket aktif kaydedilemez (sunucu da reddeder).
+      'is_active': _isActive && _passiveNames.isEmpty,
       'items': [
         for (final l in _lines)
           l.category != null
@@ -439,6 +446,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               if (l.category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+              if (l.isPassive) ...[const CategoryBadge(label: 'Pasif', muted: true), const SizedBox(width: 6)],
               Flexible(
                 child: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
@@ -625,9 +633,14 @@ class _BundleFormPageState extends State<BundleFormPage> {
         dense: true,
         activeThumbColor: p.primary,
         title: Text('Aktif', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
-        subtitle: Text('Pasif paketler teklife eklenirken listelenmez', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-        value: _isActive,
-        onChanged: (v) => setState(() => _isActive = v),
+        subtitle: Text(
+          _passiveNames.isEmpty
+              ? 'Pasif paketler teklife eklenirken listelenmez'
+              : 'Pakette pasif ürün var (${_passiveNames.join(', ')}); çıkarılana kadar paket pasif kalır',
+          style: TextStyle(fontSize: 11.5, color: _passiveNames.isEmpty ? p.ink3 : p.danger),
+        ),
+        value: _isActive && _passiveNames.isEmpty,
+        onChanged: _passiveNames.isEmpty ? (v) => setState(() => _isActive = v) : null,
       ),
     );
   }

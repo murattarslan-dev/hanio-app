@@ -39,7 +39,10 @@ class BundleRepository {
   /// PUT: paketi ve bilesen listesini tamamen degistirir.
   Future<void> update(String id, Map<String, dynamic> body) async => _dio.put('/bundles/$id', data: body);
 
-  Future<void> delete(String id) async => _dio.delete('/bundles/$id');
+  /// Paket silinmez; pasife alinir / aktiflesir. Pasif urun iceren paket
+  /// aktiflestirilemez (sunucu reddeder).
+  Future<void> setActive(String id, bool active) async =>
+      _dio.patch('/bundles/$id/active', data: {'is_active': active});
 
   /// Urun secici: sayfali arama (ad / SKU / barkod). Arama bossa en cok
   /// satilanlar once gelir (sort=popular); [customerId] verilirse once o
@@ -97,6 +100,12 @@ List<BundleLine> bundleLinesOf(Map<String, dynamic> bundle) => [
             categoryProduct('${it['category']}', it['category_info'] is Map ? it['category_info'] as Map : null),
             parseQty(it['quantity']),
           ),
+    ];
+
+/// Paketteki pasif urunlerin adlari (paket bunlar cikarilana kadar pasif kalir).
+List<String> passiveProductsOf(Map<String, dynamic> bundle) => [
+      for (final l in bundleLinesOf(bundle))
+        if (l.isPassive) l.name,
     ];
 
 double parseQty(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;

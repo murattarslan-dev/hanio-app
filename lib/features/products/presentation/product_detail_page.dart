@@ -50,8 +50,9 @@ class _View extends StatelessWidget {
         title: Text(passive ? 'Ürün aktifleştirilsin mi?' : 'Ürün pasife alınsın mı?'),
         content: Text(passive
             ? 'Ürün yeniden teklif ve sipariş oluştururken listelenir.'
-            : 'Pasif ürün yeni teklif, sipariş ve paket oluştururken listelenmez. Geçmiş siparişler, '
-                'stok ve seri kayıtları korunur; istediğinizde yeniden aktifleştirebilirsiniz.'),
+            : 'Pasif ürün yeni teklif, sipariş ve paket oluştururken listelenmez. Bu ürünü içeren paketler de '
+                'pasife alınır (ürün paketten çıkarılana kadar aktifleştirilemez). Geçmiş siparişler, stok ve '
+                'seri kayıtları korunur; istediğinizde yeniden aktifleştirebilirsiniz.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           FilledButton(

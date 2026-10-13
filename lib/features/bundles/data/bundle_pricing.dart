@@ -57,6 +57,9 @@ class BundleLine {
   /// Kategori bileseniyse kategori adi, urunse null.
   String? get category => categoryOf(product);
 
+  /// Pasif urun bileseni: paket bu urun cikarilana kadar aktiflesemez.
+  bool get isPassive => category == null && product['is_active'] == false;
+
   String get productId => '${product['id']}';
   String get name => (product['name'] ?? '').toString();
   String get unit => (product['unit'] ?? '').toString();

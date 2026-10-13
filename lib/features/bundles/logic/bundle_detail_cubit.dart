@@ -50,9 +50,10 @@ class BundleDetailCubit extends Cubit<BundleDetailState> {
     }
   }
 
-  Future<String?> remove() async {
+  Future<String?> setActive(bool active) async {
     try {
-      await _repo.delete(id);
+      await _repo.setActive(id, active);
+      await load();
       return null;
     } catch (e) {
       return apiErrorMessage(e);
