@@ -26,11 +26,39 @@ class FxTable {
   bool canConvert(String from, String to) => rate(from) > 0 && rate(to) > 0;
 }
 
-/// Paket bileseni: urun Map'i (API'den gelen) + paket basina miktar.
+/// Kategori bileseni ("50 Abutment") icin urun yerine gecen harita. Fiyat
+/// onizlemesi kategorinin ortalama liste fiyatiyla (API `category_info` /
+/// `/products/categories`) yapilir; hangi urunun verilecegi teslimatta secilir.
+/// `_category` anahtari kalemin kategori oldugunu belirtir.
+Map<String, dynamic> categoryProduct(String name, [Map? info]) => {
+      'id': 'category:$name',
+      '_category': name,
+      'name': name,
+      'price': info?['avg_price'] ?? 0,
+      'currency': info?['currency'] ?? 'TRY',
+      'unit': info?['unit'] ?? 'adet',
+      'tax_rate': info?['tax_rate'] ?? 0,
+      'product_count': info?['product_count'] ?? 0,
+    };
+
+/// Haritanin kategori bileseni olup olmadigi; oyleyse kategori adi.
+String? categoryOf(Map p) {
+  final c = p['_category'];
+  return c is String && c.isNotEmpty ? c : null;
+}
+
+/// Paket bileseni: urun Map'i (API'den gelen) ya da kategori haritasi
+/// ([categoryProduct]) + paket basina miktar.
 class BundleLine {
   BundleLine(this.product, this.quantity);
   final Map<String, dynamic> product;
   double quantity;
+
+  /// Kategori bileseniyse kategori adi, urunse null.
+  String? get category => categoryOf(product);
+
+  /// Pasif urun bileseni: paket bu urun cikarilana kadar aktiflesemez.
+  bool get isPassive => category == null && product['is_active'] == false;
 
   String get productId => '${product['id']}';
   String get name => (product['name'] ?? '').toString();
@@ -43,6 +71,26 @@ class BundleLine {
 
   /// Liste fiyati [cur] birimine cevrilmis.
   double unitIn(String cur, FxTable fx) => fx.convert(listPrice, currency, cur);
+
+  /// Bilesenin KDV orani (%); kategori bileseninde kategorinin en sik orani.
+  double get taxRate => parseNum(product['tax_rate']) ?? 0;
+}
+
+/// Paketin efektif KDV orani: bilesenlerin liste tutarlariyla agirlikli
+/// ortalama. Sunucu paket fiyatini kalemlere liste tutariyla orantili
+/// dagittigindan, KDV dahil fiyat / (1 + bu oran) kalemlerin KDV dahil
+/// toplamini girilen tutara esitler. Liste toplami 0 ise miktarla agirliklanir.
+double bundleVatRate(Iterable<BundleLine> lines, String cur, FxTable fx) {
+  var w = 0.0, wt = 0.0, q = 0.0, qt = 0.0;
+  for (final l in lines) {
+    final v = l.unitIn(cur, fx) * l.quantity;
+    w += v;
+    wt += v * l.taxRate;
+    q += l.quantity;
+    qt += l.quantity * l.taxRate;
+  }
+  if (w > 0) return wt / w;
+  return q > 0 ? qt / q : 0;
 }
 
 /// Bilesenlerin liste toplami, paket para biriminde (paket basina).

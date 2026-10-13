@@ -87,18 +87,5 @@ void main() {
       expect(repo.countOf('detail'), 2);
       await cubit.close();
     });
-
-    test('remove: basarida null, hatada mesaj', () async {
-      final repo = MockOrderRepository();
-      final cubit = OrderDetailCubit(repo, 'o1');
-      await _settle();
-
-      expect(await cubit.remove(), isNull);
-      expect(repo.calls['delete'], ['o1']);
-
-      repo.failOn.add('delete');
-      expect(await cubit.remove(), isNotNull);
-      await cubit.close();
-    });
   });
 }

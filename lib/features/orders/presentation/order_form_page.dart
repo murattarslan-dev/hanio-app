@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
+import '../../../core/widgets/vat_mode.dart';
 import '../../bundles/bundles_module.dart';
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
@@ -54,12 +55,14 @@ class _ItemRow {
   }
 }
 
-/// Paket bileşeni: ürün + paket BAŞINA miktar.
+/// Paket bileşeni: ürün (ya da kategori — bkz. categoryProduct) + paket BAŞINA miktar.
+/// Kategori bileşeninde müşteri miktarı kategorideki ürünlerden teslimatta seçer.
 class _GroupLine {
   _GroupLine(this.product, this.perPackage);
   final Map<String, dynamic> product;
   double perPackage;
 
+  String? get category => categoryOf(product);
   String get productId => '${product['id']}';
   String get name => (product['name'] ?? '').toString();
   String get unit => (product['unit'] ?? '').toString();
@@ -92,7 +95,8 @@ class _BundleGroup {
   double count = 1;
   bool expanded = false;
   bool linesEdited = false;
-  double? overridePrice; // elle girilen paket fiyatı (form para biriminde)
+  double? overridePrice; // elle girilen paket fiyatı (KDV hariç, form para biriminde)
+  VatMode vat = VatMode.excl; // fiyat kutusuna KDV dahil mi yazılıyor
   final priceC = TextEditingController();
 
   bool get customized => linesEdited || overridePrice != null;
@@ -163,6 +167,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
       } catch (_) {}
       Map<String, dynamic>? order;
       if (_isEdit) order = await _repo.detail(widget.id!);
+      // Duzenlenen teklifin partneri sonradan pasife alinmis olabilir: secici
+      // yalniz aktifleri getirdiginden kendi partnerini listeye ekle.
+      final ocid = (order?['customer_id'] ?? '').toString();
+      if (ocid.isNotEmpty && !partners.any((m) => '${m['id']}' == ocid)) {
+        try {
+          partners.add(await _repo.customerDetail(ocid));
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _allPartners = partners;
@@ -224,6 +236,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
     // Kayittaki urun listede yoksa (200 siniri / silinmis) kalemden turet.
     Map<String, dynamic> productOf(Map<String, dynamic> it) {
+      // Kategori kalemi: kayittaki liste birim fiyati (form para biriminde) ile.
+      final cat = (it['category'] ?? '').toString();
+      if (cat.isNotEmpty && (it['product_id'] ?? '').toString().isEmpty) {
+        return categoryProduct(cat, {
+          'avg_price': it['unit_price'],
+          'currency': _currency,
+          'tax_rate': it['tax_rate'],
+        });
+      }
       final pid = '${it['product_id']}';
       final known = _products.where((p) => '${p['id']}' == pid);
       if (known.isNotEmpty) return known.first;
@@ -248,7 +269,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     double tryOf(double v, String c) => _rateToTry(c) > 0 ? v * _rateToTry(c) : v;
 
     for (final b in orderLineBlocks(o)) {
-      if (b.items.any((it) => (it['product_id'] ?? '').toString().isEmpty)) {
+      // Urunsuz kalem: paket icindeki kategori kalemi duzenlenebilir; serbest kalem degil.
+      bool editable(Map it) =>
+          (it['product_id'] ?? '').toString().isNotEmpty || (b.isGroup && (it['category'] ?? '').toString().isNotEmpty);
+      if (!b.items.every(editable)) {
         skipped += b.items.length;
         continue;
       }
@@ -412,7 +436,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         final fx = _fxRate;
         final conv = fx > 0 ? _r2(v / fx) : g.overridePrice!;
         g.overridePrice = conv;
-        g.priceC.text = numToInput(conv);
+        g.priceC.text = numToInput(g.vat == VatMode.incl ? vatInclusive(conv, _groupVatRate(g)) : conv);
       });
     });
   }
@@ -521,7 +545,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final have = {for (final p in _products) '${p['id']}'};
     final missing = [
       for (final p in ps)
-        if (!have.contains('${p['id']}')) p,
+        if (categoryOf(p) == null && !have.contains('${p['id']}')) p,
     ];
     if (missing.isNotEmpty) _products = [..._products, ...missing];
   }
@@ -571,6 +595,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
     });
   }
 
+  /// Pakete kategori kalemi ekler (yalniz satista): urun teslimatta secilir.
+  Future<void> _groupAddCategories(_BundleGroup g) async {
+    final picked = await showCategoryPicker(context, existing: {
+      for (final l in g.lines)
+        if (l.category != null) l.category!,
+    });
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() {
+      g.lines.addAll(picked.map((m) => _GroupLine(m, 1)));
+      g.linesEdited = true;
+    });
+  }
+
   void _groupSetLineQty(_BundleGroup g, _GroupLine l, double v) => setState(() {
         l.perPackage = v;
         g.linesEdited = true;
@@ -583,7 +620,30 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   void _groupSetPrice(_BundleGroup g, String text) => setState(() {
         final t = text.trim();
-        g.overridePrice = t.isEmpty ? null : (double.tryParse(unformatInput(t)) ?? 0);
+        final v = double.tryParse(unformatInput(t)) ?? 0;
+        // KDV dahil yazildiysa paketin agirlikli KDV oraniyla hariçe cevrilir.
+        g.overridePrice = t.isEmpty ? null : (g.vat == VatMode.incl ? vatExclusive(v, _groupVatRate(g)) : v);
+      });
+
+  /// Paketin efektif KDV orani: bilesen liste tutarlariyla agirlikli ortalama
+  /// (sunucu paket fiyatini kalemlere bu oranla dagittigi icin birebir tutar).
+  double _groupVatRate(_BundleGroup g) {
+    var w = 0.0, wt = 0.0;
+    for (final l in g.lines) {
+      final v = _lineUnit(l) * l.perPackage;
+      w += v;
+      wt += v * _lineTaxRate(l);
+    }
+    if (w > 0) return wt / w;
+    return g.lines.isEmpty ? 0 : g.lines.fold(0.0, (s, l) => s + _lineTaxRate(l)) / g.lines.length;
+  }
+
+  /// KDV modunu degistir: elle girilmis tutar ayni fiyati gosterecek sekilde cevrilir.
+  void _groupSetVat(_BundleGroup g, VatMode m) => setState(() {
+        g.vat = m;
+        if (g.overridePrice != null) {
+          g.priceC.text = numToInput(m == VatMode.incl ? vatInclusive(g.overridePrice!, _groupVatRate(g)) : g.overridePrice!);
+        }
       });
 
   void _groupResetPrice(_BundleGroup g) => setState(() {
@@ -599,6 +659,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
   /// Paketi çöz: bileşenler normal satırlara döner; satır iskontosu paket
   /// fiyatını koruyacak şekilde hesaplanır (kampanya dahil).
   void _dissolveGroup(_BundleGroup g) {
+    if (g.lines.any((l) => l.category != null)) {
+      return _snack('Kategori kalemi olan paket çözülemez; kategori hakkı yalnız paket içinde satılır');
+    }
     final a = _groupAlloc(g);
     final rows = <_ItemRow>[];
     for (var i = 0; i < g.lines.length; i++) {
@@ -821,7 +884,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           else if (e is _BundleGroup && groups.contains(e))
             for (final l in e.lines)
               {
-                'product_id': l.productId,
+                if (l.category != null) 'category': l.category else 'product_id': l.productId,
                 'name_snapshot': l.name,
                 'quantity': l.perPackage * e.count,
                 // Liste fiyatı; paket fiyatını kalemlere sunucu dağıtır.
@@ -1534,18 +1597,36 @@ class _OrderFormPageState extends State<OrderFormPage> {
             const SizedBox(width: 10),
             Expanded(
               child: _labeledSm(
-                'Paket fiyatı (KDV hariç)',
+                g.vat == VatMode.incl ? 'Paket fiyatı (KDV dahil)' : 'Paket fiyatı (KDV hariç)',
                 TextField(
                   controller: g.priceC,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
                   onChanged: (t) => _groupSetPrice(g, t),
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface),
-                  decoration: _inputDec(money(price), fill: p.surface).copyWith(
+                  decoration: _inputDec(
+                          money(g.vat == VatMode.incl ? vatInclusive(price, _groupVatRate(g)) : price),
+                          fill: p.surface)
+                      .copyWith(
                     hintStyle: TextStyle(color: p.onSurface, fontSize: 14, fontWeight: FontWeight.w700),
                     suffixText: _currency,
                   ),
                 ),
+              ),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+          child: Row(children: [
+            VatModeToggle(mode: g.vat, onChanged: (m) => _groupSetVat(g, m)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                g.vat == VatMode.incl
+                    ? 'KDV hariç ${money(price, currency: _currency)} kaydedilir'
+                    : 'KDV dahil ${money(vatInclusive(price, _groupVatRate(g)), currency: _currency)}',
+                style: TextStyle(fontSize: 11.5, color: g.vat == VatMode.incl ? p.primaryInk : p.ink3),
               ),
             ),
           ]),
@@ -1633,10 +1714,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.lines[i].name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+                  Row(children: [
+                    if (g.lines[i].category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+                    Flexible(
+                      child: Text(g.lines[i].name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+                    ),
+                  ]),
                   const SizedBox(height: 2),
                   Text(
                     g.count == 1
@@ -1664,11 +1750,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
               ),
             ]),
           ),
-        TextButton.icon(
-          onPressed: () => _groupAddProducts(g),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Pakete ürün ekle'),
-        ),
+        Wrap(alignment: WrapAlignment.center, children: [
+          TextButton.icon(
+            onPressed: () => _groupAddProducts(g),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Pakete ürün ekle'),
+          ),
+          if (_direction == 'sale')
+            TextButton.icon(
+              onPressed: () => _groupAddCategories(g),
+              icon: const Icon(Icons.category_outlined, size: 18),
+              label: const Text('Kategori ekle'),
+            ),
+        ]),
       ]),
     );
   }

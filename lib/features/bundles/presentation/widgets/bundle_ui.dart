@@ -73,3 +73,24 @@ class SavingBadge extends StatelessWidget {
 /// "3 ürün · 7 parça" alt satiri.
 String bundleCountLabel(BundleSummary s) =>
     '${s.productCount} ürün  ·  ${qty(s.pieceCount)} parça';
+
+/// Kategori bileseni rozeti: kalemin belirli bir urun degil, kategori hakki
+/// oldugunu gosterir (urun teslimatta secilir).
+class CategoryBadge extends StatelessWidget {
+  const CategoryBadge({super.key, this.label = 'Kategori', this.muted = false});
+  final String label;
+
+  /// Gri rozet (ör. "Pasif"); varsayilan kategori rengi.
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: muted ? p.surfaceAlt : p.accentBg, borderRadius: BorderRadius.circular(999)),
+      child: Text(label,
+          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: muted ? p.ink3 : p.accentInk)),
+    );
+  }
+}

@@ -241,10 +241,11 @@ pw.Widget _partiesBlock(DocumentPdfData data, String partnerLabel) {
 
 // ------------------------------------------------------------ urun tablosu
 
-/// Urun tablosu. Paket bilesenleri, paket adinin yazdigi bir ayracin altinda
-/// bir girinti icerden ve diger satirlarla ayni tasarimda listelenir. Ayrac
-/// tablo satiri olamadigindan (colspan yok) tablo, ayni sutun genislikleriyle
-/// parcalara bolunur; sutunlar hizali kalir.
+/// Urun tablosu. Paket kendi satirinda paket fiyati ve tutariyla yer alir;
+/// bilesenleri (urun ve kategoriler) altinda agac baglantisiyla, "Paket
+/// içeriği" olarak listelenir. Bilesenlerin fiyati satilmaz: liste birim
+/// fiyati ve tutari ustu cizili, soluk gosterilir (yalniz bilgi). Paket altina
+/// liste degeri / paket fiyati / avantaj notu duser.
 List<pw.Widget> _itemsBlocks(Map<String, dynamic> order, List<String> columns, String cur, PdfColor accent) {
   final cols = columns.isEmpty ? ItemColumns.all : columns;
 
@@ -274,17 +275,11 @@ List<pw.Widget> _itemsBlocks(Map<String, dynamic> order, List<String> columns, S
     return '';
   }
 
-  /// [tree]: paket bileseni; ad hucresine agac baglantisi cizilir (son bilesende └).
-  pw.TableRow row(Map<String, dynamic> it, {_Tree? tree}) => pw.TableRow(
+  pw.TableRow row(Map<String, dynamic> it) => pw.TableRow(
         decoration: const pw.BoxDecoration(
           border: pw.Border(bottom: pw.BorderSide(color: _line, width: .5)),
         ),
-        children: [
-          for (final c in cols)
-            tree != null && c == ItemColumns.name
-                ? _treeCell(cell(it, c), last: tree == _Tree.last, color: accent)
-                : _td(cell(it, c), right: rightAligned(c)),
-        ],
+        children: [for (final c in cols) _td(cell(it, c), right: rightAligned(c))],
       );
 
   // full: agac cizgisi satir yuksekliginin tamamini kaplasin (kesintisiz dikey hat).
@@ -319,30 +314,153 @@ List<pw.Widget> _itemsBlocks(Map<String, dynamic> order, List<String> columns, S
       continue;
     }
     flush();
-    out.add(_groupDivider(b, accent));
     out.add(table([
+      _packageRow(b, cols, cur, accent),
       for (var i = 0; i < b.items.length; i++)
-        row(b.items[i], tree: i == b.items.length - 1 ? _Tree.last : _Tree.mid),
+        _componentRow(b, b.items[i], cols, cur, accent, last: i == b.items.length - 1),
     ]));
+    out.add(_packageNote(b, cur));
   }
   flush();
   return out;
 }
 
-enum _Tree { mid, last }
+/// Paketin liste degeri: bilesenlerin liste birim fiyati × miktar toplami.
+double _packageList(OrderLineBlock b) =>
+    b.items.fold(0.0, (s, it) => s + _d(it['unit_price']) * _d(it['quantity']));
+
+/// Paket indirimli mi (bilesenlere iskonto dagitildiysa liste fiyatlari anlamli).
+bool _packageDiscounted(OrderLineBlock b) => b.items.any((it) => _d(it['discount']) > 0.004);
+
+/// Paket satiri: ad + "PAKET" etiketi, paket adedi, paket fiyati, KDV, tutar.
+pw.TableRow _packageRow(OrderLineBlock b, List<String> cols, String cur, PdfColor accent) {
+  final rates = {for (final it in b.items) _d(it['tax_rate'])};
+  final bold = pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: accent);
+  pw.Widget right(String t) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 3),
+        child: pw.Text(t, textAlign: pw.TextAlign.right, style: bold),
+      );
+  pw.Widget cellFor(String c) {
+    switch (c) {
+      case ItemColumns.name:
+        return pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 3),
+          child: pw.Row(children: [
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+              decoration: pw.BoxDecoration(color: accent, borderRadius: pw.BorderRadius.circular(3)),
+              // const degil: Flutter 3.35 (CI) analizcisi PdfColors.white'i const ifadede kabul etmez.
+              // ignore: prefer_const_constructors
+              child: pw.Text('PAKET',
+                  style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white)),
+            ),
+            pw.SizedBox(width: 5),
+            pw.Expanded(child: pw.Text(b.groupName, style: bold)),
+          ]),
+        );
+      case ItemColumns.qty:
+        return right(qty(b.groupQty));
+      case ItemColumns.unitPrice:
+        return right(money(b.group?['package_price'], currency: cur));
+      case ItemColumns.discount:
+        return right('—');
+      case ItemColumns.vat:
+        return right(rates.length == 1 ? '%${qty(rates.first)}' : 'Karma');
+      case ItemColumns.total:
+        return right(money(b.groupTotal, currency: cur));
+    }
+    return pw.SizedBox();
+  }
+
+  return pw.TableRow(
+    decoration: pw.BoxDecoration(
+      // PDF dolgusu saydamligi yok sayar: acik tonu beyazla karistirarak uret.
+      color: PdfColor(1 - (1 - accent.red) * .08, 1 - (1 - accent.green) * .08, 1 - (1 - accent.blue) * .08),
+      border: pw.Border(top: pw.BorderSide(color: accent, width: .8)),
+    ),
+    children: [for (final c in cols) cellFor(c)],
+  );
+}
+
+/// Paket icerigi satiri: agac baglantili ad ("Paket içeriği" / kategori notu),
+/// miktar; birim fiyat ve tutar ustu cizili (paket indirimliyse) ya da "—".
+pw.TableRow _componentRow(
+  OrderLineBlock b,
+  Map<String, dynamic> it,
+  List<String> cols,
+  String cur,
+  PdfColor accent, {
+  required bool last,
+}) {
+  final struck = _packageDiscounted(b);
+  final isCat = _s(it['category']).isNotEmpty && _s(it['product_id']).isEmpty;
+  final name = _s(it['name_snapshot']).isEmpty ? 'Ürün' : _s(it['name_snapshot']);
+  final sub = isCat ? 'Paket içeriği · kategori, model teslimatta seçilir' : 'Paket içeriği';
+  pw.Widget strike(String t) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 3),
+        child: pw.Text(
+          struck ? t : '—',
+          textAlign: pw.TextAlign.right,
+          style: pw.TextStyle(
+            fontSize: 8.5,
+            color: _muted,
+            decoration: struck ? pw.TextDecoration.lineThrough : null,
+            decorationColor: _muted,
+          ),
+        ),
+      );
+  pw.Widget cellFor(String c) {
+    switch (c) {
+      case ItemColumns.name:
+        return _treeCell(name, sub: sub, last: last, color: accent);
+      case ItemColumns.qty:
+        return _td(qty(it['quantity']), right: true);
+      case ItemColumns.unitPrice:
+        return strike(money(it['unit_price'], currency: cur));
+      case ItemColumns.total:
+        return strike(money(_d(it['unit_price']) * _d(it['quantity']), currency: cur));
+    }
+    return pw.SizedBox(); // iskonto, KDV: paket satirinda
+  }
+
+  return pw.TableRow(
+    decoration: const pw.BoxDecoration(
+      border: pw.Border(bottom: pw.BorderSide(color: _line, width: .5)),
+    ),
+    children: [for (final c in cols) cellFor(c)],
+  );
+}
+
+/// Paket alt notu: bilesen fiyatlarinin bilgi amacli oldugu + avantaj.
+pw.Widget _packageNote(OrderLineBlock b, String cur) {
+  final list = _packageList(b);
+  final saving = list - b.groupTotal;
+  final text = _packageDiscounted(b) && saving > 0.004
+      ? 'Paket içeriğindeki fiyatlar bilgi amaçlıdır; paket fiyatı uygulanır.  '
+          'Liste değeri ${money(list, currency: cur)} · Paket ${money(b.groupTotal, currency: cur)} · '
+          'Avantaj ${money(saving, currency: cur)}'
+      : 'Paket içeriği paket fiyatına dahildir; ayrıca fiyatlandırılmaz.';
+  return pw.Padding(
+    padding: const pw.EdgeInsets.fromLTRB(18, 3, 3, 4),
+    child: pw.Text(text, style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
+  );
+}
 
 /// Paket bileseninin ad hucresi: solda agac baglantisi (├ / son bilesende └),
 /// uygulamadaki girintili sol cizgiyle ayni fikir; paket ici/disi satirlar
 /// karismaz. Cizgiler kenarlik ile cizilir (boyut icerikten gelir): ara
 /// bilesende dikey hat hucrenin sol kenarligi (TableCellVerticalAlignment.full
 /// ile satir boyu uzanir), kol kucuk kutunun alt kenarligi; son bilesende
-/// sol+alt kenarlikli kutu └ olusturur.
-pw.Widget _treeCell(String t, {required bool last, required PdfColor color}) {
+/// sol+alt kenarlikli kutu └ olusturur. [sub]: adin altinda kucuk aciklama.
+pw.Widget _treeCell(String t, {String? sub, required bool last, required PdfColor color}) {
   final side = pw.BorderSide(color: color, width: .8);
   final text = pw.Expanded(
     child: pw.Padding(
       padding: const pw.EdgeInsets.fromLTRB(2, 6, 3, 6),
-      child: pw.Text(t, style: const pw.TextStyle(fontSize: 9.5)),
+      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Text(t, style: const pw.TextStyle(fontSize: 9.5)),
+        if (sub != null) pw.Text(sub, style: pw.TextStyle(fontSize: 7, color: color)),
+      ]),
     ),
   );
   // Kol, ilk metin satirinin ortasinda (ust bosluk 6 + yarim satir).
@@ -365,23 +483,6 @@ pw.Widget _treeCell(String t, {required bool last, required PdfColor color}) {
     ]),
   );
 }
-
-/// Paket ayraci: paket adi (+ adet), altinda marka renginde ince cizgi
-/// (sunucu ozetindeki tr.grp ile ayni gorunum).
-pw.Widget _groupDivider(OrderLineBlock b, PdfColor accent) => pw.Container(
-      margin: const pw.EdgeInsets.only(top: 9),
-      padding: const pw.EdgeInsets.fromLTRB(3, 0, 3, 3),
-      decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: accent, width: .8))),
-      // Row + Expanded: cizgi tablo genisliginde uzansin (Container kendiliginden daralir).
-      child: pw.Row(children: [
-        pw.Expanded(
-          child: pw.Text(
-            b.groupQty == 1 ? b.groupName : '${b.groupName}  ×${qty(b.groupQty)}',
-            style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: accent),
-          ),
-        ),
-      ]),
-    );
 
 // -------------------------------------------------------------- toplamlar
 

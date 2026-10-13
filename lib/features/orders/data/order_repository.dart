@@ -53,14 +53,14 @@ class OrderRepository {
 
   Future<void> setStatus(String id, String status) async =>
       _dio.patch('/orders/$id/status', data: {'status': status});
-  Future<void> delete(String id) async => _dio.delete('/orders/$id');
 
   /// Teslimat: kalemleri (order_item_id + warehouse_id + quantity) teslim eder,
   /// urunlu kalemlerde depodan stok cikisi yapar.
   /// [deliveredAt]: teslimatin gercekte oldugu tarih (gecmise donuk olabilir).
   /// Bos birakilirsa sunucu "simdi" kabul eder.
-  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt}) async =>
+  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt, String? contactId}) async =>
       _dio.post('/orders/$id/deliver', data: {
+        if (contactId != null) 'contact_id': contactId,
         'lines': lines,
         if (deliveredAt != null) 'delivered_at': deliveredAt.toIso8601String(),
       });
@@ -81,8 +81,9 @@ class OrderRepository {
 
   /// Partner tam kayitlari: satis/alis yonune gore (is_customer/is_supplier)
   /// filtreleme icin ham kayitlar.
+  /// Teklif/siparis secicisi: yalniz aktif partnerler (pasifler listelenmez).
   Future<List<Map<String, dynamic>>> partnersFull() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
+    final resp = await _dio.get('/customers', queryParameters: {'limit': 100, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -95,15 +96,32 @@ class OrderRepository {
   }
 
   /// Urun kalemleri icin: fiyat/kdv otomatik doldurma.
+  /// Yalniz aktif urunler (pasif urun teklifte secilemez).
   Future<List<Map<String, dynamic>>> products() async {
-    final resp = await _dio.get('/products', queryParameters: {'limit': 200});
+    final resp = await _dio.get('/products', queryParameters: {'limit': 200, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  /// Tek urun (teslimatta takip turu icin; 200'luk liste sinirina takilmaz).
+  Future<Map<String, dynamic>> product(String id) async {
+    final resp = await _dio.get('/products/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Kategorideki aktif urunler: kategori kaleminin teslimatinda secilir.
+  Future<List<Map<String, dynamic>>> categoryProducts(String category) async {
+    final resp = await _dio.get('/products', queryParameters: {'category': category, 'limit': 200});
+    final data = (resp.data['data'] as List?) ?? const [];
+    return [
+      for (final e in data)
+        if ((e as Map)['is_active'] != false) Map<String, dynamic>.from(e),
+    ];
+  }
+
   /// Barkoda birebir uyan urun (sunucuda arar; 200'luk liste sinirina takilmaz).
   Future<Map<String, dynamic>?> productByBarcode(String code) async {
-    final resp = await _dio.get('/products', queryParameters: {'q': code, 'limit': 20});
+    final resp = await _dio.get('/products', queryParameters: {'q': code, 'limit': 20, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     for (final e in data) {
       if ((e['barcode'] ?? '').toString() == code) return Map<String, dynamic>.from(e as Map);

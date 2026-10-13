@@ -73,11 +73,9 @@ class MockOrderRepository implements OrderRepository {
   @override
   Future<void> setStatus(String id, String status) => _run('setStatus', [id, status], () {});
 
-  @override
-  Future<void> delete(String id) => _run('delete', [id], () {});
 
   @override
-  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt}) =>
+  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt, String? contactId}) =>
       _run('deliver', [id, lines, deliveredAt], () {});
 
   @override
@@ -92,6 +90,14 @@ class MockOrderRepository implements OrderRepository {
 
   @override
   Future<List<Map<String, dynamic>>> products() => _run('products', [], () => [for (final p in productList) Map.of(p)]);
+
+  @override
+  Future<Map<String, dynamic>> product(String id) => _run('product', [id],
+      () => Map<String, dynamic>.of(productList.firstWhere((p) => '${p['id']}' == id, orElse: () => {'id': id})));
+
+  @override
+  Future<List<Map<String, dynamic>>> categoryProducts(String category) => _run('categoryProducts', [category],
+      () => [for (final p in productList) if ('${p['category'] ?? ''}' == category) Map<String, dynamic>.of(p)]);
 
   @override
   Future<Map<String, dynamic>?> productByBarcode(String code) => _run('productByBarcode', [code], () => null);

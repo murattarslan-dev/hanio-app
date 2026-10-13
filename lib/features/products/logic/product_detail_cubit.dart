@@ -57,9 +57,11 @@ class ProductDetailCubit extends Cubit<ProductDetailState> {
     }
   }
 
-  Future<String?> remove() async {
+  /// Urun silinmez; pasife alinir (is_active=false) ya da yeniden aktiflesir.
+  Future<String?> setActive(bool active) async {
     try {
-      await _repo.delete(id);
+      await _repo.update(id, {'is_active': active});
+      await load();
       return null;
     } catch (e) {
       return apiErrorMessage(e);

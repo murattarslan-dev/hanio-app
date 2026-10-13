@@ -196,7 +196,14 @@ class _Table extends StatelessWidget {
           ])),
           Expanded(flex: 2, child: Text((m['order_date'] ?? '').toString().split('T').first, style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(flex: 2, child: Align(alignment: Alignment.centerLeft, child: _chip(orderStatusLabels[st] ?? st, sv.$1, sv.$2))),
-          Expanded(flex: 2, child: Align(alignment: Alignment.centerLeft, child: _chip(paymentLabels[ps] ?? ps, pv.$1, pv.$2))),
+          // Taslak teklif borc degildir: odeme durumu gosterilmez.
+          Expanded(
+              flex: 2,
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: st == 'draft'
+                      ? Text('—', style: TextStyle(color: p.ink3))
+                      : _chip(paymentLabels[ps] ?? ps, pv.$1, pv.$2))),
           Expanded(flex: 2, child: Text(money(m['grand_total'], currency: (m['currency'] ?? '').toString()), textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface))),
           SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
         ]),
@@ -281,9 +288,15 @@ class _Cards extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 11),
                 decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
                 child: Row(children: [
-                  _amountCol(p, 'Fatura', money(m['grand_total'], currency: cur), p.onSurface),
-                  _amountCol(p, 'Ödenen', money(m['paid_amount'], currency: cur), p.primaryInk),
-                  _amountCol(p, 'Ödenecek', money(m['remaining_amount'], currency: cur), ps == 'paid' ? p.ink2 : p.danger),
+                  if (st == 'draft') ...[
+                    // Taslak teklif borc degildir.
+                    _amountCol(p, 'Teklif tutarı', money(m['grand_total'], currency: cur), p.onSurface),
+                    _amountCol(p, 'Ödeme', 'Onaylanınca', p.ink3),
+                  ] else ...[
+                    _amountCol(p, 'Fatura', money(m['grand_total'], currency: cur), p.onSurface),
+                    _amountCol(p, 'Ödenen', money(m['paid_amount'], currency: cur), p.primaryInk),
+                    _amountCol(p, 'Ödenecek', money(m['remaining_amount'], currency: cur), ps == 'paid' ? p.ink2 : p.danger),
+                  ],
                 ]),
               ),
             ]),

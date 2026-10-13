@@ -99,7 +99,6 @@ class PartnerRepository {
   Future<void> create(Map<String, dynamic> body) async => _dio.post('/customers', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/customers/$id', data: body);
-  Future<void> delete(String id) async => _dio.delete('/customers/$id');
 
   Future<String> uploadImage(XFile file) async {
     final MultipartFile mf = kIsWeb
@@ -120,7 +119,7 @@ class PartnerRepository {
   /// Dort istek atar:
   ///   GET /orders?customer_id=..&limit=100    (created_at DESC)
   ///   GET /payments?customer_id=..&limit=100  (received_at DESC)
-  ///   GET /customers/:id/top-products         (en cok alinan urunler)
+  ///   GET /customers/:id/top-products         (en cok alinan urunler — teslim edilen miktara gore)
   ///   GET /customers/:id/stats                (ort. tahsilat suresi)
   Future<PartnerInsights> insights(String id) async {
     final results = await Future.wait([
@@ -145,7 +144,7 @@ class PartnerRepository {
       if (d != null && d.isAfter(since12m)) revenue12m += _try(o['grand_total'], o['fx_rate_to_try']);
       final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
       final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-      if (remaining > 0 && due != null && due.isBefore(DateTime(now.year, now.month, now.day))) {
+      if (_isDebt(o) && remaining > 0 && due != null && due.isBefore(DateTime(now.year, now.month, now.day))) {
         hasOverdue = true;
       }
     }
@@ -215,13 +214,19 @@ class PartnerRepository {
       for (final o in batch) {
         final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
         final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-        if (remaining > 0 && due != null && due.isBefore(midnight)) {
+        if (_isDebt(o) && remaining > 0 && due != null && due.isBefore(midnight)) {
           out.add((o['customer_id'] ?? '').toString());
         }
       }
     }
     out.remove('');
     return out;
+  }
+
+  /// Taslak teklif ve iptal edilmis siparis borc degildir (gecikme sayilmaz).
+  static bool _isDebt(Map<String, dynamic> o) {
+    final st = (o['status'] ?? '').toString();
+    return st != 'draft' && st != 'cancelled';
   }
 
   Future<({List<Map<String, dynamic>> items, int total})> _orders(String customerId) async {

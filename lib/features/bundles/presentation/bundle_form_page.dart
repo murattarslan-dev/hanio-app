@@ -5,6 +5,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/vat_mode.dart';
 import '../../../core/utils/format.dart';
 import '../bundles_module.dart';
 import '../data/bundle_pricing.dart';
@@ -34,6 +35,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
   FxTable _fx = const FxTable.empty();
   String _currency = 'TRY';
   _PriceMode _mode = _PriceMode.amount;
+  VatMode _vat = VatMode.excl; // tutar girisi KDV dahil mi (kayit her zaman haric)
   bool _isActive = true;
   bool _loading = true, _saving = false;
   bool _showLineError = false;
@@ -87,13 +89,36 @@ class _BundleFormPageState extends State<BundleFormPage> {
   double _num(TextEditingController c) => double.tryParse(unformatInput(c.text)) ?? 0;
   double get _listTotal => bundleListTotal(_lines, _currency, _fx);
 
+  /// Bilesenlerin agirlikli KDV orani (KDV dahil girisi hariçe cevirmek icin).
+  double get _vatRate => bundleVatRate(_lines, _currency, _fx);
+
   /// Paket fiyati (KDV haric). Tutar bos birakilirsa liste toplami kullanilir.
+  /// KDV dahil girildiyse efektif oranla hariçe cevrilir.
   double get _price {
     if (_mode == _PriceMode.percent) return _listTotal * (1 - _num(_pctC) / 100);
-    return _priceC.text.trim().isEmpty ? _listTotal : _num(_priceC);
+    if (_priceC.text.trim().isEmpty) return _listTotal;
+    return _vat == VatMode.incl ? vatExclusive(_num(_priceC), _vatRate) : _num(_priceC);
+  }
+
+  /// KDV modunu degistir: yazili tutar ayni paket fiyatini gosterecek sekilde cevrilir.
+  void _setVat(VatMode m) {
+    if (m == _vat) return;
+    setState(() {
+      if (_priceC.text.trim().isNotEmpty) {
+        final v = _num(_priceC);
+        _priceC.text = numToInput(m == VatMode.incl ? vatInclusive(v, _vatRate) : _round2(vatExclusive(v, _vatRate)));
+      }
+      _vat = m;
+    });
   }
 
   double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+  /// Oran etiketi: tum bilesenler ayni orandaysa "%20", degilse "ort. %18,3".
+  String get _vatRateLabel {
+    final rates = {for (final l in _lines) l.taxRate};
+    return rates.length <= 1 ? '%${qty(_vatRate)}' : 'ort. %${pctLabel(_vatRate)}';
+  }
 
   void _setMode(_PriceMode m) {
     if (m == _mode) return;
@@ -102,7 +127,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
       if (m == _PriceMode.percent) {
         _pctC.text = _listTotal > 0 ? pctLabel(bundleSavingPct(_listTotal, price)) : '';
       } else {
-        _priceC.text = numToInput(_round2(price));
+        _priceC.text = numToInput(_vat == VatMode.incl ? vatInclusive(price, _vatRate) : _round2(price));
       }
       _mode = m;
     });
@@ -147,6 +172,25 @@ class _BundleFormPageState extends State<BundleFormPage> {
       _showLineError = false;
     });
   }
+
+  /// Kategori bileseni: musteri miktari kategorideki urunlerden teslimatta secer.
+  Future<void> _addCategories() async {
+    final picked = await showCategoryPicker(context, existing: {
+      for (final l in _lines)
+        if (l.category != null) l.category!,
+    });
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() {
+      _lines.addAll(picked.map((m) => BundleLine(m, 1)));
+      _showLineError = false;
+    });
+  }
+
+  /// Paketteki pasif urunler: varken paket aktif olamaz.
+  List<String> get _passiveNames => [
+        for (final l in _lines)
+          if (l.isPassive) l.name,
+      ];
 
   void _setQty(BundleLine l, double v) => setState(() => l.quantity = v < 0 ? 0 : v);
 
@@ -199,9 +243,13 @@ class _BundleFormPageState extends State<BundleFormPage> {
       'description': _desc.text.trim(),
       'price': price,
       'currency': _currency,
-      'is_active': _isActive,
+      // Pasif urun iceren paket aktif kaydedilemez (sunucu da reddeder).
+      'is_active': _isActive && _passiveNames.isEmpty,
       'items': [
-        for (final l in _lines) {'product_id': l.productId, 'quantity': l.quantity},
+        for (final l in _lines)
+          l.category != null
+              ? {'category': l.category, 'quantity': l.quantity}
+              : {'product_id': l.productId, 'quantity': l.quantity},
       ],
     };
     setState(() => _saving = true);
@@ -340,11 +388,21 @@ class _BundleFormPageState extends State<BundleFormPage> {
       title: _lines.isEmpty ? 'Paket içeriği' : 'Paket içeriği · ${_lines.length}',
       trailing: _lines.isEmpty
           ? null
-          : TextButton.icon(onPressed: _addProducts, icon: const Icon(Icons.add, size: 18), label: const Text('Ürün ekle')),
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton.icon(
+                  onPressed: _addCategories, icon: const Icon(Icons.category_outlined, size: 18), label: const Text('Kategori')),
+              TextButton.icon(onPressed: _addProducts, icon: const Icon(Icons.add, size: 18), label: const Text('Ürün')),
+            ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_lines.isEmpty)
-          _emptyLines(p)
-        else
+        if (_lines.isEmpty) ...[
+          _emptyLines(p),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _addCategories,
+            icon: const Icon(Icons.category_outlined, size: 18),
+            label: const Text('Kategori ekle (ör. 50 Abutment, ürün teslimatta seçilir)'),
+          ),
+        ] else
           for (var i = 0; i < _lines.length; i++) _lineRow(p, _lines[i], last: i == _lines.length - 1),
         if (missing.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -386,10 +444,21 @@ class _BundleFormPageState extends State<BundleFormPage> {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+            Row(children: [
+              if (l.category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
+              if (l.isPassive) ...[const CategoryBadge(label: 'Pasif', muted: true), const SizedBox(width: 6)],
+              Flexible(
+                child: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+              ),
+            ]),
             const SizedBox(height: 2),
-            Text('${money(unit, currency: _currency)} / ${l.unit}', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(
+              l.category != null
+                  ? 'Ort. ${money(unit, currency: _currency)} / ${l.unit} · ${l.product['product_count'] ?? 0} ürün'
+                  : '${money(unit, currency: _currency)} / ${l.unit}',
+              style: TextStyle(fontSize: 11.5, color: p.ink3),
+            ),
           ]),
         ),
         const SizedBox(width: 8),
@@ -477,6 +546,22 @@ class _BundleFormPageState extends State<BundleFormPage> {
           const SizedBox(width: 8),
           _currencySel(),
         ]),
+        if (_mode == _PriceMode.amount) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            VatModeToggle(mode: _vat, onChanged: _setVat),
+          ]),
+          if (_priceC.text.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            VatHint(
+              mode: _vat,
+              amount: _num(_priceC),
+              ratePct: _vatRate,
+              currency: _currency,
+              rateLabel: _vatRateLabel,
+            ),
+          ],
+        ],
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final v in const [5.0, 10.0, 15.0, 20.0])
@@ -506,6 +591,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                 SavingBadge(pct: bundleSavingPct(list, price)),
               ]),
             ]),
+            const SizedBox(height: 6),
+            _sumRow(p, 'KDV dahil ($_vatRateLabel)', money(vatInclusive(price, _vatRate), currency: _currency)),
             if (usingList && _lines.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text('Tutar boş: paket liste toplamından satılır.',
@@ -546,9 +633,14 @@ class _BundleFormPageState extends State<BundleFormPage> {
         dense: true,
         activeThumbColor: p.primary,
         title: Text('Aktif', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
-        subtitle: Text('Pasif paketler teklife eklenirken listelenmez', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-        value: _isActive,
-        onChanged: (v) => setState(() => _isActive = v),
+        subtitle: Text(
+          _passiveNames.isEmpty
+              ? 'Pasif paketler teklife eklenirken listelenmez'
+              : 'Pakette pasif ürün var (${_passiveNames.join(', ')}); çıkarılana kadar paket pasif kalır',
+          style: TextStyle(fontSize: 11.5, color: _passiveNames.isEmpty ? p.ink3 : p.danger),
+        ),
+        value: _isActive && _passiveNames.isEmpty,
+        onChanged: _passiveNames.isEmpty ? (v) => setState(() => _isActive = v) : null,
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/location_picker.dart';
+import '../../entitlements/entitlements_module.dart';
 import '../../orders/orders_module.dart';
 import '../data/partner_insights.dart';
 import '../data/partner_repository.dart';
@@ -39,20 +40,34 @@ class _View extends StatelessWidget {
   final String id;
 
   // ------------------------------------------------------------ aksiyonlar
-  Future<void> _delete(BuildContext context) async {
-    final ok = await confirmDelete(
-      context,
-      title: 'Partner silinsin mi?',
-      message: 'Bu partner ve ilişkili kayıtlar silinecek. Bu işlem geri alınamaz.',
+  /// Partner silinmez: pasife alinir / yeniden aktiflesir (onay penceresiyle).
+  Future<void> _toggleActive(BuildContext context, Map<String, dynamic> partner) async {
+    final p = context.palette;
+    final cubit = context.read<PartnerDetailCubit>();
+    final passive = isPassivePartner(partner);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(passive ? 'Partner aktifleştirilsin mi?' : 'Partner pasife alınsın mı?'),
+        content: Text(passive
+            ? 'Partner yeniden teklif ve sipariş oluştururken listelenir.'
+            : 'Pasif partner yeni teklif ve sipariş oluştururken listelenmez. Geçmiş siparişleri, '
+                'cari hesabı ve teslimatları korunur; istediğinizde yeniden aktifleştirebilirsiniz.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          FilledButton(
+            style: passive ? null : FilledButton.styleFrom(backgroundColor: p.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
+          ),
+        ],
+      ),
     );
-    if (!ok || !context.mounted) return;
-    final err = await context.read<PartnerDetailCubit>().remove();
+    if (ok != true || !context.mounted) return;
+    final err = await cubit.setActive(passive);
     if (!context.mounted) return;
-    if (err == null) {
-      context.goPartners();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err ?? (passive ? 'Partner aktifleştirildi' : 'Partner pasife alındı'))));
   }
 
   Future<void> _editContact(BuildContext context, {Map<String, dynamic>? contact}) async {
@@ -122,7 +137,8 @@ class _View extends StatelessWidget {
 
   Widget _mobile(BuildContext context, PartnerDetailState s) {
     return HanioBody(children: [
-      _HeaderCard(id: id, partner: s.partner, overdue: s.insights.hasOverdue, onDelete: () => _delete(context)),
+      _HeaderCard(
+          id: id, partner: s.partner, overdue: s.insights.hasOverdue, onToggleActive: () => _toggleActive(context, s.partner)),
       _kpis(context, s, columns: 2),
       _InfoCard(partner: s.partner),
       _LocationCard(partner: s.partner),
@@ -133,14 +149,29 @@ class _View extends StatelessWidget {
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
       ),
+      if (_isCustomer(s))
+        CustomerEntitlementsCard(
+          customerId: id,
+          reloadKey: s.partner,
+          onDelivered: () => context.read<PartnerDetailCubit>().load(),
+        ),
       _PaymentsCard(payments: s.insights.payments),
       _TopProductsCard(products: s.insights.topProducts),
       _RecentOrdersCard(orders: s.insights.recentOrders),
     ]);
   }
 
+  /// Haklar karti yalniz musteri rolundeki partnerlerde (tedarikcide anlamsiz).
+  static bool _isCustomer(PartnerDetailState s) => s.partner['is_customer'] != false;
+
   Widget _web(BuildContext context, PartnerDetailState s) {
     final left = <Widget>[
+      if (_isCustomer(s))
+        CustomerEntitlementsCard(
+          customerId: id,
+          reloadKey: s.partner,
+          onDelivered: () => context.read<PartnerDetailCubit>().load(),
+        ),
       _ContactsCard(
         contacts: s.contacts,
         addLabel: 'Kişi Ekle',
@@ -163,7 +194,7 @@ class _View extends StatelessWidget {
           partner: s.partner,
           overdue: s.insights.hasOverdue,
           wide: true,
-          onDelete: () => _delete(context)),
+          onToggleActive: () => _toggleActive(context, s.partner)),
       const SizedBox(height: 14),
       _kpis(context, s, columns: 4),
       const SizedBox(height: 16),
@@ -233,14 +264,14 @@ class _HeaderCard extends StatelessWidget {
     required this.id,
     required this.partner,
     required this.overdue,
-    required this.onDelete,
+    required this.onToggleActive,
     this.wide = false,
   });
 
   final String id;
   final Map<String, dynamic> partner;
   final bool overdue;
-  final VoidCallback onDelete;
+  final VoidCallback onToggleActive;
   final bool wide;
 
   @override
@@ -255,7 +286,7 @@ class _HeaderCard extends StatelessWidget {
 
     final edit = HanioButton('Düzenle',
         icon: Icons.edit_outlined, expand: !wide, onPressed: () => context.goEditPartner(id));
-    final more = _MoreMenu(onDelete: onDelete);
+    final more = _MoreMenu(passive: isPassivePartner(partner), onToggleActive: onToggleActive);
 
     if (wide) {
       return HanioCard(
@@ -327,8 +358,9 @@ class _HeaderCard extends StatelessWidget {
 }
 
 class _MoreMenu extends StatelessWidget {
-  const _MoreMenu({required this.onDelete});
-  final VoidCallback onDelete;
+  const _MoreMenu({required this.passive, required this.onToggleActive});
+  final bool passive;
+  final VoidCallback onToggleActive;
 
   @override
   Widget build(BuildContext context) {
@@ -341,15 +373,16 @@ class _MoreMenu extends StatelessWidget {
         position: PopupMenuPosition.under,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onSelected: (v) {
-          if (v == 'delete') onDelete();
+          if (v == 'toggle') onToggleActive();
         },
         itemBuilder: (_) => [
           PopupMenuItem(
-            value: 'delete',
+            value: 'toggle',
             child: Row(children: [
-              Icon(Icons.delete_outline, size: 18, color: p.danger),
+              Icon(passive ? Icons.check_circle_outline : Icons.block, size: 18, color: passive ? p.primary : p.danger),
               const SizedBox(width: 10),
-              Text('Partneri sil', style: TextStyle(color: p.danger, fontWeight: FontWeight.w700)),
+              Text(passive ? 'Aktifleştir' : 'Pasife al',
+                  style: TextStyle(color: passive ? p.primary : p.danger, fontWeight: FontWeight.w700)),
             ]),
           ),
         ],
@@ -550,7 +583,7 @@ class _TopProductsCard extends StatelessWidget {
     if (products.isEmpty) {
       return HanioSectionCard(
         label: 'En Çok Aldığı Ürünler',
-        child: Text('Henüz ürün hareketi yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text('Henüz teslim edilmiş ürün yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
       );
     }
     final maxQ = products.map((e) => e.quantity).reduce((a, b) => a > b ? a : b);

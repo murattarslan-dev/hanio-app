@@ -1,19 +1,37 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/format.dart';
+import '../../../entitlements/entitlements_module.dart';
 
-/// Teslimat sonucu: satirlar + teslimatin GERCEKTE oldugu tarih.
-/// Tarih gecmise alinabilir; stok hareketi de siparisin teslim tarihi de
-/// bu degeri alir (bkz. API deliverReq.delivered_at).
-typedef DeliverResult = ({List<Map<String, dynamic>> lines, DateTime deliveredAt});
+/// Teslimat sonucu: satirlar + teslimatin GERCEKTE oldugu tarih + teslim alan
+/// kisi (hekim). Tarih gecmise alinabilir; stok hareketi de siparisin teslim
+/// tarihi de bu degeri alir (bkz. API deliverReq.delivered_at).
+typedef DeliverResult = ({List<Map<String, dynamic>> lines, DateTime deliveredAt, String? contactId});
 
 /// Siparis teslimi: teslim tarihi + her kalem icin miktar (+ urunlu ise depo).
+/// Kategori kaleminde ("50 Abutment") verilecek urun secilir; seri/lot takipli
+/// urunde numaralar girilir (satista zorunlu, alista opsiyonel).
 /// Onaylaninca [DeliverResult] dondurur; iptalde null.
 class DeliverDialog extends StatefulWidget {
-  const DeliverDialog({super.key, required this.items, required this.warehouses});
+  const DeliverDialog({
+    super.key,
+    required this.items,
+    required this.warehouses,
+    this.products = const {},
+    this.categoryProducts = const {},
+    this.contacts = const [],
+    this.purchase = false,
+  });
 
   final List<Map<String, dynamic>> items;
   final Map<String, String> warehouses; // id -> ad
+  /// Urunlu kalemlerin urunleri (id -> urun; takip turu icin).
+  final Map<String, Map<String, dynamic>> products;
+  /// Kategori kalemleri icin secilebilir urunler (kategori -> urunler).
+  final Map<String, List<Map<String, dynamic>>> categoryProducts;
+  /// Musterinin yetkili kisileri (teslim alan hekim).
+  final List<Map<String, dynamic>> contacts;
+  final bool purchase;
 
   @override
   State<DeliverDialog> createState() => _DeliverDialogState();
@@ -22,17 +40,24 @@ class DeliverDialog extends StatefulWidget {
 class _LineState {
   final Map<String, dynamic> item;
   final TextEditingController qtyC = TextEditingController();
+  final serial = SerialEntryController();
   String? warehouseId;
+  String? productId; // kategori kaleminde secilen urun
   _LineState(this.item);
 
   double get ordered => (item['quantity'] is num) ? (item['quantity'] as num).toDouble() : 0;
   double get delivered =>
       (item['delivered_quantity'] is num) ? (item['delivered_quantity'] as num).toDouble() : 0;
   double get remaining => ordered - delivered;
-  bool get hasProduct => (item['product_id'] ?? '').toString().isNotEmpty;
+  String get category => (item['category'] ?? '').toString();
+  bool get isCategory => category.isNotEmpty && (item['product_id'] ?? '').toString().isEmpty;
+  bool get hasProduct => (item['product_id'] ?? '').toString().isNotEmpty || isCategory;
   double get qty => double.tryParse(unformatInput(qtyC.text)) ?? 0;
 
-  void dispose() => qtyC.dispose();
+  void dispose() {
+    qtyC.dispose();
+    serial.dispose();
+  }
 }
 
 class _DeliverDialogState extends State<DeliverDialog> {
@@ -40,6 +65,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
 
   /// Teslimatin gerceklestigi tarih. Varsayilan bugun; gecmise alinabilir.
   DateTime _deliveredAt = DateTime.now();
+  String? _contactId;
 
   @override
   void initState() {
@@ -48,11 +74,24 @@ class _DeliverDialogState extends State<DeliverDialog> {
     _lines = widget.items.map((it) {
       final l = _LineState(it);
       final rem = l.remaining;
-      if (rem > 0) l.qtyC.text = numToInput(rem);
+      // Kategori hakki genelde parca parca kullanilir: miktar elle girilir.
+      if (rem > 0 && !l.isCategory) l.qtyC.text = numToInput(rem);
       if (l.hasProduct) l.warehouseId = firstWh;
+      if (!l.isCategory) {
+        l.serial.reset('${widget.products['${it['product_id']}']?['tracking'] ?? 'none'}', l.qty);
+      }
       return l;
     }).toList();
+    if (widget.contacts.length == 1) _contactId = '${widget.contacts.first['id']}';
   }
+
+  void _pickProduct(_LineState l, String? id) => setState(() {
+        l.productId = id;
+        final pr = (widget.categoryProducts[l.category] ?? const []).where((p) => '${p['id']}' == id);
+        l.serial.reset('${pr.isEmpty ? 'none' : pr.first['tracking'] ?? 'none'}', l.qty);
+      });
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   @override
   void dispose() {
@@ -66,15 +105,21 @@ class _DeliverDialogState extends State<DeliverDialog> {
     final lines = <Map<String, dynamic>>[];
     for (final l in _lines) {
       if (l.qty <= 0) continue;
-      if (l.hasProduct && l.warehouseId == null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Urunlu kalem icin depo sec')));
-        return;
+      final name = (l.item['name_snapshot'] ?? 'Kalem').toString();
+      if (l.hasProduct && l.warehouseId == null) return _snack('Urunlu kalem icin depo sec');
+      if (l.isCategory) {
+        if (l.productId == null) return _snack('$name: verilecek ürünü seç');
+        if (l.qty > l.remaining + 0.00005) return _snack('$name: kalan haktan fazla (${qty(l.remaining)})');
       }
+      final err = l.serial.validate(l.qty, required: !widget.purchase);
+      if (err != null) return _snack('$name: $err');
+      final serials = l.serial.toJson();
       lines.add({
         'order_item_id': l.item['id'],
         'quantity': l.qty,
         if (l.hasProduct) 'warehouse_id': l.warehouseId,
+        if (l.isCategory) 'product_id': l.productId,
+        if (serials.isNotEmpty) 'serials': serials,
       });
     }
     if (lines.isEmpty) {
@@ -82,7 +127,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
           .showSnackBar(const SnackBar(content: Text('Teslim edilecek miktar gir')));
       return;
     }
-    Navigator.pop<DeliverResult>(context, (lines: lines, deliveredAt: _deliveredAt));
+    Navigator.pop<DeliverResult>(context, (lines: lines, deliveredAt: _deliveredAt, contactId: _contactId));
   }
 
   Future<void> _pickDate() async {
@@ -113,6 +158,22 @@ class _DeliverDialogState extends State<DeliverDialog> {
                     style: TextStyle(color: scheme.error)),
               ),
             _dateRow(scheme),
+            if (!widget.purchase && widget.contacts.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 4),
+                child: DropdownButtonFormField<String?>(
+                  initialValue: _contactId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Teslim alan hekim / kişi', isDense: true, border: OutlineInputBorder()),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('Belirtilmedi')),
+                    for (final c in widget.contacts)
+                      DropdownMenuItem<String?>(value: '${c['id']}', child: Text('${c['name']}')),
+                  ],
+                  onChanged: (v) => setState(() => _contactId = v),
+                ),
+              ),
             for (final l in _lines) _lineCard(l, scheme),
           ]),
         ),
@@ -175,6 +236,25 @@ class _DeliverDialogState extends State<DeliverDialog> {
               style: const TextStyle(fontWeight: FontWeight.w600)),
           Text('Sipariş: ${qty(l.ordered)}  ·  Teslim: ${qty(l.delivered)}  ·  Kalan: ${qty(l.remaining)}',
               style: TextStyle(fontSize: 12, color: scheme.outline)),
+          if (l.isCategory) ...[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: l.productId,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: 'Verilecek ürün (${l.category})', isDense: true),
+              items: [
+                for (final pr in widget.categoryProducts[l.category] ?? const <Map<String, dynamic>>[])
+                  DropdownMenuItem(
+                    value: '${pr['id']}',
+                    child: Text(
+                      [pr['name'], if ((pr['sku'] ?? '').toString().isNotEmpty) pr['sku']].join(' · '),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) => _pickProduct(l, v),
+            ),
+          ],
           const SizedBox(height: 8),
           Row(children: [
             SizedBox(
@@ -183,6 +263,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
                 controller: l.qtyC,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [ThousandsInputFormatter()],
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(labelText: 'Miktar', isDense: true),
               ),
             ),
@@ -203,6 +284,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
             else
               Expanded(child: Text('Serbest kalem (stok yok)', style: TextStyle(color: scheme.outline))),
           ]),
+          if (l.qty > 0) SerialEntry(controller: l.serial, quantity: l.qty, required: !widget.purchase),
         ]),
       ),
     );

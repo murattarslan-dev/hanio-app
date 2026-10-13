@@ -255,7 +255,10 @@ class _Table extends StatelessWidget {
             _thumb(context, (m['image_url'] ?? '').toString(), 40),
             const SizedBox(width: 11),
             Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((m['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+              Row(children: [
+                Flexible(child: Text((m['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface))),
+                if (m['is_active'] == false) ...[const SizedBox(width: 6), _passiveTag(p)],
+              ]),
               if ((m['sku'] ?? '').toString().isNotEmpty) Text(m['sku'].toString(), style: TextStyle(fontSize: 11.5, color: p.ink3)),
             ])),
           ])),
@@ -387,7 +390,10 @@ class _Cards extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((m['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: p.onSurface)),
+              Row(children: [
+                Flexible(child: Text((m['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: p.onSurface))),
+                if (m['is_active'] == false) ...[const SizedBox(width: 6), _passiveTag(p)],
+              ]),
               if (sub.isNotEmpty) ...[
                 const SizedBox(height: 3),
                 Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
@@ -457,3 +463,10 @@ class _Pager extends StatelessWidget {
     );
   }
 }
+
+/// Pasif urun etiketi (urun silinmez; pasif urun teklif secicilerinde yok).
+Widget _passiveTag(AppPalette p) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+      child: Text('Pasif', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.ink3)),
+    );

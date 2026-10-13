@@ -6,6 +6,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
@@ -13,6 +14,7 @@ import '../orders_module.dart';
 import 'order_summary_page.dart';
 import 'orders_list_page.dart' show orderStatusLabels, paymentLabels, deliveryLabels;
 import 'widgets/deliver_dialog.dart';
+import 'widgets/share_document_sheet.dart';
 
 const _instLabels = {'pending': 'Bekliyor', 'partial': 'Kısmi', 'paid': 'Ödendi', 'overdue': 'Gecikmiş'};
 
@@ -35,58 +37,138 @@ class _DetailView extends StatelessWidget {
   const _DetailView({required this.id});
   final String id;
 
-  Future<void> _delete(BuildContext context) async {
+  /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
+  Future<void> _setStatus(BuildContext context, Map<String, dynamic> order, String s) async {
+    final cubit = context.read<OrderDetailCubit>();
+    final ok = await _confirmStatus(context, order, s);
+    if (ok != true || !context.mounted) return;
+    final err = await cubit.setStatus(s);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(err ?? 'Durum güncellendi: ${orderStatusLabels[s] ?? s}')));
+  }
+
+  Future<bool?> _confirmStatus(BuildContext context, Map<String, dynamic> o, String to) {
     final p = context.palette;
-    final ok = await showDialog<bool>(
+    final from = (o['status'] ?? '').toString();
+    final purchase = (o['direction'] ?? '') == 'purchase';
+    final total = money(o['grand_total'], currency: (o['currency'] ?? '').toString());
+    final party = purchase ? 'tedarikçi' : 'müşteri';
+    final (String title, List<String> lines, String action, bool danger) = switch (to) {
+      'confirmed' => (
+          from == 'draft' ? 'Teklif onaylansın mı?' : 'Sipariş yeniden onaylansın mı?',
+          [
+            'Tutar ($total) $party cari hesabına ${purchase ? 'alacak' : 'borç'} olarak yazılır.',
+            'Ödeme planı takibe girer; ${purchase ? 'ödeme yapılabilir' : 'tahsilat alınabilir'}.',
+            'Onaylanan sipariş artık düzenlenemez ve taslağa döndürülemez.',
+          ],
+          'Onayla',
+          false,
+        ),
+      'delivered' => (
+          'Teslim edildi olarak işaretlensin mi?',
+          [
+            'Siparişin durumu "Teslim" olur.',
+            'Stok hareketi yapılmaz; ürün çıkışı için "Teslim et" kullanın.',
+          ],
+          'Teslim olarak işaretle',
+          false,
+        ),
+      'cancelled' => (
+          from == 'draft' ? 'Teklif iptal edilsin mi?' : 'Sipariş iptal edilsin mi?',
+          from == 'draft'
+              ? ['Teklif iptal edilir; cari hesap etkilenmez.']
+              : [
+                  'Cari hesaba yazılan tutar ($total) geri alınır.',
+                  'Siparişe dağıtılmış tahsilatlar $party avansına döner.',
+                  'Yapılmış teslimatlar ve stok hareketleri geri alınmaz.',
+                ],
+          'İptal et',
+          true,
+        ),
+      _ => ('Durum değiştirilsin mi?', <String>[], 'Değiştir', false),
+    };
+    return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu sipariş ve kalemleri/taksitleri silinecek. Cari hesaptaki borç kaydı geri alınır; '
-            'bu siparişe alınan tahsilatlar müşterinin avansına geçer.'),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 8),
+                  child: Icon(Icons.circle, size: 6, color: danger ? p.danger : p.primary),
+                ),
+                Expanded(child: Text(l, style: TextStyle(fontSize: 13.5, height: 1.4, color: p.ink2))),
+              ]),
+            ),
+        ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          FilledButton(
+            style: danger ? FilledButton.styleFrom(backgroundColor: p.danger) : null,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(action),
+          ),
         ],
       ),
     );
-    if (ok != true) return;
-    if (!context.mounted) return;
-    final err = await context.read<OrderDetailCubit>().remove();
-    if (!context.mounted) return;
-    if (err == null) {
-      context.goOrders();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
-  }
-
-  Future<void> _setStatus(BuildContext context, String s) async {
-    final err = await context.read<OrderDetailCubit>().setStatus(s);
-    if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
   }
 
   Future<void> _deliver(BuildContext context, Map<String, dynamic> order) async {
     final cubit = context.read<OrderDetailCubit>();
     final repo = OrderRepository();
-    Map<String, String> warehouses = const {};
-    try {
-      warehouses = await repo.warehouseNames();
-    } catch (_) {}
-    if (!context.mounted) return;
     final items = [
       for (final b in orderLineBlocks(order))
         for (final it in b.items) {...it, if (b.isGroup) '_group_name': b.groupName},
     ];
+    final purchase = (order['direction'] ?? '') == 'purchase';
+    Map<String, String> warehouses = const {};
+    final products = <String, Map<String, dynamic>>{};
+    final categoryProducts = <String, List<Map<String, dynamic>>>{};
+    List<Map<String, dynamic>> contacts = const [];
+    try {
+      // Teslimat diyalogu icin: urunlerin takip turu (seri/lot), kategori
+      // kalemlerinde secilecek urunler ve teslim alan hekim listesi.
+      final pids = {
+        for (final it in items)
+          if ((it['product_id'] ?? '').toString().isNotEmpty) '${it['product_id']}',
+      };
+      final cats = {
+        for (final it in items)
+          if ((it['category'] ?? '').toString().isNotEmpty && (it['product_id'] ?? '').toString().isEmpty)
+            '${it['category']}',
+      };
+      final r = await Future.wait([
+        repo.warehouseNames(),
+        Future.wait(pids.map((id) async {
+          try {
+            products[id] = await repo.product(id);
+          } catch (_) {} // silinmis urun: takipsiz kabul edilir
+        })),
+        Future.wait(cats.map((c) => repo.categoryProducts(c).then((ps) => categoryProducts[c] = ps))),
+        if (!purchase) repo.contacts('${order['customer_id']}'),
+      ]);
+      warehouses = r[0] as Map<String, String>;
+      if (!purchase) contacts = r[3] as List<Map<String, dynamic>>;
+    } catch (_) {}
+    if (!context.mounted) return;
     final result = await showDialog<DeliverResult>(
       context: context,
-      builder: (_) => DeliverDialog(items: items, warehouses: warehouses),
+      builder: (_) => DeliverDialog(
+        items: items,
+        warehouses: warehouses,
+        products: products,
+        categoryProducts: categoryProducts,
+        contacts: contacts,
+        purchase: purchase,
+      ),
     );
     if (result == null) return;
-    final err = await cubit.deliver(result.lines, deliveredAt: result.deliveredAt);
+    final err = await cubit.deliver(result.lines, deliveredAt: result.deliveredAt, contactId: result.contactId);
     if (!context.mounted) return;
-    final purchase = (order['direction'] ?? '') == 'purchase';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(err ?? (purchase ? 'Teslim alındı, stok girişi yapıldı' : 'Teslim edildi, stok çıkışı yapıldı'))));
   }
@@ -107,11 +189,15 @@ class _DetailView extends StatelessWidget {
                     onPressed: () => context.goEditOrder(id),
                   ),
                 IconButton(
+                  tooltip: 'E-posta / WhatsApp ile gönder',
+                  icon: const Icon(Icons.send_outlined),
+                  onPressed: () => showShareOrderSheet(context, state.order),
+                ),
+                IconButton(
                   tooltip: 'Özet PDF',
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   onPressed: () => _openSummary(context, state.order),
                 ),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
               ]
             : <Widget>[];
         final title = purchase ? 'Alış siparişi' : 'Sipariş';
@@ -203,6 +289,7 @@ class _DetailView extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(code, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
               ),
+            if (state.contact != null) _contactLine(p, state.contact!),
           ]),
         ),
         const SizedBox(width: 10),
@@ -214,7 +301,7 @@ class _DetailView extends StatelessWidget {
     // Etiket satırı (alış/satış · ödeme · teslim)
     children.add(Wrap(spacing: 6, runSpacing: 6, children: [
       _chip(p, purchase ? 'Alış' : 'Satış', bg: p.primaryTint, fg: p.primaryInk),
-      _paymentChip(p, paymentLabels[ps] ?? ps, ps),
+      if (st != 'draft') _paymentChip(p, paymentLabels[ps] ?? ps, ps),
       _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}', bg: p.surfaceAlt, fg: p.ink2),
     ]));
     children.add(const SizedBox(height: 12));
@@ -223,11 +310,18 @@ class _DetailView extends StatelessWidget {
     // olduğundan, stretch'in sonsuz yüksekliğe gitmemesi için gerekli.
     children.add(IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
-        const SizedBox(width: 8),
-        _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
-        const SizedBox(width: 8),
-        _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+        // Taslak teklif borc degildir: odenen/kalan yerine teklif tutari.
+        if (st == 'draft') ...[
+          _kpi(p, 'Teklif tutarı', money(o['grand_total'], currency: cur), p.onSurface),
+          const SizedBox(width: 8),
+          _kpi(p, 'Ödeme', 'Onaylanınca başlar', p.ink3),
+        ] else ...[
+          _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
+          const SizedBox(width: 8),
+          _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
+          const SizedBox(width: 8),
+          _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+        ],
       ]),
     ));
     children.add(const SizedBox(height: 12));
@@ -237,11 +331,13 @@ class _DetailView extends StatelessWidget {
       children.add(SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          onPressed: () => _setStatus(context, 'confirmed'),
+          onPressed: () => _setStatus(context, o, 'confirmed'),
           icon: const Icon(Icons.done_all, size: 18),
           label: const Text('Alışverişi Onayla', style: TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
+      children.add(const SizedBox(height: 8));
+      children.add(_cancelButton(context, o, label: 'İptal et'));
       children.add(const SizedBox(height: 10));
       children.add(Container(
         decoration: BoxDecoration(
@@ -259,14 +355,8 @@ class _DetailView extends StatelessWidget {
       children.add(const SizedBox(height: 12));
     }
 
-    // Durum seçici (setStatus için korunur)
-    children.add(_sectionLabel(p, 'Durum'));
-    children.add(const SizedBox(height: 8));
-    children.add(Wrap(spacing: 8, runSpacing: 8, children: [
-      for (final e in orderStatusLabels.entries)
-        _selectChip(p, e.value, selected: st == e.key, onTap: st == e.key ? null : () => _setStatus(context, e.key)),
-    ]));
-    children.add(const SizedBox(height: 14));
+    // Durum cipleri yok: durum yalniz aksiyonlarla degisir (onay/iptal
+    // dugmeleri; "Teslim" tum kalemler teslim edilince kendiliginden).
 
     // Ürün Teslimatı
     children.add(_sectionTitle(p, 'Ürün Teslimatı'));
@@ -285,7 +375,8 @@ class _DetailView extends StatelessWidget {
     ));
 
     // Teslim et / al
-    if (ds != 'delivered' && items.isNotEmpty) {
+    // Teslimat yalniz onayli sipariste (taslak/iptal: API de reddeder).
+    if (ds != 'delivered' && items.isNotEmpty && st != 'draft' && st != 'cancelled') {
       children.add(const SizedBox(height: 12));
       children.add(SizedBox(
         width: double.infinity,
@@ -297,15 +388,21 @@ class _DetailView extends StatelessWidget {
       ));
     }
 
+    // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol).
+    if (st == 'confirmed') {
+      children.add(const SizedBox(height: 8));
+      children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
+    }
+
     // Ödeme Planı
     if (insts.isNotEmpty) {
       children.add(const SizedBox(height: 14));
-      children.add(_sectionTitle(p, 'Ödeme Planı'));
+      children.add(_sectionTitle(p, st == 'draft' ? 'Ödeme Planı · taslak, borç oluşmaz' : 'Ödeme Planı'));
       children.add(const SizedBox(height: 8));
       children.add(_softCard(
         p,
         child: Column(children: [
-          for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1),
+          for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, draft: st == 'draft'),
         ]),
       ));
     }
@@ -329,6 +426,10 @@ class _DetailView extends StatelessWidget {
     );
   }
 
+  /// Kategori hakki kalemi (urunsuz; urun teslimatta secilir).
+  static bool _isCategory(Map it) =>
+      (it['category'] ?? '').toString().isNotEmpty && (it['product_id'] ?? '').toString().isEmpty;
+
   Widget _deliveryLine(BuildContext context, AppPalette p, Map<String, dynamic> it, String cur, {required bool last}) {
     final q = (it['quantity'] is num) ? (it['quantity'] as num).toDouble() : 0.0;
     final dq = (it['delivered_quantity'] is num) ? (it['delivered_quantity'] as num).toDouble() : 0.0;
@@ -343,7 +444,13 @@ class _DetailView extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((it['name_snapshot'] ?? 'Ürün').toString(), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
+              Row(children: [
+                if (_isCategory(it)) ...[const CategoryBadge(), const SizedBox(width: 6)],
+                Flexible(
+                  child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
+                ),
+              ]),
               const SizedBox(height: 2),
               Text('${qty(it['delivered_quantity'] ?? 0)} / ${qty(it['quantity'])} teslim  ·  ${money(it['line_total'], currency: cur)}',
                   style: TextStyle(fontSize: 12, color: p.ink3)),
@@ -429,7 +536,13 @@ class _DetailView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((it['name_snapshot'] ?? 'Ürün').toString(), style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+            Row(children: [
+              if (_isCategory(it)) ...[const CategoryBadge(), const SizedBox(width: 6)],
+              Flexible(
+                child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
+                    style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+              ),
+            ]),
             Text(
               '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
               '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'])}' : ''}'
@@ -444,7 +557,8 @@ class _DetailView extends StatelessWidget {
         ]),
       );
 
-  Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last}) {
+  /// [draft]: taslak teklifin plani — borc degildir, "Taslak" olarak gosterilir.
+  Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last, bool draft = false}) {
     final status = (t['status'] ?? '').toString();
     final paid = status == 'paid';
     return Container(
@@ -467,7 +581,9 @@ class _DetailView extends StatelessWidget {
             Text('Vade: ${(t['due_date'] ?? '').toString().split('T').first}', style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),
-        if (paid)
+        if (draft)
+          _chip(p, 'Taslak', bg: p.surfaceAlt, fg: p.ink3)
+        else if (paid)
           _iconChip(p, Icons.check_circle_outline, 'Ödendi', bg: p.primaryTint, fg: p.primaryInk)
         else
           _chip(p, _instLabels[status] ?? status, bg: p.surfaceAlt, fg: p.ink2),
@@ -502,22 +618,29 @@ class _DetailView extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(state.customerName.isEmpty ? (purchase ? 'Alış' : 'Satış') : state.customerName, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.onSurface)),
         if ((o['code'] ?? '').toString().isNotEmpty) Text(o['code'].toString(), style: TextStyle(color: p.ink3)),
+        if (state.contact != null) _contactLine(p, state.contact!),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 4, children: [
           _chip(p, purchase ? 'Alış' : 'Satış', bg: p.primaryTint, fg: p.primaryInk),
           _statusChip(p, orderStatusLabels[st] ?? st, st),
-          _paymentChip(p, paymentLabels[ps] ?? ps, ps),
+          if (st != 'draft') _paymentChip(p, paymentLabels[ps] ?? ps, ps),
           _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}', bg: p.surfaceAlt, fg: p.ink2),
         ]),
       ])),
     ]);
 
     final kpi = Row(children: [
-      _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur), p.onSurface),
-      const SizedBox(width: 10),
-      _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
-      const SizedBox(width: 10),
-      _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+      if (st == 'draft') ...[
+        _kpi(p, 'Teklif tutarı', money(o['grand_total'], currency: cur), p.onSurface),
+        const SizedBox(width: 10),
+        _kpi(p, 'Ödeme', 'Onaylanınca başlar', p.ink3),
+      ] else ...[
+        _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur), p.onSurface),
+        const SizedBox(width: 10),
+        _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
+        const SizedBox(width: 10),
+        _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur), p.accentInk),
+      ],
     ]);
 
     final itemsCard = _card(p, title: 'Ürünler (${items.length})', child: Column(children: [
@@ -529,8 +652,8 @@ class _DetailView extends StatelessWidget {
       if (cur != 'TRY' && fx > 0) _totRow(p, 'TRY karşılığı (kur $fx)', grand * fx, 'TRY', muted: true),
     ]));
 
-    final instCard = insts.isEmpty ? null : _card(p, title: 'Ödeme takvimi (${insts.length})', child: Column(children: [
-      for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1),
+    final instCard = insts.isEmpty ? null : _card(p, title: st == 'draft' ? 'Ödeme takvimi · taslak, borç oluşmaz' : 'Ödeme takvimi (${insts.length})', child: Column(children: [
+      for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, draft: st == 'draft'),
     ]));
 
     final notesCard = (o['notes'] ?? '').toString().isEmpty ? null : _card(p, title: 'Not', child: Text(o['notes'].toString(), style: TextStyle(height: 1.5, color: p.onSurface)));
@@ -538,19 +661,24 @@ class _DetailView extends StatelessWidget {
     final side = _card(p, title: 'İşlemler', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Tarih: ${(o['order_date'] ?? '').toString().split('T').first}', style: TextStyle(fontSize: 12, color: p.ink3)),
       const SizedBox(height: 12),
-      if (ds != 'delivered' && items.isNotEmpty)
+      if (ds != 'delivered' && items.isNotEmpty && st != 'draft' && st != 'cancelled')
         FilledButton.tonalIcon(
           onPressed: () => _deliver(context, o),
           icon: Icon(purchase ? Icons.call_received : Icons.local_shipping_outlined),
           label: Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)'),
         ),
-      const SizedBox(height: 14),
-      Text('Durum', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final e in orderStatusLabels.entries)
-          _selectChip(p, e.value, selected: st == e.key, onTap: st == e.key ? null : () => _setStatus(context, e.key)),
-      ]),
+      if (st == 'draft') ...[
+        FilledButton.icon(
+          onPressed: () => _setStatus(context, o, 'confirmed'),
+          icon: const Icon(Icons.done_all, size: 18),
+          label: const Text('Alışverişi Onayla'),
+        ),
+        const SizedBox(height: 8),
+        _cancelButton(context, o, label: 'İptal et'),
+      ] else if (st == 'confirmed') ...[
+        const SizedBox(height: 8),
+        _cancelButton(context, o, label: 'Siparişi iptal et'),
+      ],
     ]));
 
     final mainCol = <Widget>[itemsCard];
@@ -587,9 +715,6 @@ class _DetailView extends StatelessWidget {
         padding: const EdgeInsets.only(left: 2),
         child: Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
       );
-
-  Widget _sectionLabel(AppPalette p, String t) => Text(t.toUpperCase(),
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3));
 
   Widget _softCard(AppPalette p, {required Widget child, EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 16)}) => Container(
         width: double.infinity,
@@ -701,20 +826,44 @@ class _DetailView extends StatelessWidget {
     return _chip(p, label, bg: bg, fg: fg);
   }
 
-  Widget _selectChip(AppPalette p, String label, {required bool selected, VoidCallback? onTap}) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? p.primary : p.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: selected ? p.primary : p.line2),
-            ),
-            child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.ink2)),
-          ),
+  /// Siparise bagli yetkili kisi (baglanti): ad · unvan, altinda telefon / e-posta.
+  Widget _contactLine(AppPalette p, Map<String, dynamic> c) {
+    String s(String k) => (c[k] ?? '').toString().trim();
+    final head = [s('name'), if (s('title').isNotEmpty) s('title')].join(' · ');
+    final reach = [if (s('phone').isNotEmpty) s('phone'), if (s('email').isNotEmpty) s('email')].join('  ·  ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(Icons.person_outline, size: 15, color: p.primary),
         ),
-      );
+        const SizedBox(width: 5),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Yetkili: $head',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+            if (reach.isNotEmpty)
+              Text(reach, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Iptal: onay penceresi etkisini anlatir (taslakta cari etkilenmez).
+  Widget _cancelButton(BuildContext context, Map<String, dynamic> o, {required String label}) {
+    final p = context.palette;
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () => _setStatus(context, o, 'cancelled'),
+        icon: Icon(Icons.close, size: 18, color: p.danger),
+        label: Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: p.danger)),
+        style: OutlinedButton.styleFrom(side: BorderSide(color: p.danger.withValues(alpha: .5))),
+      ),
+    );
+  }
 }

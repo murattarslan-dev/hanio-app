@@ -281,6 +281,27 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
       );
 
+  /// Profil/şirket görseli: beyaz zemin (logo ve fotoğraflar renkli zeminle
+  /// çakışmasın); görsel yoksa ya da yüklenemezse ana renkte ikon.
+  Widget _imageTile(String url, IconData fallback) {
+    final p = context.palette;
+    final icon = Icon(fallback, size: 28, color: p.primary);
+    return Container(
+      width: 58,
+      height: 58,
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.line2),
+      ),
+      child: url.isNotEmpty
+          ? Image.network(url, width: 58, height: 58, fit: BoxFit.cover, errorBuilder: (_, __, ___) => icon)
+          : icon,
+    );
+  }
+
   // ---- profil kartı ----
   Widget _profileCard() {
     final p = context.palette;
@@ -294,19 +315,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _label('Profil'),
         const SizedBox(height: 13),
         Row(children: [
-          Container(
-            width: 58,
-            height: 58,
-            clipBehavior: Clip.antiAlias,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(18)),
-            child: avatar.isNotEmpty
-                ? Image.network(avatar, width: 58, height: 58, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Text(_initials(name),
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)))
-                : Text(_initials(name),
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-          ),
+          _imageTile(avatar, Icons.person_outline),
           const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -342,18 +351,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _label('Şirket'),
       const SizedBox(height: 13),
       Row(children: [
-        Container(
-          width: 58,
-          height: 58,
-          clipBehavior: Clip.antiAlias,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(18)),
-          child: logo.isNotEmpty
-              ? Image.network(logo, width: 58, height: 58, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.business_outlined, color: Colors.white))
-              : Text(_initials(name),
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-        ),
+        _imageTile(logo, Icons.business_outlined),
         const SizedBox(width: 13),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -664,9 +662,4 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  // ---- yardımcılar ----
-  String _initials(String? name) {
-    if (name == null || name.trim().isEmpty) return '?';
-    return name.trim().split(RegExp(r'\s+')).take(2).map((e) => e[0]).join().toUpperCase();
-  }
 }
