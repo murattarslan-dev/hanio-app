@@ -5,9 +5,8 @@ Hanio ERP/CRM'in Flutter istemcisi (Android + web). Backend ayrı repoda:
 
 ## SDK sürümleri
 
-Aşağıdaki blok `.github/workflows/agent-apk.yml` tarafından da okunur
-(`.tool-versions` yoksa). Sürüm değiştirirken `.tool-versions` ve
-`release-android.yml` ile birlikte güncelle.
+Sürüm değiştirirken `.tool-versions`, `release-android.yml` ve
+`deploy-web.yml` ile birlikte güncelle.
 
 ```sdks
 flutter 3.35.5
@@ -16,7 +15,7 @@ jdk 17
 
 - Dart SDK: `>=3.3.0 <4.0.0` (Flutter 3.35.5 ile gelen).
 - Android build için JDK 17 (temurin). Android SDK yalnızca APK/AAB üretirken gerekir;
-  CI'da (agent-apk / release-android) üretilir, yerelde şart değil.
+  CI'da (release-android) üretilir, yerelde şart değil.
 
 ## Komutlar
 
