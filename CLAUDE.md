@@ -91,8 +91,8 @@ Kısa özet (bunları bozma):
   Gradle google-services eklentisi GEREKMEZ (Firebase kodda `FirebaseOptions` ile başlar).
 - SW'deki `firebasejs` sürümü `firebase_core_web`'in desteklediği JS SDK sürümüyle
   aynı kalmalı (paket güncellenince `supportedFirebaseJsSdkVersion`'a bak).
-- Gönderim şimdilik elle: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme"
-  (kullanıcı ya da şirket bazlı curl script'i).
+- Gönderim: API'deki `POST /push/send` (X-Admin-Key; e-postayla kullanıcının tüm
+  cihazlarına başlık + mesaj). Ayrıntı: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme".
 
 ## Bağımlılıklar
 
