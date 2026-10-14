@@ -2,9 +2,11 @@ import 'package:dio/dio.dart';
 
 import '../config/env.dart';
 import '../storage/token_storage.dart';
+import '../update/force_update.dart';
 
 /// Dio + interceptor: access token ekler, 401'de refresh_token ile yeniler,
-/// refresh de basarisizsa onSessionExpired'i tetikler.
+/// refresh de basarisizsa onSessionExpired'i tetikler. 426 upgrade_required
+/// gelirse onUpgradeRequired'i tetikler (zorunlu guncelleme).
 class DioClient {
   DioClient(this._storage, [Map<String, String> deviceHeaders = const {}]) {
     final options = BaseOptions(
@@ -27,6 +29,9 @@ class DioClient {
 
   /// Refresh basarisiz olunca (oturum bitti) cagrilir.
   void Function()? onSessionExpired;
+
+  /// API istemci surumunu eski bulunca (426) minimum surumle cagrilir.
+  void Function(String minVersion)? onUpgradeRequired;
 
   Future<bool>? _refreshing;
 
@@ -52,6 +57,11 @@ class DioClient {
   }
 
   Future<void> _onError(DioException err, ErrorInterceptorHandler handler) async {
+    final minVersion = upgradeRequiredMinVersion(err);
+    if (minVersion != null) {
+      onUpgradeRequired?.call(minVersion);
+      return handler.next(err);
+    }
     final opts = err.requestOptions;
     final retried = opts.extra['retried'] == true;
     if (err.response?.statusCode == 401 && !_skipAuth(opts.path) && !retried) {
