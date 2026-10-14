@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -94,10 +95,20 @@ class SignaturePad extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(builder: (context, c) {
         controller._size = Size(c.maxWidth, c.maxHeight);
-        return GestureDetector(
+        // Parmak degdigi anda hareketi sahiplenir: yoksa ustteki dikey
+        // surukleyiciler (alt sayfanin asagi cekince kapanmasi, sayfa
+        // kaydirma) dikey cizgiyi kendine alir.
+        return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
-          onPanStart: (d) => controller._start(d.localPosition),
-          onPanUpdate: (d) => controller._extend(d.localPosition),
+          gestures: {
+            _EagerPanGestureRecognizer: GestureRecognizerFactoryWithHandlers<_EagerPanGestureRecognizer>(
+              _EagerPanGestureRecognizer.new,
+              (r) => r
+                ..dragStartBehavior = DragStartBehavior.down
+                ..onStart = ((d) => controller._start(d.localPosition))
+                ..onUpdate = ((d) => controller._extend(d.localPosition)),
+            ),
+          },
           child: AnimatedBuilder(
             animation: controller,
             builder: (context, _) => Stack(children: [
@@ -122,6 +133,15 @@ class SignaturePad extends StatelessWidget {
         );
       }),
     );
+  }
+}
+
+/// Pointer'i hemen kabul eden pan tanimlayici (imza alani icin).
+class _EagerPanGestureRecognizer extends PanGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
   }
 }
 
