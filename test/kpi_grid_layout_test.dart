@@ -15,9 +15,9 @@ void main() {
         body: ListView(
           children: const [
             HanioKpiGrid(tiles: [
-              HanioKpiTile(label: 'Net Bakiye', value: '₺1.234'),
-              HanioKpiTile(label: 'Kredi Limiti', value: '₺10.000'),
-              HanioKpiTile(label: 'Kullanılabilir', value: '₺8.766'),
+              HanioKpiTile(label: 'Net Bakiye', value: '1.234 TRY'),
+              HanioKpiTile(label: 'Kredi Limiti', value: '10.000 TRY'),
+              HanioKpiTile(label: 'Kullanılabilir', value: '8.766 TRY'),
               HanioKpiTile(label: 'Vade', value: '30 gün'),
             ]),
           ],

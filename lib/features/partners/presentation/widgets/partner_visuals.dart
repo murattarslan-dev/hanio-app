@@ -9,15 +9,16 @@ import '../../data/partner_insights.dart';
 /// Renkler DAIMA `context.palette`'ten gelir; burada hex yok.
 
 // ---------------------------------------------------------------------------
-// Para bicimleri (prototip: "₺186.400", "₺1,2 Mn")
+// Para bicimleri ("186.400 TRY", "1,2 Mn TRY"). Uygulamanin geri kalaniyla
+// ayni: simge yerine para birimi kodu (Figtree'de TL simgesi yok, kutu cikar).
 // ---------------------------------------------------------------------------
-String tl(dynamic v) => '₺${qty((parseNum(v) ?? 0).round())}';
+String tl(dynamic v) => '${qty((parseNum(v) ?? 0).round())} TRY';
 
 String tlCompact(dynamic v) {
   final d = parseNum(v) ?? 0;
   final a = d.abs();
-  if (a >= 1000000) return '₺${(d / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mn';
-  if (a >= 10000) return '₺${(d / 1000).round()} B';
+  if (a >= 1000000) return '${(d / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mn TRY';
+  if (a >= 10000) return '${(d / 1000).round()} B TRY';
   return tl(d);
 }
 

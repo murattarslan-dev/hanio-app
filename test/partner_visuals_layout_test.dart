@@ -37,8 +37,8 @@ void main() {
     testWidgets('4 sutunlu KPI izgarasi ${w.toInt()}px genislikte cizilir', (t) async {
       await t.pumpWidget(host(
         const HanioKpiGrid(columns: 4, tiles: [
-          HanioKpiTile(label: 'Net Bakiye', value: '₺186.400'),
-          HanioKpiTile(label: '12 Ay Ciro', value: '₺2,4 Mn'),
+          HanioKpiTile(label: 'Net Bakiye', value: '186.400 TRY'),
+          HanioKpiTile(label: '12 Ay Ciro', value: '2,4 Mn TRY'),
           HanioKpiTile(label: 'Sipariş Adedi', value: '38'),
           HanioKpiTile(label: 'Ort. Tahsilat', value: '14 gün'),
         ]),
@@ -63,13 +63,13 @@ void main() {
     expect(PartnerNet.of(const {'current_balance': -1500}).kind, NetKind.payable);
     expect(PartnerNet.of(const {'current_balance': 0}).kind, NetKind.settled);
     // Tutar her zaman mutlak deger olarak yazilir (yon renkle anlatilir).
-    expect(PartnerNet.of(const {'current_balance': -1500}).text, '₺1.500');
+    expect(PartnerNet.of(const {'current_balance': -1500}).text, '1.500 TRY');
   });
 
-  test('tlCompact prototipteki kisaltmalari uretir', () {
-    expect(tlCompact(1200000), '₺1,2 Mn');
-    expect(tlCompact(860000), '₺860 B');
-    expect(tlCompact(4200), '₺4.200');
+  test('tlCompact kisaltmalari para birimi koduyla uretir', () {
+    expect(tlCompact(1200000), '1,2 Mn TRY');
+    expect(tlCompact(860000), '860 B TRY');
+    expect(tlCompact(4200), '4.200 TRY');
   });
 }
 
