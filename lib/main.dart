@@ -10,6 +10,7 @@ import 'core/config/env.dart';
 import 'core/device/device_info.dart';
 import 'core/di/locator.dart';
 import 'core/network/dio_client.dart';
+import 'core/push/push_service.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart' show AppTheme, AppPaletteX;
 import 'core/update/force_update.dart';
@@ -35,6 +36,17 @@ Future<void> main() async {
   sl<DioClient>().onSessionExpired = authCubit.sessionExpired;
   // Eski surum (426): guncelleme ekranini ac.
   sl<DioClient>().onUpgradeRequired = ForceUpdate.trigger;
+
+  // Push (FCM): Firebase ayarliysa baslat; oturum acilinca token API'ye kaydedilir.
+  final push = sl<PushService>();
+  await push.init();
+  authCubit.stream.listen((s) {
+    if (s.status == AuthStatus.authenticated && s.user != null) {
+      push.onLoggedIn(s.user!.id);
+    } else if (s.status == AuthStatus.unauthenticated) {
+      push.onLoggedOut();
+    }
+  });
 
   runApp(HanioApp(
       authCubit: authCubit, onboardingCubit: onboardingCubit, settingsCubit: SettingsCubit(prefs)));
@@ -71,6 +83,8 @@ class HanioApp extends StatelessWidget {
             darkTheme: AppTheme.dark(),
             themeMode: settings.themeMode,
             routerConfig: _router,
+            // Onplanda gelen push bildirimleri SnackBar olarak buraya duser.
+            scaffoldMessengerKey: PushService.messengerKey,
             // Uygulama Turkce: tarih/saat secicileri, "Tamam/Iptal" ve
             // haftanin pazartesiden baslamasi bu ayardan gelir.
             locale: const Locale('tr', 'TR'),

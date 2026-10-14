@@ -29,6 +29,9 @@ dependencies:
   # Zorunlu guncelleme (API 426): Play'in tam ekran guncelleme akisi
   # (core/update/force_update.dart).
   in_app_update: ^4.2.5
+  # Push bildirimleri (FCM, Android + web): core/push/push_service.dart.
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
   image_picker: ^1.1.2
   flutter_map: ^7.0.2
   latlong2: ^0.9.1

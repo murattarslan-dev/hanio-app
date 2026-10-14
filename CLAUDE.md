@@ -75,6 +75,24 @@ Kısa özet (bunları bozma):
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.
   İmzalı PDF her zaman talepteki dondurulmuş belgeden (`SignDocument`) üretilir.
 
+## Push bildirimleri (FCM)
+
+- Android + web, `lib/core/push/`. Giriş sonrası izin istenir, cihaz token'ı
+  `POST /push/tokens` ile API'ye kaydedilir (`PushService.onLoggedIn`). Çıkışta API
+  (`/auth/logout`) kullanıcının token'larını siler.
+- Arka planda/kapalıyken bildirimi sistem gösterir (Android bildirim çubuğu,
+  ikon `drawable-*/ic_notification.png`; web'de `web/firebase-messaging-sw.js`).
+  Ön plandayken `PushService.messengerKey` üzerinden SnackBar.
+- **Ayarlar:** `lib/core/push/firebase_config.dart` (proje, Android ve web anahtarları,
+  VAPID) ve `web/firebase-messaging-sw.js` (web anahtarları) aynı Firebase projesinden
+  doldurulur. Bu değerler gizli değil, commit'lenir. Bir platformun ayarı boşsa o
+  platformda push kapalıdır, uygulama normal çalışır. `google-services.json` ve
+  Gradle google-services eklentisi GEREKMEZ (Firebase kodda `FirebaseOptions` ile başlar).
+- SW'deki `firebasejs` sürümü `firebase_core_web`'in desteklediği JS SDK sürümüyle
+  aynı kalmalı (paket güncellenince `supportedFirebaseJsSdkVersion`'a bak).
+- Gönderim şimdilik elle: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme"
+  (kullanıcı ya da şirket bazlı curl script'i).
+
 ## Bağımlılıklar
 
 - Yeni paket eklemeden önce gerçekten gerekli mi diye düşün. Ekliyorsan
