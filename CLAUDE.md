@@ -70,6 +70,10 @@ Kısa özet (bunları bozma):
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.
   Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
+- Satış teklifi yalnızca imzayla onaylanır: "Alışverişi Onayla" `signing` modülündeki onay
+  panelini açar (uzaktan imza linki ya da ıslak imza PDF'i). Müşterinin imza sayfası
+  `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.
+  İmzalı PDF her zaman talepteki dondurulmuş belgeden (`SignDocument`) üretilir.
 
 ## Bağımlılıklar
 
