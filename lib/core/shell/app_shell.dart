@@ -113,6 +113,8 @@ String _shellTitleFor(String loc) {
     '/home/settings': 'Ayarlar',
     '/home/calendar': 'Takvim',
     '/home/document-template': 'Belge Şablonu',
+    '/home/contracts': 'Sözleşmeler',
+    '/home/contracts/new': 'Yeni Sözleşme',
     '/home/team': 'Ekip / Çalışanlar',
     '/home/sessions': 'Oturumlar',
     '/home/m/payments/cash-accounts': 'Kasalar',
@@ -121,6 +123,7 @@ String _shellTitleFor(String loc) {
   };
   final e = exact[loc];
   if (e != null) return e;
+  if (loc.startsWith('/home/contracts/')) return 'Sözleşme';
   if (loc.startsWith('/home/m/payments/cash-accounts/')) return 'Hesap Detayı';
   if (loc.startsWith('/home/m/payments/checks')) {
     return loc == '/home/m/payments/checks' ? 'Çek/Senet Portföyü' : 'Çek/Senet';

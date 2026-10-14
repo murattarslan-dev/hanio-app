@@ -27,6 +27,9 @@ class DocumentPdfData {
     this.paymentStatusLabels = const {},
     this.deliveryStatusLabels = const {},
     this.installmentStatusLabels = const {},
+    this.contract,
+    this.signers,
+    this.audit = const [],
   });
 
   final DocKind kind;
@@ -44,6 +47,34 @@ class DocumentPdfData {
   final Map<String, String> paymentStatusLabels;
   final Map<String, String> deliveryStatusLabels;
   final Map<String, String> installmentStatusLabels;
+
+  /// Teklife eklenmis sozlesme (doldurulmus metin). Varsa teklifin ardindan
+  /// yeni sayfada basilir.
+  final DocumentContract? contract;
+
+  /// Imza alani taraflari. Verilirse sablondaki imza bolumu yerine belgenin
+  /// SONUNA imzalarla (gorsel varsa) basilir; gorselsiz taraf bos kutu olur.
+  final List<DocumentSigner>? signers;
+
+  /// Imza kaydi (etiket, deger). Bos degilse son sayfada "Imza Kaydi" basilir.
+  final List<MapEntry<String, String>> audit;
+}
+
+/// Teklife eklenen sozlesme.
+class DocumentContract {
+  const DocumentContract({required this.name, required this.body});
+  final String name;
+  final String body;
+}
+
+/// Imza kutusundaki taraf.
+class DocumentSigner {
+  const DocumentSigner({required this.role, this.name = '', this.title = '', this.image, this.date = ''});
+  final String role; // "Firma adına" / "Müşteri"
+  final String name;
+  final String title;
+  final Uint8List? image; // PNG; null = islak imza icin bos kutu
+  final String date;
 }
 
 String _s(dynamic v) => (v ?? '').toString();
@@ -122,12 +153,28 @@ Future<Uint8List> renderDocumentPdf({
         }
         break;
       case SectionKeys.signature:
-        block = _signatureBlock(data, partnerLabel);
+        // Taraflar verildiyse imzalar belgenin sonunda (sozlesmeden sonra).
+        if (data.signers == null) block = _signatureBlock(data, partnerLabel);
         break;
     }
     if (block == null) continue;
     if (blocks.isNotEmpty) blocks.add(pw.SizedBox(height: 16));
     blocks.add(block);
+  }
+
+  final contract = data.contract;
+  if (contract != null && contract.body.trim().isNotEmpty) {
+    blocks.add(pw.NewPage());
+    blocks.addAll(_contractBlocks(contract, accent));
+  }
+  final signers = data.signers;
+  if (signers != null && signers.isNotEmpty) {
+    blocks.add(pw.SizedBox(height: 22));
+    blocks.add(_signersBlock(signers));
+  }
+  if (data.audit.isNotEmpty) {
+    blocks.add(pw.NewPage());
+    blocks.add(_auditBlock(data.audit, accent));
   }
 
   doc.addPage(
@@ -597,6 +644,93 @@ pw.Widget _termsBlock(String text) => pw.Container(
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Text(text, style: const pw.TextStyle(fontSize: 9, color: _muted)),
+    );
+
+/// Sozlesme: baslik + paragraflar (Paragraph sayfalar arasinda bolunebilir).
+List<pw.Widget> _contractBlocks(DocumentContract c, PdfColor accent) {
+  final out = <pw.Widget>[
+    pw.Text(trUpper(c.name),
+        style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: accent, letterSpacing: 0.6)),
+    pw.SizedBox(height: 10),
+  ];
+  // Her satir ayri paragraf (madde listeleri korunur); bos satir = ara bosluk.
+  for (final line in c.body.split('\n')) {
+    final t = line.trimRight();
+    if (t.trim().isEmpty) {
+      out.add(pw.SizedBox(height: 6));
+      continue;
+    }
+    out.add(pw.Paragraph(
+      text: t,
+      style: const pw.TextStyle(fontSize: 9.5, lineSpacing: 2.2),
+      margin: const pw.EdgeInsets.only(bottom: 3),
+    ));
+  }
+  return out;
+}
+
+/// Imzali (ya da islak imza icin bos) taraf kutulari.
+pw.Widget _signersBlock(List<DocumentSigner> signers) => pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < signers.length; i++) ...[
+          if (i > 0) pw.SizedBox(width: 24),
+          pw.Expanded(child: _signerBox(signers[i])),
+        ],
+      ],
+    );
+
+pw.Widget _signerBox(DocumentSigner s) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(trUpper(s.role),
+            style: pw.TextStyle(fontSize: 7.5, color: _muted, fontWeight: pw.FontWeight.bold, letterSpacing: 0.6)),
+        pw.SizedBox(
+          height: 58,
+          child: s.image == null
+              ? pw.SizedBox()
+              : pw.Align(
+                  alignment: pw.Alignment.bottomLeft,
+                  child: pw.Image(pw.MemoryImage(s.image!), height: 54, fit: pw.BoxFit.contain),
+                ),
+        ),
+        pw.Container(height: 1, color: _line),
+        pw.SizedBox(height: 4),
+        if (s.name.trim().isNotEmpty)
+          pw.Text(s.name.trim(), style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+        if (s.title.trim().isNotEmpty) pw.Text(s.title.trim(), style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
+        if (s.date.trim().isNotEmpty) pw.Text(s.date.trim(), style: const pw.TextStyle(fontSize: 8, color: _muted)),
+      ],
+    );
+
+/// Imza kaydi: imzanin kim tarafindan, ne zaman, nereden atildigi + belge hash'i.
+pw.Widget _auditBlock(List<MapEntry<String, String>> rows, PdfColor accent) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text('İMZA KAYDI',
+            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: accent, letterSpacing: 0.6)),
+        pw.SizedBox(height: 4),
+        pw.Text('Bu sayfa belgenin elektronik ortamda imzalanmasına ait kayıtları içerir.',
+            style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
+        pw.SizedBox(height: 12),
+        pw.Table(
+          border: const pw.TableBorder(horizontalInside: pw.BorderSide(color: _line, width: .6)),
+          columnWidths: {0: const pw.FixedColumnWidth(150), 1: const pw.FlexColumnWidth()},
+          children: [
+            for (final r in rows)
+              pw.TableRow(children: [
+                pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 6),
+                  child: pw.Text(r.key, style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
+                ),
+                pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 6),
+                  child: pw.Text(r.value, style: const pw.TextStyle(fontSize: 8.5)),
+                ),
+              ]),
+          ],
+        ),
+      ],
     );
 
 pw.Widget _signatureBlock(DocumentPdfData data, String partnerLabel) => pw.Row(

@@ -96,3 +96,7 @@ class ThousandsInputFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// Turkce buyuk harf: "imzalandı" -> "İMZALANDI" (Dart'in toUpperCase'i
+/// noktali i'yi I yapar).
+String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
