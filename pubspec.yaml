@@ -1,7 +1,7 @@
 name: hanio_app
 description: Hanio ERP/CRM mobil istemci
 publish_to: 'none'
-version: 0.1.7+1
+version: 0.1.8+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -26,6 +26,12 @@ dependencies:
   package_info_plus: ^8.1.2
   url_launcher: ^6.3.1
   in_app_review: ^2.0.10
+  # Zorunlu guncelleme (API 426): Play'in tam ekran guncelleme akisi
+  # (core/update/force_update.dart).
+  in_app_update: ^4.2.5
+  # Push bildirimleri (FCM, Android + web): core/push/push_service.dart.
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
   image_picker: ^1.1.2
   flutter_map: ^7.0.2
   latlong2: ^0.9.1

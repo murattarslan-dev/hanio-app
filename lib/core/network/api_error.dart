@@ -4,6 +4,9 @@ import 'package:dio/dio.dart';
 String apiErrorMessage(Object e) {
   if (e is DioException) {
     final d = e.response?.data;
+    if (e.response?.statusCode == 426) {
+      return 'Uygulamanın yeni bir sürümü var. Devam etmek için güncelleyin.';
+    }
     if (d is Map && d['error'] is Map && d['error']['code'] == 'no_credits') {
       return 'Teklif hakkınız bitti. Yeni teklif oluşturmak için hak paketi alın.';
     }

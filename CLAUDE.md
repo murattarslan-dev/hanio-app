@@ -5,9 +5,8 @@ Hanio ERP/CRM'in Flutter istemcisi (Android + web). Backend ayrı repoda:
 
 ## SDK sürümleri
 
-Aşağıdaki blok `.github/workflows/agent-apk.yml` tarafından da okunur
-(`.tool-versions` yoksa). Sürüm değiştirirken `.tool-versions` ve
-`release-android.yml` ile birlikte güncelle.
+Sürüm değiştirirken `.tool-versions` ve `release-android.yml` ile birlikte
+güncelle.
 
 ```sdks
 flutter 3.35.5
@@ -16,7 +15,7 @@ jdk 17
 
 - Dart SDK: `>=3.3.0 <4.0.0` (Flutter 3.35.5 ile gelen).
 - Android build için JDK 17 (temurin). Android SDK yalnızca APK/AAB üretirken gerekir;
-  CI'da (agent-apk / release-android) üretilir, yerelde şart değil.
+  CI'da (release-android) üretilir, yerelde şart değil.
 
 ## Komutlar
 
@@ -74,6 +73,26 @@ Kısa özet (bunları bozma):
   panelini açar (uzaktan imza linki ya da ıslak imza PDF'i). Müşterinin imza sayfası
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.
   İmzalı PDF her zaman talepteki dondurulmuş belgeden (`SignDocument`) üretilir.
+
+## Push bildirimleri (FCM)
+
+- Android + web, `lib/core/push/`. Giriş sonrası izin istenir, cihaz token'ı
+  `POST /push/tokens` ile API'ye kaydedilir (`PushService.onLoggedIn`). Çıkışta API
+  (`/auth/logout`) kullanıcının token'larını siler.
+- Arka planda/kapalıyken bildirimi sistem gösterir (Android bildirim çubuğu,
+  ikon `drawable-*/ic_notification.png`; web'de `web/firebase-messaging-sw.js`).
+  Ön plandayken `PushService.messengerKey` üzerinden SnackBar.
+- **Ayarlar:** Firebase projesi `hanio-a5157` (Android `com.murattarslan.hanio` + web
+  uygulaması kayıtlı). `lib/core/push/firebase_config.dart` ve
+  `web/firebase-messaging-sw.js` bu projeden doldurulmuştur; ikisi aynı kalmalı.
+  `vapidKey` konsoldaki Cloud Messaging → Web Push sertifikaları "Key pair" değeridir
+  (boş bırakılırsa web'de Firebase'in varsayılan anahtarı kullanılır). Bu değerler gizli değil, commit'lenir. Bir platformun ayarı boşsa o
+  platformda push kapalıdır, uygulama normal çalışır. `google-services.json` ve
+  Gradle google-services eklentisi GEREKMEZ (Firebase kodda `FirebaseOptions` ile başlar).
+- SW'deki `firebasejs` sürümü `firebase_core_web`'in desteklediği JS SDK sürümüyle
+  aynı kalmalı (paket güncellenince `supportedFirebaseJsSdkVersion`'a bak).
+- Gönderim şimdilik elle: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme"
+  (kullanıcı ya da şirket bazlı curl script'i).
 
 ## Bağımlılıklar
 
