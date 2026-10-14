@@ -16,7 +16,7 @@ class FieldSpec {
   final bool required;
 }
 
-/// Resim + alanlar + opsiyonel alt bolum (plan kartlari) iceren genel form.
+/// Resim + alanlar + opsiyonel alt bolum iceren genel form.
 class EntityForm extends StatefulWidget {
   const EntityForm({
     super.key,

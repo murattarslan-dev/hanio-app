@@ -20,8 +20,13 @@ class SettingsRepository {
   Future<void> updateCompany(Map<String, dynamic> body) async =>
       _dio.patch('/companies', data: body);
 
-  Future<void> updatePlan(String plan) async =>
-      _dio.patch('/companies/plan', data: {'plan': plan});
+  /// Teklif hakki hareketleri (en yeni once).
+  Future<({List<Map<String, dynamic>> items, int total})> creditHistory({int page = 1, int limit = 30}) async {
+    final resp = await _dio.get('/credits/history', queryParameters: {'page': page, 'limit': limit});
+    final data = (resp.data['data'] as List?) ?? const [];
+    final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
+    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+  }
 
   Future<void> deleteAccount() async => _dio.delete('/auth/me');
 

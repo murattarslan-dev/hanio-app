@@ -11,6 +11,7 @@ import '../../documents/documents_module.dart';
 import '../data/settings_repository.dart';
 import '../logic/settings_cubit.dart';
 import '../settings_module.dart';
+import 'credit_history_sheet.dart';
 import 'entity_form.dart';
 
 const _profileFields = [
@@ -54,6 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final _repo = SettingsRepository();
   Map<String, dynamic> _user = const {};
   Map<String, dynamic> _company = const {};
+  int _credits = 0; // kalan teklif hakki
   bool _loading = true;
   String _pane = 'profile'; // desktop sağ panel: profile | company
 
@@ -70,6 +72,7 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         _user = Map<String, dynamic>.from(me['user'] ?? const {});
         _company = Map<String, dynamic>.from(me['company'] ?? const {});
+        _credits = (me['credits'] as num?)?.toInt() ?? 0;
         _loading = false;
       });
     } catch (_) {
@@ -126,7 +129,6 @@ class _SettingsPageState extends State<SettingsPage> {
         imageKey: 'logo_url',
         imageFolder: 'logos',
         circleImage: false,
-        footer: null, // Plan seçim alanı gizlendi (şirket detayı)
         onSave: (b) async {
           final e = await _saveCompany(b);
           if (e == null) onDone?.call();
@@ -345,7 +347,6 @@ class _SettingsPageState extends State<SettingsPage> {
     final p = context.palette;
     final name = (_company['name'] ?? 'Şirket').toString();
     final email = (_company['email'] ?? '').toString();
-    final plan = (_company['plan'] ?? '').toString();
     final logo = (_company['logo_url'] ?? '').toString();
     final card = _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label('Şirket'),
@@ -367,7 +368,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: TextStyle(fontSize: 12.5, color: p.ink3)),
             ],
             const SizedBox(height: 6),
-            _chip('Plan: ${plan.isEmpty ? '-' : plan}', p.accentBg, p.accentInk),
+            GestureDetector(
+              onTap: () => showCreditHistory(context, balance: _credits).then((_) => _load()),
+              behavior: HitTestBehavior.opaque,
+              child: _chip(
+                'Kalan hak: $_credits teklif',
+                _credits > 0 ? p.accentBg : p.dangerBg,
+                _credits > 0 ? p.accentInk : p.danger,
+              ),
+            ),
           ]),
         ),
         if (_isOwner) Icon(Icons.chevron_right, size: 20, color: p.ink3),

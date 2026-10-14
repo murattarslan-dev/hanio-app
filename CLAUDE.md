@@ -66,6 +66,9 @@ Kısa özet (bunları bozma):
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
   paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
+- Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
+  hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
+  Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.
 
 ## Bağımlılıklar
 

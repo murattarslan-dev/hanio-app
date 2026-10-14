@@ -4,6 +4,9 @@ import 'package:dio/dio.dart';
 String apiErrorMessage(Object e) {
   if (e is DioException) {
     final d = e.response?.data;
+    if (d is Map && d['error'] is Map && d['error']['code'] == 'no_credits') {
+      return 'Teklif hakkınız bitti. Yeni teklif oluşturmak için hak paketi alın.';
+    }
     if (d is Map && d['error'] is Map && d['error']['message'] != null) {
       return d['error']['message'].toString();
     }
