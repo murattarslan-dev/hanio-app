@@ -9,6 +9,7 @@ import '../../../core/widgets/signature_pad.dart';
 import '../../documents/documents_module.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
+import '../logic/brand_colors.dart';
 import '../logic/signing_status.dart';
 
 /// Musterinin maildeki linkle actigi imza sayfasi (`www.hanio.app/imza/<token>`).
@@ -33,6 +34,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
   bool _busy = false;
   bool _acceptTerms = false;
   bool _acceptKvkk = false;
+
+  /// Sirketin belge sablonu rengi (PDF ve maillerle ayni).
+  BrandColors _brand = BrandColors.of(0xFF0F766E);
 
   @override
   void initState() {
@@ -75,7 +79,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
   Future<void> _load() async {
     try {
       final r = await _repo.publicGet(widget.token);
-      if (mounted) setState(() => _req = r);
+      final company = SignDocument(r).company;
+      if (mounted) {
+        setState(() {
+          _req = r;
+          _brand = BrandColors.of(TemplateRepository.templateOf(company).accentArgb);
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = _friendly(e));
     } finally {
@@ -167,9 +177,38 @@ class _PublicSignPageState extends State<PublicSignPage> {
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: _req == null
                       ? _errorView()
-                      : _content(SignDocument(_req!)),
+                      : Theme(data: _brandTheme(Theme.of(context)), child: _content(SignDocument(_req!))),
                 ),
               ),
+      ),
+    );
+  }
+
+  /// Uygulama temasi butonlarda rengi sabitliyor; imza sayfasinda butonlar,
+  /// onay kutulari ve odak sirketin belge sablonu renginde olsun.
+  ThemeData _brandTheme(ThemeData t) {
+    final b = _brand;
+    return t.copyWith(
+      colorScheme: t.colorScheme.copyWith(primary: b.accent, onPrimary: b.onAccent),
+      filledButtonTheme: FilledButtonThemeData(
+        style: (t.filledButtonTheme.style ?? const ButtonStyle()).copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.disabled) ? b.accent.withValues(alpha: .4) : b.accent),
+          foregroundColor: WidgetStatePropertyAll(b.onAccent),
+          iconColor: WidgetStatePropertyAll(b.onAccent),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: (t.textButtonTheme.style ?? const ButtonStyle()).copyWith(
+          foregroundColor: WidgetStatePropertyAll(b.ink),
+          iconColor: WidgetStatePropertyAll(b.ink),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: (t.outlinedButtonTheme.style ?? const ButtonStyle()).copyWith(
+          foregroundColor: WidgetStatePropertyAll(b.ink),
+          iconColor: WidgetStatePropertyAll(b.ink),
+        ),
       ),
     );
   }
@@ -186,7 +225,6 @@ class _PublicSignPageState extends State<PublicSignPage> {
   }
 
   Widget _brandBar(String company, {String? logo}) {
-    final p = context.palette;
     return Row(children: [
       if (logo != null && logo.isNotEmpty) ...[
         ClipRRect(
@@ -204,16 +242,16 @@ class _PublicSignPageState extends State<PublicSignPage> {
         child: Text(company,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _brand.ink)),
       ),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: _brand.tint, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.lock_outline, size: 13, color: p.primaryInk),
+          Icon(Icons.lock_outline, size: 13, color: _brand.ink),
           const SizedBox(width: 4),
           Text('Güvenli imza · hanio',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: p.primaryInk)),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _brand.ink)),
         ]),
       ),
     ]);
@@ -299,7 +337,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _cap('Sözleşme'),
           const SizedBox(height: 6),
-          Text(contract.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface)),
+          Text(contract.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _brand.ink)),
+          const SizedBox(height: 8),
+          Container(height: 2, color: _brand.accent),
           const SizedBox(height: 10),
           SelectableText(contract.body, style: TextStyle(fontSize: 13.5, height: 1.6, color: p.onSurface)),
         ])),
@@ -399,15 +439,15 @@ class _PublicSignPageState extends State<PublicSignPage> {
     final p = context.palette;
     final img = signatureBytes(_req!['signer_signature']);
     return _card(
-      color: p.primaryTint,
-      border: p.primary.withValues(alpha: .35),
+      color: _brand.tint,
+      border: _brand.accent.withValues(alpha: .35),
       Row(children: [
-        Icon(Icons.verified, color: p.primaryInk, size: 30),
+        Icon(Icons.verified, color: _brand.ink, size: 30),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Teşekkürler, teklif onaylandı',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.primaryInk)),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _brand.ink)),
             const SizedBox(height: 2),
             Text('${_req!['signer_name'] ?? ''} · ${trDateTime(_req!['signed_at'])}. İmzalı belge e-postanıza da gönderildi.',
                 style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
@@ -447,7 +487,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
       isDense: true,
       enabledBorder: b(p.line2),
       border: b(p.line2),
-      focusedBorder: b(p.primary),
+      focusedBorder: b(_brand.accent),
     );
   }
 
@@ -475,7 +515,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
   Widget _signForm() {
     final p = context.palette;
     return _card(
-      border: p.primary.withValues(alpha: .45),
+      border: _brand.accent.withValues(alpha: .45),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('İmzanız', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
         const SizedBox(height: 4),
