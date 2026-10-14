@@ -6,6 +6,7 @@ import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_review.dart';
 import '../../../core/utils/legal_links.dart';
+import '../../../core/widgets/signature_pad.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../documents/documents_module.dart';
 import '../data/settings_repository.dart';
@@ -56,6 +57,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Map<String, dynamic> _user = const {};
   Map<String, dynamic> _company = const {};
   int _credits = 0; // kalan teklif hakki
+  String? _signature; // profil imzasi (PNG data URL)
   bool _loading = true;
   String _pane = 'profile'; // desktop sağ panel: profile | company
 
@@ -68,11 +70,18 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _load() async {
     try {
       final me = await _repo.me();
+      String? sig;
+      if (me['has_signature'] == true) {
+        try {
+          sig = await _repo.signature();
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _user = Map<String, dynamic>.from(me['user'] ?? const {});
         _company = Map<String, dynamic>.from(me['company'] ?? const {});
         _credits = (me['credits'] as num?)?.toInt() ?? 0;
+        _signature = sig;
         _loading = false;
       });
     } catch (_) {
@@ -230,6 +239,8 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
       children: [
         _profileCard(),
+        const SizedBox(height: 14),
+        _signatureCard(),
         const SizedBox(height: 14),
         _companyCard(),
         if (_isOwner) ...[
@@ -486,15 +497,87 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  // ---- imza kartı ----
+  Future<void> _drawSignature() async {
+    final png = await showSignaturePadSheet(context,
+        title: 'İmzanız', subtitle: 'Uzaktan imzaya gönderdiğiniz tekliflerde firma adına bu imza kullanılır.');
+    if (png == null) return;
+    try {
+      await _repo.saveSignature(png);
+      if (!mounted) return;
+      setState(() => _signature = png);
+      _snack('İmzanız kaydedildi');
+    } catch (e) {
+      _snack(apiErrorMessage(e));
+    }
+  }
+
+  Future<void> _removeSignature() async {
+    try {
+      await _repo.deleteSignature();
+      if (!mounted) return;
+      setState(() => _signature = null);
+      _snack('İmzanız silindi');
+    } catch (e) {
+      _snack(apiErrorMessage(e));
+    }
+  }
+
+  Widget _signatureCard() {
+    final p = context.palette;
+    final bytes = signatureBytes(_signature);
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('İmzam'),
+      const SizedBox(height: 4),
+      Text('Uzaktan imzaya gönderdiğiniz tekliflere firma adına otomatik eklenir',
+          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      const SizedBox(height: 12),
+      if (bytes != null)
+        Container(
+          height: 96,
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.line2),
+          ),
+          child: Image.memory(bytes, fit: BoxFit.contain),
+        )
+      else
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+          child: Text('Henüz imza eklemediniz. Teklifleri uzaktan imzaya göndermek için gerekli.',
+              style: TextStyle(fontSize: 12.5, color: p.ink2)),
+        ),
+      const SizedBox(height: 10),
+      Row(children: [
+        FilledButton.tonalIcon(
+          onPressed: _drawSignature,
+          icon: const Icon(Icons.draw_outlined, size: 18),
+          label: Text(bytes == null ? 'İmza ekle' : 'Değiştir'),
+        ),
+        if (bytes != null) ...[
+          const SizedBox(width: 8),
+          TextButton(onPressed: _removeSignature, child: const Text('Sil')),
+        ],
+      ]),
+    ]));
+  }
+
   // ---- belgeler kartı ----
   Widget _documentsCard() {
     final p = context.palette;
     return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label('Belgeler'),
       const SizedBox(height: 4),
-      Text('Teklif ve sipariş özeti PDF’lerinin görünümü',
+      Text('Sözleşme metinleri ve PDF görünümü',
           style: TextStyle(fontSize: 12.5, color: p.ink3)),
       const SizedBox(height: 6),
+      _navRow(Icons.description_outlined, 'Sözleşmeler',
+          sub: 'Tekliflere eklenecek sözleşme metinleri', onTap: () => context.goContracts()),
       _navRow(Icons.picture_as_pdf_outlined, 'PDF şablonu',
           sub: 'Renk, bölümler, başlıklar',
           onTap: () => context.goDocumentTemplate(),

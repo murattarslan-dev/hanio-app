@@ -30,6 +30,17 @@ class SettingsRepository {
 
   Future<void> deleteAccount() async => _dio.delete('/auth/me');
 
+  // ---- profil imzasi (uzaktan imza linkinde firma adina belgeye eklenir) ----
+  Future<String?> signature() async {
+    final resp = await _dio.get('/auth/me/signature');
+    return resp.data['data']?['signature'] as String?;
+  }
+
+  Future<void> saveSignature(String pngDataUrl) async =>
+      _dio.put('/auth/me/signature', data: {'signature': pngDataUrl});
+
+  Future<void> deleteSignature() async => _dio.delete('/auth/me/signature');
+
   // ---- ekip / calisanlar ----
   Future<List<Map<String, dynamic>>> teamUsers() async {
     final resp = await _dio.get('/companies/users');
