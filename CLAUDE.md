@@ -1,0 +1,88 @@
+# Hanio App (hanio_app) — Claude talimatları
+
+Hanio ERP/CRM'in Flutter istemcisi (Android + web). Backend ayrı repoda:
+`hanio-api` (Go/Fiber, `https://api.hanio.app/api/v1`).
+
+## SDK sürümleri
+
+Aşağıdaki blok `.github/workflows/agent-apk.yml` tarafından da okunur
+(`.tool-versions` yoksa). Sürüm değiştirirken `.tool-versions` ve
+`release-android.yml` ile birlikte güncelle.
+
+```sdks
+flutter 3.35.5
+jdk 17
+```
+
+- Dart SDK: `>=3.3.0 <4.0.0` (Flutter 3.35.5 ile gelen).
+- Android build için JDK 17 (temurin). Android SDK yalnızca APK/AAB üretirken gerekir;
+  CI'da (agent-apk / release-android) üretilir, yerelde şart değil.
+
+## Komutlar
+
+```bash
+flutter pub get
+flutter analyze                 # uyarısız olmalı
+flutter test                    # tüm testler geçmeli
+flutter build web --release --dart-define=API_BASE_URL=https://api.hanio.app/api/v1
+```
+
+- API hedefi `lib/core/config/env.dart`: `--dart-define=API_BASE_URL` her zaman
+  öncelikli; debug'da web → `localhost:8080`, Android emülatör → `10.0.2.2:8080`.
+- Web'i yerelde çalıştırırken `--web-port` sabit olmalı (API CORS listesinde
+  `3000` var). `8080`'i seçme, yerel API onu kullanıyor.
+
+## Mimari
+
+Ayrıntılı kurallar `ARCHITECTURE.md`'de (aynı içerik `hanio-architecture`
+skill'inde de var). Yeni ekran, rota, modül, tema veya navigasyon işinden önce
+mutlaka oku:
+
+@ARCHITECTURE.md
+
+Kısa özet (bunları bozma):
+- **Modül yalıtımı:** her `features/<modul>/` tek dış yüzey verir:
+  `<modul>_module.dart` (`XRoutes` + `xRoutes()` + `XNav` extension).
+  `app_router.dart` yalnızca toplayıcıdır, modül sayfası import etmez.
+- **Tek palet:** renk ve gölge yalnızca `context.palette` üzerinden gelir. Hex
+  gömme, yeni renk sınıfı açma.
+- **Sabit kabuk:** sayfalar `Scaffold(body: ...)` döndürür. `AppBar` ve
+  `bottomNavigationBar` yok. Altta hub için boşluk bırak.
+- **Navigasyon:** ham string ile `context.go('/home/...')` yasak. Modülün nav
+  extension'ını kullan.
+- Opak scaffold/zemin verme, kağıt dokusunu kapatır.
+
+## Kod kuralları
+
+- `analysis_options.yaml`: `flutter_lints` + `prefer_const_constructors`,
+  `prefer_final_locals`. Yeni kod analiz uyarısı üretmemeli.
+- Durum yönetimi Bloc/Cubit. Ekran cubit'i sayfada `BlocProvider` ile kurulur,
+  repository argümansız (`XRepository()`) oluşturulur ve bağımlılığını `sl`'den alır.
+- Kullanıcıya görünen metinler Türkçe.
+- Kod yorumları mevcut stile uyar (çoğunlukla Türkçe, ASCII).
+- İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
+  ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
+  `vat_mode_test.dart`, `test/features/...`.
+- Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
+  paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
+  bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
+
+## Bağımlılıklar
+
+- Yeni paket eklemeden önce gerçekten gerekli mi diye düşün. Ekliyorsan
+  `pubspec.yaml`'a neden gerektiğini kısa yorumla yaz.
+- `image: ">=4.1.0 <4.11.0"` sabitlemesi bilerek konmuş (Flutter 3.35.5 + pdf
+  uyumu). Kaldırma.
+- Yeni asset → `pubspec.yaml` `assets` listesine ekle.
+
+## Git ve sürüm
+
+- Commit mesajı: Conventional Commits, Türkçe, ASCII (ör.
+  `feat(orders): ...`, `fix(partners): ...`, `chore: surum 0.1.7`).
+- Kapsam (scope) ilgili feature/modül adıdır.
+- Sürüm `pubspec.yaml` `version:` alanında. Sürüm artışı ayrı bir
+  `chore: surum x.y.z` commit'i olarak yapılır. Build numarasını CI üretir.
+- `master`'a push → web otomatik olarak Cloudflare Pages'e deploy olur. `v*`
+  tag'i → Play internal. Bu yüzden doğrudan `master`'a push etme, PR aç.
+- Push'tan önce `flutter analyze` ve `flutter test` temiz olmalı.
+- `android/key.properties`, `*.jks` ve diğer gizli dosyaları asla commit'leme.
