@@ -69,6 +69,7 @@ Kısa özet (bunları bozma):
 - Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.
+  Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
 
 ## Bağımlılıklar
 
