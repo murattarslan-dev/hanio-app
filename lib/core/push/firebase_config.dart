@@ -6,20 +6,21 @@ import 'package:flutter/foundation.dart';
 /// - Android uygulamasi (com.murattarslan.hanio): "App ID" + google-services.json
 ///   icindeki "current_key" (androidApiKey).
 /// - Web uygulamasi: firebaseConfig'teki apiKey / appId.
-/// - Cloud Messaging -> Web Push sertifikalari: "Key pair" (vapidKey).
+/// - Cloud Messaging -> Web Push sertifikalari: "Key pair" (vapidKey, istege
+///   bagli; bossa Firebase JS SDK'nin varsayilan FCM anahtari kullanilir).
 /// Ayni degerler web/firebase-messaging-sw.js icinde de olmali (web arka plan).
 /// Bos kalan platformda push kapali; uygulama normal calisir.
 class FirebaseConfig {
   FirebaseConfig._();
 
-  static const projectId = '';
-  static const messagingSenderId = '';
+  static const projectId = 'hanio-a5157';
+  static const messagingSenderId = '653251622614';
 
-  static const androidApiKey = '';
-  static const androidAppId = '';
+  static const androidApiKey = 'AIzaSyBeuP0yP8fRBwiOMwD4Qfp4a3YeA9_Ok4s';
+  static const androidAppId = '1:653251622614:android:985ddac6b71d9503c03b77';
 
-  static const webApiKey = '';
-  static const webAppId = '';
+  static const webApiKey = 'AIzaSyAwCkLdwUn1Vd6gwoVlXs6QBLUfHH-KzUA';
+  static const webAppId = '1:653251622614:web:00e10bdad04c7bfcc03b77';
   static const vapidKey = '';
 
   /// Bu platform icin ayarlar; eksikse null (push devre disi).
@@ -37,7 +38,6 @@ class FirebaseConfig {
 }
 
 /// Platforma gore FirebaseOptions; zorunlu alanlardan biri bossa null.
-/// Web'de VAPID anahtari olmadan token alinamaz, o da zorunlu.
 @visibleForTesting
 FirebaseOptions? optionsFor({
   required bool isWeb,
@@ -53,7 +53,7 @@ FirebaseOptions? optionsFor({
   bool filled(List<String> v) => v.every((s) => s.trim().isNotEmpty);
   if (!filled([projectId, messagingSenderId])) return null;
   if (isWeb) {
-    if (!filled([webApiKey, webAppId, vapidKey])) return null;
+    if (!filled([webApiKey, webAppId])) return null;
     return FirebaseOptions(
       apiKey: webApiKey,
       appId: webAppId,

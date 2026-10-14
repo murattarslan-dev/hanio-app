@@ -49,8 +49,10 @@ class PushService {
       final messaging = FirebaseMessaging.instance;
       final settings = await messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      // Web: VAPID bossa SDK varsayilan FCM anahtarini kullanir.
+      const vapid = FirebaseConfig.vapidKey;
       final token = await messaging.getToken(
-          vapidKey: kIsWeb ? FirebaseConfig.vapidKey : null);
+          vapidKey: kIsWeb && vapid.isNotEmpty ? vapid : null);
       if (token != null) await _register(token);
       _refreshSub ??= messaging.onTokenRefresh.listen(_register);
     } catch (e) {

@@ -82,9 +82,11 @@ Kısa özet (bunları bozma):
 - Arka planda/kapalıyken bildirimi sistem gösterir (Android bildirim çubuğu,
   ikon `drawable-*/ic_notification.png`; web'de `web/firebase-messaging-sw.js`).
   Ön plandayken `PushService.messengerKey` üzerinden SnackBar.
-- **Ayarlar:** `lib/core/push/firebase_config.dart` (proje, Android ve web anahtarları,
-  VAPID) ve `web/firebase-messaging-sw.js` (web anahtarları) aynı Firebase projesinden
-  doldurulur. Bu değerler gizli değil, commit'lenir. Bir platformun ayarı boşsa o
+- **Ayarlar:** Firebase projesi `hanio-a5157` (Android `com.murattarslan.hanio` + web
+  uygulaması kayıtlı). `lib/core/push/firebase_config.dart` ve
+  `web/firebase-messaging-sw.js` bu projeden doldurulmuştur; ikisi aynı kalmalı.
+  `vapidKey` boşsa web'de Firebase'in varsayılan anahtarı kullanılır (konsoldan
+  Cloud Messaging → Web Push sertifikaları ile kendi anahtarını eklemek isteğe bağlı). Bu değerler gizli değil, commit'lenir. Bir platformun ayarı boşsa o
   platformda push kapalıdır, uygulama normal çalışır. `google-services.json` ve
   Gradle google-services eklentisi GEREKMEZ (Firebase kodda `FirebaseOptions` ile başlar).
 - SW'deki `firebasejs` sürümü `firebase_core_web`'in desteklediği JS SDK sürümüyle

@@ -6,10 +6,10 @@
 // Console -> Proje ayarlari -> Web uygulamasi -> firebaseConfig). Bos ise
 // push kapali. JS SDK surumu firebase_core_web'in destekledigi surumle ayni.
 const firebaseConfig = {
-  apiKey: '',
-  appId: '',
-  messagingSenderId: '',
-  projectId: '',
+  apiKey: 'AIzaSyAwCkLdwUn1Vd6gwoVlXs6QBLUfHH-KzUA',
+  appId: '1:653251622614:web:00e10bdad04c7bfcc03b77',
+  messagingSenderId: '653251622614',
+  projectId: 'hanio-a5157',
 };
 
 if (firebaseConfig.apiKey && firebaseConfig.projectId) {

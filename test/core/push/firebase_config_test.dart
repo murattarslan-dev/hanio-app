@@ -35,6 +35,10 @@ void main() {
     expect(o.projectId, 'hanio');
   });
 
+  test('web: VAPID istege bagli', () {
+    expect(build(isWeb: true, vapid: ''), isNotNull);
+  });
+
   test('web: web anahtarlari ve authDomain', () {
     final o = build(isWeb: true)!;
     expect(o.apiKey, 'wk');
@@ -45,7 +49,7 @@ void main() {
   test('eksik ayarda push kapali', () {
     expect(build(projectId: ''), isNull);
     expect(build(androidApp: ' '), isNull);
-    expect(build(isWeb: true, vapid: ''), isNull);
+    expect(build(isWeb: true, webApp: ''), isNull);
     expect(build(platform: TargetPlatform.iOS), isNull);
   });
 
