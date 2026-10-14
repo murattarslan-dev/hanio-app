@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' show PdfGoogleFonts, networkImage;
 
+import '../../../core/config/env.dart';
 import '../../../core/utils/format.dart';
 import '../data/order_lines.dart';
 import '../data/pdf_template.dart';
@@ -758,10 +759,18 @@ pw.Widget _signBox(String label, String name) => pw.Column(
       ],
     );
 
+/// PDF altina eklenen KVKK aydinlatma metni baglantisi (sirket kimligi yoksa null).
+String? privacyNoticeLine(Map<String, dynamic> company) {
+  final id = (company['id'] ?? '').toString().trim();
+  if (id.isEmpty) return null;
+  return 'Kişisel verilerin işlenmesine ilişkin aydınlatma metni: ${Env.privacyNoticeUrl(id)}';
+}
+
 pw.Widget _footer(PdfTemplate tpl, Map<String, dynamic> company, pw.Context ctx) {
   final text = tpl.footer.text.trim().isEmpty
       ? 'Bu belge ${_s(company['name'])} tarafından oluşturulmuştur.'
       : tpl.footer.text.trim();
+  final notice = privacyNoticeLine(company);
   return pw.Column(children: [
     pw.Divider(color: _line),
     pw.Row(
@@ -773,6 +782,14 @@ pw.Widget _footer(PdfTemplate tpl, Map<String, dynamic> company, pw.Context ctx)
               style: const pw.TextStyle(fontSize: 8, color: _muted)),
       ],
     ),
+    if (notice != null)
+      pw.Align(
+        alignment: pw.Alignment.centerLeft,
+        child: pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 2),
+          child: pw.Text(notice, style: const pw.TextStyle(fontSize: 7, color: _muted)),
+        ),
+      ),
   ]);
 }
 

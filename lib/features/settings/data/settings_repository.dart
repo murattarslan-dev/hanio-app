@@ -30,6 +30,18 @@ class SettingsRepository {
 
   Future<void> deleteAccount() async => _dio.delete('/auth/me');
 
+  // ---- KVKK aydinlatma metni (musterilere gosterilen) ----
+  Future<Map<String, dynamic>> privacyNotice() async {
+    final resp = await _dio.get('/privacy-notice');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// [custom] null = varsayilan sablona don.
+  Future<Map<String, dynamic>> savePrivacyNotice(String? custom) async {
+    final resp = await _dio.put('/privacy-notice', data: {'custom': custom});
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
   // ---- profil imzasi (uzaktan imza linkinde firma adina belgeye eklenir) ----
   Future<String?> signature() async {
     final resp = await _dio.get('/auth/me/signature');
