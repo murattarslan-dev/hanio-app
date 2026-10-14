@@ -67,6 +67,14 @@ class SigningRepository {
         'accept_kvkk': true,
       }));
 
+  /// Imza sayfasinda gosterilen KVKK aydinlatma metni (veri sorumlusu: teklifi gonderen sirket).
+  Future<Map<String, dynamic>> publicNotice(String token) async =>
+      _data(await _dio.get('/public/sign/$token/privacy-notice'));
+
+  /// Sirketin herkese acik aydinlatma metni (mail/PDF baglantisi).
+  Future<Map<String, dynamic>> companyNotice(String companyId) async =>
+      _data(await _dio.get('/public/privacy-notice/$companyId'));
+
   Future<Map<String, dynamic>> publicDecline(String token, String reason) async =>
       _data(await _dio.post('/public/sign/$token/decline', data: {'reason': reason}));
 }

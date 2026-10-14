@@ -573,14 +573,17 @@ class _SettingsPageState extends State<SettingsPage> {
     return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label('Belgeler'),
       const SizedBox(height: 4),
-      Text('Sözleşme metinleri ve PDF görünümü',
+      Text('Sözleşme metinleri, PDF görünümü ve KVKK metni',
           style: TextStyle(fontSize: 12.5, color: p.ink3)),
       const SizedBox(height: 6),
       _navRow(Icons.description_outlined, 'Sözleşmeler',
           sub: 'Tekliflere eklenecek sözleşme metinleri', onTap: () => context.goContracts()),
       _navRow(Icons.picture_as_pdf_outlined, 'PDF şablonu',
           sub: 'Renk, bölümler, başlıklar',
-          onTap: () => context.goDocumentTemplate(),
+          onTap: () => context.goDocumentTemplate()),
+      _navRow(Icons.privacy_tip_outlined, 'KVKK aydınlatma metni',
+          sub: 'Müşterilerinize imzada ve PDF\'te gösterilir',
+          onTap: () => context.goPrivacyNotice(),
           last: true),
     ]));
   }

@@ -117,6 +117,7 @@ String _shellTitleFor(String loc) {
     '/home/contracts/new': 'Yeni Sözleşme',
     '/home/team': 'Ekip / Çalışanlar',
     '/home/sessions': 'Oturumlar',
+    '/home/privacy-notice': 'KVKK Aydınlatma Metni',
     '/home/m/payments/cash-accounts': 'Kasalar',
     '/home/stock-movements': 'Depo Hareketleri',
     '/home/survey-questions': 'Anket Soruları',

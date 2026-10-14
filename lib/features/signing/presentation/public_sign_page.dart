@@ -6,6 +6,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/signature_pad.dart';
+import 'privacy_notice_view.dart';
 import '../../documents/documents_module.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
@@ -491,7 +492,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     );
   }
 
-  Widget _check(bool v, ValueChanged<bool> on, String text) {
+  Widget _check(bool v, ValueChanged<bool> on, String text, {Widget? trailing}) {
     final p = context.palette;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
@@ -504,7 +505,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 9),
-              child: Text(text, style: TextStyle(fontSize: 12.8, color: p.ink2, height: 1.4)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(text, style: TextStyle(fontSize: 12.8, color: p.ink2, height: 1.4)),
+                if (trailing != null) trailing,
+              ]),
             ),
           ),
         ]),
@@ -537,9 +541,19 @@ class _PublicSignPageState extends State<PublicSignPage> {
         ),
         _check(_acceptTerms, (v) => setState(() => _acceptTerms = v),
             'Teklifi ve sözleşme metnini okudum, şartlarını kabul ediyorum.'),
+        // Aydinlatma (KVKK m.10) bir rıza degil bilgilendirmedir: veriler
+        // sozlesme ve hakkin korunmasi hukuki sebebiyle islenir. Kutu yalniz
+        // metnin okundugunu kayda gecirir; gosterilen metin imzaya dondurulur.
         _check(_acceptKvkk, (v) => setState(() => _acceptKvkk = v),
-            'KVKK aydınlatma metnini okudum. Adımın, imzamın, IP adresimin ve cihaz bilgimin imza kaydı '
-            'olarak saklanmasını kabul ediyorum.'),
+            'Kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okudum.',
+            trailing: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => showPrivacyNoticeSheet(context, () => _repo.publicNotice(widget.token)),
+                icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                label: const Text('Aydınlatma metnini oku'),
+              ),
+            )),
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _busy ? null : _sign,
