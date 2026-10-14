@@ -5,8 +5,8 @@ Hanio ERP/CRM'in Flutter istemcisi (Android + web). Backend ayrı repoda:
 
 ## SDK sürümleri
 
-Sürüm değiştirirken `.tool-versions`, `release-android.yml` ve
-`deploy-web.yml` ile birlikte güncelle.
+Sürüm değiştirirken `.tool-versions` ve `release-android.yml` ile birlikte
+güncelle.
 
 ```sdks
 flutter 3.35.5
