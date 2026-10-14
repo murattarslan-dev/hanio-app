@@ -21,7 +21,8 @@ class FirebaseConfig {
 
   static const webApiKey = 'AIzaSyAwCkLdwUn1Vd6gwoVlXs6QBLUfHH-KzUA';
   static const webAppId = '1:653251622614:web:00e10bdad04c7bfcc03b77';
-  static const vapidKey = '';
+  static const vapidKey =
+      'BOMZvsYiwGbQtAdHy1lqDqLg7M6jNsgGJcPvIfnlY-tu6Inosr9XbgYG1igyO8Y7P3UJqGKPDroucJtl53YjdQU';
 
   /// Bu platform icin ayarlar; eksikse null (push devre disi).
   static FirebaseOptions? get current => optionsFor(

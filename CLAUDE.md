@@ -85,8 +85,8 @@ Kısa özet (bunları bozma):
 - **Ayarlar:** Firebase projesi `hanio-a5157` (Android `com.murattarslan.hanio` + web
   uygulaması kayıtlı). `lib/core/push/firebase_config.dart` ve
   `web/firebase-messaging-sw.js` bu projeden doldurulmuştur; ikisi aynı kalmalı.
-  `vapidKey` boşsa web'de Firebase'in varsayılan anahtarı kullanılır (konsoldan
-  Cloud Messaging → Web Push sertifikaları ile kendi anahtarını eklemek isteğe bağlı). Bu değerler gizli değil, commit'lenir. Bir platformun ayarı boşsa o
+  `vapidKey` konsoldaki Cloud Messaging → Web Push sertifikaları "Key pair" değeridir
+  (boş bırakılırsa web'de Firebase'in varsayılan anahtarı kullanılır). Bu değerler gizli değil, commit'lenir. Bir platformun ayarı boşsa o
   platformda push kapalıdır, uygulama normal çalışır. `google-services.json` ve
   Gradle google-services eklentisi GEREKMEZ (Firebase kodda `FirebaseOptions` ile başlar).
 - SW'deki `firebasejs` sürümü `firebase_core_web`'in desteklediği JS SDK sürümüyle
