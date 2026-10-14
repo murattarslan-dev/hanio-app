@@ -8,6 +8,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
+import '../../signing/signing_module.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
@@ -36,6 +37,22 @@ class OrderDetailPage extends StatelessWidget {
 class _DetailView extends StatelessWidget {
   const _DetailView({required this.id});
   final String id;
+
+  /// "Alisverisi Onayla": satis teklifi yalniz imzayla onaylanir (uzaktan
+  /// imza linki ya da islak imzali belge). Alis siparisi dogrudan onaylanir.
+  Future<void> _approve(BuildContext context, Map<String, dynamic> o) async {
+    if ((o['direction'] ?? '') == 'purchase') return _setStatus(context, o, 'confirmed');
+    final cubit = context.read<OrderDetailCubit>();
+    final changed = await showApprovalSheet(context,
+        order: o, contact: cubit.state.contact, customerName: cubit.state.customerName);
+    if (changed == true && context.mounted) cubit.load();
+  }
+
+  Widget _signatureCard(BuildContext context, Map<String, dynamic> o) => SignatureStatusCard(
+        order: o,
+        onChanged: () => context.read<OrderDetailCubit>().load(),
+        onResend: () => _approve(context, o),
+      );
 
   /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
   Future<void> _setStatus(BuildContext context, Map<String, dynamic> order, String s) async {
@@ -331,12 +348,16 @@ class _DetailView extends StatelessWidget {
       children.add(SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          onPressed: () => _setStatus(context, o, 'confirmed'),
+          onPressed: () => _approve(context, o),
           icon: const Icon(Icons.done_all, size: 18),
           label: const Text('Alışverişi Onayla', style: TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
       children.add(const SizedBox(height: 8));
+      if (!purchase) {
+        children.add(_signatureCard(context, o));
+        children.add(const SizedBox(height: 8));
+      }
       children.add(_cancelButton(context, o, label: 'İptal et'));
       children.add(const SizedBox(height: 10));
       children.add(Container(
@@ -349,7 +370,7 @@ class _DetailView extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.info_outline, size: 16, color: p.ink2),
           const SizedBox(width: 10),
-          Expanded(child: Text('Taslak teklif — ödeme ve teslimat için önce onaylayın.', style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35))),
+          Expanded(child: Text(purchase ? 'Taslak — ödeme ve teslimat için önce onaylayın.' : 'Taslak teklif — müşteri imzaladığında onaylanır; ödeme ve teslimat ondan sonra başlar.', style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35))),
         ]),
       ));
       children.add(const SizedBox(height: 12));
@@ -390,6 +411,10 @@ class _DetailView extends StatelessWidget {
 
     // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol).
     if (st == 'confirmed') {
+      if (!purchase) {
+        children.add(const SizedBox(height: 8));
+        children.add(_signatureCard(context, o));
+      }
       children.add(const SizedBox(height: 8));
       children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
     }
@@ -669,13 +694,15 @@ class _DetailView extends StatelessWidget {
         ),
       if (st == 'draft') ...[
         FilledButton.icon(
-          onPressed: () => _setStatus(context, o, 'confirmed'),
+          onPressed: () => _approve(context, o),
           icon: const Icon(Icons.done_all, size: 18),
           label: const Text('Alışverişi Onayla'),
         ),
         const SizedBox(height: 8),
+        if (!purchase) ...[_signatureCard(context, o), const SizedBox(height: 8)],
         _cancelButton(context, o, label: 'İptal et'),
       ] else if (st == 'confirmed') ...[
+        if (!purchase) ...[const SizedBox(height: 8), _signatureCard(context, o)],
         const SizedBox(height: 8),
         _cancelButton(context, o, label: 'Siparişi iptal et'),
       ],

@@ -11,6 +11,7 @@ import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/documents/documents_module.dart';
 import '../../features/settings/settings_module.dart';
+import '../../features/signing/signing_module.dart';
 import '../../features/tasks/tasks_module.dart';
 import '../../features/partners/partners_module.dart';
 import '../../features/products/products_module.dart';
@@ -74,6 +75,9 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
       final onboardingState = onboardingCubit.state;
       final loc = state.matchedLocation;
 
+      // Musterinin imza linki oturum/onboarding gerektirmez: hic yonlendirme yok.
+      if (SigningRoutes.isPublic(state.uri.path)) return null;
+
       // Onboarding kontrolu auth durumundan bagimsiz, en ustte. Kullanici
       // zaten /onboarding'deyse auth kontrolune DUSMEDEN burada kal; aksi
       // halde /onboarding -> /login -> /onboarding dongusu olusur.
@@ -94,6 +98,7 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
       // Kabuk disindaki ust-seviye rotalar (splash/login/register/otp/onboarding).
       ...authRoutes(),
       ...onboardingRoutes(),
+      ...signingRoutes(),
       // Kabuk + /home; tum moduller /home'un ALTINA eklenir.
       // Ozel rotalar once, generic CRUD (m/:key) EN SONDA.
       ShellRoute(

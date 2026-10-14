@@ -1,0 +1,394 @@
+import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+
+import '../../../core/network/api_error.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/signature_pad.dart';
+import '../data/sign_document.dart';
+import '../data/signing_repository.dart';
+import '../logic/signing_status.dart';
+
+/// Imza durumunda degisiklik oldugunda artar; durum karti dinleyip yenilenir.
+final signingRevision = ValueNotifier<int>(0);
+
+/// "Alisverisi Onayla": satis teklifi yalniz imzayla onaylanir. Iki yol:
+///   - Uzaktan imza linki (musteriye mail; firma adina gonderenin imzasi eklenir)
+///   - PDF cikar (islak imza; imzali hali yuklenince onaylanir)
+/// Donus: bir talep olusturulduysa true.
+Future<bool?> showApprovalSheet(
+  BuildContext context, {
+  required Map<String, dynamic> order,
+  Map<String, dynamic>? contact,
+  String customerName = '',
+}) {
+  return showModalBottomSheet<bool>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: context.palette.surface,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (_) => _ApprovalSheet(order: order, contact: contact, customerName: customerName),
+  );
+}
+
+class _ApprovalSheet extends StatefulWidget {
+  const _ApprovalSheet({required this.order, this.contact, required this.customerName});
+  final Map<String, dynamic> order;
+  final Map<String, dynamic>? contact;
+  final String customerName;
+
+  @override
+  State<_ApprovalSheet> createState() => _ApprovalSheetState();
+}
+
+enum _Step { choose, link, pdf }
+
+class _ApprovalSheetState extends State<_ApprovalSheet> {
+  final _repo = SigningRepository();
+  final _email = TextEditingController();
+  final _name = TextEditingController();
+  _Step _step = _Step.choose;
+  String? _signature;
+  Map<String, dynamic>? _open; // acik (yanitlanmamis) onceki talep
+  bool _loadingLink = false;
+  bool _busy = false;
+
+  String get _orderId => '${widget.order['id']}';
+
+  @override
+  void initState() {
+    super.initState();
+    _repo.requests(_orderId).then((rows) {
+      final cur = currentSignatureRequest(rows);
+      if (mounted && signatureOpen(cur)) setState(() => _open = cur);
+    }).catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _openLink() async {
+    setState(() {
+      _step = _Step.link;
+      _loadingLink = true;
+    });
+    // Alici: teklifteki yetkili kisi, yoksa partnerin kendi e-postasi.
+    final c = widget.contact ?? const {};
+    _name.text = (c['name'] ?? '').toString();
+    _email.text = (c['email'] ?? '').toString();
+    try {
+      final sig = await _repo.mySignature();
+      if (_email.text.isEmpty || _name.text.isEmpty) {
+        final cust = await _repo.customer('${widget.order['customer_id']}');
+        if (_email.text.isEmpty) _email.text = (cust['email'] ?? '').toString();
+        if (_name.text.isEmpty) _name.text = (cust['name'] ?? widget.customerName).toString();
+      }
+      if (mounted) setState(() => _signature = sig);
+    } catch (_) {
+      // Alanlar elle doldurulabilir.
+    } finally {
+      if (mounted) setState(() => _loadingLink = false);
+    }
+  }
+
+  Future<void> _drawSignature() async {
+    final png = await showSignaturePadSheet(context,
+        title: 'İmzanız', subtitle: 'Firma adına belgeye eklenecek. Profilinize de kaydedilir.');
+    if (png == null) return;
+    try {
+      await _repo.saveMySignature(png);
+      if (mounted) setState(() => _signature = png);
+    } catch (e) {
+      _snack(apiErrorMessage(e));
+    }
+  }
+
+  Future<void> _sendLink() async {
+    if (_signature == null) return _snack('Önce imzanızı ekleyin');
+    final email = _email.text.trim();
+    if (!email.contains('@')) return _snack('Müşterinin e-posta adresini girin');
+    setState(() => _busy = true);
+    try {
+      await _repo.create(_orderId, method: 'link', email: email, name: _name.text);
+      signingRevision.value++;
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      _snack('İmza linki $email adresine gönderildi');
+    } catch (e) {
+      if (mounted) _snack(apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _makePdf() async {
+    setState(() => _busy = true);
+    try {
+      final req = await _repo.create(_orderId, method: 'pdf');
+      final doc = SignDocument(req);
+      final bytes = await doc.pdf();
+      signingRevision.value++;
+      await Printing.sharePdf(bytes: bytes, filename: doc.fileName);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) _snack(apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: switch (_step) {
+          _Step.choose => _choose(),
+          _Step.link => _link(),
+          _Step.pdf => _pdf(),
+        },
+      ),
+    );
+  }
+
+  Widget _title(String t, String sub) {
+    final p = context.palette;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(t, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+      const SizedBox(height: 4),
+      Text(sub, style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.35)),
+      const SizedBox(height: 16),
+    ]);
+  }
+
+  Widget _choose() {
+    final p = context.palette;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _title('Alışverişi onayla', 'Teklif, müşteri imzaladığında onaylanır. İmzayı nasıl almak istersiniz?'),
+      if (_open != null) ...[
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: p.accentBg, borderRadius: BorderRadius.circular(12)),
+          child: Text(
+            _open!['method'] == 'link'
+                ? 'Bu teklif için ${_open!['recipient_email'] ?? ''} adresine gönderilmiş açık bir imza linki var. '
+                    'Yeni gönderim eski linki iptal eder.'
+                : 'Bu teklif için ıslak imza bekleniyor. Yeni gönderim önceki belgeyi geçersiz kılar.',
+            style: TextStyle(fontSize: 12.5, color: p.accentInk, height: 1.4),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      _option(
+        icon: Icons.forward_to_inbox_outlined,
+        title: 'Uzaktan imza linki gönder',
+        badge: 'Önerilen',
+        sub: 'Müşterinin e-postasına kişiye özel imza linki gider. Sizin imzanız belgeye eklenir; '
+            'müşteri ekranda imzaladığı anda teklif onaylanır.',
+        onTap: _openLink,
+      ),
+      const SizedBox(height: 10),
+      _option(
+        icon: Icons.picture_as_pdf_outlined,
+        title: 'PDF çıkar, ıslak imza al',
+        sub: 'Belge imzasız çıkar. İki taraf imzaladıktan sonra imzalı halini teklife yüklersiniz; '
+            'teklif o zaman onaylanır.',
+        onTap: () => setState(() => _step = _Step.pdf),
+      ),
+      const SizedBox(height: 12),
+      Row(children: [
+        Icon(Icons.eco_outlined, size: 16, color: p.primaryInk),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text('Uzaktan imza kâğıt kullanmaz.', style: TextStyle(fontSize: 12, color: p.ink3)),
+        ),
+      ]),
+    ]);
+  }
+
+  Widget _option({
+    required IconData icon,
+    required String title,
+    required String sub,
+    String? badge,
+    required VoidCallback onTap,
+  }) {
+    final p = context.palette;
+    return Material(
+      color: p.surfaceAlt,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: badge != null ? p.primary : p.line2, width: badge != null ? 1.4 : 1),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, size: 20, color: p.primaryInk),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(
+                    child: Text(title,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+                  ),
+                  if (badge != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(999)),
+                      child: Text(badge,
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.onPrimary)),
+                    ),
+                  ],
+                ]),
+                const SizedBox(height: 4),
+                Text(sub, style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _dec(String label) {
+    final p = context.palette;
+    OutlineInputBorder b(Color c) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: p.surfaceAlt,
+      isDense: true,
+      enabledBorder: b(p.line2),
+      border: b(p.line2),
+      focusedBorder: b(p.primary),
+    );
+  }
+
+  Widget _back() => Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: _busy ? null : () => setState(() => _step = _Step.choose),
+          icon: const Icon(Icons.arrow_back, size: 16),
+          label: const Text('Geri'),
+        ),
+      );
+
+  Widget _link() {
+    final p = context.palette;
+    if (_loadingLink) {
+      return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
+    }
+    final sig = signatureBytes(_signature);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _back(),
+      _title('Uzaktan imza linki', 'Müşteri linke tıkladığında teklifi ve sözleşmeyi görür, ekranda imzalar.'),
+      Text('FİRMA ADINA İMZANIZ',
+          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .6, color: p.ink3)),
+      const SizedBox(height: 6),
+      Container(
+        height: 84,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: sig == null ? p.danger : p.line2),
+        ),
+        child: sig == null
+            ? Center(
+                child: TextButton.icon(
+                  onPressed: _drawSignature,
+                  icon: const Icon(Icons.draw_outlined, size: 18),
+                  label: const Text('İmzanızı ekleyin'),
+                ),
+              )
+            : Row(children: [
+                Expanded(child: Image.memory(sig, fit: BoxFit.contain)),
+                TextButton(onPressed: _drawSignature, child: const Text('Değiştir')),
+              ]),
+      ),
+      const SizedBox(height: 16),
+      TextField(controller: _name, decoration: _dec('Alıcı adı')),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        decoration: _dec('Alıcı e-posta'),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.mail_outline, size: 16, color: p.ink2),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Mail contract@hanio.app adresinden sizin adınızla gider; kopyası size gelir ve '
+              'müşterinin yanıtları doğrudan size ulaşır. Link 30 gün geçerlidir; teklifi düzenlerseniz iptal olur.',
+              style: TextStyle(fontSize: 12, color: p.ink2, height: 1.4),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: _busy ? null : _sendLink,
+        icon: _busy
+            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.send_outlined, size: 18),
+        label: const Text('İmzaya gönder', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+    ]);
+  }
+
+  Widget _pdf() {
+    final p = context.palette;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _back(),
+      _title('PDF çıkar, ıslak imza al',
+          'Belge firma imzası olmadan, iki imza kutusuyla çıkar. Yazdırıp iki taraf imzaladıktan sonra '
+              'imzalı halini (PDF ya da fotoğraf) teklif detayından yükleyin. Teklif yükleme anında onaylanır.'),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.info_outline, size: 16, color: p.ink2),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Daha önce gönderilmiş açık bir imza linki varsa iptal edilir.',
+                style: TextStyle(fontSize: 12, color: p.ink2)),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: _busy ? null : _makePdf,
+        icon: _busy
+            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+        label: const Text('PDF oluştur', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+    ]);
+  }
+}

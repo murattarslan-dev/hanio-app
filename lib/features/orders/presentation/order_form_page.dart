@@ -147,6 +147,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final List<FocusNode> _amountFocus = [];
 
   bool _noteOpen = false;
+  // Teklife eklenen sozlesme (yalniz satis); imzaya gonderilirken dondurulur.
+  String? _contractId;
+  String _contractName = '';
   final _notes = TextEditingController();
 
   bool _submitting = false;
@@ -226,6 +229,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
     _currency = (o['currency'] ?? 'TRY').toString();
     final fx = parseNum(o['fx_rate_to_try']) ?? 0;
     _fxC.text = _currency == 'TRY' || fx <= 0 ? '' : numToInput(fx);
+    final ctId = (o['contract_template_id'] ?? '').toString();
+    _contractId = ctId.isEmpty ? null : ctId;
+    if (_contractId != null) _loadContractName(_contractId!);
     final notes = (o['notes'] ?? '').toString();
     _noteOpen = notes.isNotEmpty;
     _notes.text = notes;
@@ -865,6 +871,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       'order_date': _iso(_orderDate),
       'status': _status,
       if (_noteOpen && _notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
+      'contract_template_id': _direction == 'sale' ? _contractId : null,
       // Kalemler gösterim sırasıyla (tekliler, sonra paketler); paket
       // bileşenleri group_key ile bağlanır.
       'items': [
@@ -1131,6 +1138,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               const SizedBox(height: 8),
               _planList(),
               const SizedBox(height: 16),
+
+              // Sözleşme (yalnız satış teklifi)
+              if (_direction == 'sale') ...[_contractSection(), const SizedBox(height: 12)],
 
               // Açıklama (aç/kapa)
               _noteSection(),
@@ -2059,6 +2069,79 @@ class _OrderFormPageState extends State<OrderFormPage> {
   ];
   String _planDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
+
+  Future<void> _loadContractName(String id) async {
+    try {
+      final t = await ContractRepository().get(id);
+      if (mounted && _contractId == id) setState(() => _contractName = (t['name'] ?? '').toString());
+    } catch (_) {}
+  }
+
+  Future<void> _pickContract() async {
+    final t = await showContractPicker(context, selectedId: _contractId);
+    if (t == null || !mounted) return;
+    setState(() {
+      _contractId = '${t['id']}';
+      _contractName = (t['name'] ?? '').toString();
+    });
+  }
+
+  Widget _contractSection() {
+    final p = context.palette;
+    if (_contractId == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: GestureDetector(
+          onTap: _pickContract,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: p.line2),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.description_outlined, size: 15, color: p.ink2),
+              const SizedBox(width: 8),
+              Text('Sözleşme ekle', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
+            ]),
+          ),
+        ),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _sectionLabel('Sözleşme'),
+      const SizedBox(height: 8),
+      Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: p.primaryTint,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.line2),
+        ),
+        child: Row(children: [
+          Icon(Icons.description_outlined, size: 18, color: p.primaryInk),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_contractName.isEmpty ? 'Sözleşme' : _contractName,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+              Text('Teklifle birlikte imzaya gönderilir', style: TextStyle(fontSize: 12, color: p.ink3)),
+            ]),
+          ),
+          TextButton(onPressed: _pickContract, child: const Text('Değiştir')),
+          IconButton(
+            tooltip: 'Kaldır',
+            onPressed: () => setState(() {
+              _contractId = null;
+              _contractName = '';
+            }),
+            icon: Icon(Icons.close, size: 18, color: p.ink3),
+          ),
+        ]),
+      ),
+    ]);
+  }
 
   Widget _noteSection() {
     final p = context.palette;
