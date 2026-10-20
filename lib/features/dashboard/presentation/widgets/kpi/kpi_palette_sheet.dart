@@ -16,6 +16,8 @@ Future<void> showKpiPalette(BuildContext context) {
   cubit.ensureMetrics(kKpiCatalog.map((d) => d.id));
   return showModalBottomSheet<void>(
     context: context,
+    // Kok navigator: kabugun yuzen hub'i sheet'in ustunde kalmasin.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: context.palette.background,
