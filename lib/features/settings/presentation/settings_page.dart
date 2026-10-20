@@ -9,6 +9,7 @@ import '../../../core/utils/legal_links.dart';
 import '../../../core/widgets/signature_pad.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../documents/documents_module.dart';
+import '../../notifications/notifications_module.dart';
 import '../data/settings_repository.dart';
 import '../logic/settings_cubit.dart';
 import '../settings_module.dart';
@@ -247,6 +248,8 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 14),
           _documentsCard(),
         ],
+        const SizedBox(height: 14),
+        _notificationsCard(),
         const SizedBox(height: 14),
         _themeCard(),
         const SizedBox(height: 14),
@@ -585,6 +588,21 @@ class _SettingsPageState extends State<SettingsPage> {
           sub: 'Müşterilerinize imzada ve PDF\'te gösterilir',
           onTap: () => context.goPrivacyNotice(),
           last: true),
+    ]));
+  }
+
+  // ---- bildirimler kartı ----
+  Widget _notificationsCard() {
+    final p = context.palette;
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Bildirimler'),
+      const SizedBox(height: 4),
+      Text('Teklif imzalandı / reddedildi bildirimleri', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      const SizedBox(height: 6),
+      _navRow(Icons.notifications_outlined, 'Bildirim kutusu',
+          sub: 'Tüm bildirimleri gör', onTap: () => context.goNotifications()),
+      _navRow(Icons.tune, 'Bildirim tercihleri',
+          sub: 'Hangi bildirimler telefona gelsin', onTap: () => context.goNotificationPrefs(), last: true),
     ]));
   }
 

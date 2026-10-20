@@ -135,6 +135,7 @@ bool shellShowsHub(String path) {
     '/home/m/payments/checks',
     '/home/m/payments/cash-accounts',
     '/home/stock-movements',
+    '/home/notifications',
   };
   if (lists.contains(path)) return true;
   final parts = path.split('/').where((s) => s.isNotEmpty).toList();
