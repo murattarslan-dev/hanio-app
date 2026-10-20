@@ -6,6 +6,7 @@ import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/utils/barcode.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../../bundles/bundles_module.dart';
@@ -829,7 +830,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final code = await showBarcodeScanner(context);
     if (code == null || code.isEmpty || !mounted) return;
     var match = _products.firstWhere(
-      (p) => (p['barcode'] ?? '').toString() == code,
+      (p) => sameBarcode(p['barcode'], code),
       orElse: () => const {},
     );
     if (match.isEmpty) {

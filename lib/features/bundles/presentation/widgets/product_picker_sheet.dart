@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/utils/barcode.dart';
 import '../../../../core/widgets/barcode_scanner.dart';
 import '../../data/bundle_repository.dart';
 
@@ -168,11 +169,21 @@ class _ProductPickerState extends State<_ProductPicker> {
     final code = await showBarcodeScanner(context);
     if (code == null || code.isEmpty || !mounted) return;
     _q.text = code;
+    // Once birebir barkod eslesmesi (bicim farki yok sayilir), yoksa metin araması.
+    var exact = const <Map<String, dynamic>>[];
+    try {
+      exact = await _repo.productsByBarcode(code);
+    } catch (_) {}
     final r = await _search(code);
     if (!mounted) return;
-    final exact = r.where((e) => (e['barcode'] ?? '').toString() == code).toList();
+    if (exact.isEmpty) exact = r.where((e) => sameBarcode(e['barcode'], code)).toList();
     final hit = exact.length == 1 ? exact.first : (r.length == 1 ? r.first : null);
-    if (hit == null) return;
+    if (hit == null) {
+      if (exact.isEmpty && r.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barkod eşleşmedi: $code')));
+      }
+      return;
+    }
     final id = '${hit['id']}';
     if (widget.existingIds.contains(id)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${hit['name']} zaten listede')));

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/barcode.dart';
 import 'bundle_pricing.dart';
 
 class BundleRepository {
@@ -66,6 +67,17 @@ class BundleRepository {
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
     return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+  }
+
+  /// Okutulan barkoda uyan aktif urunler (sunucuda `barcode=` ile; bosluk/tire
+  /// ve bastaki sifir farki yok sayilir).
+  Future<List<Map<String, dynamic>>> productsByBarcode(String code) async {
+    final resp = await _dio.get('/products', queryParameters: {'barcode': code, 'limit': 20, 'active': true});
+    final data = (resp.data['data'] as List?) ?? const [];
+    return [
+      for (final e in data)
+        if (sameBarcode((e as Map)['barcode'], code)) Map<String, dynamic>.from(e),
+    ];
   }
 
   /// Kategoriler ve ozetleri (urun sayisi, TRY ortalama liste fiyati, en sik

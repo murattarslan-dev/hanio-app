@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/barcode.dart';
 
 class OrderRepository {
   final Dio _dio = sl<DioClient>().dio;
@@ -119,12 +120,13 @@ class OrderRepository {
     ];
   }
 
-  /// Barkoda birebir uyan urun (sunucuda arar; 200'luk liste sinirina takilmaz).
+  /// Barkoda uyan urun (sunucuda `barcode=` ile arar; 200'luk liste sinirina
+  /// takilmaz). Bosluk/tire ve bastaki sifir farki yok sayilir (sameBarcode).
   Future<Map<String, dynamic>?> productByBarcode(String code) async {
-    final resp = await _dio.get('/products', queryParameters: {'q': code, 'limit': 20, 'active': true});
+    final resp = await _dio.get('/products', queryParameters: {'barcode': code, 'limit': 20, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     for (final e in data) {
-      if ((e['barcode'] ?? '').toString() == code) return Map<String, dynamic>.from(e as Map);
+      if (sameBarcode((e as Map)['barcode'], code)) return Map<String, dynamic>.from(e);
     }
     return null;
   }
