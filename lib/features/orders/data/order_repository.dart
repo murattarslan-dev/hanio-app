@@ -123,7 +123,7 @@ class OrderRepository {
   /// Barkoda uyan urun (sunucuda `barcode=` ile arar; 200'luk liste sinirina
   /// takilmaz). Bosluk/tire ve bastaki sifir farki yok sayilir (sameBarcode).
   Future<Map<String, dynamic>?> productByBarcode(String code) async {
-    final resp = await _dio.get('/products', queryParameters: {'barcode': code, 'limit': 20, 'active': true});
+    final resp = await _dio.get('/products', queryParameters: {'barcode': productBarcodeOf(code), 'limit': 20, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     for (final e in data) {
       if (sameBarcode((e as Map)['barcode'], code)) return Map<String, dynamic>.from(e);

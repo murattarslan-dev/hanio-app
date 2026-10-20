@@ -168,19 +168,21 @@ class _ProductPickerState extends State<_ProductPicker> {
   Future<void> _scan() async {
     final code = await showBarcodeScanner(context);
     if (code == null || code.isEmpty || !mounted) return;
-    _q.text = code;
+    // GS1 DataMatrix ise metin aramasi da GTIN ile yapilir.
+    final term = productBarcodeOf(code);
+    _q.text = term;
     // Once birebir barkod eslesmesi (bicim farki yok sayilir), yoksa metin araması.
     var exact = const <Map<String, dynamic>>[];
     try {
       exact = await _repo.productsByBarcode(code);
     } catch (_) {}
-    final r = await _search(code);
+    final r = await _search(term);
     if (!mounted) return;
     if (exact.isEmpty) exact = r.where((e) => sameBarcode(e['barcode'], code)).toList();
     final hit = exact.length == 1 ? exact.first : (r.length == 1 ? r.first : null);
     if (hit == null) {
       if (exact.isEmpty && r.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barkod eşleşmedi: $code')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barkod eşleşmedi: $term')));
       }
       return;
     }

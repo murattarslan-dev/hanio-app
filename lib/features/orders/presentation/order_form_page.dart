@@ -839,7 +839,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       } catch (_) {}
     }
     if (!mounted) return;
-    if (match.isEmpty) return _snack('Barkod eşleşmedi: $code');
+    if (match.isEmpty) return _snack('Barkod eşleşmedi: ${productBarcodeOf(code)}');
     _addProductRows([match]);
     _snack('${match['name']} eklendi');
   }

@@ -6,6 +6,7 @@ import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/utils/barcode.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../data/product_repository.dart';
@@ -102,7 +103,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
   Future<void> _scanBarcode() async {
     final code = await showBarcodeScanner(context);
     if (code == null || code.isEmpty || !mounted) return;
-    setState(() => _c['barcode']!.text = code);
+    // GS1 DataMatrix (parti/SKT iceren uzun kod) okutulursa yalniz GTIN yazilir.
+    setState(() => _c['barcode']!.text = productBarcodeOf(code));
   }
 
   Future<void> _save() async {

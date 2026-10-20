@@ -17,6 +17,27 @@ void main() {
     });
   });
 
+  group('GS1 DataMatrix', () {
+    const hri = '(01)08806169127099(11)250116(17)300115(10)24C1559A';
+    const raw = '0108806169127099112501161730011510\u001d24C1559A';
+
+    test('GTIN cikarilir (insan okunur, ham ve on ekli yazim)', () {
+      expect(gs1Gtin(hri), '08806169127099');
+      expect(gs1Gtin(raw), '08806169127099');
+      expect(gs1Gtin(']d2$raw'), '08806169127099');
+      expect(gs1Gtin('8690000000000'), isNull);
+    });
+
+    test('urun barkodu GTIN olur, eslesmede parti/SKT yok sayilir', () {
+      expect(productBarcodeOf(raw), '08806169127099');
+      expect(productBarcodeOf(' 8690000000000 '), '8690000000000');
+      expect(sameBarcode('8806169127099', raw), isTrue);
+      expect(sameBarcode('08806169127099', hri), isTrue);
+      expect(sameBarcode(hri, '0108806169127099112601011730011510XX'), isTrue);
+      expect(sameBarcode('8806169127098', raw), isFalse);
+    });
+  });
+
   group('sameBarcode', () {
     test('bicim farkina ragmen esler', () {
       expect(sameBarcode('869 0000 000000', '8690000000000'), isTrue);
