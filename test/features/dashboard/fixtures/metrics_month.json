@@ -1,0 +1,931 @@
+{
+ "metrics": {
+  "credits.balance": {
+   "balance": 247,
+   "used": 2
+  },
+  "crm.dormant": {
+   "count": 1,
+   "days": 60,
+   "items": [
+    {
+     "id": "44444444-0000-0000-0000-000000000004",
+     "name": "Delta Eski",
+     "last_order_date": "2026-06-17"
+    }
+   ]
+  },
+  "crm.lead_funnel": {
+   "contacted": 1,
+   "lost": 1,
+   "new": 1,
+   "proposal": 0,
+   "qualified": 1,
+   "won": 1
+  },
+  "crm.lead_sources": {
+   "items": [
+    {
+     "source": "web",
+     "count": 2
+    },
+    {
+     "source": "Belirtilmemis",
+     "count": 1
+    },
+    {
+     "source": "fuar",
+     "count": 1
+    }
+   ]
+  },
+  "crm.new_customers": {
+   "value": 2,
+   "prev": 1,
+   "series": {
+    "labels": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "values": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  "crm.partners": {
+   "customers": 3,
+   "suppliers": 1,
+   "leads": 3
+  },
+  "field.by_user": {
+   "items": [
+    {
+     "name": "Ayse Kaya",
+     "count": 2
+    },
+    {
+     "name": "Ali Veli",
+     "count": 1
+    }
+   ]
+  },
+  "field.heatmap": {
+   "cells": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "field.survey": {
+   "items": [
+    {
+     "question": "Musteri memnuniyeti",
+     "type": "rating",
+     "avg": 4,
+     "count": 2
+    },
+    {
+     "question": "Teklif istedi mi?",
+     "type": "boolean",
+     "avg": 0.5,
+     "count": 2
+    }
+   ]
+  },
+  "field.visits": {
+   "open": 1,
+   "prev": 1,
+   "series": {
+    "labels": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "values": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     2
+    ]
+   },
+   "value": 3
+  },
+  "finance.accounts": {
+   "items": [
+    {
+     "id": "88888888-0000-0000-0000-000000000001",
+     "name": "Kasa",
+     "type": "cash",
+     "currency": "TRY",
+     "balance": 25000
+    },
+    {
+     "id": "88888888-0000-0000-0000-000000000003",
+     "name": "Cek Portfoyu",
+     "type": "check_portfolio",
+     "currency": "TRY",
+     "balance": 3000
+    },
+    {
+     "id": "88888888-0000-0000-0000-000000000002",
+     "name": "Dolar Hesabi",
+     "type": "bank",
+     "currency": "USD",
+     "balance": 1000
+    }
+   ],
+   "total_try": 69500
+  },
+  "finance.aging": {
+   "buckets": [
+    {
+     "label": "Vadesi gelmedi",
+     "amount": 8000
+    },
+    {
+     "label": "1-30",
+     "amount": 3000
+    },
+    {
+     "label": "31-60",
+     "amount": 2500
+    },
+    {
+     "label": "61-90",
+     "amount": 0
+    },
+    {
+     "label": "90+",
+     "amount": 105000
+    }
+   ]
+  },
+  "finance.bounced": {
+   "count": 1,
+   "amount": 61500
+  },
+  "finance.checks": {
+   "count": 2,
+   "amount": 5000,
+   "due_30_count": 1,
+   "due_30_amount": 3000
+  },
+  "finance.collected": {
+   "value": 44000,
+   "prev": 700,
+   "series": {
+    "labels": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "values": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     40000,
+     3000,
+     0,
+     1000
+    ]
+   }
+  },
+  "finance.overdue": {
+   "amount": 110500,
+   "count": 3
+  },
+  "finance.payment_methods": {
+   "items": [
+    {
+     "method": "eft",
+     "amount": 40000,
+     "count": 1
+    },
+    {
+     "method": "check",
+     "amount": 3000,
+     "count": 1
+    },
+    {
+     "method": "cash",
+     "amount": 1000,
+     "count": 1
+    }
+   ]
+  },
+  "finance.top_debtors": {
+   "items": [
+    {
+     "id": "44444444-0000-0000-0000-000000000001",
+     "name": "Acme Ltd",
+     "balance": 15000
+    },
+    {
+     "id": "44444444-0000-0000-0000-000000000002",
+     "name": "Beta Insaat",
+     "balance": 8200
+    },
+    {
+     "id": "44444444-0000-0000-0000-000000000004",
+     "name": "Delta Eski",
+     "balance": 300
+    }
+   ]
+  },
+  "finance.upcoming": {
+   "items": [
+    {
+     "order_id": "66666666-0000-0000-0000-000000000001",
+     "code": "ORD-0001",
+     "customer_name": "Acme Ltd",
+     "due_date": "2026-10-20",
+     "amount": 4000
+    },
+    {
+     "order_id": "66666666-0000-0000-0000-000000000001",
+     "code": "ORD-0001",
+     "customer_name": "Acme Ltd",
+     "due_date": "2026-11-04",
+     "amount": 4000
+    }
+   ],
+   "total_30": 8000,
+   "total_7": 4000
+  },
+  "sales.avg_order": {
+   "count": 2,
+   "prev": 2500,
+   "value": 26000
+  },
+  "sales.conversion": {
+   "confirmed": 2,
+   "created": 3,
+   "rate": 0.6666666666666666
+  },
+  "sales.delivery_status": {
+   "pending": 1,
+   "partial": 0,
+   "delivered": 1
+  },
+  "sales.open_quotes": {
+   "count": 1,
+   "amount": 5000
+  },
+  "sales.payment_status": {
+   "paid": {
+    "count": 1,
+    "amount": 40000
+   },
+   "partial": {
+    "count": 1,
+    "amount": 12000
+   },
+   "unpaid": {
+    "count": 0,
+    "amount": 0
+   }
+  },
+  "sales.recent": {
+   "items": [
+    {
+     "id": "66666666-0000-0000-0000-000000000001",
+     "code": "ORD-0001",
+     "customer_name": "Acme Ltd",
+     "grand_total": 12000,
+     "currency": "TRY",
+     "payment_status": "partial",
+     "status": "confirmed",
+     "order_date": "2026-10-15"
+    },
+    {
+     "id": "66666666-0000-0000-0000-000000000003",
+     "code": "ORD-0003",
+     "customer_name": "Acme Ltd",
+     "grand_total": 5000,
+     "currency": "TRY",
+     "payment_status": "unpaid",
+     "status": "draft",
+     "order_date": "2026-10-14"
+    },
+    {
+     "id": "66666666-0000-0000-0000-000000000005",
+     "code": "ORD-0005",
+     "customer_name": "Beta Insaat",
+     "grand_total": 777,
+     "currency": "TRY",
+     "payment_status": "unpaid",
+     "status": "cancelled",
+     "order_date": "2026-10-13"
+    },
+    {
+     "id": "66666666-0000-0000-0000-000000000002",
+     "code": "ORD-0002",
+     "customer_name": "Beta Insaat",
+     "grand_total": 1000,
+     "currency": "USD",
+     "payment_status": "paid",
+     "status": "delivered",
+     "order_date": "2026-10-12"
+    },
+    {
+     "id": "66666666-0000-0000-0000-000000000007",
+     "code": "ORD-0006",
+     "customer_name": "Beta Insaat",
+     "grand_total": 2500,
+     "currency": "TRY",
+     "payment_status": "unpaid",
+     "status": "confirmed",
+     "order_date": "2026-09-06"
+    },
+    {
+     "id": "66666666-0000-0000-0000-000000000004",
+     "code": "ORD-0004",
+     "customer_name": "Delta Eski",
+     "grand_total": 3000,
+     "currency": "EUR",
+     "payment_status": "unpaid",
+     "status": "confirmed",
+     "order_date": "2026-06-17"
+    }
+   ]
+  },
+  "sales.revenue": {
+   "value": 52000,
+   "prev": 2500,
+   "series": {
+    "labels": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "values": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     40000,
+     0,
+     0,
+     12000
+    ]
+   }
+  },
+  "sales.top_customers": {
+   "items": [
+    {
+     "id": "44444444-0000-0000-0000-000000000002",
+     "name": "Beta Insaat",
+     "amount": 40000,
+     "count": 1
+    },
+    {
+     "id": "44444444-0000-0000-0000-000000000001",
+     "name": "Acme Ltd",
+     "amount": 12000,
+     "count": 1
+    }
+   ]
+  },
+  "sales.top_products": {
+   "items": [
+    {
+     "name": "Vida M8",
+     "quantity": 200,
+     "amount": 40000
+    },
+    {
+     "name": "Matkap",
+     "quantity": 3,
+     "amount": 12000
+    }
+   ]
+  },
+  "sales.trend": {
+   "collected": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    40000,
+    3000,
+    0,
+    1000
+   ],
+   "labels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15"
+   ],
+   "revenue": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    40000,
+    0,
+    0,
+    12000
+   ]
+  },
+  "signing.funnel": {
+   "sent": 4,
+   "viewed": 3,
+   "signed": 1,
+   "declined": 1
+  },
+  "signing.pending": {
+   "count": 2,
+   "viewed": 1
+  },
+  "stock.bundles": {
+   "items": [
+    {
+     "name": "Baslangic Paketi",
+     "quantity": 2,
+     "amount": 12000
+    }
+   ]
+  },
+  "stock.by_warehouse": {
+   "items": [
+    {
+     "name": "Ana Depo",
+     "quantity": 552
+    },
+    {
+     "name": "Arac 34ABC",
+     "quantity": 2
+    }
+   ]
+  },
+  "stock.critical": {
+   "count": 2,
+   "items": [
+    {
+     "name": "Matkap",
+     "warehouse": "Arac 34ABC",
+     "quantity": 2,
+     "min": 5
+    },
+    {
+     "name": "Vida M8",
+     "warehouse": "Ana Depo",
+     "quantity": 40,
+     "min": 100
+    }
+   ]
+  },
+  "stock.movements": {
+   "in": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    14,
+    0,
+    0,
+    0,
+    0,
+    0,
+    100
+   ],
+   "labels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15"
+   ],
+   "out": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    60
+   ]
+  },
+  "stock.summary": {
+   "product_count": 3,
+   "top": [
+    {
+     "name": "Kablo",
+     "quantity": 500
+    },
+    {
+     "name": "Vida M8",
+     "quantity": 40
+    },
+    {
+     "name": "Matkap",
+     "quantity": 14
+    }
+   ],
+   "total_quantity": 554,
+   "value_try": 34130
+  },
+  "tasks.completed": {
+   "value": 2,
+   "prev": 1,
+   "series": {
+    "labels": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15"
+    ],
+    "values": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "tasks.mine": {
+   "items": [
+    {
+     "id": "c575aa05-63f8-458c-a0c5-d958cb7b64ea",
+     "title": "Eski gorev",
+     "priority": "normal",
+     "due_date": "2026-10-05T08:29:38.460714Z",
+     "status": "todo"
+    },
+    {
+     "id": "137dbae5-8aea-4145-b47e-bb1504be490b",
+     "title": "Teklif hazirla",
+     "priority": "high",
+     "due_date": "2026-10-14T08:29:38.460714Z",
+     "status": "todo"
+    },
+    {
+     "id": "9156f969-de98-4682-8de5-0787ff9d809d",
+     "title": "Tahsilat ara",
+     "priority": "normal",
+     "due_date": "2026-10-17T08:29:38.460714Z",
+     "status": "in_progress"
+    },
+    {
+     "id": "746c8e86-6787-4f76-bf01-56a9a4ab8711",
+     "title": "Ziyaret raporu",
+     "priority": "low",
+     "due_date": null,
+     "status": "todo"
+    }
+   ]
+  },
+  "tasks.overdue": {
+   "count": 2,
+   "high": 1
+  },
+  "tasks.status": {
+   "todo": 3,
+   "in_progress": 1,
+   "done": 3
+  }
+ },
+ "period": "month",
+ "range": {
+  "end": "2026-10-15T11:30:35+03:00",
+  "start": "2026-10-01T00:00:00+03:00"
+ }
+}
