@@ -128,7 +128,7 @@ class _List extends StatelessWidget {
               const SizedBox(height: 10),
               Text('Henüz bildirim yok', style: TextStyle(color: p.ink2, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              Text('Müşteri bir teklifi imzaladığında ya da reddettiğinde burada görünür.',
+              Text('Teklif imzaları ve hafta içi 10:00 günlük rapor burada görünür.',
                   textAlign: TextAlign.center, style: TextStyle(color: p.ink3, fontSize: 12.5)),
             ]),
           );
@@ -180,8 +180,9 @@ class _Tile extends StatelessWidget {
     final p = context.palette;
     final unread = !item.isRead;
     final declined = item.kind == 'sign.declined';
-    final iconFg = declined ? p.danger : p.primaryInk;
-    final iconBg = declined ? p.dangerBg : p.primaryTint;
+    final report = item.kind == 'report.daily';
+    final iconFg = declined ? p.danger : (report ? p.accentInk : p.primaryInk);
+    final iconBg = declined ? p.dangerBg : (report ? p.accentBg : p.primaryTint);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -191,7 +192,7 @@ class _Tile extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: () {
             context.read<NotificationsCubit>().markRead(item);
-            context.openNotificationTarget(notificationTargetFrom(item.targetType, item.targetId));
+            context.openNotificationTarget(notificationTargetOf(item));
           },
           child: Container(
             padding: const EdgeInsets.all(14),

@@ -101,6 +101,10 @@ Kısa özet (bunları bozma):
   `notificationLocation(...)` ile hedefe gidilir. Kutudaki kayıt da aynı fonksiyonu
   kullanır (`logic/notification_target.dart`). Web'de arka plan tıklaması SW'de
   `fcm_options.link`'i açar; API'deki `webLink` ile bu eşleme aynı kalmalı.
+- **Günlük rapor** (`report.daily`, hafta içi 10:00): içerik kaydın `data`'sındadır
+  (`data/daily_report.dart`). Hedef `target_type = report` ve id bildirimin kendi id'sidir
+  (push'ta `notification_id`). Kayıt `/home/notifications/:id` (`DailyReportPage`) ile açılır.
+  Bu rota `prefs`'ten sonra tanımlanır.
 - **Rozet:** global `UnreadBadgeCubit` (`main.dart`). Girişte, uygulama öne gelince,
   ön plan push'unda ve okundu işlemlerinden sonra güncellenir. Kabuktaki zil bunu gösterir.
 

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hanio_app/core/push/push_service.dart';
+import 'package:hanio_app/features/notifications/data/daily_report.dart';
 import 'package:hanio_app/features/notifications/data/notification_item.dart';
 import 'package:hanio_app/features/notifications/logic/notification_labels.dart';
 import 'package:hanio_app/features/notifications/logic/notification_target.dart';
@@ -19,6 +20,24 @@ void main() {
       expect(notificationTargetFromData({'target_id': 'o1'}), isNull);
       expect(notificationTargetFrom(' ', 'o1'), isNull);
       expect(notificationLocation(null), NotificationRoutes.list);
+    });
+
+    test('rapor hedefi bildirimin kendi detayini acar (push + kutu ayni)', () {
+      final fromPush = notificationTargetFromData({'target_type': 'report', 'notification_id': 'n9', 'kind': 'report.daily'});
+      expect(fromPush, const NotificationTarget('report', 'n9'));
+      expect(notificationLocation(fromPush), NotificationRoutes.detail('n9'));
+      final item = NotificationItem(
+          id: 'n9', kind: 'report.daily', title: 't', body: 'b', targetType: 'report', createdAt: DateTime(2026));
+      expect(notificationTargetOf(item), fromPush);
+      // notification_id yoksa kutu acilir.
+      expect(notificationLocation(notificationTargetFromData({'target_type': 'report'})), NotificationRoutes.list);
+      expect(NotificationRoutes.detail('n9'), '/home/notifications/n9'); // API webLink ile ayni
+    });
+
+    test('siparis kaydinin hedefi target_id', () {
+      final item = NotificationItem(
+          id: 'n1', kind: 'sign.signed', title: 't', body: 'b', targetType: 'order', targetId: 'o1', createdAt: DateTime(2026));
+      expect(notificationTargetOf(item), const NotificationTarget('order', 'o1'));
     });
 
     test('bilinmeyen tur kutuyu acar', () {
@@ -57,6 +76,7 @@ void main() {
     });
 
     test('tur basligi', () {
+      expect(notificationKindLabel('report.daily'), 'Günlük rapor');
       expect(notificationKindLabel('sign.signed'), 'Teklif imzalandı');
       expect(notificationKindLabel('sign.declined'), 'Teklif reddedildi');
       expect(notificationKindLabel('yeni.tur'), 'yeni.tur');
@@ -85,6 +105,47 @@ void main() {
     test('tercih varsayilani acik', () {
       expect(NotificationPref.fromJson({'kind': 'sign.signed'}).pushEnabled, isTrue);
       expect(NotificationPref.fromJson({'kind': 'sign.signed', 'push_enabled': false}).pushEnabled, isFalse);
+    });
+  });
+
+  group('DailyReport', () {
+    test('API data alani ayrisir', () {
+      final r = DailyReport.fromJson({
+        'day': '2026-10-20',
+        'rates': [
+          {'currency': 'USD', 'rate': 41.25, 'date': '2026-10-19'},
+          {'currency': 'EUR', 'rate': 47.8, 'date': '2026-10-19'},
+        ],
+        'visits_total': 7,
+        'visits_done': 1,
+        'visits': [
+          {'id': 'v1', 'time': '09:30', 'customer': 'Acme', 'user': 'Ayse', 'done': true},
+        ],
+        'due_count': 2,
+        'overdue_count': 1,
+        'due_amount': 1250,
+        'payments': [
+          {'order_id': 'o1', 'code': 'ORD-1', 'customer': 'Acme', 'due_date': '2026-10-15', 'amount': 750, 'overdue': true},
+          {'order_id': 'o1', 'code': 'ORD-1', 'customer': 'Acme', 'due_date': '2026-10-20', 'amount': 500, 'overdue': false},
+        ],
+      });
+      expect(r.day, DateTime(2026, 10, 20));
+      expect(r.rates.map((x) => x.currency), ['USD', 'EUR']);
+      expect(r.rates.first.rate, 41.25);
+      expect(r.visits.single.done, isTrue);
+      expect(r.moreVisits, isTrue); // 7 planli, 1 listede
+      expect(r.dueAmount, 1250);
+      expect(r.payments.first.overdue, isTrue);
+      expect(r.morePayments, isFalse);
+    });
+
+    test('bos/eksik data cokmez', () {
+      final r = DailyReport.fromJson(const {});
+      expect(r.day, isNull);
+      expect(r.rates, isEmpty);
+      expect(r.visitsTotal, 0);
+      expect(r.payments, isEmpty);
+      expect(r.moreVisits, isFalse);
     });
   });
 }

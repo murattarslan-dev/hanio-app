@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 const notificationKindLabels = {
   'sign.signed': 'Teklif imzalandı',
   'sign.declined': 'Teklif reddedildi',
+  'report.daily': 'Günlük rapor',
 };
 
 const notificationKindHints = {
   'sign.signed': 'Müşteri teklifi uzaktan imzaladığında',
   'sign.declined': 'Müşteri teklifi reddettiğinde',
+  'report.daily': 'Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler',
 };
 
 String notificationKindLabel(String kind) => notificationKindLabels[kind] ?? kind;
@@ -19,6 +21,8 @@ IconData notificationKindIcon(String kind) {
       return Icons.task_alt;
     case 'sign.declined':
       return Icons.cancel_outlined;
+    case 'report.daily':
+      return Icons.summarize_outlined;
     default:
       return Icons.notifications_outlined;
   }

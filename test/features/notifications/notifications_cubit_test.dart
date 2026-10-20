@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hanio_app/features/notifications/data/notification_item.dart';
 import 'package:hanio_app/features/notifications/data/notification_repository.dart';
+import 'package:hanio_app/features/notifications/logic/daily_report_cubit.dart';
 import 'package:hanio_app/features/notifications/logic/notification_prefs_cubit.dart';
 import 'package:hanio_app/features/notifications/logic/notifications_cubit.dart';
 
@@ -37,6 +38,9 @@ class _FakeRepo implements NotificationRepository {
     final items = all.skip(start).take(limit).toList();
     return (items: items, total: all.length, unread: _unread);
   }
+
+  @override
+  Future<NotificationItem> get(String id) async => all.firstWhere((n) => n.id == id);
 
   @override
   Future<int> unreadCount() async => _unread;
@@ -106,6 +110,46 @@ void main() {
       expect(c.state.unread, 0);
       expect(badges.last, 0);
       await c.close();
+    });
+  });
+
+  group('DailyReportCubit', () {
+    NotificationItem report({bool read = false}) => NotificationItem(
+          id: 'r1',
+          kind: 'report.daily',
+          title: 'Günlük rapor · 20 Ekim',
+          body: 'b',
+          targetType: 'report',
+          readAt: read ? DateTime(2026, 10, 20) : null,
+          createdAt: DateTime(2026, 10, 20, 10),
+          data: const {'day': '2026-10-20', 'due_count': 3, 'visits_total': 2},
+        );
+
+    test('yukler, raporu cozer, okunmamissa okundu yapar', () async {
+      final repo = _FakeRepo([report(), _n('2')]);
+      final badges = <int>[];
+      final c = DailyReportCubit(repo, 'r1', onUnread: badges.add);
+      await _settle();
+      await _settle();
+      expect(c.state.loading, isFalse);
+      expect(c.state.report!.dueCount, 3);
+      expect(c.state.report!.visitsTotal, 2);
+      expect(repo.read, ['r1']);
+      expect(badges.last, 1);
+      await c.close();
+    });
+
+    test('okunmus rapor tekrar istek atmaz; bulunamazsa hata', () async {
+      final repo = _FakeRepo([report(read: true)]);
+      final ok = DailyReportCubit(repo, 'r1');
+      await _settle();
+      expect(repo.read, isEmpty);
+      await ok.close();
+      final missing = DailyReportCubit(repo, 'yok');
+      await _settle();
+      expect(missing.state.item, isNull);
+      expect(missing.state.error, isNotNull);
+      await missing.close();
     });
   });
 

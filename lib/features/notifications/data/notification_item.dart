@@ -11,16 +11,20 @@ class NotificationItem extends Equatable {
     this.targetId,
     this.readAt,
     required this.createdAt,
+    this.data = const {},
   });
 
   final String id;
-  final String kind; // sign.signed | sign.declined
+  final String kind; // sign.signed | sign.declined | report.daily
   final String title;
   final String body;
-  final String? targetType; // order | null
+  final String? targetType; // order | report | null
   final String? targetId;
   final DateTime? readAt;
   final DateTime createdAt;
+
+  /// Ek icerik (orn. gunluk rapor). Liste yanitinda da gelir.
+  final Map<String, dynamic> data;
 
   bool get isRead => readAt != null;
 
@@ -33,6 +37,7 @@ class NotificationItem extends Equatable {
         targetId: targetId,
         readAt: readAt ?? at,
         createdAt: createdAt,
+        data: data,
       );
 
   factory NotificationItem.fromJson(Map<String, dynamic> j) {
@@ -50,6 +55,7 @@ class NotificationItem extends Equatable {
       targetId: str(j['target_id']),
       readAt: DateTime.tryParse(str(j['read_at']) ?? '')?.toLocal(),
       createdAt: DateTime.tryParse(str(j['created_at']) ?? '')?.toLocal() ?? DateTime.now(),
+      data: j['data'] is Map ? Map<String, dynamic>.from(j['data'] as Map) : const {},
     );
   }
 

@@ -19,6 +19,12 @@ class NotificationRepository {
     );
   }
 
+  /// Tekil kayit (data dahil; orn. gunluk rapor).
+  Future<NotificationItem> get(String id) async {
+    final resp = await _dio.get('/notifications/$id');
+    return NotificationItem.fromJson(Map<String, dynamic>.from(resp.data['data'] as Map));
+  }
+
   Future<int> unreadCount() async {
     final resp = await _dio.get('/notifications/unread-count');
     return ((resp.data['data'] as Map?)?['count'] as num?)?.toInt() ?? 0;
