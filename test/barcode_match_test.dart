@@ -19,7 +19,7 @@ void main() {
 
   group('GS1 DataMatrix', () {
     const hri = '(01)08806169127099(11)250116(17)300115(10)24C1559A';
-    const raw = '0108806169127099112501161730011510\u001d24C1559A';
+    const raw = '010880616912709911250116173001151024C1559A';
 
     test('GTIN cikarilir (insan okunur, ham ve on ekli yazim)', () {
       expect(gs1Gtin(hri), '08806169127099');
@@ -35,6 +35,34 @@ void main() {
       expect(sameBarcode('08806169127099', hri), isTrue);
       expect(sameBarcode(hri, '0108806169127099112601011730011510XX'), isTrue);
       expect(sameBarcode('8806169127098', raw), isFalse);
+    });
+  });
+
+  group('parseGs1', () {
+    const raw = '010880616912709911250116173001151024C1559A';
+
+    test('fotograftaki kutu: GTIN, uretim, SKT ve parti', () {
+      for (final code in [raw, ']d2$raw', '(01)08806169127099(11)250116(17)300115(10)24C1559A']) {
+        final g = parseGs1(code)!;
+        expect(g.gtin, '08806169127099', reason: code);
+        expect(g.production, DateTime(2025, 1, 16), reason: code);
+        expect(g.expiry, DateTime(2030, 1, 15), reason: code);
+        expect(g.lot, '24C1559A', reason: code);
+        expect(g.serial, isNull, reason: code);
+      }
+    });
+
+    test('parti ortada, seri sonda (GS ayracli)', () {
+      final g = parseGs1('010880616912709910LOT-7\u001d17280200' '21SN0042')!;
+      expect(g.lot, 'LOT-7');
+      expect(g.expiry, DateTime(2028, 2, 29)); // GG=00 -> ayin son gunu
+      expect(g.serial, 'SN0042');
+    });
+
+    test('GS1 olmayan kod null', () {
+      expect(parseGs1('8690000000000'), isNull);
+      expect(parseGs1('IMP-12345'), isNull);
+      expect(parseGs1(''), isNull);
     });
   });
 

@@ -30,6 +30,52 @@ void main() {
       expect(c.validate(4, required: false), isNull);
     });
 
+    const box = '010880616912709911250116173001151024C1559A';
+
+    test('lot: DataMatrix okutulunca parti no ve SKT dolar', () {
+      final c = SerialEntryController()..reset('lot', 3, barcode: '8806169127099');
+      expect(c.applyScan(box, 3), 'Lot eklendi: 24C1559A');
+      expect(c.lots.single.lot, '24C1559A');
+      expect(c.lots.single.qty, '3');
+      expect(c.lots.single.expiry, DateTime(2030, 1, 15));
+      expect(c.validate(3), isNull);
+      expect(c.toJson(), [
+        {'lot_no': '24C1559A', 'quantity': 3, 'expiry_date': '2030-01-15'},
+      ]);
+      // ayni parti tekrar eklenmez
+      expect(c.applyScan(box, 3), 'Lot zaten ekli: 24C1559A');
+      expect(c.lots, hasLength(1));
+    });
+
+    test('lot: ikinci parti yeni satira kalan miktarla eklenir', () {
+      final c = SerialEntryController()..reset('lot', 5);
+      c.applyScan(box, 5);
+      c.applyScan('(01)08806169127099(17)310101(10)25A0001', 5);
+      expect(c.lots.map((l) => l.lot), ['24C1559A', '25A0001']);
+      expect(c.lots[1].qty, ''); // ilk satir tum miktari tutuyor
+    });
+
+    test('lot: baska urunun kutusu reddedilir', () {
+      final c = SerialEntryController()..reset('lot', 1, barcode: '8690000000000');
+      expect(c.applyScan(box, 1), contains('bu ürüne ait değil'));
+      expect(c.lots.single.lot, '');
+    });
+
+    test('lot: GS1 olmayan kod oldugu gibi parti no olur', () {
+      final c = SerialEntryController()..reset('lot', 1);
+      expect(c.applyScan(' L-77 ', 1), 'Lot eklendi: L-77');
+      expect(c.lots.single.lot, 'L-77');
+    });
+
+    test('seri: DataMatrix (21) seri no alinir, partisiz kodda uyari', () {
+      final c = SerialEntryController()..reset('serial', 2);
+      expect(c.applyScan('(01)08806169127099(21)SN-1', 2), 'Seri no eklendi: SN-1');
+      expect(c.applyScan('(01)08806169127099(21)SN-1', 2), 'Seri no zaten ekli: SN-1');
+      expect(c.applyScan(box, 2), 'Kodda seri numarası yok');
+      expect(c.applyScan('SN-2', 2), 'Seri no eklendi: SN-2');
+      expect(c.serials, ['SN-1', 'SN-2']);
+    });
+
     test('lot: varsayilan satir teslim miktariyla gelir, lot no zorunlu', () {
       final c = SerialEntryController()..reset('lot', 10);
       expect(c.validate(10), 'Lot no zorunlu');

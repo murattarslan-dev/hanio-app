@@ -78,7 +78,8 @@ class _DeliverDialogState extends State<DeliverDialog> {
       if (rem > 0 && !l.isCategory) l.qtyC.text = numToInput(rem);
       if (l.hasProduct) l.warehouseId = firstWh;
       if (!l.isCategory) {
-        l.serial.reset('${widget.products['${it['product_id']}']?['tracking'] ?? 'none'}', l.qty);
+        final pr = widget.products['${it['product_id']}'];
+        l.serial.reset('${pr?['tracking'] ?? 'none'}', l.qty, barcode: pr?['barcode']);
       }
       return l;
     }).toList();
@@ -88,7 +89,8 @@ class _DeliverDialogState extends State<DeliverDialog> {
   void _pickProduct(_LineState l, String? id) => setState(() {
         l.productId = id;
         final pr = (widget.categoryProducts[l.category] ?? const []).where((p) => '${p['id']}' == id);
-        l.serial.reset('${pr.isEmpty ? 'none' : pr.first['tracking'] ?? 'none'}', l.qty);
+        l.serial.reset('${pr.isEmpty ? 'none' : pr.first['tracking'] ?? 'none'}', l.qty,
+            barcode: pr.isEmpty ? null : pr.first['barcode']);
       });
 
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));

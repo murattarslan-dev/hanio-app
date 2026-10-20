@@ -78,7 +78,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
         if (_isCategory) _products = results[2] as List<Map<String, dynamic>>;
         _warehouseId = _warehouses.isNotEmpty ? _warehouses.keys.first : null;
         if (_contacts.length == 1) _contactId = '${_contacts.first['id']}';
-        if (!_isCategory) _serial.reset('${_product?['tracking'] ?? 'none'}', _qty);
+        if (!_isCategory) _serial.reset('${_product?['tracking'] ?? 'none'}', _qty, barcode: _product?['barcode']);
         _loading = false;
       });
     } catch (e) {
@@ -100,7 +100,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
 
   void _pickProduct(String? id) => setState(() {
         _productId = id;
-        _serial.reset('${_product?['tracking'] ?? 'none'}', _qty);
+        _serial.reset('${_product?['tracking'] ?? 'none'}', _qty, barcode: _product?['barcode']);
       });
 
   Future<void> _pickDate() async {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/barcode.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/hanio_ui.dart';
@@ -83,7 +84,9 @@ class _SerialsPageState extends State<SerialsPage> {
   Future<void> _scan() async {
     final code = await showBarcodeScanner(context);
     if (code == null || !mounted) return;
-    _q.text = code.trim();
+    // GS1 DataMatrix: uzun kod yerine seri ya da parti numarasiyla aranir.
+    final gs1 = parseGs1(code);
+    _q.text = gs1?.serial ?? gs1?.lot ?? code.trim();
     _page = 1;
     _load();
   }

@@ -9,11 +9,17 @@ import 'camera_release.dart';
 /// reddinde null). Kamera; okuma, kapatma (buton/geri/disari dokunma) ve uygulama
 /// arka plana alindiginda durdurulur — arkada calismaya devam etmez.
 Future<String?> showBarcodeScanner(BuildContext context) {
+  final fake = debugBarcodeScanner;
+  if (fake != null) return fake(context);
   return showDialog<String>(
     context: context,
     builder: (_) => const _BarcodeScannerDialog(),
   );
 }
+
+/// Testlerde kamera yerine kullanilir: okunmus gibi davranilacak kodu dondurur.
+@visibleForTesting
+Future<String?> Function(BuildContext context)? debugBarcodeScanner;
 
 /// Bir karede algilanan barkodlar arasindan ilk gecerli (bos olmayan) degeri secer.
 String? firstValidBarcode(List<Barcode> barcodes) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/barcode.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/barcode_scanner.dart';
 
@@ -27,6 +28,8 @@ class SerialEntryController {
   SerialEntryController();
 
   String tracking = 'none';
+  /// Teslim edilen urunun barkodu: okutulan GS1 kodunun GTIN'i buna uymali.
+  String? productBarcode;
   final serialsC = TextEditingController();
   final List<_LotRow> _lots = [_LotRow()];
 
@@ -34,9 +37,11 @@ class SerialEntryController {
 
   /// Urun (dolayisiyla takip turu) degisince cagrilir: girisi sifirlar ve tek
   /// lot satirinin miktarini teslim miktarina esitler. Olay isleyicisinden
-  /// (build disinda) cagrilmali.
-  void reset(String? newTracking, double quantity) {
+  /// (build disinda) cagrilmali. [barcode]: urunun barkodu (GS1 kontrolu icin).
+  void reset(String? newTracking, double quantity, {Object? barcode}) {
     tracking = newTracking ?? 'none';
+    final b = '${barcode ?? ''}'.trim();
+    productBarcode = b.isEmpty ? null : b;
     serialsC.clear();
     for (final l in _lots) {
       l.dispose();
@@ -72,6 +77,46 @@ class SerialEntryController {
     }
     return null;
   }
+
+  /// Okutulan kodu girise ekler; kullaniciya gosterilecek mesaji dondurur.
+  /// GS1 DataMatrix'te (or. (01)GTIN(17)SKT(10)PARTI) lot modunda parti no
+  /// ve SKT, seri modunda (21) seri no alinir; GS1 olmayan kod oldugu gibi
+  /// kullanilir. GTIN teslim edilen urunun barkoduna uymazsa eklenmez.
+  /// [quantity]: teslim miktari (yeni lot satirina kalan miktar yazilir).
+  String applyScan(String code, double quantity) {
+    final gs1 = parseGs1(code);
+    if (gs1 != null && productBarcode != null && !sameBarcode(productBarcode, gs1.gtin!)) {
+      return 'Okutulan kutu bu ürüne ait değil (GTIN ${gs1.gtin})';
+    }
+    if (tracking == 'serial') {
+      final s = gs1 == null ? code.trim() : gs1.serial;
+      if (s == null || s.isEmpty) return 'Kodda seri numarası yok';
+      if (serials.contains(s)) return 'Seri no zaten ekli: $s';
+      final t = serialsC.text.trimRight();
+      serialsC.text = t.isEmpty ? s : '$t\n$s';
+      return 'Seri no eklendi: $s';
+    }
+    if (tracking != 'lot') return 'Bu ürün seri/lot takipli değil';
+    final lot = gs1 == null ? code.trim() : gs1.lot;
+    if (lot == null || lot.isEmpty) return 'Kodda parti numarası yok';
+    if (_lots.any((l) => l.lotC.text.trim() == lot)) return 'Lot zaten ekli: $lot';
+    final empty = _lots.where((l) => l.lotC.text.trim().isEmpty);
+    final _LotRow row;
+    if (empty.isNotEmpty) {
+      row = empty.first;
+    } else {
+      final rest = quantity - lotTotal;
+      row = _LotRow(qtyText: rest > 0 ? numToInput(rest) : '');
+      _lots.add(row);
+    }
+    row.lotC.text = lot;
+    if (gs1?.expiry != null) row.expiry = gs1!.expiry;
+    return 'Lot eklendi: $lot';
+  }
+
+  /// Lot satirlari (test/okuma icin): parti no, miktar metni, SKT.
+  List<({String lot, String qty, DateTime? expiry})> get lots =>
+      [for (final l in _lots) (lot: l.lotC.text, qty: l.qtyC.text, expiry: l.expiry)];
 
   List<Map<String, dynamic>> toJson() {
     if (tracking == 'serial') return [for (final s in serials) {'serial_no': s}];
@@ -113,13 +158,14 @@ class SerialEntry extends StatefulWidget {
 class _SerialEntryState extends State<SerialEntry> {
   SerialEntryController get c => widget.controller;
 
+  /// Barkod okut: GS1 DataMatrix ise lot modunda parti no + SKT, seri
+  /// modunda seri no otomatik doldurulur.
   Future<void> _scan() async {
     final code = await showBarcodeScanner(context);
     if (code == null || code.trim().isEmpty || !mounted) return;
-    setState(() {
-      final t = c.serialsC.text.trimRight();
-      c.serialsC.text = t.isEmpty ? code.trim() : '$t\n${code.trim()}';
-    });
+    late final String msg;
+    setState(() => msg = c.applyScan(code, widget.quantity));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _pickExpiry(_LotRow l) async {
@@ -158,8 +204,7 @@ class _SerialEntryState extends State<SerialEntry> {
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.onSurface),
             ),
           ),
-          if (c.tracking == 'serial')
-            IconButton(
+          IconButton(
               tooltip: 'Barkod okut',
               visualDensity: VisualDensity.compact,
               icon: Icon(Icons.qr_code_scanner, size: 18, color: p.primary),

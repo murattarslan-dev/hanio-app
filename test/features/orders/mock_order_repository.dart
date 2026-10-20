@@ -1,3 +1,4 @@
+import 'package:hanio_app/core/utils/barcode.dart';
 import 'package:hanio_app/features/orders/data/order_repository.dart';
 
 /// Testler icin bellek ici [OrderRepository]. API'ye gitmez; cagrilari
@@ -28,6 +29,10 @@ class MockOrderRepository implements OrderRepository {
   Map<String, dynamic> order;
   int? total;
   Map<String, double> rates;
+
+  /// Sunucuda barkodla bulunabilen urunler (productByBarcode; form listesinde
+  /// olmayan urunler icin).
+  List<Map<String, dynamic>> barcodeProducts = [];
 
   final Set<String> failOn = {};
   Object error = Exception('mock hata');
@@ -100,7 +105,8 @@ class MockOrderRepository implements OrderRepository {
       () => [for (final p in productList) if ('${p['category'] ?? ''}' == category) Map<String, dynamic>.of(p)]);
 
   @override
-  Future<Map<String, dynamic>?> productByBarcode(String code) => _run('productByBarcode', [code], () => null);
+  Future<Map<String, dynamic>?> productByBarcode(String code) => _run('productByBarcode', [code],
+      () => barcodeProducts.where((p) => sameBarcode(p['barcode'], code)).firstOrNull);
 
   @override
   Future<Map<String, double>> latestRates() => _run('latestRates', [], () => rates);
