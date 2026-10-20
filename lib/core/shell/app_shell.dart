@@ -14,6 +14,9 @@ import 'shell_actions.dart';
 import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
+import '../../features/notifications/logic/notification_labels.dart' show unreadBadgeText;
+import '../../features/notifications/logic/unread_badge_cubit.dart';
+import '../../features/notifications/notifications_module.dart';
 import '../../features/orders/orders_module.dart';
 import '../../features/payments/payments_module.dart';
 import '../../features/settings/settings_module.dart';
@@ -66,6 +69,16 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location, {List<Wi
       foregroundColor: fg,
       systemOverlayStyle: overlay,
       titleSpacing: 16,
+      actions: [
+        _BellBadge(
+          child: IconButton(
+            tooltip: 'Bildirimler',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => context.goNotifications(),
+          ),
+        ),
+        const SizedBox(width: 6),
+      ],
       title: Row(mainAxisSize: MainAxisSize.min, children: [
         Container(
           width: 30,
@@ -111,6 +124,8 @@ String _shellTitleFor(String loc) {
   if (loc == '/home') return 'Hanio';
   const exact = {
     '/home/settings': 'Ayarlar',
+    '/home/notifications': 'Bildirimler',
+    '/home/notifications/prefs': 'Bildirim Tercihleri',
     '/home/calendar': 'Takvim',
     '/home/document-template': 'Belge Şablonu',
     '/home/contracts': 'Sözleşmeler',
@@ -125,6 +140,7 @@ String _shellTitleFor(String loc) {
   final e = exact[loc];
   if (e != null) return e;
   if (loc.startsWith('/home/contracts/')) return 'Sözleşme';
+  if (loc.startsWith('/home/notifications/')) return 'Günlük Rapor';
   if (loc.startsWith('/home/m/payments/cash-accounts/')) return 'Hesap Detayı';
   if (loc.startsWith('/home/m/payments/checks')) {
     return loc == '/home/m/payments/checks' ? 'Çek/Senet Portföyü' : 'Çek/Senet';
@@ -485,7 +501,7 @@ class _TopBand extends StatelessWidget {
           ),
         ),
         iconBtn(Icons.search, () {}),
-        iconBtn(Icons.notifications_outlined, () => context.goSettings()),
+        _BellBadge(child: iconBtn(Icons.notifications_outlined, () => context.goNotifications())),
         Container(
           margin: const EdgeInsets.only(left: 8),
           child: Material(
@@ -502,6 +518,27 @@ class _TopBand extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// Zil dugmesinin ustune okunmamis bildirim rozeti (UnreadBadgeCubit).
+class _BellBadge extends StatelessWidget {
+  const _BellBadge({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = unreadBadgeText(context.watch<UnreadBadgeCubit>().state);
+    if (text == null) return child;
+    final palette = context.palette;
+    return Badge(
+      label: Text(text),
+      backgroundColor: palette.danger,
+      textColor: Colors.white,
+      offset: const Offset(-4, 4),
+      child: child,
     );
   }
 }

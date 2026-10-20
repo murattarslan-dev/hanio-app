@@ -15,6 +15,11 @@ import 'firebase_config.dart';
 /// Uygulama arka plandayken/kapaliyken bildirimi sistem gosterir (Android
 /// bildirim cubugu, web'de firebase-messaging-sw.js). Onplandayken FCM
 /// bildirim gostermez; [messengerKey] ile SnackBar olarak gosterilir.
+///
+/// Dokunulan bildirimin `data`'si [opened] akisina duser (Android: arka
+/// plandan/kapali uygulamadan acilis, onplanda SnackBar "Aç"). Web'de arka
+/// plan tiklamasi SW'de `fcm_options.link` adresini acar. Hedefe yonlendirme
+/// core'da degil, main.dart'ta (notifications modulu) yapilir.
 class PushService {
   PushService(this._client);
 
@@ -28,6 +33,15 @@ class PushService {
   String? _userId;
   StreamSubscription<String>? _refreshSub;
 
+  final _opened = StreamController<Map<String, String>>.broadcast();
+  final _foreground = StreamController<Map<String, String>>.broadcast();
+
+  /// Kullanicinin dokundugu bildirimin data alanlari.
+  Stream<Map<String, String>> get opened => _opened.stream;
+
+  /// Onplanda gelen bildirimin data alanlari (rozet yenileme icin).
+  Stream<Map<String, String>> get foreground => _foreground.stream;
+
   /// main()'de bir kez. Ayar yoksa ya da Firebase baslamazsa sessizce kapali kalir.
   Future<void> init() async {
     final options = FirebaseConfig.current;
@@ -35,9 +49,22 @@ class PushService {
     try {
       await Firebase.initializeApp(options: options);
       FirebaseMessaging.onMessage.listen(_showForeground);
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => _opened.add(pushDataOf(m.data)));
       _ready = true;
     } catch (e) {
       debugPrint('[push] Firebase baslatilamadi: $e');
+    }
+  }
+
+  /// Uygulama kapaliyken dokunulan bildirim (Android). [opened] dinlenmeye
+  /// baslandiktan sonra bir kez cagrilir; varsa akisa ekler.
+  Future<void> deliverInitialMessage() async {
+    if (!_ready || kIsWeb) return;
+    try {
+      final m = await FirebaseMessaging.instance.getInitialMessage();
+      if (m != null) _opened.add(pushDataOf(m.data));
+    } catch (e) {
+      debugPrint('[push] ilk mesaj okunamadi: $e');
     }
   }
 
@@ -80,6 +107,8 @@ class PushService {
   }
 
   void _showForeground(RemoteMessage m) {
+    final data = pushDataOf(m.data);
+    _foreground.add(data);
     final n = m.notification;
     if (n == null) return;
     final text = [n.title, n.body].where((s) => s != null && s.isNotEmpty).join('\n');
@@ -88,6 +117,7 @@ class PushService {
       content: Text(text),
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
+      action: data.isEmpty ? null : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
     ));
   }
 }
@@ -97,6 +127,12 @@ String pushPlatform() {
   if (kIsWeb) return 'web';
   return defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 }
+
+/// FCM data haritasini string haritaya cevirir (bos degerler atilir).
+Map<String, String> pushDataOf(Map<String, dynamic> data) => {
+      for (final e in data.entries)
+        if (e.value != null && '${e.value}'.isNotEmpty) e.key: '${e.value}',
+    };
 
 /// POST /push/tokens govdesi.
 Map<String, String> pushTokenBody(String token, String platform) =>

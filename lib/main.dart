@@ -17,6 +17,9 @@ import 'core/update/force_update.dart';
 import 'core/update/force_update_gate.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/logic/auth_cubit.dart';
+import 'features/notifications/data/notification_repository.dart';
+import 'features/notifications/logic/notification_target.dart';
+import 'features/notifications/logic/unread_badge_cubit.dart';
 import 'features/onboarding/logic/onboarding_cubit.dart';
 import 'features/settings/logic/settings_cubit.dart';
 
@@ -37,33 +40,64 @@ Future<void> main() async {
   // Eski surum (426): guncelleme ekranini ac.
   sl<DioClient>().onUpgradeRequired = ForceUpdate.trigger;
 
+  final router = createRouter(authCubit, onboardingCubit);
+  // Kabuktaki zil rozeti (okunmamis bildirim sayisi).
+  final unreadBadge = UnreadBadgeCubit();
+  bool loggedIn() => authCubit.state.status == AuthStatus.authenticated;
+
   // Push (FCM): Firebase ayarliysa baslat; oturum acilinca token API'ye kaydedilir.
   final push = sl<PushService>();
   await push.init();
   authCubit.stream.listen((s) {
     if (s.status == AuthStatus.authenticated && s.user != null) {
       push.onLoggedIn(s.user!.id);
+      unreadBadge.refresh();
     } else if (s.status == AuthStatus.unauthenticated) {
       push.onLoggedOut();
+      unreadBadge.clear();
     }
+  });
+  // Dokunulan bildirim: kutudaki kayitla ayni hedef eslemesi. Oturum yoksa
+  // router girise yonlendirir, giristen sonra hedefe doner (?from=).
+  push.opened.listen((data) {
+    router.go(notificationLocation(notificationTargetFromData(data)));
+    final id = data['notification_id'];
+    if (id != null && loggedIn()) {
+      NotificationRepository().markRead(id).then(unreadBadge.set, onError: (_) {});
+    }
+  });
+  push.foreground.listen((_) {
+    if (loggedIn()) unreadBadge.refresh();
+  });
+  // Uygulama one gelince rozeti tazele (arka planda bildirim gelmis olabilir).
+  AppLifecycleListener(onResume: () {
+    if (loggedIn()) unreadBadge.refresh();
   });
 
   runApp(HanioApp(
-      authCubit: authCubit, onboardingCubit: onboardingCubit, settingsCubit: SettingsCubit(prefs)));
+      authCubit: authCubit,
+      onboardingCubit: onboardingCubit,
+      settingsCubit: SettingsCubit(prefs),
+      unreadBadge: unreadBadge,
+      router: router));
+  // Uygulama kapaliyken dokunulan bildirim (Android): ilk kareden sonra ac.
+  WidgetsBinding.instance.addPostFrameCallback((_) => push.deliverInitialMessage());
 }
 
 class HanioApp extends StatelessWidget {
-  HanioApp(
+  const HanioApp(
       {super.key,
       required this.authCubit,
       required this.onboardingCubit,
-      required this.settingsCubit})
-      : _router = createRouter(authCubit, onboardingCubit);
+      required this.settingsCubit,
+      required this.unreadBadge,
+      required this.router});
 
   final AuthCubit authCubit;
   final OnboardingCubit onboardingCubit;
   final SettingsCubit settingsCubit;
-  final GoRouter _router;
+  final UnreadBadgeCubit unreadBadge;
+  final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +106,7 @@ class HanioApp extends StatelessWidget {
         BlocProvider.value(value: authCubit),
         BlocProvider.value(value: onboardingCubit),
         BlocProvider.value(value: settingsCubit),
+        BlocProvider.value(value: unreadBadge),
       ],
       child: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, settings) {
@@ -82,7 +117,7 @@ class HanioApp extends StatelessWidget {
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: settings.themeMode,
-            routerConfig: _router,
+            routerConfig: router,
             // Onplanda gelen push bildirimleri SnackBar olarak buraya duser.
             scaffoldMessengerKey: PushService.messengerKey,
             // Uygulama Turkce: tarih/saat secicileri, "Tamam/Iptal" ve

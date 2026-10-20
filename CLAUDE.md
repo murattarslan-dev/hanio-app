@@ -93,6 +93,20 @@ Kısa özet (bunları bozma):
   aynı kalmalı (paket güncellenince `supportedFirebaseJsSdkVersion`'a bak).
 - Gönderim: API'deki `POST /push/send` (X-Admin-Key; e-postayla kullanıcının tüm
   cihazlarına başlık + mesaj). Ayrıntı: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme".
+- **Bildirim kutusu** `features/notifications` (`/home/notifications`, tercihler
+  `/home/notifications/prefs`). API olay bildirimlerini (şimdilik teklif imzalandı/reddedildi)
+  kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
+- **Dokununca yönlendirme:** `PushService.opened` (Android `onMessageOpenedApp` /
+  `getInitialMessage`, ön planda SnackBar "Aç") `main.dart`'ta dinlenir ve
+  `notificationLocation(...)` ile hedefe gidilir. Kutudaki kayıt da aynı fonksiyonu
+  kullanır (`logic/notification_target.dart`). Web'de arka plan tıklaması SW'de
+  `fcm_options.link`'i açar; API'deki `webLink` ile bu eşleme aynı kalmalı.
+- **Günlük rapor** (`report.daily`, hafta içi 10:00): içerik kaydın `data`'sındadır
+  (`data/daily_report.dart`). Hedef `target_type = report` ve id bildirimin kendi id'sidir
+  (push'ta `notification_id`). Kayıt `/home/notifications/:id` (`DailyReportPage`) ile açılır.
+  Bu rota `prefs`'ten sonra tanımlanır.
+- **Rozet:** global `UnreadBadgeCubit` (`main.dart`). Girişte, uygulama öne gelince,
+  ön plan push'unda ve okundu işlemlerinden sonra güncellenir. Kabuktaki zil bunu gösterir.
 
 ## Bağımlılıklar
 

@@ -18,6 +18,7 @@ import '../../features/products/products_module.dart';
 import '../../features/bundles/bundles_module.dart';
 import '../../features/entitlements/entitlements_module.dart';
 import '../../features/leads/leads_module.dart';
+import '../../features/notifications/notifications_module.dart';
 import '../../features/visits/visits_module.dart';
 import '../../features/survey/survey_module.dart';
 import '../../features/orders/orders_module.dart';
@@ -107,6 +108,7 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
         routes: [
           homeRoute([
             ...settingsRoutes(),
+            ...notificationRoutes(),
             ...calendarRoutes(),
             ...documentRoutes(),
             ...taskRoutes(),
