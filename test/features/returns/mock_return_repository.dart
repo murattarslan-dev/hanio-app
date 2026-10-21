@@ -54,7 +54,15 @@ class MockReturnRepository implements ReturnRepository {
   };
 
   static const defaultProducts = [
-    {'id': 'p1', 'name': 'Vida', 'barcode': '8806169127099', 'price': 100, 'currency': 'TRY', 'tax_rate': 20, 'tracking': 'none'},
+    {
+      'id': 'p1',
+      'name': 'Vida',
+      'barcode': '8806169127099',
+      'price': 100,
+      'currency': 'TRY',
+      'tax_rate': 20,
+      'tracking': 'none'
+    },
   ];
 
   List<Map<String, dynamic>> orders;
@@ -75,14 +83,30 @@ class MockReturnRepository implements ReturnRepository {
 
   @override
   Future<({List<Map<String, dynamic>> items, int total})> list(
-          {String kind = '', String? customerId, String? orderId, int page = 1, int limit = 20}) =>
-      _run('list', [kind, page], () {
-        final items = [for (final r in records) if (kind.isEmpty || r['kind'] == kind) r];
+          {String kind = '',
+          String direction = '',
+          String status = '',
+          String? customerId,
+          String? orderId,
+          int page = 1,
+          int limit = 20}) =>
+      _run('list', [kind, direction, status, page], () {
+        final items = [
+          for (final r in records)
+            if ((kind.isEmpty || r['kind'] == kind) &&
+                (direction.isEmpty || (r['direction'] ?? 'sale') == direction) &&
+                (status.isEmpty || (r['status'] ?? 'active') == status))
+              r
+        ];
         return (items: items, total: items.length);
       });
 
   @override
   Future<Map<String, dynamic>> detail(String id) => _run('detail', [id], () => {'id': id, ...record});
+
+  @override
+  Future<Map<String, dynamic>> cancel(String id, {String? reason}) =>
+      _run('cancel', [id, reason], () => {'id': id, 'status': 'cancelled', 'cancel_reason': reason});
 
   @override
   Future<Map<String, dynamic>> create(Map<String, dynamic> body) =>
@@ -92,17 +116,34 @@ class MockReturnRepository implements ReturnRepository {
   Future<Map<String, dynamic>> returnable(String orderId) => _run('returnable', [orderId], () => returnableData);
 
   @override
-  Future<List<Map<String, dynamic>>> returnableOrders(String customerId, {String? productId}) =>
-      _run('returnableOrders', [customerId, productId], () => orders);
+  Future<List<Map<String, dynamic>>> returnableOrders(String customerId,
+          {String? productId, String direction = 'sale'}) =>
+      _run('returnableOrders', [customerId, productId, direction], () => orders);
 
   @override
   Future<List<Map<String, dynamic>>> openDeliveryOrders(String productId) =>
       _run('openDeliveryOrders', [productId], () => openDelivery);
 
+  /// Arama: ada gore suzulur; role=supplier icin tedarikci listesi.
+  List<Map<String, dynamic>> partners = [
+    {'id': 'c1', 'name': 'Acme Klinik', 'is_customer': true},
+    {'id': 'c2', 'name': 'Beta Dis', 'is_customer': true},
+    {'id': 's1', 'name': 'Implant Tedarik', 'is_supplier': true},
+  ];
+
   @override
-  Future<List<Map<String, dynamic>>> customers() async => [
-        {'id': 'c1', 'name': 'Acme Klinik', 'is_customer': true},
-      ];
+  Future<List<Map<String, dynamic>>> searchPartners({String q = '', String role = 'customer'}) => _run(
+      'searchPartners',
+      [q, role],
+      () => [
+            for (final p in partners)
+              if ((role == 'supplier' ? p['is_supplier'] == true : p['is_customer'] == true) &&
+                  '${p['name']}'.toLowerCase().contains(q.toLowerCase()))
+                p
+          ]);
+
+  @override
+  Future<Map<String, dynamic>> partner(String id) async => partners.firstWhere((p) => p['id'] == id);
 
   @override
   Future<Map<String, String>> partnerNames() async => {'c1': 'Acme Klinik'};

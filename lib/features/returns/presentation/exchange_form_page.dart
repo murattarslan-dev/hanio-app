@@ -8,6 +8,7 @@ import '../../bundles/bundles_module.dart' show showProductPicker;
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
+import 'widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
 
 /// Degisim gir: musteriden alinan urun(ler) + musteriye verilen urun(ler) ve
@@ -33,7 +34,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
 
   bool _loading = true;
   String? _loadError;
-  List<Map<String, dynamic>> _customers = const [];
+  String? _customerName;
   Map<String, String> _warehouses = const {};
   List<Map<String, dynamic>> _accounts = const [];
   Map<String, double> _rates = const {};
@@ -73,24 +74,30 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
 
   Future<void> _load() async {
     try {
-      final res = await Future.wait([_repo.customers(), _repo.warehouseNames(), _repo.cashAccounts()]);
+      final res = await Future.wait([_repo.warehouseNames(), _repo.cashAccounts()]);
       Map<String, double> rates = const {};
       try {
         rates = await _repo.latestRates();
       } catch (_) {}
       Map<String, dynamic>? product;
       if (widget.productId != null) product = await _repo.product(widget.productId!);
+      final cid = widget.customerId;
+      String? name;
+      if (cid != null) {
+        try {
+          name = '${(await _repo.partner(cid))['name'] ?? ''}';
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
-        _customers = res[0] as List<Map<String, dynamic>>;
-        _warehouses = res[1] as Map<String, String>;
-        _accounts = res[2] as List<Map<String, dynamic>>;
+        _warehouses = res[0] as Map<String, String>;
+        _accounts = res[1] as List<Map<String, dynamic>>;
         _rates = rates;
         _warehouseId = _warehouses.isNotEmpty ? _warehouses.keys.first : null;
         if (product != null) _addProduct(product, out: widget.side == 'out');
         _loading = false;
       });
-      if (widget.customerId != null) await _onCustomer(widget.customerId);
+      if (cid != null) await _onCustomer(cid, name: name);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -113,9 +120,10 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
     (out ? _outLines : _inLines).add(line);
   }
 
-  Future<void> _onCustomer(String? id) async {
+  Future<void> _onCustomer(String? id, {String? name}) async {
     setState(() {
       _customerId = id;
+      _customerName = name;
       _orders = const [];
       _setOrder(null, null, const []);
     });
@@ -298,12 +306,11 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
         child: Column(children: [
           HanioField(
             label: 'Müşteri',
-            child: DropdownButtonFormField<String>(
-              initialValue: _customerId,
-              isExpanded: true,
-              decoration: const InputDecoration(hintText: 'Seçin…', isDense: true),
-              items: [for (final c in _customers) DropdownMenuItem(value: '${c['id']}', child: Text('${c['name']}'))],
-              onChanged: _onCustomer,
+            child: PartnerPickerField(
+              key: const ValueKey('customer'),
+              name: _customerName,
+              search: (q) => _repo.searchPartners(q: q),
+              onPicked: (m) => _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
             ),
           ),
           if (_customerId != null && _orders.isNotEmpty) ...[

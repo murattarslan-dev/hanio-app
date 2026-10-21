@@ -304,6 +304,33 @@ Widget infoBox(BuildContext context, String text, {IconData icon = Icons.info_ou
   );
 }
 
+/// Esit genislikte iki secenekli segment (Satis/Alis iadesi gibi).
+Widget choiceSegment(BuildContext context, IconData icon, String label, bool selected, VoidCallback onTap, {Key? key}) {
+  final p = context.palette;
+  return GestureDetector(
+    key: key,
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: selected ? p.primary : p.surface,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: selected ? p.primary : p.line2),
+      ),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 16, color: selected ? p.onPrimary : p.ink2),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: selected ? p.onPrimary : p.ink2)),
+        ),
+      ]),
+    ),
+  );
+}
+
 /// Kucuk secim cipi.
 Widget choicePill(BuildContext context, String label, bool selected, VoidCallback onTap) {
   final p = context.palette;
@@ -345,8 +372,13 @@ class SettleSection extends StatelessWidget {
     required this.incoming,
     required this.currency,
     required this.onChanged,
+    this.title,
+    this.subtitle,
   });
 
+  /// Varsayilan metinlerin yerine (orn. alis iadesinde tedarikciden tahsilat).
+  final String? title;
+  final String? subtitle;
   final SettleState state;
   final List<Map<String, dynamic>> accounts;
   final double max;
@@ -357,7 +389,7 @@ class SettleSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final title = incoming ? 'Farkı şimdi tahsil et' : 'Kasadan para iadesi yap';
+    final title = this.title ?? (incoming ? 'Farkı şimdi tahsil et' : 'Kasadan para iadesi yap');
     final over = state.enabled && state.amount > max + 0.005;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SwitchListTile(
@@ -366,9 +398,10 @@ class SettleSection extends StatelessWidget {
         value: state.enabled,
         title: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
         subtitle: Text(
-          incoming
-              ? 'Kapatılmazsa fark müşterinin carisine borç yazılır.'
-              : 'Kapatılırsa tutar müşterinin carisinde alacak olarak kalır.',
+          subtitle ??
+              (incoming
+                  ? 'Kapatılmazsa fark müşterinin carisine borç yazılır.'
+                  : 'Kapatılırsa tutar müşterinin carisinde alacak olarak kalır.'),
           style: TextStyle(fontSize: 12, color: p.ink3),
         ),
         onChanged: (v) {

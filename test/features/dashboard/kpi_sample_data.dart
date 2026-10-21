@@ -27,7 +27,7 @@ final Map<String, Map<String, dynamic>> kSampleMetrics = {
   'sales.avg_order': {'value': 42816.0, 'prev': 39710.0, 'count': 30},
   'sales.top_products': {
     'items': [
-      {'name': 'İmplant Seti Pro', 'quantity': 64, 'amount': 384000.0},
+      {'name': 'İmplant Seti Pro', 'quantity': 64, 'amount': 384000.0, 'returned': 3},
       {'name': 'Abutment Titanyum', 'quantity': 210, 'amount': 231000.0},
       {'name': 'Kemik Grefti 0,5cc', 'quantity': 120, 'amount': 168000.0},
       {'name': 'Cerrahi Kit', 'quantity': 18, 'amount': 97200.0},

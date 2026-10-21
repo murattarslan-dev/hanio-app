@@ -7,15 +7,22 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
+import 'widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
 
-/// Iade olustur: musteri -> siparis -> iade edilen kalemler (miktar teslim
+/// Iade olustur: partner -> siparis -> iade edilen kalemler (miktar teslim
 /// edilen - iade edilenle sinirli) -> depo -> para iadesi.
 ///
-/// Iade tutari once siparisin acik borcundan duser; kalan kisim istenirse
-/// kasadan iade edilir, edilmezse musterinin carisinde alacak kalir.
+/// Satis iadesi: tutar once siparisin acik borcundan duser; kalan kisim
+/// istenirse kasadan musteriye iade edilir, edilmezse carida alacak kalir.
+/// Alis iadesi: urun tedarikciye doner (stok cikar), borcumuz azalir; kalan
+/// kismi tedarikci oderse kasaya tahsil edilir.
 class ReturnFormPage extends StatefulWidget {
-  const ReturnFormPage({super.key, this.customerId, this.orderId, this.productId, this.repository});
+  const ReturnFormPage(
+      {super.key, this.customerId, this.orderId, this.productId, this.direction = 'sale', this.repository});
+
+  /// sale (musteri iadesi) | purchase (tedarikciye alis iadesi).
+  final String direction;
 
   /// On secimler (siparis detayindan / barkoddan gelince).
   final String? customerId;
@@ -34,7 +41,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   bool _loading = true;
   String? _loadError;
-  List<Map<String, dynamic>> _customers = const [];
+  late String _direction = widget.direction == 'purchase' ? 'purchase' : 'sale';
+  String? _customerName;
   Map<String, String> _warehouses = const {};
   List<Map<String, dynamic>> _accounts = const [];
 
@@ -71,16 +79,21 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   Future<void> _load() async {
     try {
-      final res = await Future.wait([_repo.customers(), _repo.warehouseNames(), _repo.cashAccounts()]);
+      final res = await Future.wait([_repo.warehouseNames(), _repo.cashAccounts()]);
+      final cid = widget.customerId;
+      String? name;
+      if (cid != null) {
+        try {
+          name = '${(await _repo.partner(cid))['name'] ?? ''}';
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
-        _customers = res[0] as List<Map<String, dynamic>>;
-        _warehouses = res[1] as Map<String, String>;
-        _accounts = res[2] as List<Map<String, dynamic>>;
+        _warehouses = res[0] as Map<String, String>;
+        _accounts = res[1] as List<Map<String, dynamic>>;
         _loading = false;
       });
-      final cid = widget.customerId;
-      if (cid != null) await _onCustomer(cid, selectOrder: widget.orderId);
+      if (cid != null) await _onCustomer(cid, name: name, selectOrder: widget.orderId);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -91,9 +104,19 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     }
   }
 
-  Future<void> _onCustomer(String? id, {String? selectOrder}) async {
+  bool get _purchase => _direction == 'purchase';
+  String get _partnerLabel => _purchase ? 'Tedarikçi' : 'Müşteri';
+
+  void _setDirection(String d) {
+    if (d == _direction) return;
+    setState(() => _direction = d);
+    _onCustomer(null);
+  }
+
+  Future<void> _onCustomer(String? id, {String? name, String? selectOrder}) async {
     setState(() {
       _customerId = id;
+      _customerName = name;
       _orders = const [];
       _orderId = null;
       _orderInfo = null;
@@ -102,7 +125,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     });
     if (id == null) return;
     try {
-      final orders = await _repo.returnableOrders(id, productId: widget.productId);
+      final orders = await _repo.returnableOrders(id, productId: widget.productId, direction: _direction);
       if (!mounted || _customerId != id) return;
       setState(() {
         _orders = orders;
@@ -182,7 +205,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('Müşteri seçin');
+    if (_customerId == null) return _snack('$_partnerLabel seçin');
     if (_orderId == null) return _snack('Sipariş seçin');
     final picked = _picked;
     if (picked.isEmpty) return _snack('İade edilecek miktar girin');
@@ -192,9 +215,9 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     }
     if (_warehouseId == null) return _snack('Depo seçin');
     if (_settle.enabled) {
-      if (_settle.amount <= 0) return _snack('İade tutarı girin');
+      if (_settle.amount <= 0) return _snack('Tutar girin');
       if (_settle.amount > _max + 0.005) {
-        return _snack('Kasadan en fazla ${money(_max, currency: _currency)} iade edilebilir');
+        return _snack('Kasaya en fazla ${money(_max, currency: _currency)} işlenebilir');
       }
       if (_settle.accountId == null) return _snack('Kasa seçin');
     }
@@ -254,20 +277,32 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
   Widget _form(BuildContext context) {
     final p = context.palette;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
+      // Siparisten gelindiyse yon siparise gore sabittir.
+      if (widget.orderId == null) ...[
+        Row(children: [
+          Expanded(
+            child: choiceSegment(context, Icons.south_west, 'Satış iadesi', !_purchase, () => _setDirection('sale'),
+                key: const ValueKey('dir-sale')),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: choiceSegment(context, Icons.north_east, 'Alış iadesi', _purchase, () => _setDirection('purchase'),
+                key: const ValueKey('dir-purchase')),
+          ),
+        ]),
+        const SizedBox(height: 12),
+      ],
       HanioSectionCard(
-        label: 'Müşteri ve sipariş',
+        label: '$_partnerLabel ve sipariş',
         child: Column(children: [
           HanioField(
-            label: 'Müşteri',
-            child: DropdownButtonFormField<String>(
+            label: _partnerLabel,
+            child: PartnerPickerField(
               key: const ValueKey('customer'),
-              initialValue: _customerId,
-              isExpanded: true,
-              decoration: const InputDecoration(hintText: 'Seçin…', isDense: true),
-              items: [
-                for (final c in _customers) DropdownMenuItem(value: '${c['id']}', child: Text('${c['name']}')),
-              ],
-              onChanged: (v) => _onCustomer(v),
+              name: _customerName,
+              title: '$_partnerLabel seç',
+              search: (q) => _repo.searchPartners(q: q, role: _purchase ? 'supplier' : 'customer'),
+              onPicked: (m) => _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
             ),
           ),
           if (_customerId != null) ...[
@@ -277,9 +312,11 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
             else if (_orders.isEmpty)
               infoBox(
                   context,
-                  widget.productId != null
-                      ? 'Bu müşteriye okutulan ürünün teslim edildiği, iade edilebilir bir sipariş yok.'
-                      : 'Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.')
+                  _purchase
+                      ? 'Bu tedarikçiden teslim alınmış, iade edilebilir bir alış siparişi yok.'
+                      : widget.productId != null
+                          ? 'Bu müşteriye okutulan ürünün teslim edildiği, iade edilebilir bir sipariş yok.'
+                          : 'Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.')
             else
               HanioField(
                 label: 'Sipariş',
@@ -309,7 +346,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
       if (_orderId != null) ...[
         const SizedBox(height: 12),
         HanioSectionCard(
-          label: 'İade edilen ürünler',
+          label: _purchase ? 'Tedarikçiye iade edilen ürünler' : 'İade edilen ürünler',
           child: _loadingItems
               ? const LinearProgressIndicator()
               : Column(children: [
@@ -326,7 +363,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
             Row(children: [
               Expanded(
                 child: HanioField(
-                  label: 'Girdiği depo',
+                  label: _purchase ? 'Çıktığı depo' : 'Girdiği depo',
                   child: DropdownButtonFormField<String>(
                     initialValue: _warehouseId,
                     isExpanded: true,
@@ -365,19 +402,27 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
           label: 'Para iadesi',
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             summaryRow(context, 'İade tutarı (KDV dahil)', money(_totals.returned, currency: _currency), strong: true),
-            summaryRow(context, 'Siparişin açık borcundan düşülecek', money(_credit, currency: _currency),
+            summaryRow(context, _purchase ? 'Tedarikçiye borcumuzdan düşülecek' : 'Siparişin açık borcundan düşülecek',
+                money(_credit, currency: _currency),
                 color: p.primaryInk),
-            summaryRow(context, 'Kalan (iade edilebilir)', money(_max, currency: _currency)),
+            summaryRow(context, _purchase ? 'Kalan (tedarikçiden alınacak)' : 'Kalan (iade edilebilir)',
+                money(_max, currency: _currency)),
             const SizedBox(height: 6),
             if (_totals.returned > 0 && _max <= 0)
-              infoBox(context, 'Tutarın tamamı siparişin açık borcundan düşülecek; para iadesi gerekmez.')
+              infoBox(
+                  context,
+                  _purchase
+                      ? 'Tutarın tamamı tedarikçiye olan sipariş borcundan düşülecek.'
+                      : 'Tutarın tamamı siparişin açık borcundan düşülecek; para iadesi gerekmez.')
             else if (_max > 0)
               SettleSection(
                 state: _settle,
                 accounts: _accounts,
                 max: _max,
-                incoming: false,
+                incoming: _purchase,
                 currency: _currency,
+                title: _purchase ? 'Tedarikçiden para iadesini kasaya al' : null,
+                subtitle: _purchase ? 'Kapatılırsa tutar tedarikçinin carisinde alacağımız olarak kalır.' : null,
                 onChanged: () => setState(() {}),
               ),
           ]),

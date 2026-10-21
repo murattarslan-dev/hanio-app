@@ -68,8 +68,11 @@ Kısa özet (bunları bozma):
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).
-  İade önce siparişin açık borcundan düşer, nakit iade kalanla sınırlıdır. İadesi olan sipariş
-  iptal edilemez (`orderHasReturns`). Hızlı menüde "İade oluştur", "Değişim gir", "Barkod tara".
+  İade önce siparişin açık borcundan düşer, nakit iade kalanla sınırlıdır. Alış iadesi
+  (`direction=purchase`) aynı formdan; yönler ters (stok çıkar, tedarikçi öder). Kayıtlar düzenlenmez,
+  detaydan iptal edilir (API ters kayıt yazar). Aktif iadesi olan sipariş iptal edilemez
+  (`orderHasReturns`). Partner seçimi sunucuda aranır (`PartnerPickerField`). Hızlı menüde
+  "İade oluştur", "Değişim gir", "Barkod tara".
 - Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.

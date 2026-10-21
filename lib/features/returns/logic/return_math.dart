@@ -91,5 +91,9 @@ double? convertPrice(double price, String from, String to, Map<String, double> r
 }
 
 const returnKindLabels = {'return': 'İade', 'exchange': 'Değişim'};
+
+/// Kaydin etiketi: satis iadesi "İade", alis iadesi "Alış iadesi", degisim.
+String returnLabel(Map<String, dynamic> r) =>
+    r['direction'] == 'purchase' ? 'Alış iadesi' : (returnKindLabels['${r['kind']}'] ?? '${r['kind'] ?? ''}');
 const returnReasons = ['Hatalı / arızalı', 'Yanlış ürün', 'Müşteri vazgeçti', 'Son kullanma tarihi', 'Diğer'];
 const settleMethodLabels = {'cash': 'Nakit', 'eft': 'Havale/EFT', 'credit_card': 'Kart'};

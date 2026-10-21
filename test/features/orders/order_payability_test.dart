@@ -16,7 +16,7 @@ void main() {
     expect(orderNoPaymentNote('delivered'), isNull);
   });
 
-  test('iade alinabilir: onayli satis ve teslim edilip geri alinmamis kalem', () {
+  test('iade alinabilir: onayli siparis ve teslim edilip geri alinmamis kalem', () {
     Map<String, dynamic> o(String st, List<Map<String, dynamic>> items, {String dir = 'sale'}) =>
         {'status': st, 'direction': dir, 'items': items};
     expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 2, 'returned_quantity': 1}])), isTrue);
@@ -24,7 +24,8 @@ void main() {
     expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 0}])), isFalse);
     expect(orderCanReturn(o('draft', [{'delivered_quantity': 2}])), isFalse);
     expect(orderCanReturn(o('cancelled', [{'delivered_quantity': 2}])), isFalse);
-    expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 2}], dir: 'purchase')), isFalse);
+    // Alis siparisi de (tedarikciye) iade edilebilir.
+    expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 2}], dir: 'purchase')), isTrue);
   });
 
   test('iade kaydi olan siparis', () {

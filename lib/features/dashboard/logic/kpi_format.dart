@@ -88,3 +88,9 @@ List<double> cumulative(List<double> v) {
 /// Turkce buyuk harf: "ziyaret" -> "ZİYARET", "kısmi" -> "KISMİ"
 /// (Dart'in toUpperCase'i i -> I yapar).
 String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
+/// En cok satanlar notu: "12 satış · 2 iade" (iade yoksa yalniz satis).
+String soldReturnedNote(num sold, num returned) {
+  final s = '${qty(sold)} satış';
+  return returned > 0 ? '$s · ${qty(returned)} iade' : s;
+}

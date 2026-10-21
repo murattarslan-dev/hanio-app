@@ -421,9 +421,10 @@ class _DetailView extends StatelessWidget {
       children.add(SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
-          onPressed: () => context.goNewReturn(customerId: '${o['customer_id']}', orderId: '${o['id']}'),
+          onPressed: () => context.goNewReturn(
+              customerId: '${o['customer_id']}', orderId: '${o['id']}', direction: purchase ? 'purchase' : 'sale'),
           icon: const Icon(Icons.assignment_return_outlined, size: 18),
-          label: const Text('İade al', style: TextStyle(fontWeight: FontWeight.w800)),
+          label: Text(purchase ? 'Tedarikçiye iade et' : 'İade al', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
     }
@@ -735,9 +736,10 @@ class _DetailView extends StatelessWidget {
       if (orderCanReturn(o)) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: () => context.goNewReturn(customerId: '${o['customer_id']}', orderId: '${o['id']}'),
+          onPressed: () => context.goNewReturn(
+              customerId: '${o['customer_id']}', orderId: '${o['id']}', direction: purchase ? 'purchase' : 'sale'),
           icon: const Icon(Icons.assignment_return_outlined, size: 18),
-          label: const Text('İade al'),
+          label: Text(purchase ? 'Tedarikçiye iade et' : 'İade al'),
         ),
       ],
       if (st == 'draft') ...[

@@ -6,7 +6,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/return_repository.dart';
 import '../logic/return_list_cubit.dart';
-import '../logic/return_math.dart';
+import '../logic/return_math.dart' show returnLabel;
 import '../returns_module.dart';
 
 /// Iade ve degisim kayitlari. Ustte hizli eylemler (iade, degisim, barkod).
@@ -39,9 +39,15 @@ class _Body extends StatelessWidget {
               icon: Icons.qr_code_scanner, tone: HanioTone.neutral, onPressed: () => context.goScan()),
         ]),
         HanioFilterChips(
-          filters: const [HanioFilter('', 'Tümü'), HanioFilter('return', 'İade'), HanioFilter('exchange', 'Değişim')],
-          selected: s.kind,
-          onSelect: cubit.setKind,
+          filters: const [
+            HanioFilter('', 'Tümü'),
+            HanioFilter('return', 'İade'),
+            HanioFilter('exchange', 'Değişim'),
+            HanioFilter('purchase', 'Alış iadesi'),
+            HanioFilter('cancelled', 'İptal edilen'),
+          ],
+          selected: s.filter,
+          onSelect: cubit.setFilter,
         ),
       ];
       if (s.status == ReturnListStatus.loading && s.items.isEmpty) {
@@ -79,22 +85,43 @@ class _Body extends StatelessWidget {
     final inQty = items.where((e) => e['direction'] != 'out').length;
     final outQty = items.length - inQty;
     final date = (m['return_date'] ?? '').toString().split('T').first;
+    final purchase = m['direction'] == 'purchase';
+    final cancelled = m['status'] == 'cancelled';
+    final name = '${m['customer_name'] ?? ''}'.isNotEmpty ? '${m['customer_name']}' : names['${m['customer_id']}'];
+    // Satis iadesi ciroyu dusurur (-), degisim farki musteri oderse (+). Alis
+    // iadesinde tutar tedarikciden alacagimizdir (isaretsiz).
+    final amount = purchase
+        ? money(net.abs(), currency: cur)
+        : (net > 0 ? '+${money(net, currency: cur)}' : money(net, currency: cur));
+    final color = cancelled ? p.ink3 : (purchase ? p.ink2 : (net > 0 ? p.accentInk : p.danger));
     return HanioListCard(
       onTap: () => context.goReturnDetail('${m['id']}'),
-      leading: HanioAvatar('', icon: kind == 'exchange' ? Icons.swap_horiz : Icons.assignment_return_outlined),
-      title: Text(names['${m['customer_id']}'] ?? 'Müşteri', maxLines: 1, overflow: TextOverflow.ellipsis),
+      leading: HanioAvatar('',
+          icon:
+              kind == 'exchange' ? Icons.swap_horiz : (purchase ? Icons.north_east : Icons.assignment_return_outlined)),
+      title: Text(name ?? (purchase ? 'Tedarikçi' : 'Müşteri'), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text('${m['code'] ?? ''} · $date', maxLines: 1),
-      trailing: HanioChip(returnKindLabels[kind] ?? kind, tone: kind == 'exchange' ? HanioTone.amber : HanioTone.teal),
+      trailing: cancelled
+          ? const HanioChip('İptal', tone: HanioTone.danger)
+          : HanioChip(returnLabel(m),
+              tone: kind == 'exchange' ? HanioTone.amber : (purchase ? HanioTone.neutral : HanioTone.teal)),
       footer: Row(children: [
         Expanded(
           child: Text(
-            kind == 'exchange' ? '$inQty alınan · $outQty verilen kalem' : '$inQty kalem geri alındı',
+            kind == 'exchange'
+                ? '$inQty alınan · $outQty verilen kalem'
+                : (purchase ? '$inQty kalem tedarikçiye iade' : '$inQty kalem geri alındı'),
             style: TextStyle(fontSize: 12.5, color: p.ink3),
           ),
         ),
         Text(
-          net > 0 ? '+${money(net, currency: cur)}' : money(net, currency: cur),
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: net > 0 ? p.accentInk : p.danger),
+          amount,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: color,
+            decoration: cancelled ? TextDecoration.lineThrough : null,
+          ),
         ),
       ]),
     );

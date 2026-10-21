@@ -3,6 +3,12 @@ import 'package:hanio_app/features/dashboard/logic/kpi_format.dart';
 import 'package:hanio_app/features/dashboard/logic/kpi_layout.dart';
 
 void main() {
+  test('soldReturnedNote satilan ve geri alinan adet', () {
+    expect(soldReturnedNote(64, 3), '64 satış · 3 iade');
+    expect(soldReturnedNote(12, 0), '12 satış');
+    expect(soldReturnedNote(2.5, 0.5), '2,5 satış · 0,5 iade');
+  });
+
   group('packKpiGrid', () {
     test('2 sutunda genis ve buyuk kartlar tam satir kaplar', () {
       final p = packKpiGrid(const [

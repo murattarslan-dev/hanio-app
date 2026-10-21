@@ -5,7 +5,10 @@ import '../data/return_repository.dart';
 
 class ReturnDetailState {
   const ReturnDetailState(
-      {this.loading = true, this.item, this.customerName = '', this.warehouseName = '', this.error});
+      {this.loading = true, this.item, this.customerName = '', this.warehouseName = '', this.error, this.busy = false});
+
+  /// Iptal istegi suruyor.
+  final bool busy;
   final bool loading;
   final Map<String, dynamic>? item;
   final String customerName;
@@ -23,7 +26,9 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
     emit(const ReturnDetailState());
     try {
       final r = await _repo.detail(id);
-      final names = await _repo.partnerNames();
+      final names = '${r['customer_name'] ?? ''}'.isNotEmpty
+          ? {'${r['customer_id']}': '${r['customer_name']}'}
+          : await _repo.partnerNames();
       Map<String, String> wh = const {};
       try {
         wh = await _repo.warehouseNames();
@@ -36,6 +41,23 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
       ));
     } catch (e) {
       emit(ReturnDetailState(loading: false, error: apiErrorMessage(e)));
+    }
+  }
+
+  /// Iptal eder; hata mesajini (ya da basarida null) dondurur.
+  Future<String?> cancel(String reason) async {
+    final s = state;
+    emit(ReturnDetailState(
+        loading: false, item: s.item, customerName: s.customerName, warehouseName: s.warehouseName, busy: true));
+    try {
+      final r = await _repo.cancel(id, reason: reason);
+      emit(ReturnDetailState(
+          loading: false, item: {...?s.item, ...r}, customerName: s.customerName, warehouseName: s.warehouseName));
+      return null;
+    } catch (e) {
+      emit(ReturnDetailState(
+          loading: false, item: s.item, customerName: s.customerName, warehouseName: s.warehouseName));
+      return apiErrorMessage(e);
     }
   }
 }

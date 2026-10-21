@@ -12,13 +12,22 @@ List<Map<String, dynamic>> _list(dynamic data) =>
 class ReturnRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  /// [kind]: return | exchange (bos = hepsi).
+  /// [kind]: return | exchange, [direction]: sale | purchase, [status]: active |
+  /// cancelled (bos = hepsi).
   Future<({List<Map<String, dynamic>> items, int total})> list(
-      {String kind = '', String? customerId, String? orderId, int page = 1, int limit = 20}) async {
+      {String kind = '',
+      String direction = '',
+      String status = '',
+      String? customerId,
+      String? orderId,
+      int page = 1,
+      int limit = 20}) async {
     final resp = await _dio.get('/returns', queryParameters: {
       'page': page,
       'limit': limit,
       if (kind.isNotEmpty) 'kind': kind,
+      if (direction.isNotEmpty) 'direction': direction,
+      if (status.isNotEmpty) 'status': status,
       if (customerId != null) 'customer_id': customerId,
       if (orderId != null) 'order_id': orderId,
     });
@@ -37,18 +46,27 @@ class ReturnRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
+  /// Iade/degisimi iptal eder (API tum etkileri ters kayitla geri alir).
+  Future<Map<String, dynamic>> cancel(String id, {String? reason}) async {
+    final resp =
+        await _dio.post('/returns/$id/cancel', data: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
   /// {order: {id, code, currency, warehouse_id, open_amount, ...}, items: [...]}
   Future<Map<String, dynamic>> returnable(String orderId) async {
     final resp = await _dio.get('/returns/returnable', queryParameters: {'order_id': orderId});
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  /// Musterinin iade edilebilir kalemi olan satislari; [productId] verilirse
-  /// yalniz o urunu (ya da kategorisini) icerenler.
-  Future<List<Map<String, dynamic>>> returnableOrders(String customerId, {String? productId}) async {
+  /// Partnerin iade edilebilir kalemi olan siparisleri ([direction]: sale |
+  /// purchase); [productId] verilirse yalniz o urunu (ya da kategorisini) icerenler.
+  Future<List<Map<String, dynamic>>> returnableOrders(String customerId,
+      {String? productId, String direction = 'sale'}) async {
     final resp = await _dio.get('/orders', queryParameters: {
       'customer_id': customerId,
       'returnable': true,
+      'direction': direction,
       if (productId != null) 'product_id': productId,
       'limit': 100,
     });
@@ -62,13 +80,21 @@ class ReturnRepository {
     return _list(resp.data['data']);
   }
 
-  /// Aktif musteriler (is_customer).
-  Future<List<Map<String, dynamic>>> customers() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100, 'active': true});
-    return [
-      for (final m in _list(resp.data['data']))
-        if (m['is_customer'] != false) m,
-    ];
+  /// Aktif partner arama (ada gore, sunucuda). [role]: customer | supplier.
+  Future<List<Map<String, dynamic>>> searchPartners({String q = '', String role = 'customer'}) async {
+    final resp = await _dio.get('/customers', queryParameters: {
+      'limit': 50,
+      'active': true,
+      'role': role,
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+    });
+    return _list(resp.data['data']);
+  }
+
+  /// Tek partner (on secili partnerin adi icin).
+  Future<Map<String, dynamic>> partner(String id) async {
+    final resp = await _dio.get('/customers/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
   Future<Map<String, String>> partnerNames() async {

@@ -11,7 +11,7 @@ class ReturnListState extends Equatable {
     this.status = ReturnListStatus.loading,
     this.items = const [],
     this.names = const {},
-    this.kind = '',
+    this.filter = '',
     this.page = 1,
     this.pageSize = 20,
     this.total = 0,
@@ -21,7 +21,8 @@ class ReturnListState extends Equatable {
   final ReturnListStatus status;
   final List<Map<String, dynamic>> items;
   final Map<String, String> names; // musteri id -> ad
-  final String kind; // '' | return | exchange
+  /// '' | return (satis iadesi) | exchange | purchase (alis iadesi) | cancelled
+  final String filter;
   final int page;
   final int pageSize;
   final int total;
@@ -31,7 +32,7 @@ class ReturnListState extends Equatable {
     ReturnListStatus? status,
     List<Map<String, dynamic>>? items,
     Map<String, String>? names,
-    String? kind,
+    String? filter,
     int? page,
     int? total,
     String? error,
@@ -40,7 +41,7 @@ class ReturnListState extends Equatable {
         status: status ?? this.status,
         items: items ?? this.items,
         names: names ?? this.names,
-        kind: kind ?? this.kind,
+        filter: filter ?? this.filter,
         page: page ?? this.page,
         pageSize: pageSize,
         total: total ?? this.total,
@@ -48,7 +49,7 @@ class ReturnListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, names, kind, page, total, error];
+  List<Object?> get props => [status, items, names, filter, page, total, error];
 }
 
 class ReturnListCubit extends Cubit<ReturnListState> {
@@ -60,7 +61,14 @@ class ReturnListCubit extends Cubit<ReturnListState> {
     final p = page ?? state.page;
     emit(state.copyWith(status: ReturnListStatus.loading, page: p));
     try {
-      final res = await _repo.list(kind: state.kind, page: p, limit: state.pageSize);
+      final f = state.filter;
+      final res = await _repo.list(
+        kind: switch (f) { 'return' || 'purchase' => 'return', 'exchange' => 'exchange', _ => '' },
+        direction: switch (f) { 'return' || 'exchange' => 'sale', 'purchase' => 'purchase', _ => '' },
+        status: f == 'cancelled' ? 'cancelled' : (f.isEmpty ? '' : 'active'),
+        page: p,
+        limit: state.pageSize,
+      );
       final names = state.names.isEmpty ? await _repo.partnerNames() : state.names;
       emit(state.copyWith(status: ReturnListStatus.loaded, items: res.items, total: res.total, names: names));
     } catch (e) {
@@ -68,9 +76,9 @@ class ReturnListCubit extends Cubit<ReturnListState> {
     }
   }
 
-  void setKind(String kind) {
-    if (kind == state.kind) return;
-    emit(state.copyWith(kind: kind));
+  void setFilter(String filter) {
+    if (filter == state.filter) return;
+    emit(state.copyWith(filter: filter));
     load(page: 1);
   }
 }

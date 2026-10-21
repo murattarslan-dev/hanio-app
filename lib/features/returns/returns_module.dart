@@ -38,7 +38,12 @@ List<RouteBase> returnRoutes() => [
               final q = s.uri.queryParameters;
               return fadePage(
                 s,
-                ReturnFormPage(customerId: q['customer_id'], orderId: q['order_id'], productId: q['product_id']),
+                ReturnFormPage(
+                  customerId: q['customer_id'],
+                  orderId: q['order_id'],
+                  productId: q['product_id'],
+                  direction: q['direction'] ?? 'sale',
+                ),
                 key: 'return-new-${s.uri.query}',
               );
             },
@@ -73,8 +78,14 @@ extension ReturnNav on BuildContext {
   void goScan() => go(ReturnRoutes.scan);
 
   /// Iade formu; siparis detayindan [orderId]+[customerId], barkoddan [productId] ile.
-  void goNewReturn({String? customerId, String? orderId, String? productId}) =>
-      go(_withQuery(ReturnRoutes.create, {'customer_id': customerId, 'order_id': orderId, 'product_id': productId}));
+  /// [direction]: sale (musteri iadesi) | purchase (tedarikciye alis iadesi).
+  void goNewReturn({String? customerId, String? orderId, String? productId, String direction = 'sale'}) =>
+      go(_withQuery(ReturnRoutes.create, {
+        'customer_id': customerId,
+        'order_id': orderId,
+        'product_id': productId,
+        if (direction == 'purchase') 'direction': direction,
+      }));
 
   /// Degisim formu; barkoddan gelince [productId] alinan ([side] = in) ya da verilen (out) olarak eklenir.
   void goNewExchange({String? customerId, String? productId, String side = 'in'}) => go(_withQuery(

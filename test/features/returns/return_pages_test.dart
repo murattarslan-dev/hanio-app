@@ -100,8 +100,39 @@ void main() {
     testWidgets('barkoddan gelince okutulan urunun kalemine 1 yazilir', (tester) async {
       final repo = MockReturnRepository();
       await _pump(tester, ReturnFormPage(customerId: 'c1', productId: 'p1', repository: repo));
-      expect(repo.calls['returnableOrders'], ['c1', 'p1']);
+      expect(repo.calls['returnableOrders'], ['c1', 'p1', 'sale']);
       expect(find.text('120,00 TRY'), findsWidgets);
+    });
+
+    testWidgets('alis iadesi: tedarikci aranarak secilir, siparis alis yonunde gelir', (tester) async {
+      final repo = MockReturnRepository();
+      await _pump(tester, ReturnFormPage(repository: repo));
+
+      await _tap(tester, find.byKey(const ValueKey('dir-purchase')));
+      expect(find.text('Tedarikçi ve sipariş'.toUpperCase()), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('customer')));
+      // Satis musterileri tedarikci aramasinda gelmez; arama sunucuda suzulur.
+      expect(repo.calls['searchPartners'], ['', 'supplier']);
+      expect(find.text('Acme Klinik'), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('partner-search')), 'impl');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(repo.calls['searchPartners'], ['impl', 'supplier']);
+      await _tap(tester, find.text('Implant Tedarik'));
+
+      expect(repo.calls['returnableOrders'], ['s1', null, 'purchase']);
+      expect(find.text('Tedarikçiye iade edilen ürünler'.toUpperCase()), findsOneWidget);
+      expect(find.text('Çıktığı depo'), findsOneWidget);
+
+      // 2 x 120 = 240; acik borc 100 -> 140 tedarikciden alinacak.
+      await tester.enterText(find.byKey(const ValueKey('qty-i1')), '2');
+      await tester.pumpAndSettle();
+      expect(find.text('Kalan (tedarikçiden alınacak)'), findsOneWidget);
+      expect(find.text('Tedarikçiden para iadesini kasaya al'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('save-return')));
+      final body = repo.calls['create']!.single as Map<String, dynamic>;
+      expect(body['customer_id'], 's1');
+      expect(body['kind'], 'return');
     });
 
     testWidgets('iade edilebilir siparis yoksa bilgi gosterilir', (tester) async {
@@ -175,7 +206,14 @@ void main() {
       'settle_amount': 100,
       'reason': 'Yanlış ürün',
       'items': [
-        {'direction': 'in', 'name_snapshot': 'Vida', 'quantity': 2, 'unit_price': 100, 'tax_rate': 20, 'line_total': 240},
+        {
+          'direction': 'in',
+          'name_snapshot': 'Vida',
+          'quantity': 2,
+          'unit_price': 100,
+          'tax_rate': 20,
+          'line_total': 240
+        },
         {
           'direction': 'in',
           'name_snapshot': 'Implant',
@@ -201,10 +239,48 @@ void main() {
       expect(find.text('+380,00 TRY'), findsOneWidget);
       expect(find.text('-740,00 TRY'), findsOneWidget);
       await _tap(tester, find.text('Değişim').first);
-      expect(repo.calls['list'], ['exchange', 1]);
+      expect(repo.calls['list'], ['exchange', 'sale', 'active', 1]);
       expect(find.text('IAD-0001 · 2026-10-22'), findsNothing);
       await _tap(tester, find.text('DEG-0001 · 2026-10-22'));
       expect(find.text('IADE r2'), findsOneWidget);
+    });
+
+    testWidgets('liste: alis iadesi ve iptal edilen filtreleri', (tester) async {
+      final repo = MockReturnRepository()
+        ..records = [
+          {...ret, 'customer_name': 'Acme Klinik'},
+          {
+            ...ret,
+            'id': 'r3',
+            'code': 'AIA-0001',
+            'direction': 'purchase',
+            'customer_name': 'Implant Tedarik',
+            'net_amount': -300
+          },
+          {...ret, 'id': 'r4', 'code': 'IAD-0002', 'status': 'cancelled', 'customer_name': 'Beta Dis'},
+        ];
+      await _pump(tester, ReturnsListPage(repository: repo));
+      expect(find.text('İptal'), findsOneWidget);
+      await _tap(tester, find.text('Alış iadesi').first);
+      expect(repo.calls['list'], ['return', 'purchase', 'active', 1]);
+      expect(find.text('Implant Tedarik'), findsOneWidget);
+      // Alis iadesinde tutar tedarikciden alacaktir: isaretsiz.
+      expect(find.text('300,00 TRY'), findsOneWidget);
+      await _tap(tester, find.text('İptal edilen'));
+      expect(repo.calls['list'], ['', '', 'cancelled', 1]);
+      expect(find.text('Beta Dis'), findsOneWidget);
+    });
+
+    testWidgets('detay: iptal nedeniyle iptal edilir', (tester) async {
+      final repo = MockReturnRepository()..record = ret;
+      await _pump(tester, ReturnDetailPage(id: 'r1', repository: repo));
+      await _tap(tester, find.byKey(const ValueKey('cancel-return')));
+      await tester.enterText(find.byKey(const ValueKey('cancel-reason')), 'Yanlış giriş');
+      await _tap(tester, find.widgetWithText(FilledButton, 'İptal et'));
+      expect(repo.calls['cancel'], ['r1', 'Yanlış giriş']);
+      expect(find.text('İptal edildi'), findsOneWidget);
+      expect(find.textContaining('Neden: Yanlış giriş'), findsOneWidget);
+      expect(find.byKey(const ValueKey('cancel-return')), findsNothing);
     });
 
     testWidgets('detay: kalemler, seri no ve cari/kasa dagilimi', (tester) async {

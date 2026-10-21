@@ -141,10 +141,22 @@ List<KpiDef> salesKpis() => [
         id: 'sales.top_products',
         module: KpiModule.sales,
         title: 'En çok satanlar',
-        description: 'Dönemde en yüksek satış tutarına ulaşan ürünler',
+        description: 'Dönemde en yüksek satış tutarına ulaşan ürünler; satılan ve geri alınan adet',
         icon: Icons.local_fire_department_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
-        builder: (c, s, d) => kRanked(s, d.items(), nameKey: 'name', valueKey: 'amount', fmt: moneyShort),
+        builder: (c, s, d) {
+          final items = d.items();
+          if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde kayıt yok');
+          final mx = items.map((e) => kd(e['amount'])).fold<double>(0, (a, b) => a > b ? a : b);
+          return KpiBarList(
+            dense: s != KpiSize.l,
+            max: s == KpiSize.l ? 6 : 3,
+            rows: [
+              for (final e in items) ('${e['name'] ?? '—'}', moneyShort(kd(e['amount'])), mx <= 0 ? 0 : kd(e['amount']) / mx),
+            ],
+            notes: [for (final e in items) soldReturnedNote(kd(e['quantity']), kd(e['returned']))],
+          );
+        },
       ),
       KpiDef(
         id: 'sales.top_customers',
