@@ -324,6 +324,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                   key: ValueKey('order-$_customerId'),
                   initialValue: _orderId,
                   isExpanded: true,
+                  style: TextStyle(fontSize: 14, color: context.palette.onSurface),
+                  icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
                   decoration: const InputDecoration(hintText: 'Seçin…', isDense: true),
                   items: [
                     for (final o in _orders)
@@ -367,8 +369,14 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                   child: DropdownButtonFormField<String>(
                     initialValue: _warehouseId,
                     isExpanded: true,
+                    style: TextStyle(fontSize: 14, color: context.palette.onSurface),
+                    icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
                     decoration: const InputDecoration(isDense: true),
-                    items: [for (final e in _warehouses.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                    items: [
+                      for (final e in _warehouses.entries)
+                        DropdownMenuItem(
+                            value: e.key, child: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis))
+                    ],
                     onChanged: (v) => setState(() => _warehouseId = v),
                   ),
                 ),

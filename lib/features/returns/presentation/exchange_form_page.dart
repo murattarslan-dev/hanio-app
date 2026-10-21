@@ -321,6 +321,8 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                 key: ValueKey('order-$_customerId'),
                 initialValue: _orderId,
                 isExpanded: true,
+                style: TextStyle(fontSize: 14, color: context.palette.onSurface),
+                icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
                 decoration: const InputDecoration(isDense: true),
                 items: [
                   const DropdownMenuItem<String?>(value: null, child: Text('Siparişsiz')),
@@ -394,8 +396,13 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _warehouseId,
                   isExpanded: true,
+                  style: TextStyle(fontSize: 14, color: context.palette.onSurface),
+                  icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
                   decoration: const InputDecoration(isDense: true),
-                  items: [for (final e in _warehouses.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                  items: [
+                    for (final e in _warehouses.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis))
+                  ],
                   onChanged: (v) => setState(() => _warehouseId = v),
                 ),
               ),

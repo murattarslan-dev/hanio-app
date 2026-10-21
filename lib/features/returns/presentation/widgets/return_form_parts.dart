@@ -182,6 +182,8 @@ class OrderItemLineCard extends StatelessWidget {
               child: DropdownButtonFormField<String>(
                 initialValue: line.productId,
                 isExpanded: true,
+                style: TextStyle(fontSize: 14, color: context.palette.onSurface),
+                icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
                 decoration: const InputDecoration(hintText: 'Seçin…', isDense: true),
                 items: [
                   for (final d in line.deliveredProducts)
@@ -246,7 +248,8 @@ class FreeLineCard extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 6),
-        Row(children: [
+        // Etiketler farkli satir sayisina sarabilir; alanlar altta hizalansin.
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(flex: 2, child: HanioField(label: 'Miktar', child: numInput(line.qtyC, onChanged: onChanged))),
           const SizedBox(width: 8),
           Expanded(
@@ -430,6 +433,8 @@ class SettleSection extends StatelessWidget {
               : DropdownButtonFormField<String>(
                   initialValue: state.accountId,
                   isExpanded: true,
+                  style: TextStyle(fontSize: 14, color: context.palette.onSurface),
+                  icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
                   decoration: const InputDecoration(isDense: true),
                   items: [
                     for (final a in accounts)
