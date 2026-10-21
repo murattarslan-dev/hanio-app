@@ -15,3 +15,18 @@ String? orderNoPaymentNote(String? status) => switch (status) {
       'cancelled' => 'İptal edildi',
       _ => null,
     };
+
+double _n(dynamic v) => v is num ? v.toDouble() : 0;
+
+/// Iade alinabilir mi: onayli/teslim edilmis satis ve teslim edilip henuz geri
+/// alinmamis bir kalemi var (API'deki iade kurali ile ayni).
+bool orderCanReturn(Map<String, dynamic> o) {
+  final st = o['status'];
+  if (o['direction'] == 'purchase' || (st != 'confirmed' && st != 'delivered')) return false;
+  return ((o['items'] as List?) ?? const [])
+      .any((it) => _n((it as Map)['delivered_quantity']) - _n(it['returned_quantity']) > 0.00005);
+}
+
+/// Siparisin iade/degisim kaydi var mi (varsa API iptale izin vermez).
+bool orderHasReturns(Map<String, dynamic> o) =>
+    _n(o['returned_amount']) > 0 || ((o['items'] as List?) ?? const []).any((it) => _n((it as Map)['returned_quantity']) > 0);

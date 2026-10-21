@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../data/return_repository.dart';
+import '../logic/return_list_cubit.dart';
+import '../logic/return_math.dart';
+import '../returns_module.dart';
+
+/// Iade ve degisim kayitlari. Ustte hizli eylemler (iade, degisim, barkod).
+class ReturnsListPage extends StatelessWidget {
+  const ReturnsListPage({super.key, this.repository});
+  final ReturnRepository? repository;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ReturnListCubit(repository ?? ReturnRepository())..load(),
+      child: const Scaffold(body: _Body()),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ReturnListCubit, ReturnListState>(builder: (context, s) {
+      final cubit = context.read<ReturnListCubit>();
+      final children = <Widget>[
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          HanioButton('İade oluştur', icon: Icons.assignment_return_outlined, onPressed: () => context.goNewReturn()),
+          HanioButton('Değişim gir',
+              icon: Icons.swap_horiz, tone: HanioTone.neutral, onPressed: () => context.goNewExchange()),
+          HanioButton('Barkod tara',
+              icon: Icons.qr_code_scanner, tone: HanioTone.neutral, onPressed: () => context.goScan()),
+        ]),
+        HanioFilterChips(
+          filters: const [HanioFilter('', 'Tümü'), HanioFilter('return', 'İade'), HanioFilter('exchange', 'Değişim')],
+          selected: s.kind,
+          onSelect: cubit.setKind,
+        ),
+      ];
+      if (s.status == ReturnListStatus.loading && s.items.isEmpty) {
+        children.add(const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())));
+      } else if (s.status == ReturnListStatus.error) {
+        children.add(HanioError(message: s.error, onRetry: cubit.load));
+      } else if (s.items.isEmpty) {
+        children.add(const HanioEmptyState(
+          icon: Icons.assignment_return_outlined,
+          title: 'Henüz iade ya da değişim yok',
+          subtitle: 'Müşteriden geri alınan ürünler stoğa, ciroya ve cariye otomatik işlenir.',
+        ));
+      } else {
+        for (final m in s.items) {
+          children.add(_card(context, m, s.names));
+        }
+        children.add(HanioPager(
+          page: s.page,
+          pageSize: s.pageSize,
+          total: s.total,
+          onPage: (p) => cubit.load(page: p),
+          noun: 'kayıt',
+        ));
+      }
+      return RefreshIndicator(onRefresh: () => cubit.load(), child: HanioBody(children: children));
+    });
+  }
+
+  Widget _card(BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
+    final p = context.palette;
+    final kind = (m['kind'] ?? '').toString();
+    final cur = (m['currency'] ?? '').toString();
+    final net = (m['net_amount'] as num?)?.toDouble() ?? 0;
+    final items = (m['items'] as List?) ?? const [];
+    final inQty = items.where((e) => e['direction'] != 'out').length;
+    final outQty = items.length - inQty;
+    final date = (m['return_date'] ?? '').toString().split('T').first;
+    return HanioListCard(
+      onTap: () => context.goReturnDetail('${m['id']}'),
+      leading: HanioAvatar('', icon: kind == 'exchange' ? Icons.swap_horiz : Icons.assignment_return_outlined),
+      title: Text(names['${m['customer_id']}'] ?? 'Müşteri', maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text('${m['code'] ?? ''} · $date', maxLines: 1),
+      trailing: HanioChip(returnKindLabels[kind] ?? kind, tone: kind == 'exchange' ? HanioTone.amber : HanioTone.teal),
+      footer: Row(children: [
+        Expanded(
+          child: Text(
+            kind == 'exchange' ? '$inQty alınan · $outQty verilen kalem' : '$inQty kalem geri alındı',
+            style: TextStyle(fontSize: 12.5, color: p.ink3),
+          ),
+        ),
+        Text(
+          net > 0 ? '+${money(net, currency: cur)}' : money(net, currency: cur),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: net > 0 ? p.accentInk : p.danger),
+        ),
+      ]),
+    );
+  }
+}

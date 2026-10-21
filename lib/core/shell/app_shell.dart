@@ -19,6 +19,7 @@ import '../../features/notifications/logic/unread_badge_cubit.dart';
 import '../../features/notifications/notifications_module.dart';
 import '../../features/orders/orders_module.dart';
 import '../../features/payments/payments_module.dart';
+import '../../features/returns/returns_module.dart';
 import '../../features/settings/settings_module.dart';
 import '../../features/visits/visits_module.dart';
 
@@ -136,6 +137,9 @@ String _shellTitleFor(String loc) {
     '/home/m/payments/cash-accounts': 'Kasalar',
     '/home/stock-movements': 'Depo Hareketleri',
     '/home/survey-questions': 'Anket Soruları',
+    ReturnRoutes.create: 'İade Oluştur',
+    ReturnRoutes.exchange: 'Değişim Gir',
+    ReturnRoutes.scan: 'Barkod Tara',
   };
   final e = exact[loc];
   if (e != null) return e;
@@ -300,6 +304,9 @@ class _MenuSheet extends StatelessWidget {
     (Icons.account_balance_wallet_outlined, 'Ödeme al', PaymentRoutes.create),
     (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
     (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
+    (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),
+    (Icons.swap_horiz, 'Değişim gir', ReturnRoutes.exchange),
+    (Icons.qr_code_scanner, 'Barkod tara', ReturnRoutes.scan),
   ];
 
   @override

@@ -8,6 +8,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
+import '../../returns/returns_module.dart';
 import '../../signing/signing_module.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
@@ -343,6 +344,10 @@ class _DetailView extends StatelessWidget {
       ]),
     ));
     children.add(const SizedBox(height: 12));
+    if (_returned(o) > 0) {
+      children.add(_returnedNote(p, o, cur));
+      children.add(const SizedBox(height: 12));
+    }
 
     // Taslak: onay + bilgi kutusu
     if (st == 'draft') {
@@ -410,14 +415,30 @@ class _DetailView extends StatelessWidget {
       ));
     }
 
-    // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol).
+    // Teslim edilmis kalem varsa iade (stok, cari ve siparis borcu otomatik).
+    if (orderCanReturn(o)) {
+      children.add(const SizedBox(height: 8));
+      children.add(SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () => context.goNewReturn(customerId: '${o['customer_id']}', orderId: '${o['id']}'),
+          icon: const Icon(Icons.assignment_return_outlined, size: 18),
+          label: const Text('İade al', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ));
+    }
+
+    // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol). Iadesi
+    // olan siparis iptal edilemez (API reddeder).
     if (st == 'confirmed') {
       if (!purchase) {
         children.add(const SizedBox(height: 8));
         children.add(_signatureCard(context, o));
       }
-      children.add(const SizedBox(height: 8));
-      children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
+      if (!orderHasReturns(o)) {
+        children.add(const SizedBox(height: 8));
+        children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
+      }
     }
 
     // Ödeme Planı
@@ -584,6 +605,18 @@ class _DetailView extends StatelessWidget {
       );
 
   /// [draft]: taslak teklifin plani — borc degildir, "Taslak" olarak gosterilir.
+  double _returned(Map<String, dynamic> o) => (o['returned_amount'] as num?)?.toDouble() ?? 0;
+
+  /// Iade ile siparisin borcundan dusulen tutar (Kalan bunu zaten dusmus gelir).
+  Widget _returnedNote(AppPalette p, Map<String, dynamic> o, String cur) => Row(children: [
+        Icon(Icons.assignment_return_outlined, size: 16, color: p.ink3),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text('İade ile borçtan düşülen: ${money(_returned(o), currency: cur)}',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        ),
+      ]);
+
   /// Borc dogurmayan sipariste KPI'daki odeme notu.
   String _noPaymentKpi(String st) => st == 'draft' ? 'Onaylanınca başlar' : 'İptal edildi, borç yok';
 
@@ -699,6 +732,14 @@ class _DetailView extends StatelessWidget {
           icon: Icon(purchase ? Icons.call_received : Icons.local_shipping_outlined),
           label: Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)'),
         ),
+      if (orderCanReturn(o)) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => context.goNewReturn(customerId: '${o['customer_id']}', orderId: '${o['id']}'),
+          icon: const Icon(Icons.assignment_return_outlined, size: 18),
+          label: const Text('İade al'),
+        ),
+      ],
       if (st == 'draft') ...[
         FilledButton.icon(
           onPressed: () => _approve(context, o),
@@ -710,8 +751,10 @@ class _DetailView extends StatelessWidget {
         _cancelButton(context, o, label: 'İptal et'),
       ] else if (st == 'confirmed') ...[
         if (!purchase) ...[const SizedBox(height: 8), _signatureCard(context, o)],
-        const SizedBox(height: 8),
-        _cancelButton(context, o, label: 'Siparişi iptal et'),
+        if (!orderHasReturns(o)) ...[
+          const SizedBox(height: 8),
+          _cancelButton(context, o, label: 'Siparişi iptal et'),
+        ],
       ],
     ]));
 
@@ -729,6 +772,7 @@ class _DetailView extends StatelessWidget {
               head,
               const SizedBox(height: 16),
               kpi,
+              if (_returned(o) > 0) ...[const SizedBox(height: 10), _returnedNote(p, o, cur)],
               const SizedBox(height: 16),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: Column(children: mainCol)),
