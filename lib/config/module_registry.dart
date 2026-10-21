@@ -202,6 +202,17 @@ final List<ModuleConfig> kModuleConfigs = [
       FieldDef('remaining_amount', 'Kalan', type: FieldType.number),
     ],
   ),
+  // Iade / degisim: ozel modul (features/returns); burada yalniz menu/baslik.
+  ModuleConfig(
+    key: 'returns',
+    path: 'returns',
+    title: 'İade / Değişim',
+    icon: Icons.assignment_return_outlined,
+    color: const Color(0xFFDC2626),
+    canWrite: false,
+    itemTitle: (m) => _s(m['code']),
+    itemSubtitle: (m) => money(m['net_amount'], currency: _s(m['currency'])),
+  ),
   ModuleConfig(
     key: 'payments',
     path: 'payments',

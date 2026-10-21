@@ -8,11 +8,13 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
+import '../../returns/returns_module.dart';
 import '../../signing/signing_module.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
 import 'order_summary_page.dart';
+import '../logic/order_payability.dart';
 import 'orders_list_page.dart' show orderStatusLabels, paymentLabels, deliveryLabels;
 import 'widgets/deliver_dialog.dart';
 import 'widgets/share_document_sheet.dart';
@@ -318,7 +320,7 @@ class _DetailView extends StatelessWidget {
     // Etiket satırı (alış/satış · ödeme · teslim)
     children.add(Wrap(spacing: 6, runSpacing: 6, children: [
       _chip(p, purchase ? 'Alış' : 'Satış', bg: p.primaryTint, fg: p.primaryInk),
-      if (st != 'draft') _paymentChip(p, paymentLabels[ps] ?? ps, ps),
+      if (orderOwesPayment(st)) _paymentChip(p, paymentLabels[ps] ?? ps, ps),
       _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}', bg: p.surfaceAlt, fg: p.ink2),
     ]));
     children.add(const SizedBox(height: 12));
@@ -327,11 +329,11 @@ class _DetailView extends StatelessWidget {
     // olduğundan, stretch'in sonsuz yüksekliğe gitmemesi için gerekli.
     children.add(IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Taslak teklif borc degildir: odenen/kalan yerine teklif tutari.
-        if (st == 'draft') ...[
-          _kpi(p, 'Teklif tutarı', money(o['grand_total'], currency: cur), p.onSurface),
+        // Taslak teklif ve iptal siparis borc degildir: odenen/kalan yerine tutar.
+        if (!orderOwesPayment(st)) ...[
+          _kpi(p, st == 'draft' ? 'Teklif tutarı' : 'Tutar', money(o['grand_total'], currency: cur), st == 'draft' ? p.onSurface : p.ink3),
           const SizedBox(width: 8),
-          _kpi(p, 'Ödeme', 'Onaylanınca başlar', p.ink3),
+          _kpi(p, 'Ödeme', _noPaymentKpi(st), p.ink3),
         ] else ...[
           _kpi(p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
           const SizedBox(width: 8),
@@ -342,6 +344,10 @@ class _DetailView extends StatelessWidget {
       ]),
     ));
     children.add(const SizedBox(height: 12));
+    if (_returned(o) > 0) {
+      children.add(_returnedNote(p, o, cur));
+      children.add(const SizedBox(height: 12));
+    }
 
     // Taslak: onay + bilgi kutusu
     if (st == 'draft') {
@@ -409,25 +415,42 @@ class _DetailView extends StatelessWidget {
       ));
     }
 
-    // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol).
+    // Teslim edilmis kalem varsa iade (stok, cari ve siparis borcu otomatik).
+    if (orderCanReturn(o)) {
+      children.add(const SizedBox(height: 8));
+      children.add(SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () => context.goNewReturn(
+              customerId: '${o['customer_id']}', orderId: '${o['id']}', direction: purchase ? 'purchase' : 'sale'),
+          icon: const Icon(Icons.assignment_return_outlined, size: 18),
+          label: Text(purchase ? 'Tedarikçiye iade et' : 'İade al', style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ));
+    }
+
+    // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol). Iadesi
+    // olan siparis iptal edilemez (API reddeder).
     if (st == 'confirmed') {
       if (!purchase) {
         children.add(const SizedBox(height: 8));
         children.add(_signatureCard(context, o));
       }
-      children.add(const SizedBox(height: 8));
-      children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
+      if (!orderHasReturns(o)) {
+        children.add(const SizedBox(height: 8));
+        children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
+      }
     }
 
     // Ödeme Planı
     if (insts.isNotEmpty) {
       children.add(const SizedBox(height: 14));
-      children.add(_sectionTitle(p, st == 'draft' ? 'Ödeme Planı · taslak, borç oluşmaz' : 'Ödeme Planı'));
+      children.add(_sectionTitle(p, switch (st) { 'draft' => 'Ödeme Planı · taslak, borç oluşmaz', 'cancelled' => 'Ödeme Planı · iptal, borç yok', _ => 'Ödeme Planı' }));
       children.add(const SizedBox(height: 8));
       children.add(_softCard(
         p,
         child: Column(children: [
-          for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, draft: st == 'draft'),
+          for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, inactive: _instInactiveLabel(st)),
         ]),
       ));
     }
@@ -583,7 +606,25 @@ class _DetailView extends StatelessWidget {
       );
 
   /// [draft]: taslak teklifin plani — borc degildir, "Taslak" olarak gosterilir.
-  Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last, bool draft = false}) {
+  double _returned(Map<String, dynamic> o) => (o['returned_amount'] as num?)?.toDouble() ?? 0;
+
+  /// Iade ile siparisin borcundan dusulen tutar (Kalan bunu zaten dusmus gelir).
+  Widget _returnedNote(AppPalette p, Map<String, dynamic> o, String cur) => Row(children: [
+        Icon(Icons.assignment_return_outlined, size: 16, color: p.ink3),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text('İade ile borçtan düşülen: ${money(_returned(o), currency: cur)}',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        ),
+      ]);
+
+  /// Borc dogurmayan sipariste KPI'daki odeme notu.
+  String _noPaymentKpi(String st) => st == 'draft' ? 'Onaylanınca başlar' : 'İptal edildi, borç yok';
+
+  /// Borc dogurmayan sipariste taksit satirinin etiketi (null = gercek taksit durumu).
+  String? _instInactiveLabel(String st) => switch (st) { 'draft' => 'Taslak', 'cancelled' => 'İptal', _ => null };
+
+  Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur, {required bool last, String? inactive}) {
     final status = (t['status'] ?? '').toString();
     final paid = status == 'paid';
     return Container(
@@ -606,8 +647,8 @@ class _DetailView extends StatelessWidget {
             Text('Vade: ${(t['due_date'] ?? '').toString().split('T').first}', style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),
-        if (draft)
-          _chip(p, 'Taslak', bg: p.surfaceAlt, fg: p.ink3)
+        if (inactive != null)
+          _chip(p, inactive, bg: p.surfaceAlt, fg: p.ink3)
         else if (paid)
           _iconChip(p, Icons.check_circle_outline, 'Ödendi', bg: p.primaryTint, fg: p.primaryInk)
         else
@@ -648,17 +689,17 @@ class _DetailView extends StatelessWidget {
         Wrap(spacing: 6, runSpacing: 4, children: [
           _chip(p, purchase ? 'Alış' : 'Satış', bg: p.primaryTint, fg: p.primaryInk),
           _statusChip(p, orderStatusLabels[st] ?? st, st),
-          if (st != 'draft') _paymentChip(p, paymentLabels[ps] ?? ps, ps),
+          if (orderOwesPayment(st)) _paymentChip(p, paymentLabels[ps] ?? ps, ps),
           _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}', bg: p.surfaceAlt, fg: p.ink2),
         ]),
       ])),
     ]);
 
     final kpi = Row(children: [
-      if (st == 'draft') ...[
-        _kpi(p, 'Teklif tutarı', money(o['grand_total'], currency: cur), p.onSurface),
+      if (!orderOwesPayment(st)) ...[
+        _kpi(p, st == 'draft' ? 'Teklif tutarı' : 'Tutar', money(o['grand_total'], currency: cur), st == 'draft' ? p.onSurface : p.ink3),
         const SizedBox(width: 10),
-        _kpi(p, 'Ödeme', 'Onaylanınca başlar', p.ink3),
+        _kpi(p, 'Ödeme', _noPaymentKpi(st), p.ink3),
       ] else ...[
         _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur), p.onSurface),
         const SizedBox(width: 10),
@@ -677,8 +718,8 @@ class _DetailView extends StatelessWidget {
       if (cur != 'TRY' && fx > 0) _totRow(p, 'TRY karşılığı (kur $fx)', grand * fx, 'TRY', muted: true),
     ]));
 
-    final instCard = insts.isEmpty ? null : _card(p, title: st == 'draft' ? 'Ödeme takvimi · taslak, borç oluşmaz' : 'Ödeme takvimi (${insts.length})', child: Column(children: [
-      for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, draft: st == 'draft'),
+    final instCard = insts.isEmpty ? null : _card(p, title: switch (st) { 'draft' => 'Ödeme takvimi · taslak, borç oluşmaz', 'cancelled' => 'Ödeme takvimi · iptal, borç yok', _ => 'Ödeme takvimi (${insts.length})' }, child: Column(children: [
+      for (int i = 0; i < insts.length; i++) _instLine(p, Map<String, dynamic>.from(insts[i] as Map), cur, last: i == insts.length - 1, inactive: _instInactiveLabel(st)),
     ]));
 
     final notesCard = (o['notes'] ?? '').toString().isEmpty ? null : _card(p, title: 'Not', child: Text(o['notes'].toString(), style: TextStyle(height: 1.5, color: p.onSurface)));
@@ -692,6 +733,15 @@ class _DetailView extends StatelessWidget {
           icon: Icon(purchase ? Icons.call_received : Icons.local_shipping_outlined),
           label: Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)'),
         ),
+      if (orderCanReturn(o)) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => context.goNewReturn(
+              customerId: '${o['customer_id']}', orderId: '${o['id']}', direction: purchase ? 'purchase' : 'sale'),
+          icon: const Icon(Icons.assignment_return_outlined, size: 18),
+          label: Text(purchase ? 'Tedarikçiye iade et' : 'İade al'),
+        ),
+      ],
       if (st == 'draft') ...[
         FilledButton.icon(
           onPressed: () => _approve(context, o),
@@ -703,8 +753,10 @@ class _DetailView extends StatelessWidget {
         _cancelButton(context, o, label: 'İptal et'),
       ] else if (st == 'confirmed') ...[
         if (!purchase) ...[const SizedBox(height: 8), _signatureCard(context, o)],
-        const SizedBox(height: 8),
-        _cancelButton(context, o, label: 'Siparişi iptal et'),
+        if (!orderHasReturns(o)) ...[
+          const SizedBox(height: 8),
+          _cancelButton(context, o, label: 'Siparişi iptal et'),
+        ],
       ],
     ]));
 
@@ -722,6 +774,7 @@ class _DetailView extends StatelessWidget {
               head,
               const SizedBox(height: 16),
               kpi,
+              if (_returned(o) > 0) ...[const SizedBox(height: 10), _returnedNote(p, o, cur)],
               const SizedBox(height: 16),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: Column(children: mainCol)),

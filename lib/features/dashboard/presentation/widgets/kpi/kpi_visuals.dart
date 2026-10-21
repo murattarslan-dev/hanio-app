@@ -288,10 +288,13 @@ class KpiColumns extends StatelessWidget {
 
 /// Yatay oranli bar listesi: ad + deger + bar.
 class KpiBarList extends StatelessWidget {
-  const KpiBarList({super.key, required this.rows, this.max = 5, this.dense = false});
+  const KpiBarList({super.key, required this.rows, this.max = 5, this.dense = false, this.notes});
 
   /// (ad, deger metni, oran 0..1)
   final List<(String, String, double)> rows;
+
+  /// Satir basina ikincil not (adin yaninda soluk; orn. "12 satış · 2 iade").
+  final List<String>? notes;
   final int max;
   final bool dense;
 
@@ -305,10 +308,15 @@ class KpiBarList extends StatelessWidget {
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             Expanded(
-              child: Text(list[i].$1,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: dense ? 11.5 : 12.5, color: p.ink2)),
+              child: Text.rich(
+                TextSpan(text: list[i].$1, children: [
+                  if (notes != null && i < notes!.length && notes![i].isNotEmpty)
+                    TextSpan(text: '  ${notes![i]}', style: TextStyle(fontSize: dense ? 10.5 : 11.5, color: p.ink3)),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: dense ? 11.5 : 12.5, color: p.ink2),
+              ),
             ),
             const SizedBox(width: 6),
             Text(list[i].$2,

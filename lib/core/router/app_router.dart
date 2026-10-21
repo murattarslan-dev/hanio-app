@@ -23,6 +23,7 @@ import '../../features/visits/visits_module.dart';
 import '../../features/survey/survey_module.dart';
 import '../../features/orders/orders_module.dart';
 import '../../features/payments/payments_module.dart';
+import '../../features/returns/returns_module.dart';
 import '../../features/warehouses/warehouses_module.dart';
 import '../../features/stock/stock_module.dart';
 import '../../features/crud/crud_module.dart';
@@ -121,6 +122,7 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
             ...surveyRoutes(),
             ...orderRoutes(),
             ...paymentRoutes(),
+            ...returnRoutes(),
             ...warehouseRoutes(),
             ...stockRoutes(),
             ...crudRoutes(),
