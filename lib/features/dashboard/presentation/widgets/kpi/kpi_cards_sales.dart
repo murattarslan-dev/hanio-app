@@ -192,6 +192,8 @@ List<KpiDef> salesKpis() => [
                 trailing: moneyShortCur(kd(o['grand_total']), '${o['currency'] ?? ''}'),
                 badge: o['status'] == 'draft'
                     ? KpiPill(text: 'Teklif', fg: p.ink2, bg: p.surfaceAlt)
+                    : o['status'] == 'cancelled'
+                    ? KpiPill(text: 'İptal', fg: p.ink3, bg: p.surfaceAlt)
                     : switch ('${o['payment_status']}') {
                         'paid' => KpiPill(text: 'Ödendi', fg: p.primaryInk, bg: p.primaryTint),
                         'partial' => KpiPill(text: 'Kısmi', fg: p.accentInk, bg: p.accentBg),

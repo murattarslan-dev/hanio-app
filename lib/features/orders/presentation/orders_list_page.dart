@@ -9,6 +9,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../data/order_repository.dart';
 import '../logic/order_list_cubit.dart';
+import '../logic/order_payability.dart';
 import '../orders_module.dart';
 import 'widgets/order_filter_sheet.dart';
 
@@ -196,12 +197,12 @@ class _Table extends StatelessWidget {
           ])),
           Expanded(flex: 2, child: Text((m['order_date'] ?? '').toString().split('T').first, style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(flex: 2, child: Align(alignment: Alignment.centerLeft, child: _chip(orderStatusLabels[st] ?? st, sv.$1, sv.$2))),
-          // Taslak teklif borc degildir: odeme durumu gosterilmez.
+          // Taslak teklif ve iptal siparis borc degildir: odeme durumu gosterilmez.
           Expanded(
               flex: 2,
               child: Align(
                   alignment: Alignment.centerLeft,
-                  child: st == 'draft'
+                  child: !orderOwesPayment(st)
                       ? Text('—', style: TextStyle(color: p.ink3))
                       : _chip(paymentLabels[ps] ?? ps, pv.$1, pv.$2))),
           Expanded(flex: 2, child: Text(money(m['grand_total'], currency: (m['currency'] ?? '').toString()), textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface))),
@@ -288,10 +289,10 @@ class _Cards extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 11),
                 decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
                 child: Row(children: [
-                  if (st == 'draft') ...[
-                    // Taslak teklif borc degildir.
-                    _amountCol(p, 'Teklif tutarı', money(m['grand_total'], currency: cur), p.onSurface),
-                    _amountCol(p, 'Ödeme', 'Onaylanınca', p.ink3),
+                  if (!orderOwesPayment(st)) ...[
+                    // Taslak teklif ve iptal siparis borc degildir: odenecek yok.
+                    _amountCol(p, st == 'draft' ? 'Teklif tutarı' : 'Tutar', money(m['grand_total'], currency: cur), st == 'draft' ? p.onSurface : p.ink3),
+                    _amountCol(p, 'Ödeme', orderNoPaymentNote(st) ?? '', p.ink3),
                   ] else ...[
                     _amountCol(p, 'Fatura', money(m['grand_total'], currency: cur), p.onSurface),
                     _amountCol(p, 'Ödenen', money(m['paid_amount'], currency: cur), p.primaryInk),
