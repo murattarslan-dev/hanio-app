@@ -32,6 +32,8 @@ class _ScanPageState extends State<ScanPage> {
   bool _searching = false;
   String? _code;
   Map<String, dynamic>? _product;
+  /// Aktif urun yoksa ayni barkodlu pasif urun (yeni kayit yerine aktif edilir).
+  Map<String, dynamic>? _inactive;
   double? _stock;
   String? _error;
 
@@ -59,11 +61,13 @@ class _ScanPageState extends State<ScanPage> {
       _searching = true;
       _code = code.trim();
       _product = null;
+      _inactive = null;
       _stock = null;
       _error = null;
     });
     try {
       final p = await _repo.productByBarcode(code);
+      final inactive = p == null ? await _repo.productByBarcode(code, active: false) : null;
       double? stock;
       if (p != null) {
         try {
@@ -75,6 +79,7 @@ class _ScanPageState extends State<ScanPage> {
       setState(() {
         _searching = false;
         _product = p;
+        _inactive = inactive;
         _stock = stock;
       });
     } catch (e) {
@@ -85,6 +90,15 @@ class _ScanPageState extends State<ScanPage> {
         });
       }
     }
+  }
+
+  /// Bulunamayan barkodla yeni urun ac; kaydedilirse urun yeniden aranir ve
+  /// aksiyonlar (teslimat, iade...) hemen gelir.
+  Future<void> _addProduct() async {
+    final code = _code;
+    if (code == null) return;
+    final id = await context.pushNewProductFromScan(code);
+    if (id != null && mounted) await _lookup(code);
   }
 
   Future<void> _deliver() async {
@@ -172,11 +186,30 @@ class _ScanPageState extends State<ScanPage> {
       children.add(const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
     } else if (_error != null) {
       children.add(HanioError(message: _error, onRetry: () => _lookup(_code ?? '')));
+    } else if (_code != null && prod == null && _inactive != null) {
+      children.add(HanioEmptyState(
+        icon: Icons.visibility_off_outlined,
+        title: 'Ürün pasif',
+        subtitle: 'Barkod: ${productBarcodeOf(_code!)}\n"${_inactive!['name']}" ürününde kayıtlı ama pasif. '
+            'Kullanmak için ürün kartından aktif edin.',
+        action: OutlinedButton.icon(
+          key: const ValueKey('act-inactive-product'),
+          onPressed: () => context.goProductDetail('${_inactive!['id']}'),
+          icon: const Icon(Icons.info_outline),
+          label: const Text('Ürün kartını aç'),
+        ),
+      ));
     } else if (_code != null && prod == null) {
       children.add(HanioEmptyState(
         icon: Icons.search_off,
         title: 'Ürün bulunamadı',
-        subtitle: 'Barkod: ${productBarcodeOf(_code!)}\nÜrün kartında bu barkod tanımlı değil ya da ürün pasif.',
+        subtitle: _notFoundText(_code!),
+        action: FilledButton.icon(
+          key: const ValueKey('act-add-product'),
+          onPressed: _addProduct,
+          icon: const Icon(Icons.add),
+          label: const Text('Ürün ekle'),
+        ),
       ));
     } else if (prod != null) {
       final pid = '${prod['id']}';
@@ -232,6 +265,24 @@ class _ScanPageState extends State<ScanPage> {
       ),
     );
   }
+
+  /// Bulunamayan kodun ozeti: barkod ve GS1 kodundan okunan parti/seri/SKT.
+  String _notFoundText(String code) {
+    final g = parseGs1(code);
+    final read = [
+      if (g?.lot != null) 'Parti ${g!.lot}',
+      if (g?.serial != null) 'Seri ${g!.serial}',
+      if (g?.expiry != null) 'SKT ${_date(g!.expiry!)}',
+    ];
+    return [
+      'Barkod: ${productBarcodeOf(code)}',
+      if (read.isNotEmpty) read.join(' · '),
+      'Bu barkodla kayıtlı ürün yok. Ekleyerek devam edebilirsiniz.',
+    ].join('\n');
+  }
+
+  static String _date(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
   Widget _hint(BuildContext context) => Text(
         'Ürünün barkodunu okutun; teslimat, iade ya da değişim için seçenekler gelecek.',

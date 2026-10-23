@@ -160,8 +160,12 @@ class MockReturnRepository implements ReturnRepository {
   Future<Map<String, dynamic>> product(String id) async => products.firstWhere((p) => p['id'] == id);
 
   @override
-  Future<Map<String, dynamic>?> productByBarcode(String code) =>
-      _run('productByBarcode', [code], () => products.where((p) => sameBarcode(p['barcode'], code)).firstOrNull);
+  Future<Map<String, dynamic>?> productByBarcode(String code, {bool active = true}) =>
+      _run('productByBarcode', [code, active], () {
+        return products
+            .where((p) => (p['is_active'] != false) == active && sameBarcode(p['barcode'], code))
+            .firstOrNull;
+      });
 
   @override
   Future<List<Map<String, dynamic>>> productStocks(String id) async => [

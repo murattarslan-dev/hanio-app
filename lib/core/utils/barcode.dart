@@ -15,6 +15,16 @@ String? gs1Gtin(String raw) {
 /// Okutulan koddan urun barkodu: GS1 ise GTIN, degilse kodun kendisi.
 String productBarcodeOf(String raw) => gs1Gtin(raw) ?? raw.trim();
 
+/// Okutulan koddan yeni urunun takip turu: GS1 kodunda seri no (21) varsa
+/// `serial`, yalniz parti no (10) varsa `lot`. Bilgi yoksa null (form varsayilani).
+String? trackingOf(String raw) {
+  final g = parseGs1(raw);
+  if (g == null) return null;
+  if (g.serial != null) return 'serial';
+  if (g.lot != null) return 'lot';
+  return null;
+}
+
 /// Barkod karsilastirma anahtari (API'deki NormalizeBarcode ile ayni kural):
 /// sembol on eki (]d2) ve harf/rakam disi karakterler (bosluk, tire, GS)
 /// atilir, buyuk harfe cevrilir, GS1 kodunda yalniz GTIN alinir (parti/SKT

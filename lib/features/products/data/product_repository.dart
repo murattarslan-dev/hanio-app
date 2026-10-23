@@ -63,7 +63,12 @@ class ProductRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  Future<void> create(Map<String, dynamic> body) async => _dio.post('/products', data: body);
+  /// Yeni urun; olusan kaydi (id dahil) doner.
+  Future<Map<String, dynamic>> create(Map<String, dynamic> body) async {
+    final resp = await _dio.post('/products', data: body);
+    final data = resp.data is Map ? resp.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/products/$id', data: body);
 

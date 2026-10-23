@@ -11,6 +11,10 @@ import 'package:hanio_app/features/returns/presentation/scan_page.dart';
 
 import 'mock_return_repository.dart';
 
+/// Test yonlendiricisindeki sahte urun formu "kaydet"e basilinca cagrilir;
+/// donen id taramaya geri verilir.
+String? Function()? onProductSaved;
+
 Future<void> _pump(WidgetTester tester, Widget page) async {
   // Telefon genisligi: alt cubuk ve satirlar dar ekranda tasmamali.
   tester.view.physicalSize = const Size(390, 2600);
@@ -34,6 +38,18 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
       ],
     ),
     GoRoute(path: '/home/m/orders/:id', builder: (_, s) => Text('SIPARIS ${s.pathParameters['id']}')),
+    GoRoute(
+      path: '/home/m/products/new',
+      builder: (ctx, s) {
+        final q = s.uri.queryParameters;
+        return Column(children: [
+          Text('URUN FORMU ${q['barcode']} ${q['tracking']} ${q['ret']}'),
+          TextButton(onPressed: () => ctx.pop(onProductSaved?.call()), child: const Text('KAYDET')),
+          TextButton(onPressed: () => ctx.pop(), child: const Text('VAZGEC')),
+        ]);
+      },
+    ),
+    GoRoute(path: '/home/m/products/:id', builder: (_, s) => Text('URUN ${s.pathParameters['id']}')),
   ]);
   await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
   await tester.pumpAndSettle();
@@ -344,6 +360,51 @@ void main() {
       debugBarcodeScanner = (_) async => '123';
       await _pump(tester, ScanPage(repository: MockReturnRepository()));
       expect(find.text('Ürün bulunamadı'), findsOneWidget);
+      expect(find.byKey(const ValueKey('act-add-product')), findsOneWidget);
+    });
+
+    testWidgets('bulunamayan GS1 kodu: urun ekle barkod ve seri takibiyle formu acar, kayittan sonra urun gelir',
+        (tester) async {
+      addTearDown(() => onProductSaved = null);
+      const code = '(01)08691234560017(17)300115(21)SN42';
+      debugBarcodeScanner = (_) async => code;
+      final repo = MockReturnRepository(products: [...MockReturnRepository.defaultProducts]);
+      await _pump(tester, ScanPage(repository: repo));
+
+      expect(find.text('Ürün bulunamadı'), findsOneWidget);
+      expect(find.textContaining('Barkod: 08691234560017'), findsOneWidget);
+      expect(find.textContaining('Seri SN42 · SKT 15.01.2030'), findsOneWidget);
+
+      // Vazgecilirse ekran ayni kalir.
+      await _tap(tester, find.byKey(const ValueKey('act-add-product')));
+      expect(find.text('URUN FORMU 08691234560017 serial 1'), findsOneWidget);
+      await _tap(tester, find.text('VAZGEC'));
+      expect(find.text('Ürün bulunamadı'), findsOneWidget);
+
+      // Kaydedilince urun yeniden aranir ve aksiyonlar gelir.
+      onProductSaved = () {
+        repo.products.add({'id': 'p9', 'name': 'İmplant 4.0', 'barcode': '08691234560017', 'tracking': 'serial'});
+        return 'p9';
+      };
+      await _tap(tester, find.byKey(const ValueKey('act-add-product')));
+      await _tap(tester, find.text('KAYDET'));
+      expect(find.text('İmplant 4.0'), findsOneWidget);
+      expect(find.text('İade al'), findsOneWidget);
+      expect(find.text('Ürün bulunamadı'), findsNothing);
+    });
+
+    testWidgets('barkod pasif urunde kayitliysa yeni urun yerine urun karti onerilir', (tester) async {
+      debugBarcodeScanner = (_) async => '8690000000999';
+      final repo = MockReturnRepository(products: [
+        ...MockReturnRepository.defaultProducts,
+        {'id': 'p7', 'name': 'Eski Vida', 'barcode': '8690000000999', 'is_active': false},
+      ]);
+      await _pump(tester, ScanPage(repository: repo));
+
+      expect(find.text('Ürün pasif'), findsOneWidget);
+      expect(find.byKey(const ValueKey('act-add-product')), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('act-inactive-product')));
+      expect(find.text('URUN p7'), findsOneWidget);
     });
   });
 }
