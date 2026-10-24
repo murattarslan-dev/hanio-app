@@ -121,10 +121,10 @@ class ReturnRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  /// Okutulan koda uyan aktif urun (bicim farklari yok sayilir).
-  Future<Map<String, dynamic>?> productByBarcode(String code) async {
+  /// Okutulan koda uyan aktif (active: false ise pasif) urun; bicim farklari yok sayilir.
+  Future<Map<String, dynamic>?> productByBarcode(String code, {bool active = true}) async {
     final resp =
-        await _dio.get('/products', queryParameters: {'barcode': productBarcodeOf(code), 'limit': 20, 'active': true});
+        await _dio.get('/products', queryParameters: {'barcode': productBarcodeOf(code), 'limit': 20, 'active': active});
     for (final e in _list(resp.data['data'])) {
       if (sameBarcode(e['barcode'], code)) return e;
     }

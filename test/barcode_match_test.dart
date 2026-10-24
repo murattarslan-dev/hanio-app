@@ -79,4 +79,19 @@ void main() {
       expect(sameBarcode(null, ''), isFalse);
     });
   });
+
+  group('trackingOf', () {
+    test('GS1 seri no varsa seri, yalniz parti no varsa lot takibi', () {
+      expect(trackingOf('(01)08806169127099(17)300115(21)SN0042'), 'serial');
+      expect(trackingOf('(01)08806169127099(10)L1(21)SN0042'), 'serial');
+      expect(trackingOf('010880616912709911250116173001151024C1559A'), 'lot');
+      expect(trackingOf('\u001d0108806169127099\u001d10L77\u001d'), 'lot');
+    });
+
+    test('bilgi yoksa null: duz barkod ya da yalniz GTIN', () {
+      expect(trackingOf('8690000000000'), isNull);
+      expect(trackingOf('(01)08806169127099(17)300115'), isNull);
+      expect(trackingOf(''), isNull);
+    });
+  });
 }

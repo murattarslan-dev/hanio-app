@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_error.dart';
@@ -13,15 +14,23 @@ import '../data/product_repository.dart';
 import '../products_module.dart';
 
 class ProductFormPage extends StatefulWidget {
-  const ProductFormPage({super.key, this.id});
+  const ProductFormPage({super.key, this.id, this.initialBarcode, this.initialTracking, this.returnId = false, this.repository});
   final String? id;
+
+  /// Yeni urunde onceden dolu gelen barkod/takip turu (barkod taramasindan).
+  final String? initialBarcode;
+  final String? initialTracking;
+
+  /// true: kayitta sayfa kapanir ve olusan urunun id'si doner (push ile acilir).
+  final bool returnId;
+  final ProductRepository? repository;
 
   @override
   State<ProductFormPage> createState() => _ProductFormPageState();
 }
 
 class _ProductFormPageState extends State<ProductFormPage> {
-  final _repo = ProductRepository();
+  late final ProductRepository _repo = widget.repository ?? ProductRepository();
   final _formKey = GlobalKey<FormState>();
   final _c = <String, TextEditingController>{};
   String _currency = 'TRY';
@@ -49,6 +58,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
     });
     if (widget.id == null) {
       _c['unit']!.text = 'adet';
+      _c['barcode']!.text = widget.initialBarcode?.trim() ?? '';
+      if (const {'serial', 'lot'}.contains(widget.initialTracking)) _tracking = widget.initialTracking!;
       _loading = false;
     } else {
       _load();
@@ -128,13 +139,15 @@ class _ProductFormPageState extends State<ProductFormPage> {
     }
     setState(() => _saving = true);
     try {
+      Map<String, dynamic>? created;
       if (widget.id == null) {
-        await _repo.create(body);
+        created = await _repo.create(body);
       } else {
         await _repo.update(widget.id!, body);
       }
       if (!mounted) return;
       _snack(widget.id == null ? 'Ürün eklendi' : 'Güncellendi');
+      if (widget.returnId) return context.pop(created?['id']?.toString());
       widget.id == null ? context.goProducts() : context.goProductDetail('${widget.id}');
     } catch (e) {
       if (mounted) {
@@ -144,7 +157,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
     }
   }
 
-  void _close() => widget.id == null ? context.goProducts() : context.goProductDetail('${widget.id}');
+  void _close() {
+    if (widget.returnId) return context.pop();
+    widget.id == null ? context.goProducts() : context.goProductDetail('${widget.id}');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +200,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (widget.id == null && (widget.initialBarcode ?? '').isNotEmpty) ...[
+                  _prefillNote(),
+                  const SizedBox(height: 14),
+                ],
                 // Görsel + Ürün adı
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   _imagePicker(),
@@ -261,6 +281,31 @@ class _ProductFormPageState extends State<ProductFormPage> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Barkod taramasindan gelindiginde neyin dolu geldigini soyler.
+  Widget _prefillNote() {
+    final p = context.palette;
+    final tracking = switch (widget.initialTracking) {
+      'serial' => ' Kodda seri no okunduğu için seri takibi seçildi.',
+      'lot' => ' Kodda parti no okunduğu için lot takibi seçildi.',
+      _ => '',
+    };
+    return Container(
+      key: const ValueKey('prefill-note'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.qr_code_2, size: 18, color: p.primaryInk),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Barkod okutulan koddan dolduruldu.$tracking Ürün adını ve fiyatı girip kaydedin.',
+            style: TextStyle(fontSize: 12.5, color: p.primaryInk),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -354,10 +399,11 @@ class _ProductFormPageState extends State<ProductFormPage> {
   Widget _currencySel(String value, ValueChanged<String> onChanged) {
     final p = context.palette;
     return SizedBox(
-      width: 92,
+      width: 96,
       child: DropdownButtonFormField<String>(
         initialValue: value,
         isDense: true,
+        isExpanded: true,
         style: TextStyle(fontSize: 14, color: p.onSurface),
         dropdownColor: p.surface,
         icon: Icon(Icons.expand_more, size: 18, color: p.ink3),
@@ -426,8 +472,23 @@ class _ProductFormPageState extends State<ProductFormPage> {
             child: Icon(icon, size: 15, color: iconColor),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface))),
-          VatModeToggle(mode: _vat[key]!, onChanged: (m) => _setVat(key, m)),
+          Expanded(
+            flex: 2,
+            child: Text(title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+          ),
+          // Dar telefonda baslikla sigmazsa anahtar kuculur (tasma yok).
+          Flexible(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: VatModeToggle(mode: _vat[key]!, onChanged: (m) => _setVat(key, m)),
+              ),
+            ),
+          ),
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
