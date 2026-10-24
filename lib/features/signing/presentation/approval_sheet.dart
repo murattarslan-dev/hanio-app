@@ -344,8 +344,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Mail contract@hanio.app adresinden sizin adınızla gider; kopyası size gelir ve '
-              'müşterinin yanıtları doğrudan size ulaşır. Link 30 gün geçerlidir; teklifi düzenlerseniz iptal olur.',
+              'Mail contract@hanio.app adresinden sizin adınızla yalnızca müşteriye gider; '
+              'müşterinin yanıtları doğrudan size ulaşır. İmza durumunu teklif detayından izleyebilirsiniz. '
+              'Link 30 gün geçerlidir; teklifi düzenlerseniz iptal olur.',
               style: TextStyle(fontSize: 12, color: p.ink2, height: 1.4),
             ),
           ),
