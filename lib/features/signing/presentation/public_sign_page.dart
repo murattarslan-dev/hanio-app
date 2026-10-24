@@ -11,6 +11,7 @@ import '../../documents/documents_module.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
 import '../logic/brand_colors.dart';
+import '../logic/offer_view.dart';
 import '../logic/signing_status.dart';
 
 /// Musterinin maildeki linkle actigi imza sayfasi (`www.hanio.app/imza/<token>`).
@@ -281,7 +282,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 120, child: Text(k, style: TextStyle(fontSize: 13, color: p.ink3))),
+        SizedBox(width: 150, child: Text(k, style: TextStyle(fontSize: 13, color: p.ink3))),
         Expanded(
           child: Text(v,
               textAlign: TextAlign.right,
@@ -324,15 +325,19 @@ class _PublicSignPageState extends State<PublicSignPage> {
       if (status == 'signed') ...[_signedBanner(d), const SizedBox(height: 14)],
       if (status == 'declined') ...[_declinedBanner(), const SizedBox(height: 14)],
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _cap('Teklif özeti'),
+        _cap('Teklif'),
         const SizedBox(height: 8),
-        _kv('Teklif tutarı', money(order['grand_total'], currency: cur), strong: true),
-        _kv('Teklif tarihi', orderDate),
-        _kv('Müşteri', (d.customer['name'] ?? '').toString()),
         if ((order['code'] ?? '').toString().isNotEmpty) _kv('Teklif no', '${order['code']}'),
+        _kv('Teklif tarihi', orderDate),
+        if (cur != 'TRY' && (order['fx_rate_to_try'] as num? ?? 0) > 0)
+          _kv('Para birimi', '$cur · kur ${order['fx_rate_to_try']}'),
+        _kv('Tutar (KDV dahil)', money(order['grand_total'], currency: cur), strong: true),
       ])),
       const SizedBox(height: 12),
+      _partiesCard(d),
+      const SizedBox(height: 12),
       _itemsCard(order, cur),
+      if (paymentRows(order).isNotEmpty) ...[const SizedBox(height: 12), _paymentCard(order, cur)],
       if (contract != null) ...[
         const SizedBox(height: 12),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -367,46 +372,135 @@ class _PublicSignPageState extends State<PublicSignPage> {
     return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 18, 16, 40), children: children);
   }
 
+  /// Satici (firma) ve alici (musteri + yetkili) bilgileri.
+  Widget _partiesCard(SignDocument d) {
+    final p = context.palette;
+    Widget party(String role, String name, List<String> lines) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _cap(role),
+            const SizedBox(height: 6),
+            Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(l, style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+              ),
+          ],
+        );
+    final seller = party('Satıcı', d.companyName, partyLines(d.company));
+    final buyer = party('Alıcı', (d.customer['name'] ?? '').toString(),
+        partyLines(d.customer, contact: d.contact.isEmpty ? null : d.contact));
+    return _card(LayoutBuilder(
+      builder: (_, c) => c.maxWidth >= 520
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: seller),
+              const SizedBox(width: 20),
+              Expanded(child: buyer),
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              seller,
+              Divider(height: 24, color: p.line),
+              buyer,
+            ]),
+    ));
+  }
+
   Widget _itemsCard(Map<String, dynamic> order, String cur) {
     final p = context.palette;
-    final rows = <Widget>[];
-    for (final b in orderLineBlocks(order)) {
-      if (b.isGroup) {
-        rows.add(_line(p, '${b.groupName} (paket)', '${qty(b.groupQty)} adet', money(b.groupTotal, currency: cur)));
-      } else {
-        for (final it in b.items) {
-          rows.add(_line(
-            p,
-            (it['name_snapshot'] ?? it['category'] ?? '').toString(),
-            '${qty(it['quantity'])} × ${money(it['unit_price'], currency: cur)}',
-            money(it['line_total'], currency: cur),
-          ));
-        }
-      }
-    }
+    final discount = offerDiscountTotal(order);
+    final fx = (order['fx_rate_to_try'] as num?)?.toDouble() ?? 0;
+    final lines = offerLines(order);
     return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _cap('Kalemler'),
+      Row(children: [
+        Expanded(child: _cap('Teklif detayı')),
+        Text('Tutarlar KDV hariç', style: TextStyle(fontSize: 11, color: p.ink3)),
+      ]),
       const SizedBox(height: 6),
-      ...rows,
+      for (var i = 0; i < lines.length; i++) ...[
+        if (i > 0) Divider(height: 1, color: p.line),
+        _offerLine(p, lines[i]),
+      ],
       Divider(height: 18, color: p.line),
+      // subtotal iskonto dusulmus tutardir: iskonto varsa once brut, sonra iskonto.
+      if (discount > 0) ...[
+        _kv('Brüt toplam', money(((order['subtotal'] as num?) ?? 0) + discount, currency: cur)),
+        _kv('İskonto', '−${money(discount, currency: cur)}'),
+      ],
       _kv('Ara toplam', money(order['subtotal'], currency: cur)),
       _kv('KDV', money(order['tax_total'], currency: cur)),
       _kv('Genel toplam', money(order['grand_total'], currency: cur), strong: true),
+      if (cur != 'TRY' && fx > 0)
+        _kv('TRY karşılığı', money(((order['grand_total'] as num?) ?? 0) * fx, currency: 'TRY')),
     ]));
   }
 
-  Widget _line(AppPalette p, String name, String sub, String total) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
-              Text(sub, style: TextStyle(fontSize: 12, color: p.ink3)),
-            ]),
-          ),
-          Text(total, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
-        ]),
-      );
+  Widget _offerLine(AppPalette p, OfferLine l) {
+    Widget tag(String t, Color fg, Color bg) => Container(
+          margin: const EdgeInsets.only(right: 6, top: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+          child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+            const SizedBox(height: 2),
+            Text(l.detail, style: TextStyle(fontSize: 12, color: p.ink3)),
+            if (l.discount.isNotEmpty || l.tax.isNotEmpty)
+              Wrap(children: [
+                if (l.discount.isNotEmpty) tag(l.discount, _brand.ink, _brand.tint),
+                if (l.tax.isNotEmpty) tag(l.tax, p.ink2, p.surfaceAlt),
+              ]),
+            for (final c in l.components)
+              Padding(
+                padding: const EdgeInsets.only(top: 3, left: 8),
+                child: Text('• $c', style: TextStyle(fontSize: 12, color: p.ink2)),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Text(l.total, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+      ]),
+    );
+  }
+
+  /// Odeme plani: taksit sirasi, vade tarihi, tutar.
+  Widget _paymentCard(Map<String, dynamic> order, String cur) {
+    final p = context.palette;
+    final rows = paymentRows(order);
+    return _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _cap('Ödeme planı'),
+      const SizedBox(height: 6),
+      for (var i = 0; i < rows.length; i++)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+          child: Row(children: [
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: _brand.tint, borderRadius: BorderRadius.circular(8)),
+              child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _brand.ink)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(rows[i].label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+                Text('Vade: ${rows[i].due}', style: TextStyle(fontSize: 12, color: p.ink3)),
+              ]),
+            ),
+            Text(rows[i].amount, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+          ]),
+        ),
+      Divider(height: 14, color: p.line),
+      _kv('Toplam', money(order['grand_total'], currency: cur), strong: true),
+    ]));
+  }
 
   Widget _senderSignatureCard(SignDocument d) {
     final p = context.palette;
