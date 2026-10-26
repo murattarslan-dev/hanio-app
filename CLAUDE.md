@@ -100,6 +100,11 @@ Kısa özet (bunları bozma):
   ile eklenir.
 - Kayıtlardan gelen URL'ler (`file_url`, ek `url`) doğrudan `launchUrl` ile açılmaz;
   `core/utils/external_url.dart` → `openExternalUrl` (yalnız http/https).
+- **Özel dosyalar** (çek fotoğrafı, imzalı belge, görev eki; API `/api/v1/files/...` tabanı)
+  doğrudan `Image.network`/`launchUrl` ile açılmaz: `core/widgets/private_image.dart`
+  (`PrivateImage`) ve `core/network/file_links.dart` (`openFileUrl`) önce `POST /files/link`
+  ile 10 dakikalık link alır, süresi dolunca yeniler. Logo/ürün/partner görselleri herkese
+  açık kalır. Yeni özel klasör eklerken API `privateFolders` ile birlikte güncelle.
 - `web/_headers` Cloudflare Pages güvenlik başlıklarını verir; CSP bilerek yok
   (Flutter web'i bozabilir), eklenecekse önce staging'de dene.
 - Android `allowBackup="false"` kalır (token'lar yedeğe girmez).

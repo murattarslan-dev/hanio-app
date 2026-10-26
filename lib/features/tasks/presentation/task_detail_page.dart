@@ -8,6 +8,7 @@ import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../../core/widgets/private_image.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/task.dart';
 import '../data/task_repository.dart';
@@ -263,7 +264,7 @@ class _DetailViewState extends State<_DetailView> {
             for (final a in state.attachments)
               ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: Image.network(
+                child: PrivateImage(
                   (a['url'] ?? '').toString(),
                   width: 88,
                   height: 88,
