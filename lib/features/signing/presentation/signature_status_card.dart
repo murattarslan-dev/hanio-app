@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
-import '../../../core/utils/external_url.dart';
+import '../../../core/network/file_links.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
@@ -90,7 +90,7 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
 
   Future<void> _openUploaded() async {
     final url = (_req?['file_url'] ?? '').toString();
-    if (url.isNotEmpty) await openExternalUrl(url);
+    if (url.isNotEmpty) await openFileUrl(url);
   }
 
   Future<void> _upload() async {

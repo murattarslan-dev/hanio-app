@@ -3,7 +3,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../../core/utils/external_url.dart';
+import '../../../../core/network/file_links.dart';
+import '../../../../core/widgets/private_image.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -136,7 +137,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
     final url = (f['url'] ?? '').toString();
     if (url.isEmpty) return;
     if (isPdfFile(f)) {
-      await openExternalUrl(url);
+      await openFileUrl(url);
       return;
     }
     if (!mounted) return;
@@ -146,7 +147,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
         insetPadding: const EdgeInsets.all(12),
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
-          InteractiveViewer(maxScale: 5, child: Image.network(url, fit: BoxFit.contain)),
+          InteractiveViewer(maxScale: 5, child: PrivateImage(url, fit: BoxFit.contain)),
           Positioned(
             right: 4,
             top: 4,
@@ -223,7 +224,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                         style: TextStyle(fontSize: 10.5, color: p.ink2)),
                   ]),
                 )
-              : Image.network(
+              : PrivateImage(
                   (f['url'] ?? '').toString(),
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Icon(Icons.image_outlined, color: p.ink3),
