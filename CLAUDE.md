@@ -85,8 +85,15 @@ Kısa özet (bunları bozma):
 ## Güvenlik kuralları
 
 - Token'lar `core/storage/token_storage.dart` üzerinden saklanır: Android'de
-  `flutter_secure_storage` (Keystore), web'de SharedPreferences. Başka yerde token
-  okuma/yazma yapma; testlerde `TokenStorage(secureEnabled: false)`.
+  `flutter_secure_storage` (Keystore). Web'de refresh token saklanmaz; API onu HttpOnly
+  `hanio_rt` cookie'sinde tutar (`DioClient` web'de `X-Auth-Cookie: 1` ve
+  `withCredentials` gönderir, `refreshToken` getter'ı `TokenStorage.cookieMarker` döner,
+  refresh isteği boş gövdeyle gider). Başka yerde token okuma/yazma yapma; testlerde
+  `TokenStorage(secureEnabled: false)`.
+- Hesap silme iki adımlı: `requestDeleteCode()` → e-postadaki kodla `deleteAccount(code)`.
+- Davet edilen kişi kabul edene (davet koduyla ilk giriş) kadar kullanıcı değildir; ekip
+  sayfası `teamInvitations()` ile bekleyenleri "Davet bekliyor" olarak gösterir,
+  `revokeInvitation` geri çeker.
 - Oturumsuz uçlar (`/public/*`) `sl<DioClient>().public` ile çağrılır (Authorization
   eklenmez). Yol parametresi olan kullanıcı girdisi (imza token'ı, id) önce biçim
   denetiminden geçer (`features/signing/logic/sign_token.dart`) ve `Uri.encodeComponent`

@@ -7,9 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - Android (ve diger native platformlar): flutter_secure_storage (Keystore ile
 ///   sifreli). Duz SharedPreferences XML'i cihaz yedegine/aktarimina girer ve
 ///   root'lu cihazda okunur; refresh token 7 gun gecerli oldugu icin burada tutulmaz.
-/// - Web: localStorage (SharedPreferences). Tarayicida daha guvenli bir secenek
-///   icin API'nin HttpOnly cookie vermesi gerekir; simdilik ayni origin'deki
-///   script'lerden korunma CSP/_headers ile saglanir.
+/// - Web: refresh token hic saklanmaz; API onu HttpOnly cookie'de tutar
+///   (DioClient X-Auth-Cookie). localStorage'da yalniz kisa omurlu access token ve
+///   "oturum var" isareti durur; [refreshToken] bu durumda [cookieMarker] doner.
 ///
 /// Eski surumden kalan SharedPreferences token'lari ilk okumada guvenli alana
 /// tasinir ve eski kopya silinir (kullanici yeniden giris yapmaz).
@@ -22,6 +22,10 @@ class TokenStorage {
 
   static const _kAccess = 'access_token';
   static const _kRefresh = 'refresh_token';
+  static const _kSession = 'has_session';
+
+  /// Web'de [refreshToken]'in dondugu deger: gercek token cookie'de.
+  static const cookieMarker = 'cookie';
 
   final FlutterSecureStorage _secure;
   final bool _useSecure;
@@ -35,12 +39,24 @@ class TokenStorage {
     }
     final p = await SharedPreferences.getInstance();
     await p.setString(_kAccess, access);
-    await p.setString(_kRefresh, refresh);
+    await p.setBool(_kSession, true);
+    // Eski web surumunden kalan refresh token localStorage'da durmasin.
+    await p.remove(_kRefresh);
   }
 
   Future<String?> get accessToken => _read(_kAccess);
 
-  Future<String?> get refreshToken => _read(_kRefresh);
+  Future<String?> get refreshToken async {
+    if (!_useSecure) {
+      final p = await SharedPreferences.getInstance();
+      // Gecis: eski surum refresh token'i localStorage'a yazmisti; bir kez daha
+      // kullanilir (API rotate edip cookie'ye tasir), sonra silinir.
+      final legacy = p.getString(_kRefresh);
+      if (legacy != null && legacy.isNotEmpty) return legacy;
+      return p.getBool(_kSession) == true ? cookieMarker : null;
+    }
+    return _read(_kRefresh);
+  }
 
   Future<String?> _read(String key) async {
     if (!_useSecure) return (await SharedPreferences.getInstance()).getString(key);
@@ -61,6 +77,7 @@ class TokenStorage {
     final p = await SharedPreferences.getInstance();
     await p.remove(_kAccess);
     await p.remove(_kRefresh);
+    await p.remove(_kSession);
   }
 
   /// Eski (duz) depodaki token'lari bir kez guvenli alana tasir.

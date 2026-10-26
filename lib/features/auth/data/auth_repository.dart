@@ -33,7 +33,8 @@ class AuthRepository {
     final data = resp.data['data'] as Map<String, dynamic>;
     await _storage.save(
       access: data['access_token'] as String,
-      refresh: data['refresh_token'] as String,
+      // Web'de refresh token HttpOnly cookie'de gelir, govdede yoktur.
+      refresh: (data['refresh_token'] as String?) ?? '',
     );
     return User.fromJson(data['user'] as Map<String, dynamic>);
   }

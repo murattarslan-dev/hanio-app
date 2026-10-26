@@ -767,12 +767,56 @@ class _SettingsPageState extends State<SettingsPage> {
       }),
     );
     if (ok != true) return;
+    // Ikinci adim: e-postaya giden tek kullanimlik kod (calinan oturumla tek
+    // istekte hesap/sirket silinemesin).
     try {
-      await _repo.deleteAccount();
+      await _repo.requestDeleteCode();
+    } catch (e) {
+      _snack(apiErrorMessage(e));
+      return;
+    }
+    if (!mounted) return;
+    final code = await _askDeleteCode();
+    if (code == null || code.isEmpty) return;
+    try {
+      await _repo.deleteAccount(code);
       if (mounted) context.read<AuthCubit>().logout();
     } catch (e) {
       _snack(apiErrorMessage(e));
     }
+  }
+
+  Future<String?> _askDeleteCode() {
+    final p = context.palette;
+    final codeC = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
+        final ready = codeC.text.trim().length >= 4;
+        return AlertDialog(
+          title: const Text('Silme kodunu gir'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('E-posta adresine tek kullanımlık bir onay kodu gönderdik. Kod 5 dakika geçerlidir.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: codeC,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setD(() {}),
+              decoration: const InputDecoration(hintText: 'Onay kodu', border: OutlineInputBorder()),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: p.danger),
+              onPressed: ready ? () => Navigator.pop(ctx, codeC.text.trim()) : null,
+              child: const Text('Hesabı kalıcı olarak sil'),
+            ),
+          ],
+        );
+      }),
+    );
   }
 
 }
