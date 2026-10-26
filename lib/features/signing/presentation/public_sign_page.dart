@@ -10,6 +10,7 @@ import 'privacy_notice_view.dart';
 import '../../documents/documents_module.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
+import '../logic/sign_token.dart';
 import '../logic/brand_colors.dart';
 import '../logic/offer_view.dart';
 import '../logic/signing_status.dart';
@@ -79,6 +80,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
   }
 
   Future<void> _load() async {
+    if (!isValidSignToken(widget.token)) {
+      setState(() {
+        _error = 'Bu bağlantı geçersiz.';
+        _loading = false;
+      });
+      return;
+    }
     try {
       final r = await _repo.publicGet(widget.token);
       final company = SignDocument(r).company;

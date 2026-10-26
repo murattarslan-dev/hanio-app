@@ -1,0 +1,9 @@
+# Cloudflare Pages guvenlik basliklari (tum yollar).
+# CSP bilerek yok: Flutter web (CanvasKit/wasm, gstatic, Firebase) icin siki bir
+# CSP uygulamayi bozabilir; eklenecekse once staging'de denenmeli.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

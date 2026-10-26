@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/utils/external_url.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -136,7 +136,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
     final url = (f['url'] ?? '').toString();
     if (url.isEmpty) return;
     if (isPdfFile(f)) {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      await openExternalUrl(url);
       return;
     }
     if (!mounted) return;

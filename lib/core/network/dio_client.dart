@@ -24,7 +24,12 @@ class DioClient {
   }
 
   late final Dio dio;
-  late final Dio _bare; // refresh icin (interceptor'suz)
+  late final Dio _bare; // refresh ve herkese acik uclar icin (interceptor'suz)
+
+  /// Oturumsuz (herkese acik) uclar icin istemci: Authorization eklemez,
+  /// 401'de refresh denemez. `/public/*` cagrilari bunu kullanmali; aksi halde
+  /// musterinin actigi imza linkine giris yapmis kullanicinin token'i gider.
+  Dio get public => _bare;
   final TokenStorage _storage;
 
   /// Refresh basarisiz olunca (oturum bitti) cagrilir.

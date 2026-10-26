@@ -82,6 +82,21 @@ Kısa özet (bunları bozma):
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.
   İmzalı PDF her zaman talepteki dondurulmuş belgeden (`SignDocument`) üretilir.
 
+## Güvenlik kuralları
+
+- Token'lar `core/storage/token_storage.dart` üzerinden saklanır: Android'de
+  `flutter_secure_storage` (Keystore), web'de SharedPreferences. Başka yerde token
+  okuma/yazma yapma; testlerde `TokenStorage(secureEnabled: false)`.
+- Oturumsuz uçlar (`/public/*`) `sl<DioClient>().public` ile çağrılır (Authorization
+  eklenmez). Yol parametresi olan kullanıcı girdisi (imza token'ı, id) önce biçim
+  denetiminden geçer (`features/signing/logic/sign_token.dart`) ve `Uri.encodeComponent`
+  ile eklenir.
+- Kayıtlardan gelen URL'ler (`file_url`, ek `url`) doğrudan `launchUrl` ile açılmaz;
+  `core/utils/external_url.dart` → `openExternalUrl` (yalnız http/https).
+- `web/_headers` Cloudflare Pages güvenlik başlıklarını verir; CSP bilerek yok
+  (Flutter web'i bozabilir), eklenecekse önce staging'de dene.
+- Android `allowBackup="false"` kalır (token'lar yedeğe girmez).
+
 ## Push bildirimleri (FCM)
 
 - Android + web, `lib/core/push/`. Giriş sonrası izin istenir, cihaz token'ı
