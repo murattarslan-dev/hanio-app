@@ -4,11 +4,21 @@ import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../logic/sign_token.dart';
 
 /// Teklif imza sureci. Firma tarafi /orders/:id/signature-requests, musteri
 /// tarafi (oturumsuz) /public/sign/:token uclarini kullanir.
 class SigningRepository {
   final Dio _dio = sl<DioClient>().dio;
+
+  /// Oturumsuz uclar: token eklenmez (musterinin cihazinda giris yapilmis
+  /// olsa bile firma token'i imza sayfasina sizmaz).
+  final Dio _public = sl<DioClient>().public;
+
+  String _token(String token) {
+    if (!isValidSignToken(token)) throw ArgumentError('gecersiz imza token');
+    return Uri.encodeComponent(token);
+  }
 
   Map<String, dynamic> _data(Response r) => Map<String, dynamic>.from(r.data['data'] as Map);
 
@@ -55,11 +65,12 @@ class SigningRepository {
   Future<Map<String, dynamic>> customer(String id) async => _data(await _dio.get('/customers/$id'));
 
   // ---- musteri (oturumsuz) ----
-  Future<Map<String, dynamic>> publicGet(String token) async => _data(await _dio.get('/public/sign/$token'));
+  Future<Map<String, dynamic>> publicGet(String token) async =>
+      _data(await _public.get('/public/sign/${_token(token)}'));
 
   Future<Map<String, dynamic>> publicSign(String token,
           {required String name, String title = '', required String signature}) async =>
-      _data(await _dio.post('/public/sign/$token/sign', data: {
+      _data(await _public.post('/public/sign/${_token(token)}/sign', data: {
         'signer_name': name,
         'signer_title': title,
         'signature': signature,
@@ -69,12 +80,14 @@ class SigningRepository {
 
   /// Imza sayfasinda gosterilen KVKK aydinlatma metni (veri sorumlusu: teklifi gonderen sirket).
   Future<Map<String, dynamic>> publicNotice(String token) async =>
-      _data(await _dio.get('/public/sign/$token/privacy-notice'));
+      _data(await _public.get('/public/sign/${_token(token)}/privacy-notice'));
 
   /// Sirketin herkese acik aydinlatma metni (mail/PDF baglantisi).
-  Future<Map<String, dynamic>> companyNotice(String companyId) async =>
-      _data(await _dio.get('/public/privacy-notice/$companyId'));
+  Future<Map<String, dynamic>> companyNotice(String companyId) async {
+    if (!isValidCompanyId(companyId)) throw ArgumentError('gecersiz sirket id');
+    return _data(await _public.get('/public/privacy-notice/$companyId'));
+  }
 
   Future<Map<String, dynamic>> publicDecline(String token, String reason) async =>
-      _data(await _dio.post('/public/sign/$token/decline', data: {'reason': reason}));
+      _data(await _public.post('/public/sign/${_token(token)}/decline', data: {'reason': reason}));
 }

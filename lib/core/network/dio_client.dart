@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../config/env.dart';
 import '../storage/token_storage.dart';
@@ -16,7 +17,14 @@ class DioClient {
       headers: {
         'Content-Type': 'application/json',
         ...deviceHeaders,
+        // Web: refresh token govdede degil HttpOnly cookie'de gelsin
+        // (localStorage'daki token XSS ile okunabilirdi). API bu header'i
+        // X-Device-Os: web ile birlikte gorunce cookie verir.
+        if (kIsWeb) 'X-Auth-Cookie': '1',
       },
+      // Web: cookie'nin api.hanio.app'e gidip gelmesi icin (CORS credentials).
+      // IO platformlarinda yok sayilir.
+      extra: kIsWeb ? const {'withCredentials': true} : const {},
     );
     dio = Dio(options);
     _bare = Dio(options);
@@ -24,7 +32,12 @@ class DioClient {
   }
 
   late final Dio dio;
-  late final Dio _bare; // refresh icin (interceptor'suz)
+  late final Dio _bare; // refresh ve herkese acik uclar icin (interceptor'suz)
+
+  /// Oturumsuz (herkese acik) uclar icin istemci: Authorization eklemez,
+  /// 401'de refresh denemez. `/public/*` cagrilari bunu kullanmali; aksi halde
+  /// musterinin actigi imza linkine giris yapmis kullanicinin token'i gider.
+  Dio get public => _bare;
   final TokenStorage _storage;
 
   /// Refresh basarisiz olunca (oturum bitti) cagrilir.
@@ -91,15 +104,22 @@ class DioClient {
     final refresh = await _storage.refreshToken;
     if (refresh == null || refresh.isEmpty) return false;
     try {
-      final resp = await _bare.post('/auth/refresh', data: {'refresh_token': refresh});
+      // Web'de refresh token cookie'de: govde bos gider, API cookie'yi okur.
+      final body = refresh == TokenStorage.cookieMarker ? const <String, dynamic>{} : {'refresh_token': refresh};
+      final resp = await _bare.post('/auth/refresh', data: body);
       final data = resp.data['data'] as Map<String, dynamic>;
       await _storage.save(
         access: data['access_token'] as String,
-        refresh: data['refresh_token'] as String,
+        refresh: (data['refresh_token'] as String?) ?? '',
       );
       return true;
+    } on DioException catch (e) {
+      // Yalniz API'nin reddettigi refresh oturumu kapatir; ag hatasi/5xx'te
+      // token'lar durur, bir sonraki istek yeniden dener.
+      final code = e.response?.statusCode;
+      if (code == 400 || code == 401) await _storage.clear();
+      return false;
     } catch (_) {
-      await _storage.clear();
       return false;
     }
   }

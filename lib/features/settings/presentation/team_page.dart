@@ -34,9 +34,15 @@ class _TeamPageState extends State<TeamPage> {
     });
     try {
       final users = await _repo.teamUsers();
+      // Bekleyen davetler listenin sonunda "Davet bekliyor" olarak gorunur;
+      // kisi davet koduyla ilk giris yapinca calisan olur.
+      final invitations = await _repo.teamInvitations();
       if (!mounted) return;
       setState(() {
-        _users = users;
+        _users = [
+          ...users,
+          ...invitations.map((i) => {...i, 'invitation': true, 'is_active': false, 'role': i['role'] ?? 'employee'}),
+        ];
         _loading = false;
       });
     } catch (e) {
@@ -91,8 +97,10 @@ class _TeamPageState extends State<TeamPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Çalışanı çıkar'),
-        content: Text('${u['name'] ?? u['email']} şirketten çıkarılacak ve erişimi kesilecek.'),
+        title: Text(u['invitation'] == true ? 'Daveti geri çek' : 'Çalışanı çıkar'),
+        content: Text(u['invitation'] == true
+            ? '${u['email']} için gönderilen davet geri çekilecek; davet kodu geçersiz olur.'
+            : '${u['name'] ?? u['email']} şirketten çıkarılacak ve erişimi kesilecek.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           FilledButton(
@@ -105,6 +113,12 @@ class _TeamPageState extends State<TeamPage> {
     );
     if (ok != true) return;
     try {
+      if (u['invitation'] == true) {
+        await _repo.revokeInvitation(u['id'].toString());
+        await _load();
+        _snack('Davet geri çekildi');
+        return;
+      }
       await _repo.removeUser(u['id'].toString());
       await _load();
       _snack('Çalışan çıkarıldı');
@@ -173,9 +187,10 @@ class _TeamPageState extends State<TeamPage> {
                           final u = _users[i - 1];
                           final role = (u['role'] ?? '').toString();
                           final isOwner = role == 'owner';
+                          final invited = u['invitation'] == true;
                           final active = u['is_active'] != false;
                           final isMe = u['id']?.toString() == meId;
-                          final name = (u['name'] ?? '').toString();
+                          final name = (u['name'] ?? u['email'] ?? '').toString();
                           final email = (u['email'] ?? '').toString();
                           return Container(
                             decoration: BoxDecoration(
@@ -245,7 +260,7 @@ class _TeamPageState extends State<TeamPage> {
                                             isOwner ? p.primaryInk : p.ink2,
                                             isOwner ? p.primaryTint : p.surfaceAlt,
                                           ),
-                                          if (!active) _tag('Bekliyor', p.accentInk, p.accentBg),
+                                          if (!active) _tag(invited ? 'Davet bekliyor' : 'Bekliyor', p.accentInk, p.accentBg),
                                         ],
                                       ),
                                     ],
@@ -253,7 +268,7 @@ class _TeamPageState extends State<TeamPage> {
                                 ),
                                 if (!isOwner && !isMe)
                                   IconButton(
-                                    tooltip: 'Çıkar',
+                                    tooltip: invited ? 'Daveti geri çek' : 'Çıkar',
                                     icon: Icon(Icons.remove_circle_outline, color: p.danger),
                                     onPressed: () => _remove(u),
                                   ),

@@ -149,7 +149,7 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       if (sl.isRegistered<DioClient>()) sl.unregister<DioClient>();
-      final client = DioClient(TokenStorage());
+      final client = DioClient(TokenStorage(secureEnabled: false));
       api = _FakeProductsApi([...MockOrderRepository.defaultProducts, _implant]);
       client.dio.httpClientAdapter = api;
       sl.registerSingleton<DioClient>(client);
