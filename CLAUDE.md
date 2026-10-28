@@ -112,9 +112,12 @@ Kısa özet (bunları bozma):
 
 ## Push bildirimleri (FCM)
 
-- Android + web, `lib/core/push/`. Giriş sonrası izin istenir, cihaz token'ı
-  `POST /push/tokens` ile API'ye kaydedilir (`PushService.onLoggedIn`). Çıkışta API
-  (`/auth/logout`) kullanıcının token'larını siler.
+- Android + web, `lib/core/push/`. Giriş sonrası izin istenir, cihaz `register()` ile
+  FCM'e kaydedilir ve `onRegistered`'dan gelen Firebase Installation ID (FID)
+  `POST /push/tokens` gövdesinde `fid` olarak API'ye yazılır (`PushService.onLoggedIn`).
+  API gönderimde FCM v1 `message.fid` kullanır; eski `getToken` yolu kaldırıldı. Android'de
+  manifest `firebase_messaging_installation_id_enabled=true` şart. Çıkışta API
+  (`/auth/logout`) kullanıcının kayıtlarını siler.
 - Arka planda/kapalıyken bildirimi sistem gösterir (Android bildirim çubuğu,
   ikon `drawable-*/ic_notification.png`; web'de `web/firebase-messaging-sw.js`).
   Ön plandayken `PushService.messengerKey` üzerinden SnackBar.
