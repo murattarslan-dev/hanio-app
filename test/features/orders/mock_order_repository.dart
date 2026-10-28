@@ -80,6 +80,7 @@ class MockOrderRepository implements OrderRepository {
     double? maxTotal,
     int page = 1,
     int limit = 20,
+    String? query,
   }) =>
       _run(
           'list',
@@ -93,9 +94,14 @@ class MockOrderRepository implements OrderRepository {
             minTotal,
             maxTotal,
             page,
-            limit
+            limit,
+            query
           ],
           () => (items: orders, total: total ?? orders.length));
+
+  @override
+  Future<List<Map<String, dynamic>>> searchPartners(String q) =>
+      _run('searchPartners', [q], () => partners);
 
   @override
   Future<Map<String, dynamic>> detail(String id) =>
@@ -171,8 +177,15 @@ class MockOrderRepository implements OrderRepository {
   Future<Map<String, dynamic>> company() => _run('company', [], () => {});
 
   @override
-  Future<Map<String, dynamic>> customerDetail(String id) =>
-      _run('customerDetail', [id], () => {'id': id});
+  Future<Map<String, dynamic>> customerDetail(String id) => _run(
+      'customerDetail',
+      [id],
+      () => {
+            'id': id,
+            ...?partners
+                .cast<Map<String, dynamic>?>()
+                .firstWhere((p) => '${p?['id']}' == id, orElse: () => null)
+          });
 
   @override
   Future<List<Map<String, dynamic>>> teamUsers() =>

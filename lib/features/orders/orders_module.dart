@@ -11,6 +11,10 @@ class OrderRoutes {
   OrderRoutes._();
   static const list = '/home/m/orders';
   static const create = '/home/m/orders/new';
+
+  /// Liste, verilen musteriyle filtreli (partner detayindan "Tumu").
+  static String forCustomer(String customerId) =>
+      '$list?customer_id=${Uri.encodeQueryComponent(customerId)}';
   static String detail(String id) => '/home/m/orders/$id';
   static String edit(String id) => '/home/m/orders/$id/edit';
 }
@@ -18,8 +22,12 @@ class OrderRoutes {
 List<RouteBase> orderRoutes() => [
       GoRoute(
         path: 'm/orders',
-        pageBuilder: (_, s) =>
-            fadePage(s, const OrdersListPage(), key: 'm-orders'),
+        pageBuilder: (_, s) {
+          final cid = s.uri.queryParameters['customer_id'];
+          return fadePage(
+              s, OrdersListPage(key: ValueKey(cid), customerId: cid),
+              key: 'm-orders-${cid ?? ''}');
+        },
         routes: [
           GoRoute(
             path: 'new',
@@ -46,7 +54,10 @@ List<RouteBase> orderRoutes() => [
     ];
 
 extension OrderNav on BuildContext {
-  void goOrders() => go(OrderRoutes.list);
+  /// Siparis listesi; [customerId] verilirse o musteriyle filtreli acilir.
+  void goOrders({String? customerId}) => go(customerId == null
+      ? OrderRoutes.list
+      : OrderRoutes.forCustomer(customerId));
   void goOrderDetail(String id) => go(OrderRoutes.detail(id));
   void goNewOrder() => go(OrderRoutes.create);
   void goEditOrder(String id) => go(OrderRoutes.edit(id));

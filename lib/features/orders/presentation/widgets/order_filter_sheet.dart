@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../core/widgets/partner_picker.dart';
 import '../../logic/order_list_cubit.dart';
 
 const _deliveryLabels = {
@@ -8,23 +10,30 @@ const _deliveryLabels = {
   'delivered': 'Teslim'
 };
 
+/// Gelismis filtre paneli. Musteri sunucuda aranarak secilir
+/// ([search], `PartnerPickerField`); [customerName] secili musterinin
+/// gosterilecek adi. Durum/odeme cipleri ve arama kutusu [current]'tan korunur.
 Future<OrderFilter?> showOrderFilter(
   BuildContext context, {
   required OrderFilter current,
-  required Map<String, String> customers,
+  required PartnerSearch search,
+  String? customerName,
 }) {
   return showModalBottomSheet<OrderFilter>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _OrderFilterSheet(current: current, customers: customers),
+    builder: (_) => _OrderFilterSheet(
+        current: current, search: search, customerName: customerName),
   );
 }
 
 class _OrderFilterSheet extends StatefulWidget {
-  const _OrderFilterSheet({required this.current, required this.customers});
+  const _OrderFilterSheet(
+      {required this.current, required this.search, this.customerName});
   final OrderFilter current;
-  final Map<String, String> customers;
+  final PartnerSearch search;
+  final String? customerName;
 
   @override
   State<_OrderFilterSheet> createState() => _OrderFilterSheetState();
@@ -32,6 +41,7 @@ class _OrderFilterSheet extends StatefulWidget {
 
 class _OrderFilterSheetState extends State<_OrderFilterSheet> {
   String? _customer;
+  String? _customerName;
   String _delivery = '';
   String? _from;
   String? _to;
@@ -42,6 +52,7 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
   void initState() {
     super.initState();
     _customer = widget.current.customerId;
+    _customerName = widget.current.customerName ?? widget.customerName;
     _delivery = widget.current.deliveryStatus;
     _from = widget.current.dateFrom;
     _to = widget.current.dateTo;
@@ -115,24 +126,41 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                       context,
                       OrderFilter(
                           status: widget.current.status,
-                          paymentStatus: widget.current.paymentStatus)),
+                          paymentStatus: widget.current.paymentStatus,
+                          query: widget.current.query)),
                   child: const Text('Temizle'),
                 ),
               ]),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _customer,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                    labelText: 'Müşteri', border: OutlineInputBorder()),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Tümü')),
-                  for (final e in widget.customers.entries)
-                    DropdownMenuItem(
-                        value: e.key,
-                        child: Text(e.value.isEmpty ? e.key : e.value)),
-                ],
-                onChanged: (v) => setState(() => _customer = v),
+              // Musteri: sunucuda aranir (ilk 100 kayitla sinirli degil).
+              HanioField(
+                label: 'Müşteri',
+                child: Row(children: [
+                  Expanded(
+                    child: PartnerPickerField(
+                      key: const ValueKey('filter-customer'),
+                      name: _customer == null
+                          ? null
+                          : (_customerName?.isNotEmpty == true
+                              ? _customerName
+                              : 'Seçili müşteri'),
+                      hint: 'Tümü',
+                      search: widget.search,
+                      onPicked: (m) => setState(() {
+                        _customer = '${m['id']}';
+                        _customerName = '${m['name'] ?? ''}';
+                      }),
+                    ),
+                  ),
+                  if (_customer != null)
+                    IconButton(
+                        tooltip: 'Müşteriyi kaldır',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() {
+                              _customer = null;
+                              _customerName = null;
+                            })),
+                ]),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -184,8 +212,10 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                   OrderFilter(
                     status: widget.current.status,
                     paymentStatus: widget.current.paymentStatus,
+                    query: widget.current.query,
                     deliveryStatus: _delivery,
                     customerId: _customer,
+                    customerName: _customer == null ? null : _customerName,
                     dateFrom: _from,
                     dateTo: _to,
                     minTotal: _d(_min.text),

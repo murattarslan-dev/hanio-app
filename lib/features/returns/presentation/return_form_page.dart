@@ -7,7 +7,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
-import 'widgets/partner_picker.dart';
+import '../../../core/widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
 
 /// Iade olustur: partner -> siparis -> iade edilen kalemler (miktar teslim

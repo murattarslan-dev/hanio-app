@@ -13,7 +13,9 @@ class OrderFilter extends Equatable {
     this.status = '',
     this.paymentStatus = '',
     this.deliveryStatus = '',
+    this.query = '',
     this.customerId,
+    this.customerName,
     this.dateFrom,
     this.dateTo,
     this.minTotal,
@@ -23,13 +25,27 @@ class OrderFilter extends Equatable {
   final String status;
   final String paymentStatus;
   final String deliveryStatus;
+
+  /// Serbest arama (musteri adi ya da siparis kodu); sunucuda `q`.
+  final String query;
   final String? customerId;
+
+  /// Secili musterinin adi (cip etiketi icin; sunucuya gitmez).
+  final String? customerName;
   final String? dateFrom;
   final String? dateTo;
   final double? minTotal;
   final double? maxTotal;
 
-  /// Hızlı çipler (durum/ödeme) dışındaki gelişmiş filtre sayısı.
+  /// Arama kutusu dahil herhangi bir filtre var mi (bos liste mesaji icin).
+  bool get isActive =>
+      status.isNotEmpty ||
+      paymentStatus.isNotEmpty ||
+      query.trim().isNotEmpty ||
+      advancedCount > 0;
+
+  /// Hızlı çipler (durum/ödeme) ve arama kutusu dışındaki gelişmiş filtre
+  /// sayısı. Müşteri tek filtre sayılır (ad yalnız etiket).
   int get advancedCount =>
       (deliveryStatus.isNotEmpty ? 1 : 0) +
       (customerId != null ? 1 : 0) +
@@ -38,11 +54,17 @@ class OrderFilter extends Equatable {
       (minTotal != null ? 1 : 0) +
       (maxTotal != null ? 1 : 0);
 
+  /// Musteri filtresi (id + ad birlikte; null = kaldir).
+  OrderFilter withCustomer(String? id, {String? name}) =>
+      copyWith(customerId: id, customerName: id == null ? null : name);
+
   OrderFilter copyWith({
     String? status,
     String? paymentStatus,
     String? deliveryStatus,
+    String? query,
     Object? customerId = _keep,
+    Object? customerName = _keep,
     Object? dateFrom = _keep,
     Object? dateTo = _keep,
     Object? minTotal = _keep,
@@ -52,8 +74,11 @@ class OrderFilter extends Equatable {
         status: status ?? this.status,
         paymentStatus: paymentStatus ?? this.paymentStatus,
         deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+        query: query ?? this.query,
         customerId:
             customerId == _keep ? this.customerId : customerId as String?,
+        customerName:
+            customerName == _keep ? this.customerName : customerName as String?,
         dateFrom: dateFrom == _keep ? this.dateFrom : dateFrom as String?,
         dateTo: dateTo == _keep ? this.dateTo : dateTo as String?,
         minTotal: minTotal == _keep ? this.minTotal : minTotal as double?,
@@ -65,7 +90,9 @@ class OrderFilter extends Equatable {
         status,
         paymentStatus,
         deliveryStatus,
+        query,
         customerId,
+        customerName,
         dateFrom,
         dateTo,
         minTotal,
@@ -126,13 +153,22 @@ class OrderListState extends Equatable {
 }
 
 class OrderListCubit extends Cubit<OrderListState> {
-  OrderListCubit(this._repo) : super(const OrderListState()) {
+  /// [customerId] verilirse liste o musteriyle filtreli acilir (partner
+  /// detayindan "Tumu" gibi); adi yuklemede cozulur.
+  OrderListCubit(this._repo, {String? customerId})
+      : super(OrderListState(
+            filter: OrderFilter(customerId: _blankToNull(customerId)))) {
     load();
   }
 
   final OrderRepository _repo;
+  int _loadSeq = 0;
+
+  static String? _blankToNull(String? s) =>
+      s == null || s.trim().isEmpty ? null : s.trim();
 
   Future<void> load() async {
+    final seq = ++_loadSeq;
     emit(state.copyWith(status: OrderListStatus.loading));
     try {
       final f = state.filter;
@@ -147,6 +183,7 @@ class OrderListCubit extends Cubit<OrderListState> {
         maxTotal: f.maxTotal,
         page: state.page,
         limit: state.pageSize,
+        query: f.query,
       );
       var names = state.names;
       if (names.isEmpty) {
@@ -154,15 +191,58 @@ class OrderListCubit extends Cubit<OrderListState> {
           names = await _repo.partnerNames();
         } catch (_) {}
       }
+      final filter = await _withCustomerName(f, r.items, names);
+      // Filtre bu arada degistiyse (arama kutusu) eski yanit yazilmaz.
+      if (seq != _loadSeq || isClosed) return;
       emit(state.copyWith(
           status: OrderListStatus.loaded,
           items: r.items,
           total: r.total,
-          names: names));
+          names: names,
+          filter: filter));
     } catch (e) {
+      if (seq != _loadSeq || isClosed) return;
       emit(state.copyWith(
           status: OrderListStatus.error, error: apiErrorMessage(e)));
     }
+  }
+
+  /// Secili musterinin adi yoksa (rota parametresiyle acilis) once listedeki
+  /// satirlardan/ad haritasindan, olmazsa sunucudan cozer.
+  Future<OrderFilter> _withCustomerName(OrderFilter f,
+      List<Map<String, dynamic>> items, Map<String, String> names) async {
+    final id = f.customerId;
+    if (id == null || (f.customerName ?? '').isNotEmpty) return f;
+    var name = names[id] ?? '';
+    for (final m in items) {
+      if ('${m['customer_id'] ?? ''}' == id) {
+        name = '${m['customer_name'] ?? ''}';
+        if (name.isNotEmpty) break;
+      }
+    }
+    if (name.isEmpty) {
+      try {
+        name = '${(await _repo.customerDetail(id))['name'] ?? ''}';
+      } catch (_) {}
+    }
+    return name.isEmpty ? f : f.copyWith(customerName: name);
+  }
+
+  /// Arama kutusu (sayfa 1'e doner). Ayni metin tekrar gelirse istek atilmaz.
+  void setQuery(String q) {
+    if (q.trim() == state.filter.query.trim()) return;
+    emit(state.copyWith(filter: state.filter.copyWith(query: q), page: 1));
+    load();
+  }
+
+  /// Filtre panelindeki aramali musteri secici icin.
+  Future<List<Map<String, dynamic>>> searchPartners(String q) =>
+      _repo.searchPartners(q);
+
+  /// Tum filtreleri ve aramayi kaldirir.
+  void clearAll() {
+    emit(state.copyWith(filter: const OrderFilter(), page: 1));
+    load();
   }
 
   void setStatus(String s) {
