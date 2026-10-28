@@ -63,6 +63,10 @@ Kısa özet (bunları bozma):
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.
+- Ürün kategorisi serbest metindir ama formda `CategoryField` (`features/products/
+  presentation/widgets/`) mevcut kategorilerden (`/products/facets`) otomatik tamamlama
+  verir; eşleme kuralı `logic/category_suggestions.dart` (Türkçe I/İ duyarsız, önce
+  başlayanlar). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
   paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
