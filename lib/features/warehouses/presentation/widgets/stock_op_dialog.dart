@@ -35,7 +35,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
 
   Future<void> _loadWarehouses() async {
     try {
-      final all = await _repo.list();
+      // Transfer hedefi: yalniz aktif depolar.
+      final all = await _repo.list(active: true, limit: 100);
       if (!mounted) return;
       setState(() => _warehouses = all.items
           .where((w) => w['id'].toString() != widget.warehouseId)

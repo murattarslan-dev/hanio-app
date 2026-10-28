@@ -8,12 +8,17 @@ class WarehouseRepository {
   final Dio _dio = sl<DioClient>().dio;
 
   Future<({List<Map<String, dynamic>> items, int total})> list(
-      {String? q, String? type, int page = 1, int limit = 20}) async {
+      {String? q,
+      String? type,
+      bool? active,
+      int page = 1,
+      int limit = 20}) async {
     final resp = await _dio.get('/warehouses', queryParameters: {
       'page': page,
       'limit': limit,
       if (q != null && q.isNotEmpty) 'q': q,
       if (type != null && type.isNotEmpty) 'type': type,
+      if (active != null) 'active': active,
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;

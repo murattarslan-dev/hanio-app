@@ -77,9 +77,10 @@ class OrderRepository {
         if (deliveredAt != null) 'delivered_at': deliveredAt.toIso8601String(),
       });
 
-  /// Teslimat depo secimi icin: id -> ad.
+  /// Teslimat depo secimi icin (yalniz aktif depolar): id -> ad.
   Future<Map<String, String>> warehouseNames() async {
-    final resp = await _dio.get('/warehouses', queryParameters: {'limit': 100});
+    final resp = await _dio
+        .get('/warehouses', queryParameters: {'limit': 100, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return {
       for (final e in data)

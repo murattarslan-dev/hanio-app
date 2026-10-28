@@ -68,8 +68,11 @@ Kısa özet (bunları bozma):
   verir; eşleme kuralı `logic/category_suggestions.dart` (Türkçe I/İ duyarsız, önce
   başlayanlar). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
-  paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
-  bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
+  paket, depo). Depo yalnız hiç kullanılmamışsa silinir (API aksi halde `409 warehouse_in_use`);
+  detaydaki "Pasife al" ile kapatılır. Depo seçicileri (teslimat, iade/değişim, transfer)
+  `active=true` ile yalnız aktif depoları listeler; gösterim haritaları tümünü alır.
+  Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan bir alan/uç nokta
+  için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
 - Siparişler listesi (`features/orders`): üstte arama kutusu (`q`: müşteri adı / sipariş kodu,
   sunucuda), hızlı durum/ödeme çipleri ve "Filtre" paneli (müşteri `PartnerPickerField` ile
   sunucuda aranır; teslim, tarih, tutar). `OrderRoutes.forCustomer(id)` /

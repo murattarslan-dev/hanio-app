@@ -67,6 +67,16 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
     }
   }
 
+  Future<String?> setActive(bool active) async {
+    try {
+      await _repo.update(id, {'is_active': active});
+      await load();
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
+
   Future<String?> remove() async {
     try {
       await _repo.delete(id);

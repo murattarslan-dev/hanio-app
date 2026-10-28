@@ -67,7 +67,9 @@ class _DetailView extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Silinsin mi?'),
-        content: const Text('Bu depo kalıcı olarak silinecek.'),
+        content: const Text(
+            'Bu depo kalıcı olarak silinecek. Stok ya da hareket görmüş depo silinemez; '
+            'onu pasife alabilirsiniz.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -88,6 +90,44 @@ class _DetailView extends StatelessWidget {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
     }
+  }
+
+  /// Kullanilmis depo silinmez: pasife alinir / yeniden aktiflesir.
+  Future<void> _toggleActive(
+      BuildContext context, Map<String, dynamic> w) async {
+    final p = context.palette;
+    final cubit = context.read<WarehouseDetailCubit>();
+    final passive = w['is_active'] == false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+            passive ? 'Depo aktifleştirilsin mi?' : 'Depo pasife alınsın mı?'),
+        content: Text(passive
+            ? 'Depo yeniden stok, teslimat ve iade işlemlerinde listelenir.'
+            : 'Pasif depo yeni teslimat, iade ve transfer seçimlerinde listelenmez. Stoklar ve '
+                'hareket geçmişi korunur; kalan stoğu başka depoya aktarabilir, istediğinizde '
+                'yeniden aktifleştirebilirsiniz.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+            style: passive
+                ? null
+                : FilledButton.styleFrom(backgroundColor: p.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final err = await cubit.setActive(passive);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            err ?? (passive ? 'Depo aktifleştirildi' : 'Depo pasife alındı'))));
   }
 
   Future<void> _stockOp(BuildContext context, Map<String, String> names) async {
@@ -115,6 +155,16 @@ class _DetailView extends StatelessWidget {
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(context, state.warehouse)),
                 IconButton(
+                  tooltip: state.warehouse['is_active'] == false
+                      ? 'Aktifleştir'
+                      : 'Pasife al',
+                  icon: Icon(state.warehouse['is_active'] == false
+                      ? Icons.check_circle_outline
+                      : Icons.block),
+                  onPressed: () => _toggleActive(context, state.warehouse),
+                ),
+                IconButton(
+                    tooltip: 'Sil',
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _delete(context)),
               ]
@@ -313,20 +363,26 @@ class _DetailView extends StatelessWidget {
               ]),
         ),
         const SizedBox(width: 10),
+        if (w['is_active'] == false) ...[
+          _chip(context, 'Pasif', bg: p.surfaceAlt, fg: p.ink3),
+          const SizedBox(width: 6),
+        ],
         _chip(context, warehouseTypeLabels[type] ?? type),
       ]),
     );
   }
 
-  Widget _chip(BuildContext context, String label) {
+  Widget _chip(BuildContext context, String label, {Color? bg, Color? fg}) {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-          color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
+          color: bg ?? p.primaryTint, borderRadius: BorderRadius.circular(999)),
       child: Text(label,
           style: TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: fg ?? p.primaryInk)),
     );
   }
 

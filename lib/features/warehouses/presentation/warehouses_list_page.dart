@@ -232,6 +232,10 @@ class _Table extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontWeight: FontWeight.w600, color: p.onSurface))),
+                if (m['is_active'] == false) ...[
+                  const SizedBox(width: 8),
+                  _tag('Pasif', p.surfaceAlt, p.ink3),
+                ],
               ])),
           Expanded(
               flex: 2,
@@ -381,6 +385,10 @@ class _Cards extends StatelessWidget {
                                       fontSize: 13,
                                       color: p.onSurface)),
                         ),
+                        if (m['is_active'] == false) ...[
+                          _tag('Pasif', p.surfaceAlt, p.ink3),
+                          const SizedBox(width: 6),
+                        ],
                         _tag(warehouseTypeLabels[type] ?? type, st.bg, st.fg),
                       ]),
                     ),

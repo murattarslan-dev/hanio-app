@@ -79,8 +79,8 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
 
   Future<void> _load() async {
     try {
-      final res =
-          await Future.wait([_repo.warehouseNames(), _repo.cashAccounts()]);
+      final res = await Future.wait(
+          [_repo.warehouseNames(activeOnly: true), _repo.cashAccounts()]);
       Map<String, double> rates = const {};
       try {
         rates = await _repo.latestRates();
