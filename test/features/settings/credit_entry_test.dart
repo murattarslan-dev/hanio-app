@@ -6,7 +6,22 @@ void main() {
     expect(creditKindLabel('welcome'), 'Hoş geldin hakkı');
     expect(creditKindLabel('purchase'), 'Paket alımı');
     expect(creditKindLabel('manual'), 'Hak düzeltmesi');
+    expect(creditKindLabel('refund'), 'İptal iadesi');
     expect(creditKindLabel('bilinmeyen'), 'Hareket');
+  });
+
+  test('iptal iadesi satiri da teklife referans verir', () {
+    final m = {
+      'kind': 'refund',
+      'delta': 1,
+      'order_id': 'o1',
+      'order_code': 'T-12',
+      'customer_name': 'Alfa'
+    };
+    expect(creditLinksOrder(m), isTrue);
+    expect(creditEntryTitle(m), 'T-12 · Alfa');
+    expect(creditOrderId(m), 'o1');
+    expect(creditDeltaText(m['delta']), '+1');
   });
 
   test('kullanim satiri teklife referans verir', () {

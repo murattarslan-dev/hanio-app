@@ -8,12 +8,19 @@ String creditKindLabel(String? kind) => switch (kind) {
       'purchase' => 'Paket alımı',
       'manual' => 'Hak düzeltmesi',
       'usage' => 'Teklif',
+      'refund' => 'İptal iadesi',
       _ => 'Hareket',
     };
 
-/// Satir basligi: kullanimda teklif kodu ya da partner adi, digerlerinde tur adi.
+/// Teklife bagli hareketler: kullanim (-1) ve iptal iadesi (+1); ikisi de
+/// order_id tasir ve satirda teklif kodu / partner adi gosterilir.
+bool creditLinksOrder(Map<String, dynamic> m) =>
+    m['kind'] == 'usage' || m['kind'] == 'refund';
+
+/// Satir basligi: teklife bagli hareketlerde teklif kodu ya da partner adi,
+/// digerlerinde tur adi.
 String creditEntryTitle(Map<String, dynamic> m) {
-  if (m['kind'] != 'usage') return creditKindLabel(m['kind'] as String?);
+  if (!creditLinksOrder(m)) return creditKindLabel(m['kind'] as String?);
   final code = (m['order_code'] ?? '').toString();
   final customer = (m['customer_name'] ?? '').toString();
   if (code.isNotEmpty && customer.isNotEmpty) return '$code · $customer';
@@ -28,9 +35,9 @@ String creditDeltaText(Object? delta) {
   return d > 0 ? '+$d' : '$d';
 }
 
-/// Kullanim satiri ilgili teklife gidebilir mi (teklif hala duruyorsa).
+/// Teklife bagli satir ilgili teklife gidebilir mi (teklif hala duruyorsa).
 String? creditOrderId(Map<String, dynamic> m) {
-  if (m['kind'] != 'usage') return null;
+  if (!creditLinksOrder(m)) return null;
   final id = (m['order_id'] ?? '').toString();
   return id.isEmpty ? null : id;
 }

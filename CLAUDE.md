@@ -94,7 +94,12 @@ Kısa özet (bunları bozma):
 - Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.
+  Satış siparişi iptal edilince API hakkı iade eder (`kind=refund`, +1); iptal kesindir,
+  iptal edilen sipariş yeniden açılamaz. Hak geçmişi etiketleri `settings/logic/credit_entry.dart`.
   Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
+- Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
+  `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
+  dashboard `validSale` tanımıyla aynı.
 - Satış teklifi yalnızca imzayla onaylanır: "Alışverişi Onayla" `signing` modülündeki onay
   panelini açar (uzaktan imza linki ya da ıslak imza PDF'i). Müşterinin imza sayfası
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.

@@ -140,7 +140,7 @@ class _CreditHistoryState extends State<_CreditHistory> {
   Widget _row(Map<String, dynamic> m, {required bool last}) {
     final p = context.palette;
     final delta = (m['delta'] as num?)?.toInt() ?? 0;
-    final usage = m['kind'] == 'usage';
+    final usage = creditLinksOrder(m); // teklif kullanimi ya da iptal iadesi
     final (bg, fg) =
         delta > 0 ? (p.primaryTint, p.primaryInk) : (p.accentBg, p.accentInk);
     final at = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
@@ -150,7 +150,7 @@ class _CreditHistoryState extends State<_CreditHistory> {
         : '${two(at.day)}.${two(at.month)}.${at.year} ${two(at.hour)}:${two(at.minute)}';
     final note = (m['note'] ?? '').toString();
     final sub = [
-      if (usage) creditKindLabel('usage'),
+      if (usage) creditKindLabel(m['kind'] as String?),
       when,
       if (!usage && note.isNotEmpty) note,
     ].where((e) => e.isNotEmpty).join(' · ');

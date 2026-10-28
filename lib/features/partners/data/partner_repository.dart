@@ -7,6 +7,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
 import '../../crud/model/field_def.dart';
 import '../../crud/model/module_config.dart';
+import '../logic/partner_revenue.dart';
 import 'partner_insights.dart';
 import 'partner_overdue.dart';
 
@@ -142,13 +143,9 @@ class PartnerRepository {
     final since12m = DateTime(now.year - 1, now.month, now.day);
 
     // --- siparisler (vade gecikmesi burada hesaplanmaz: GET /customers/:id/overdue)
-    var revenue12m = 0.0;
-    for (final o in orders.items) {
-      final d = DateTime.tryParse((o['order_date'] ?? '').toString());
-      if (d != null && d.isAfter(since12m)) {
-        revenue12m += _try(o['grand_total'], o['fx_rate_to_try']);
-      }
-    }
+    // 12 ay ciro: yalniz gecerli satislar (taslak/iptal/alis haric) — partner_revenue.dart.
+    final revenue12m = revenueSince(orders.items, since12m,
+        (o) => _try(o['grand_total'], o['fx_rate_to_try']));
     final recentOrders = [
       for (final o in orders.items.take(3)) _toRecentOrder(o),
     ];
