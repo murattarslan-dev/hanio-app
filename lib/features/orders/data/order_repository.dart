@@ -18,10 +18,13 @@ class OrderRepository {
     double? maxTotal,
     int page = 1,
     int limit = 20,
+    String? query,
   }) async {
     final resp = await _dio.get('/orders', queryParameters: {
       'page': page,
       'limit': limit,
+      // Serbest arama: musteri adi ya da siparis kodu (sunucuda).
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (status != null && status.isNotEmpty) 'status': status,
       if (paymentStatus != null && paymentStatus.isNotEmpty)
         'payment_status': paymentStatus,
@@ -92,6 +95,17 @@ class OrderRepository {
       for (final e in data)
         (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
     };
+  }
+
+  /// Filtre icin aramali musteri secimi: ada gore sunucuda arar (bos sorgu =
+  /// son eklenenler). Pasif partnerler de gelir; eski siparisleri bulunabilsin.
+  Future<List<Map<String, dynamic>>> searchPartners(String q) async {
+    final resp = await _dio.get('/customers', queryParameters: {
+      'limit': 50,
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+    });
+    final data = (resp.data['data'] as List?) ?? const [];
+    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   /// Partner tam kayitlari: satis/alis yonune gore (is_customer/is_supplier)

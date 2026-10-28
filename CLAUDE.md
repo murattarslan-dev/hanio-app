@@ -66,6 +66,12 @@ Kısa özet (bunları bozma):
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
   paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
+- Siparişler listesi (`features/orders`): üstte arama kutusu (`q`: müşteri adı / sipariş kodu,
+  sunucuda), hızlı durum/ödeme çipleri ve "Filtre" paneli (müşteri `PartnerPickerField` ile
+  sunucuda aranır; teslim, tarih, tutar). `OrderRoutes.forCustomer(id)` /
+  `context.goOrders(customerId:)` listeyi o müşteriyle filtreli açar (partner detayı "Tümü").
+  Liste satırında müşteri adı API'nin `customer_name` alanından gelir. Aramalı partner seçici
+  `core/widgets/partner_picker.dart`'tadır.
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).

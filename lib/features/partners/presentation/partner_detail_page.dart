@@ -202,7 +202,7 @@ class _View extends StatelessWidget {
         ),
       _PaymentsCard(payments: s.insights.payments),
       _TopProductsCard(products: s.insights.topProducts),
-      _RecentOrdersCard(orders: s.insights.recentOrders),
+      _RecentOrdersCard(customerId: id, orders: s.insights.recentOrders),
     ]);
   }
 
@@ -231,7 +231,7 @@ class _View extends StatelessWidget {
       ),
       _PaymentsCard(payments: s.insights.payments),
       _TopProductsCard(products: s.insights.topProducts),
-      _RecentOrdersCard(orders: s.insights.recentOrders),
+      _RecentOrdersCard(customerId: id, orders: s.insights.recentOrders),
     ];
     final right = <Widget>[
       _InfoCard(partner: s.partner),
@@ -726,8 +726,10 @@ class _TopProductsCard extends StatelessWidget {
 }
 
 /// "Son Siparişler" karti — GET /orders?customer_id=... (created_at DESC, ilk 3).
+/// "Tümü" siparis listesini bu musteriyle filtreli acar.
 class _RecentOrdersCard extends StatelessWidget {
-  const _RecentOrdersCard({required this.orders});
+  const _RecentOrdersCard({required this.customerId, required this.orders});
+  final String customerId;
   final List<PartnerRecentOrder> orders;
 
   @override
@@ -739,7 +741,7 @@ class _RecentOrdersCard extends StatelessWidget {
           const HanioSectionLabel('Son Siparişler'),
           const Spacer(),
           InkWell(
-            onTap: () => context.goOrders(),
+            onTap: () => context.goOrders(customerId: customerId),
             borderRadius: BorderRadius.circular(6),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
