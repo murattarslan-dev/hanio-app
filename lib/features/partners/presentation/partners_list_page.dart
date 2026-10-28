@@ -29,6 +29,8 @@ class PartnersListPage extends StatelessWidget {
 }
 
 /// Prototipteki filtre cipleri: Tümü / Müşteri / Tedarikçi / Borçlu.
+/// "Borçlu" = vadesi gecmis, odenmemis satis taksiti olan partnerler
+/// (API `overdue=true`); rozet tutari `overdue_amount`tan gelir.
 const _filters = [
   ('all', 'Tümü'),
   ('customer', 'Müşteri'),
@@ -105,8 +107,8 @@ class _MobileView extends StatelessWidget {
           ));
         } else {
           for (final m in state.items) {
-            children.add(
-                _MobilePartnerCard(partner: m, overdue: state.isOverdue(m)));
+            children.add(_MobilePartnerCard(
+                partner: m, overdue: PartnerListState.overdueAmount(m)));
           }
           if (state.total > state.pageSize) children.add(const _Pager());
         }
@@ -122,7 +124,9 @@ class _MobileView extends StatelessWidget {
 class _MobilePartnerCard extends StatelessWidget {
   const _MobilePartnerCard({required this.partner, required this.overdue});
   final Map<String, dynamic> partner;
-  final bool overdue;
+
+  /// Vadesi gecmis toplam (TRY); 0 ise rozet yok.
+  final double overdue;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +159,7 @@ class _MobilePartnerCard extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Wrap(spacing: 6, children: [
-          if (overdue) const PartnerDebtorChip(),
+          if (overdue > 0) PartnerDebtorChip(amount: overdue),
           ...partnerRoleChips(partner),
         ]),
       ]),
@@ -249,7 +253,7 @@ class _WebView extends StatelessWidget {
           for (var i = 0; i < state.items.length; i++) {
             rows.add(_WebPartnerCard(
                 partner: state.items[i],
-                overdue: state.isOverdue(state.items[i])));
+                overdue: PartnerListState.overdueAmount(state.items[i])));
             if (i != state.items.length - 1) {
               rows.add(const SizedBox(height: 12));
             }
@@ -312,7 +316,9 @@ class _WebView extends StatelessWidget {
 class _WebPartnerCard extends StatelessWidget {
   const _WebPartnerCard({required this.partner, required this.overdue});
   final Map<String, dynamic> partner;
-  final bool overdue;
+
+  /// Vadesi gecmis toplam (TRY); 0 ise rozet yok.
+  final double overdue;
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +373,7 @@ class _WebPartnerCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               ...partnerRoleChips(partner),
-              if (overdue) const PartnerDebtorChip(),
+              if (overdue > 0) PartnerDebtorChip(amount: overdue),
             ],
           ),
         ),

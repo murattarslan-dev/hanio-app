@@ -8,7 +8,7 @@ import '../../bundles/bundles_module.dart' show showProductPicker;
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
-import 'widgets/partner_picker.dart';
+import '../../../core/widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
 
 /// Degisim gir: musteriden alinan urun(ler) + musteriye verilen urun(ler) ve

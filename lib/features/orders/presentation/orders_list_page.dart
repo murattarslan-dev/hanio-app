@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -31,11 +33,19 @@ const deliveryLabels = {
 };
 
 class OrdersListPage extends StatelessWidget {
-  const OrdersListPage({super.key});
+  const OrdersListPage({super.key, this.customerId, this.repository});
+
+  /// Verilirse liste bu musteriyle filtreli acilir (`?customer_id=`).
+  final String? customerId;
+
+  /// Verilmezse API'ye giden [OrderRepository] kullanilir (test icin mock).
+  final OrderRepository? repository;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => OrderListCubit(OrderRepository()),
+      create: (_) => OrderListCubit(repository ?? OrderRepository(),
+          customerId: customerId),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<OrderListCubit>().load(),
         child: isWide(context) ? const _WebView() : const _MobileView(),
@@ -52,9 +62,130 @@ Future<void> _openCreate(BuildContext context) async {
 
 Future<void> _openFilter(BuildContext context) async {
   final cubit = context.read<OrderListCubit>();
+  final f = cubit.state.filter;
   final result = await showOrderFilter(context,
-      current: cubit.state.filter, customers: cubit.state.names);
+      current: f,
+      customerName: f.customerName ?? cubit.state.names[f.customerId],
+      search: cubit.searchPartners);
   if (result != null) cubit.applyFilter(result);
+}
+
+/// Satirdaki musteri adi: API listesi `customer_name` verir; eski yanitlarda
+/// partner ad haritasina duser.
+String _customerOf(Map<String, dynamic> m, Map<String, String> names) {
+  final n = (m['customer_name'] ?? '').toString();
+  return n.isNotEmpty ? n : names[(m['customer_id'] ?? '').toString()] ?? '';
+}
+
+/// Arama kutusu: musteri adi ya da siparis kodu; yazarken sunucuda arar
+/// (350 ms gecikmeli), temizle dugmesiyle sifirlanir.
+class _SearchBox extends StatefulWidget {
+  const _SearchBox();
+  @override
+  State<_SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<_SearchBox> {
+  late final TextEditingController _c;
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = TextEditingController(
+        text: context.read<OrderListCubit>().state.filter.query);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String v) {
+    setState(() {}); // temizle dugmesi
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350),
+        () => context.read<OrderListCubit>().setQuery(v));
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _c.clear();
+    setState(() {});
+    context.read<OrderListCubit>().setQuery('');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return BlocListener<OrderListCubit, OrderListState>(
+      // Filtre disaridan degisirse (Temizle) kutu da ayni metni gostersin.
+      listenWhen: (a, b) => a.filter.query != b.filter.query,
+      listener: (_, s) {
+        if (s.filter.query.trim() != _c.text.trim()) {
+          _debounce?.cancel();
+          _c.text = s.filter.query;
+          setState(() {});
+        }
+      },
+      // Kabuk disinda da (test/onizleme) calissin: TextField Material ister.
+      child: Material(
+        type: MaterialType.transparency,
+        child: TextField(
+          key: const ValueKey('order-search'),
+          controller: _c,
+          textInputAction: TextInputAction.search,
+          onChanged: _onChanged,
+          onSubmitted: (v) {
+            _debounce?.cancel();
+            context.read<OrderListCubit>().setQuery(v);
+          },
+          decoration: InputDecoration(
+            hintText: 'Müşteri adı veya sipariş kodu ara',
+            prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
+            suffixIcon: _c.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Temizle',
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: _clear),
+            isDense: true,
+            filled: true,
+            fillColor: p.surface,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: p.line)),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: p.line)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filtreli listede sonuc yoksa: mesaj + "Filtreleri temizle".
+Widget _emptyBox(BuildContext context, OrderFilter f) {
+  final p = context.palette;
+  if (!f.isActive) {
+    return Center(child: Text('Sipariş yok', style: TextStyle(color: p.ink3)));
+  }
+  return Center(
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.search_off, size: 32, color: p.ink3),
+      const SizedBox(height: 8),
+      Text('Bu filtrelere uyan sipariş yok', style: TextStyle(color: p.ink3)),
+      const SizedBox(height: 12),
+      OutlinedButton(
+          onPressed: () => context.read<OrderListCubit>().clearAll(),
+          child: const Text('Filtreleri temizle')),
+    ]),
+  );
 }
 
 // -------------------------------------------------------- palette helpers
@@ -118,8 +249,8 @@ class _Filters extends StatelessWidget {
           () => cubit.applyFilter(f.copyWith(deliveryStatus: '')));
     }
     if (f.customerId != null) {
-      chip(cubit.state.names[f.customerId] ?? 'Müşteri',
-          () => cubit.applyFilter(f.copyWith(customerId: null)));
+      chip(f.customerName ?? cubit.state.names[f.customerId] ?? 'Müşteri',
+          () => cubit.applyFilter(f.withCustomer(null)));
     }
     if (f.dateFrom != null) {
       chip('≥ ${f.dateFrom}',
@@ -203,6 +334,8 @@ class _WebView extends StatelessWidget {
               builder: (_, s) => Text('· ${s.total} sipariş',
                   style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
+          const SizedBox(width: 340, child: _SearchBox()),
+          const SizedBox(width: 12),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
               icon: const Icon(Icons.add),
@@ -263,9 +396,7 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(
-                        child: Text('Sipariş yok',
-                            style: TextStyle(color: p.ink3)))
+                    ? _emptyBox(context, state.filter)
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
@@ -283,7 +414,7 @@ class _Table extends StatelessWidget {
   Widget _row(
       BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
     final p = context.palette;
-    final cust = names[(m['customer_id'] ?? '').toString()] ?? '';
+    final cust = _customerOf(m, names);
     final code = (m['code'] ?? '').toString();
     final ps = (m['payment_status'] ?? '').toString();
     final st = (m['status'] ?? '').toString();
@@ -353,7 +484,12 @@ class _MobileView extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
-        child: const Column(children: [_Filters(), Expanded(child: _Cards())]),
+        child: const Column(children: [
+          Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 0), child: _SearchBox()),
+          _Filters(),
+          Expanded(child: _Cards()),
+        ]),
       ),
     );
   }
@@ -363,7 +499,6 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<OrderListCubit, OrderListState>(
       builder: (context, state) {
         if (state.status == OrderListStatus.loading && state.items.isEmpty) {
@@ -372,10 +507,7 @@ class _Cards extends StatelessWidget {
         if (state.status == OrderListStatus.error) {
           return _errBox(context, state.error);
         }
-        if (state.items.isEmpty) {
-          return Center(
-              child: Text('Sipariş yok', style: TextStyle(color: p.ink3)));
-        }
+        if (state.items.isEmpty) return _emptyBox(context, state.filter);
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 116),
           itemCount: state.items.length + 1,
@@ -391,7 +523,7 @@ class _Cards extends StatelessWidget {
   Widget _card(
       BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
     final p = context.palette;
-    final cust = names[(m['customer_id'] ?? '').toString()] ?? '';
+    final cust = _customerOf(m, names);
     final code = (m['code'] ?? '').toString();
     final ps = (m['payment_status'] ?? '').toString();
     final st = (m['status'] ?? '').toString();

@@ -7,7 +7,9 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
 import '../../crud/model/field_def.dart';
 import '../../crud/model/module_config.dart';
+import '../logic/partner_revenue.dart';
 import 'partner_insights.dart';
+import 'partner_overdue.dart';
 
 class PartnerRepository {
   final Dio _dio = sl<DioClient>().dio;
@@ -23,26 +25,23 @@ class PartnerRepository {
 
   /// Sayfali liste: items + toplam kayit (pager icin).
   ///
-  /// [role]: `customer` | `supplier` | `debtor` | null.
-  /// `debtor` = vadesi gecmis odemesi olan partner. API'de boyle bir filtre
-  /// YOK; id kumesi [overduePartnerIds] ile cikarilip yerelde suzuluyor.
-  /// Kume hazirsa [overdueIds] ile gecirilerek tekrar istek atilmasi onlenir.
+  /// [role]: `customer` | `supplier` | null.
+  /// [overdue]: yalniz vadesi gecmis, odenmemis satis taksiti olan partnerler
+  /// (`GET /customers?overdue=true`, "Borçlu" hizli filtresi). Her kayit
+  /// gecikmis toplamini `overdue_amount` (TRY) ile tasir; rozet bunu okur.
   Future<({List<Map<String, dynamic>> items, int total})> listPaged({
     String? q,
     String? role,
+    bool overdue = false,
     int page = 1,
     int limit = 20,
-    Set<String>? overdueIds,
   }) async {
-    if (role == 'debtor') {
-      return _debtorsPaged(
-          q: q, page: page, limit: limit, overdueIds: overdueIds);
-    }
     final resp = await _dio.get('/customers', queryParameters: {
       'page': page,
       'limit': limit,
       if (q != null && q.isNotEmpty) 'q': q,
       if (role != null && role.isNotEmpty) 'role': role,
+      if (overdue) 'overdue': 'true',
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
@@ -52,40 +51,20 @@ class PartnerRepository {
     );
   }
 
-  Future<({List<Map<String, dynamic>> items, int total})> _debtorsPaged({
-    String? q,
-    int page = 1,
-    int limit = 20,
-    Set<String>? overdueIds,
-  }) async {
-    final ids = overdueIds ?? await overduePartnerIds();
-    if (ids.isEmpty) return (items: <Map<String, dynamic>>[], total: 0);
-    final all = await listPaged(q: q, limit: _maxLimit);
-    final hit = all.items
-        .where((m) => ids.contains((m['id'] ?? '').toString()))
-        .toList();
-    final from = ((page - 1) * limit).clamp(0, hit.length);
-    final to = (from + limit).clamp(0, hit.length);
-    return (items: hit.sublist(from, to), total: hit.length);
-  }
-
-  /// Filtre ciplerinin sayaclari. Tumu/Musteri/Tedarikci gercek toplamlardir
-  /// (limit=1 ile yalnizca meta.total okunur); "Borclu" [overdueIds] kumesiyle
-  /// eslesen partner sayisidir.
+  /// Filtre ciplerinin sayaclari: her filtre icin limit=1 ile yalnizca
+  /// meta.total okunur (4 hafif istek).
   /// TODO(api): GET /customers/stats gelince tek istege dusecek.
-  Future<PartnerFilterCounts> filterCounts(
-      {String? q, Set<String>? overdueIds}) async {
-    Future<int> totalOf(String? role) async {
-      final r =
-          await listPaged(q: q, role: role, limit: 1, overdueIds: overdueIds);
+  Future<PartnerFilterCounts> filterCounts({String? q}) async {
+    Future<int> totalOf({String? role, bool overdue = false}) async {
+      final r = await listPaged(q: q, role: role, overdue: overdue, limit: 1);
       return r.total;
     }
 
     final results = await Future.wait([
-      totalOf(null),
-      totalOf('customer'),
-      totalOf('supplier'),
-      totalOf('debtor'),
+      totalOf(),
+      totalOf(role: 'customer'),
+      totalOf(role: 'supplier'),
+      totalOf(overdue: true),
     ]);
     return PartnerFilterCounts(
       all: results[0],
@@ -93,6 +72,20 @@ class PartnerRepository {
       supplier: results[2],
       debtor: results[3],
     );
+  }
+
+  /// Partnerin vadesi gecmis, odenmemis satis taksitleri
+  /// (GET /customers/:id/overdue; tanim API'de).
+  Future<PartnerOverdue> overdue(String id) async {
+    final resp = await _dio.get('/customers/$id/overdue');
+    return PartnerOverdue.fromJson(
+        Map<String, dynamic>.from(resp.data['data'] as Map));
+  }
+
+  /// Sirket kaydi (ad, iletisim) — hatirlatma imzasi icin.
+  Future<Map<String, dynamic>> company() async {
+    final resp = await _dio.get('/companies');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -126,6 +119,7 @@ class PartnerRepository {
   static const _insightScan = _maxLimit;
 
   /// Detaydaki ciro / odeme / urun / siparis kartlarinin verisi.
+  /// (Vadesi gecen odemeler ayri: [overdue].)
   ///
   /// Dort istek atar:
   ///   GET /orders?customer_id=..&limit=100    (created_at DESC)
@@ -148,23 +142,10 @@ class PartnerRepository {
     final now = DateTime.now();
     final since12m = DateTime(now.year - 1, now.month, now.day);
 
-    // --- siparisler
-    var revenue12m = 0.0;
-    var hasOverdue = false;
-    for (final o in orders.items) {
-      final d = DateTime.tryParse((o['order_date'] ?? '').toString());
-      if (d != null && d.isAfter(since12m)) {
-        revenue12m += _try(o['grand_total'], o['fx_rate_to_try']);
-      }
-      final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
-      final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-      if (_isDebt(o) &&
-          remaining > 0 &&
-          due != null &&
-          due.isBefore(DateTime(now.year, now.month, now.day))) {
-        hasOverdue = true;
-      }
-    }
+    // --- siparisler (vade gecikmesi burada hesaplanmaz: GET /customers/:id/overdue)
+    // 12 ay ciro: yalniz gecerli satislar (taslak/iptal/alis haric) — partner_revenue.dart.
+    final revenue12m = revenueSince(orders.items, since12m,
+        (o) => _try(o['grand_total'], o['fx_rate_to_try']));
     final recentOrders = [
       for (final o in orders.items.take(3)) _toRecentOrder(o),
     ];
@@ -227,45 +208,7 @@ class PartnerRepository {
           recent: recentPayments),
       topProducts: topProducts,
       recentOrders: recentOrders,
-      hasOverdue: hasOverdue,
     );
-  }
-
-  /// Vadesi gecmis, odenmemis siparisi olan partnerlerin id kumesi.
-  /// Liste ekranindaki "Borçlu" rozeti bunu kullanir.
-  ///
-  /// Toplu bir "gecikmis" filtresi olmadigi icin odemesi tamamlanmamis
-  /// siparisler (payment_status = unpaid | partial) taranir.
-  /// TODO(api): GET /orders?due_before=... ya da GET /customers?overdue=true
-  /// eklenince tek istege duser ve [_insightScan] tavani kalkar.
-  Future<Set<String>> overduePartnerIds() async {
-    final today = DateTime.now();
-    final midnight = DateTime(today.year, today.month, today.day);
-    final batches = await Future.wait([
-      _ordersByPaymentStatus('unpaid'),
-      _ordersByPaymentStatus('partial'),
-    ]);
-    final out = <String>{};
-    for (final batch in batches) {
-      for (final o in batch) {
-        final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
-        final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-        if (_isDebt(o) &&
-            remaining > 0 &&
-            due != null &&
-            due.isBefore(midnight)) {
-          out.add((o['customer_id'] ?? '').toString());
-        }
-      }
-    }
-    out.remove('');
-    return out;
-  }
-
-  /// Taslak teklif ve iptal edilmis siparis borc degildir (gecikme sayilmaz).
-  static bool _isDebt(Map<String, dynamic> o) {
-    final st = (o['status'] ?? '').toString();
-    return st != 'draft' && st != 'cancelled';
   }
 
   Future<({List<Map<String, dynamic>> items, int total})> _orders(
@@ -281,17 +224,6 @@ class PartnerRepository {
       items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
       total: total
     );
-  }
-
-  Future<List<Map<String, dynamic>>> _ordersByPaymentStatus(
-      String status) async {
-    final resp = await _dio.get('/orders', queryParameters: {
-      'payment_status': status,
-      'page': 1,
-      'limit': _insightScan,
-    });
-    final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   /// Partnerin BIZE yaptigi odemeler (direction = in).

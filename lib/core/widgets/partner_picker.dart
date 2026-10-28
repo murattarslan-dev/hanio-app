@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/network/api_error.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../network/api_error.dart';
+import '../theme/app_theme.dart';
 
 /// Arama fonksiyonu: ada gore sunucuda arar (bos sorgu = son eklenenler).
 typedef PartnerSearch = Future<List<Map<String, dynamic>>> Function(String q);

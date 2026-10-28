@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/contact_links.dart';
 import '../../data/document_share.dart';
 import '../../data/order_repository.dart';
 import '../../logic/order_document.dart';
@@ -32,16 +33,6 @@ Future<void> _open(BuildContext context, Future<OrderDocument> doc) =>
       constraints: const BoxConstraints(maxWidth: 560),
       builder: (_) => _ShareSheet(doc: doc),
     );
-
-/// WhatsApp (wa.me) icin numara: yalniz rakam, ulke kodlu. TR yerel
-/// formatlari (05xx..., 5xx...) 90 ile tamamlanir.
-String whatsappNumber(String raw) {
-  var d = raw.replaceAll(RegExp(r'\D'), '');
-  if (d.startsWith('00')) d = d.substring(2);
-  if (d.length == 11 && d.startsWith('0')) d = '90${d.substring(1)}';
-  if (d.length == 10 && d.startsWith('5')) d = '90$d';
-  return d;
-}
 
 enum _Channel { email, whatsapp }
 
@@ -179,15 +170,13 @@ class _ShareSheetState extends State<_ShareSheet> {
         : 'Merhaba$who, ${company.isEmpty ? '' : '$company '}${title.toLowerCase()} belgemizi ekte iletiyoruz.';
   }
 
-  static final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
   void _snack(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _send() async {
     final d = _doc!;
     final to = _target;
-    if (_channel == _Channel.email && !_emailRe.hasMatch(to)) {
+    if (_channel == _Channel.email && !emailPattern.hasMatch(to)) {
       return _snack('Geçerli bir e-posta adresi girin');
     }
     if (_channel == _Channel.whatsapp && whatsappNumber(to).length < 10) {

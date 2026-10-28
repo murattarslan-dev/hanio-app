@@ -12,6 +12,7 @@ import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../data/product_repository.dart';
 import '../products_module.dart';
+import 'widgets/category_field.dart';
 
 class ProductFormPage extends StatefulWidget {
   const ProductFormPage(
@@ -49,6 +50,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
   String? _image;
   bool _loading = true, _saving = false, _uploading = false;
 
+  /// Sirketin mevcut kategorileri (kategori alaninda otomatik tamamlama).
+  List<String> _categories = const [];
+
   static const _keys = [
     'name',
     'sku',
@@ -75,6 +79,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     _c['tax_rate']!.addListener(() {
       if (mounted) setState(() {});
     });
+    _loadCategories();
     if (widget.id == null) {
       _c['unit']!.text = 'adet';
       _c['barcode']!.text = widget.initialBarcode?.trim() ?? '';
@@ -84,6 +89,20 @@ class _ProductFormPageState extends State<ProductFormPage> {
       _loading = false;
     } else {
       _load();
+    }
+  }
+
+  /// Mevcut kategoriler alinamazsa alan duz metin olarak calismaya devam eder.
+  Future<void> _loadCategories() async {
+    try {
+      final f = await _repo.facets();
+      final cats = ((f['categories'] as List?) ?? const [])
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(growable: false);
+      if (mounted && cats.isNotEmpty) setState(() => _categories = cats);
+    } catch (_) {
+      // sessiz: oneri olmadan serbest metin
     }
   }
 
@@ -278,9 +297,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     const SizedBox(height: 14),
                     _labeled(
                         'Kategori',
-                        _input('category',
-                            hint:
-                                'Örn. Abutment (paket haklarında kullanılır)')),
+                        CategoryField(
+                          controller: _c['category']!,
+                          categories: _categories,
+                          style: TextStyle(fontSize: 14, color: p.onSurface),
+                          decoration: _dec(
+                              'Örn. Abutment (paket haklarında kullanılır)'),
+                        )),
                     const SizedBox(height: 14),
                     _labeled('Seri / lot takibi (ÜTS)', _trackingSel()),
                     const SizedBox(height: 14),

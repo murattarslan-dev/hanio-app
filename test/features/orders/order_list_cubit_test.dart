@@ -142,8 +142,126 @@ void main() {
         10.0,
         500.0,
         1,
-        20
+        20,
+        ''
       ]);
+      await cubit.close();
+    });
+
+    test('setQuery aramayi q olarak iletir, sayfayi 1\'e alir', () async {
+      final repo = MockOrderRepository(total: 100);
+      final cubit = OrderListCubit(repo);
+      await _settle();
+      cubit.setPage(2);
+      await _settle();
+
+      cubit.setQuery('yildiz');
+      await _settle();
+      expect(cubit.state.page, 1);
+      expect(cubit.state.filter.query, 'yildiz');
+      expect(repo.calls['list']![10], 'yildiz');
+
+      // Ayni metin tekrar: istek yok.
+      final n = repo.countOf('list');
+      cubit.setQuery(' yildiz ');
+      await _settle();
+      expect(repo.countOf('list'), n);
+      await cubit.close();
+    });
+
+    test('filtre isActive: arama kutusu ve cipler sayilir', () {
+      expect(const OrderFilter().isActive, isFalse);
+      expect(const OrderFilter(query: '  ').isActive, isFalse);
+      expect(const OrderFilter(query: 'a').isActive, isTrue);
+      expect(const OrderFilter(status: 'draft').isActive, isTrue);
+      expect(const OrderFilter(customerId: 'c1').isActive, isTrue);
+      expect(const OrderFilter(customerId: 'c1').advancedCount, 1);
+    });
+
+    test('withCustomer id ile adi birlikte yazar, null ikisini de kaldirir',
+        () {
+      const f = OrderFilter(status: 'draft');
+      final w = f.withCustomer('c1', name: 'Yildiz');
+      expect(w.customerId, 'c1');
+      expect(w.customerName, 'Yildiz');
+      expect(w.status, 'draft');
+      final c = w.withCustomer(null, name: 'x');
+      expect(c.customerId, isNull);
+      expect(c.customerName, isNull);
+    });
+
+    test('clearAll tum filtreleri ve aramayi kaldirir', () async {
+      final repo = MockOrderRepository();
+      final cubit = OrderListCubit(repo);
+      await _settle();
+      cubit.applyFilter(
+          const OrderFilter(status: 'draft', query: 'abc', customerId: 'c1'));
+      await _settle();
+      cubit.clearAll();
+      await _settle();
+      expect(cubit.state.filter, const OrderFilter());
+      expect(repo.calls['list']![10], '');
+      await cubit.close();
+    });
+
+    test('rota ile verilen musteri: filtreli acilir, adi listeden cozulur',
+        () async {
+      final repo = MockOrderRepository(orders: [
+        {'id': 'o1', 'customer_id': 'c9', 'customer_name': 'Kaya Insaat'},
+      ]);
+      final cubit = OrderListCubit(repo, customerId: 'c9');
+      await _settle();
+      expect(repo.calls['list']![3], 'c9');
+      expect(cubit.state.filter.customerId, 'c9');
+      expect(cubit.state.filter.customerName, 'Kaya Insaat');
+      expect(repo.countOf('customerDetail'), 0);
+      await cubit.close();
+    });
+
+    test('musteri adi listede yoksa sunucudan cozulur; hata adsiz birakir',
+        () async {
+      final repo = MockOrderRepository(partners: [
+        {'id': 'c9', 'name': 'Kaya Insaat'}
+      ])
+        ..failOn.add('partnerNames');
+      final cubit = OrderListCubit(repo, customerId: 'c9');
+      await _settle();
+      expect(cubit.state.filter.customerName, 'Kaya Insaat');
+      expect(repo.countOf('customerDetail'), 1);
+      await cubit.close();
+
+      final repo2 = MockOrderRepository()
+        ..failOn.addAll({'partnerNames', 'customerDetail'});
+      final cubit2 = OrderListCubit(repo2, customerId: 'c9');
+      await _settle();
+      expect(cubit2.state.status, OrderListStatus.loaded);
+      expect(cubit2.state.filter.customerId, 'c9');
+      expect(cubit2.state.filter.customerName, isNull);
+      await cubit2.close();
+    });
+
+    test('bos musteri parametresi filtre saymaz', () async {
+      final repo = MockOrderRepository();
+      final cubit = OrderListCubit(repo, customerId: ' ');
+      await _settle();
+      expect(cubit.state.filter.customerId, isNull);
+      expect(repo.calls['list']![3], isNull);
+      await cubit.close();
+    });
+
+    test('eski yanit yeni aramanin ustune yazilmaz', () async {
+      final repo = MockOrderRepository(orders: [
+        {'id': 'o1'}
+      ]);
+      final cubit = OrderListCubit(repo);
+      await _settle();
+      // Iki arama pes pese: yalniz sonuncusu listeye yazilir.
+      cubit.setQuery('a');
+      cubit.setQuery('ab');
+      await _settle();
+      expect(cubit.state.filter.query, 'ab');
+      expect(cubit.state.status, OrderListStatus.loaded);
+      expect(repo.calls['list']![10], 'ab');
       await cubit.close();
     });
 

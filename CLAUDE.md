@@ -63,9 +63,19 @@ Kısa özet (bunları bozma):
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.
+- Ürün kategorisi serbest metindir ama formda `CategoryField` (`features/products/
+  presentation/widgets/`) mevcut kategorilerden (`/products/facets`) otomatik tamamlama
+  verir; eşleme kuralı `logic/category_suggestions.dart` (Türkçe I/İ duyarsız, önce
+  başlayanlar). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
   paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
+- Siparişler listesi (`features/orders`): üstte arama kutusu (`q`: müşteri adı / sipariş kodu,
+  sunucuda), hızlı durum/ödeme çipleri ve "Filtre" paneli (müşteri `PartnerPickerField` ile
+  sunucuda aranır; teslim, tarih, tutar). `OrderRoutes.forCustomer(id)` /
+  `context.goOrders(customerId:)` listeyi o müşteriyle filtreli açar (partner detayı "Tümü").
+  Liste satırında müşteri adı API'nin `customer_name` alanından gelir. Aramalı partner seçici
+  `core/widgets/partner_picker.dart`'tadır.
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).
@@ -74,10 +84,22 @@ Kısa özet (bunları bozma):
   detaydan iptal edilir (API ters kayıt yazar). Aktif iadesi olan sipariş iptal edilemez
   (`orderHasReturns`). Partner seçimi sunucuda aranır (`PartnerPickerField`). Hızlı menüde
   "İade oluştur", "Değişim gir", "Barkod tara".
+- Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
+  ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
+  `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).
+  "Ödeme iste" (`payment_request_sheet.dart`) satış + ödeme bilgili şablonu
+  (`logic/payment_reminder.dart`, testli) siparişteki yetkiliye / diğer bağlantılara WhatsApp
+  (wa.me) ya da cihazın e-posta uygulamasıyla (mailto) açar; sunucuya bir şey gitmez.
+  wa.me/mailto yardımcıları `core/utils/contact_links.dart`.
 - Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.
+  Satış siparişi iptal edilince API hakkı iade eder (`kind=refund`, +1); iptal kesindir,
+  iptal edilen sipariş yeniden açılamaz. Hak geçmişi etiketleri `settings/logic/credit_entry.dart`.
   Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
+- Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
+  `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
+  dashboard `validSale` tanımıyla aynı.
 - Satış teklifi yalnızca imzayla onaylanır: "Alışverişi Onayla" `signing` modülündeki onay
   panelini açar (uzaktan imza linki ya da ıslak imza PDF'i). Müşterinin imza sayfası
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.

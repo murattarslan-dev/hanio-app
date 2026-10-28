@@ -115,13 +115,17 @@ class _DetailView extends StatelessWidget {
           from == 'draft'
               ? 'Teklif iptal edilsin mi?'
               : 'Sipariş iptal edilsin mi?',
-          from == 'draft'
-              ? ['Teklif iptal edilir; cari hesap etkilenmez.']
-              : [
-                  'Cari hesaba yazılan tutar ($total) geri alınır.',
-                  'Siparişe dağıtılmış tahsilatlar $party avansına döner.',
-                  'Yapılmış teslimatlar ve stok hareketleri geri alınmaz.',
-                ],
+          [
+            if (from == 'draft')
+              'Teklif iptal edilir; cari hesap etkilenmez.'
+            else ...[
+              'Cari hesaba yazılan tutar ($total) geri alınır.',
+              'Siparişe dağıtılmış tahsilatlar $party avansına döner.',
+              'Yapılmış teslimatlar ve stok hareketleri geri alınmaz.',
+            ],
+            if (!purchase) 'Teklif için harcanan hak iade edilir.',
+            'İptal kesindir; sipariş yeniden açılamaz.',
+          ],
           'İptal et',
           true,
         ),
