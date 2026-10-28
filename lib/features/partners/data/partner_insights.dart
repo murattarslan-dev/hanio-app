@@ -1,7 +1,7 @@
 /// Partner detayindaki ciro / odeme / urun / siparis kartlarinin veri modelleri.
 ///
 /// Kaynaklar ([PartnerRepository.insights] icinde):
-///   - Son Siparisler, Siparis Adedi, 12 Ay Ciro, vade gecikmesi
+///   - Son Siparisler, Siparis Adedi, 12 Ay Ciro
 ///       -> GET /orders?customer_id=...   (created_at DESC)
 ///   - Bize Odemeler (7 aylik cubuk + son odemeler)
 ///       -> GET /payments?customer_id=... (received_at DESC, direction=in)
@@ -19,7 +19,6 @@ class PartnerInsights {
     required this.payments,
     required this.topProducts,
     required this.recentOrders,
-    this.hasOverdue = false,
   });
 
   /// KPI: son 12 ayin cirosu (siparislerden).
@@ -36,9 +35,6 @@ class PartnerInsights {
   /// En cok alinan urunler (GET /customers/:id/top-products).
   final List<PartnerTopProduct> topProducts;
   final List<PartnerRecentOrder> recentOrders;
-
-  /// Vadesi gecmis, odenmemis siparisi var mi? ("Borçlu" rozeti)
-  final bool hasOverdue;
 
   static const empty = PartnerInsights(
     revenue12m: 0,

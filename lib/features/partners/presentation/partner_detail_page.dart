@@ -8,14 +8,18 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/location_picker.dart';
+import '../../auth/logic/auth_cubit.dart';
 import '../../entitlements/entitlements_module.dart';
 import '../../orders/orders_module.dart';
 import '../data/partner_insights.dart';
+import '../data/partner_overdue.dart';
 import '../data/partner_repository.dart';
 import '../logic/partner_detail_cubit.dart';
 import '../partners_module.dart';
 import 'widgets/partner_contact_dialog.dart';
+import 'widgets/partner_overdue_card.dart';
 import 'widgets/partner_visuals.dart';
+import 'widgets/payment_request_sheet.dart';
 
 /// Partner detayi — tasarim prototipindeki kart duzeni.
 /// Mobil: tek sutun. Web: geri baglantisi + 4'lu KPI + iki sutun.
@@ -120,6 +124,25 @@ class _View extends StatelessWidget {
     if (context.mounted) context.read<PartnerDetailCubit>().load();
   }
 
+  /// "Ödeme iste": satirin siparisine ait tum gecikmis taksitlerle hatirlatma
+  /// sheet'i. Imzadaki temsilci adi oturumdaki kullanicidir.
+  void _requestPayment(
+      BuildContext context, PartnerDetailState s, PartnerOverdueInstallment t) {
+    String sender = '';
+    try {
+      sender = context.read<AuthCubit>().state.user?.name ?? '';
+    } catch (_) {
+      // AuthCubit yok (test) — imza yalniz sirket adiyla
+    }
+    showPaymentRequestSheet(
+      context,
+      partner: s.partner,
+      contacts: s.contacts,
+      installments: s.overdue.ofOrder(t.orderId),
+      senderName: sender,
+    );
+  }
+
   // ------------------------------------------------------------ iskelet
   @override
   Widget build(BuildContext context) {
@@ -155,9 +178,13 @@ class _View extends StatelessWidget {
       _HeaderCard(
           id: id,
           partner: s.partner,
-          overdue: s.insights.hasOverdue,
+          overdue: s.overdue.isNotEmpty,
           onToggleActive: () => _toggleActive(context, s.partner)),
       _kpis(context, s, columns: 2),
+      if (s.overdue.isNotEmpty)
+        PartnerOverdueCard(
+            overdue: s.overdue,
+            onRequest: (t) => _requestPayment(context, s, t)),
       _InfoCard(partner: s.partner),
       _LocationCard(partner: s.partner),
       _ContactsCard(
@@ -185,6 +212,10 @@ class _View extends StatelessWidget {
 
   Widget _web(BuildContext context, PartnerDetailState s) {
     final left = <Widget>[
+      if (s.overdue.isNotEmpty)
+        PartnerOverdueCard(
+            overdue: s.overdue,
+            onRequest: (t) => _requestPayment(context, s, t)),
       if (_isCustomer(s))
         CustomerEntitlementsCard(
           customerId: id,
@@ -211,7 +242,7 @@ class _View extends StatelessWidget {
       _HeaderCard(
           id: id,
           partner: s.partner,
-          overdue: s.insights.hasOverdue,
+          overdue: s.overdue.isNotEmpty,
           wide: true,
           onToggleActive: () => _toggleActive(context, s.partner)),
       const SizedBox(height: 14),

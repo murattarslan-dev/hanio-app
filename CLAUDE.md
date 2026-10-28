@@ -74,6 +74,13 @@ Kısa özet (bunları bozma):
   detaydan iptal edilir (API ters kayıt yazar). Aktif iadesi olan sipariş iptal edilemez
   (`orderHasReturns`). Partner seçimi sunucuda aranır (`PartnerPickerField`). Hızlı menüde
   "İade oluştur", "Değişim gir", "Barkod tara".
+- Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
+  ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
+  `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).
+  "Ödeme iste" (`payment_request_sheet.dart`) satış + ödeme bilgili şablonu
+  (`logic/payment_reminder.dart`, testli) siparişteki yetkiliye / diğer bağlantılara WhatsApp
+  (wa.me) ya da cihazın e-posta uygulamasıyla (mailto) açar; sunucuya bir şey gitmez.
+  wa.me/mailto yardımcıları `core/utils/contact_links.dart`.
 - Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.

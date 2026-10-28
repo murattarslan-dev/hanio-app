@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
 import '../data/partner_insights.dart';
+import '../data/partner_overdue.dart';
 import '../data/partner_repository.dart';
 
 enum PartnerDetailStatus { loading, loaded, error }
@@ -13,6 +14,7 @@ class PartnerDetailState extends Equatable {
     this.partner = const {},
     this.contacts = const [],
     this.insights = PartnerInsights.empty,
+    this.overdue = PartnerOverdue.empty,
     this.error,
   });
 
@@ -22,10 +24,15 @@ class PartnerDetailState extends Equatable {
 
   /// Ciro / odeme / urun / siparis kartlari — bkz. [PartnerRepository.insights].
   final PartnerInsights insights;
+
+  /// Vadesi gecmis, odenmemis taksitler — bkz. [PartnerRepository.overdue].
+  /// Basliktaki "Borçlu" rozeti ve "Vadesi Geçen Ödemeler" karti bunu okur.
+  final PartnerOverdue overdue;
   final String? error;
 
   @override
-  List<Object?> get props => [status, partner, contacts, insights, error];
+  List<Object?> get props =>
+      [status, partner, contacts, insights, overdue, error];
 }
 
 class PartnerDetailCubit extends Cubit<PartnerDetailState> {
@@ -43,12 +50,14 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
       final results = await Future.wait([
         _repo.contacts(id),
         _repo.insights(id),
+        _repo.overdue(id),
       ]);
       emit(PartnerDetailState(
           status: PartnerDetailStatus.loaded,
           partner: partner,
           contacts: results[0] as List<Map<String, dynamic>>,
-          insights: results[1] as PartnerInsights));
+          insights: results[1] as PartnerInsights,
+          overdue: results[2] as PartnerOverdue));
     } catch (e) {
       emit(PartnerDetailState(
           status: PartnerDetailStatus.error, error: apiErrorMessage(e)));

@@ -65,12 +65,17 @@ bool isPassivePartner(Map<String, dynamic> m) =>
     (m['status'] ?? '') == 'passive';
 
 /// "Borçlu" kirmizi rozeti — YALNIZCA vadesi gecmis odemesi olan partnerlerde.
+/// [amount] verilirse gecikmis toplam da yazilir ("Borçlu · 12 B TRY").
 class PartnerDebtorChip extends StatelessWidget {
-  const PartnerDebtorChip({super.key});
+  const PartnerDebtorChip({super.key, this.amount});
+  final double? amount;
 
   @override
-  Widget build(BuildContext context) =>
-      const HanioChip('Borçlu', tone: HanioTone.danger);
+  Widget build(BuildContext context) => HanioChip(
+      amount == null || amount! <= 0
+          ? 'Borçlu'
+          : 'Borçlu · ${tlCompact(amount)}',
+      tone: HanioTone.danger);
 }
 
 // ---------------------------------------------------------------------------
