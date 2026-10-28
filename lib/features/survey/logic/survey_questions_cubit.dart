@@ -34,7 +34,8 @@ class SurveyQuestionsCubit extends Cubit<SurveyQState> {
       final items = await _repo.questions(all: true);
       emit(SurveyQState(status: SurveyQStatus.loaded, items: items));
     } catch (e) {
-      emit(SurveyQState(status: SurveyQStatus.error, error: apiErrorMessage(e)));
+      emit(
+          SurveyQState(status: SurveyQStatus.error, error: apiErrorMessage(e)));
     }
   }
 

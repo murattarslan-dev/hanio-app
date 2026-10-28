@@ -52,7 +52,8 @@ class OrderFilter extends Equatable {
         status: status ?? this.status,
         paymentStatus: paymentStatus ?? this.paymentStatus,
         deliveryStatus: deliveryStatus ?? this.deliveryStatus,
-        customerId: customerId == _keep ? this.customerId : customerId as String?,
+        customerId:
+            customerId == _keep ? this.customerId : customerId as String?,
         dateFrom: dateFrom == _keep ? this.dateFrom : dateFrom as String?,
         dateTo: dateTo == _keep ? this.dateTo : dateTo as String?,
         minTotal: minTotal == _keep ? this.minTotal : minTotal as double?,
@@ -60,8 +61,16 @@ class OrderFilter extends Equatable {
       );
 
   @override
-  List<Object?> get props =>
-      [status, paymentStatus, deliveryStatus, customerId, dateFrom, dateTo, minTotal, maxTotal];
+  List<Object?> get props => [
+        status,
+        paymentStatus,
+        deliveryStatus,
+        customerId,
+        dateFrom,
+        dateTo,
+        minTotal,
+        maxTotal
+      ];
 }
 
 class OrderListState extends Equatable {
@@ -112,7 +121,8 @@ class OrderListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, names, filter, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, names, filter, page, pageSize, total, error];
 }
 
 class OrderListCubit extends Cubit<OrderListState> {
@@ -144,9 +154,14 @@ class OrderListCubit extends Cubit<OrderListState> {
           names = await _repo.partnerNames();
         } catch (_) {}
       }
-      emit(state.copyWith(status: OrderListStatus.loaded, items: r.items, total: r.total, names: names));
+      emit(state.copyWith(
+          status: OrderListStatus.loaded,
+          items: r.items,
+          total: r.total,
+          names: names));
     } catch (e) {
-      emit(state.copyWith(status: OrderListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: OrderListStatus.error, error: apiErrorMessage(e)));
     }
   }
 
@@ -156,7 +171,8 @@ class OrderListCubit extends Cubit<OrderListState> {
   }
 
   void setPayment(String p) {
-    emit(state.copyWith(filter: state.filter.copyWith(paymentStatus: p), page: 1));
+    emit(state.copyWith(
+        filter: state.filter.copyWith(paymentStatus: p), page: 1));
     load();
   }
 

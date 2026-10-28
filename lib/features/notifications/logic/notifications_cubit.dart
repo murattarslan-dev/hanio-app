@@ -48,12 +48,14 @@ class NotificationsState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, page, total, unread, loadingMore, error];
+  List<Object?> get props =>
+      [status, items, page, total, unread, loadingMore, error];
 }
 
 /// Bildirim kutusu. [onUnread] okunmamis sayisi degisince (rozet) cagrilir.
 class NotificationsCubit extends Cubit<NotificationsState> {
-  NotificationsCubit(this._repo, {this.onUnread}) : super(const NotificationsState()) {
+  NotificationsCubit(this._repo, {this.onUnread})
+      : super(const NotificationsState()) {
     load();
   }
 
@@ -67,10 +69,15 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     try {
       final r = await _repo.list(page: 1, limit: pageSize);
       emit(state.copyWith(
-          status: NotificationsStatus.loaded, items: r.items, page: 1, total: r.total, unread: r.unread));
+          status: NotificationsStatus.loaded,
+          items: r.items,
+          page: 1,
+          total: r.total,
+          unread: r.unread));
       onUnread?.call(r.unread);
     } catch (e) {
-      emit(state.copyWith(status: NotificationsStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: NotificationsStatus.error, error: apiErrorMessage(e)));
     }
   }
 
@@ -99,7 +106,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     if (n.isRead) return;
     final now = DateTime.now();
     emit(state.copyWith(
-      items: [for (final x in state.items) x.id == n.id ? x.markedRead(now) : x],
+      items: [
+        for (final x in state.items) x.id == n.id ? x.markedRead(now) : x
+      ],
       unread: state.unread > 0 ? state.unread - 1 : 0,
     ));
     onUnread?.call(state.unread);
@@ -116,7 +125,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     try {
       await _repo.markAllRead();
       final now = DateTime.now();
-      emit(state.copyWith(items: [for (final x in state.items) x.markedRead(now)], unread: 0));
+      emit(state.copyWith(
+          items: [for (final x in state.items) x.markedRead(now)], unread: 0));
       onUnread?.call(0);
       return null;
     } catch (e) {

@@ -43,7 +43,9 @@ class _ChecksView extends StatelessWidget {
                 label: 'Portföyde',
                 value: totals.isEmpty
                     ? '0'
-                    : totals.entries.map((e) => money(e.value, currency: e.key)).join(' + '),
+                    : totals.entries
+                        .map((e) => money(e.value, currency: e.key))
+                        .join(' + '),
               ),
               HanioKpiTile(
                 label: '7 gün içinde vade',
@@ -62,7 +64,11 @@ class _ChecksView extends StatelessWidget {
             onSelect: cubit.setFilter,
           ),
           HanioFilterChips(
-            filters: const [HanioFilter('', 'Çek + Senet'), HanioFilter('promissory_note', 'Senet'), HanioFilter('check', 'Çek')],
+            filters: const [
+              HanioFilter('', 'Çek + Senet'),
+              HanioFilter('promissory_note', 'Senet'),
+              HanioFilter('check', 'Çek')
+            ],
             selected: s.kind,
             onSelect: cubit.setKind,
           ),
@@ -74,21 +80,34 @@ class _ChecksView extends StatelessWidget {
 
   List<Widget> _body(BuildContext context, ChecksState s) {
     if (s.status == ChecksStatus.error && s.items.isEmpty) {
-      return [HanioError(message: s.error, onRetry: () => context.read<ChecksCubit>().load())];
+      return [
+        HanioError(
+            message: s.error, onRetry: () => context.read<ChecksCubit>().load())
+      ];
     }
     if (s.status == ChecksStatus.loading && s.items.isEmpty) {
-      return [const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))];
+      return [
+        const Padding(
+            padding: EdgeInsets.all(30),
+            child: Center(child: CircularProgressIndicator()))
+      ];
     }
     if (s.items.isEmpty) {
       return [
         HanioEmptyState(
           icon: Icons.description_outlined,
-          title: s.filter == 'in_portfolio' ? 'Portföyde çek/senet yok' : 'Kayıt yok',
+          title: s.filter == 'in_portfolio'
+              ? 'Portföyde çek/senet yok'
+              : 'Kayıt yok',
           subtitle: 'Çek ya da senetle alınan tahsilatlar burada listelenir.',
         ),
       ];
     }
-    return [for (final c in s.items) CheckListTile(check: c, onTap: () => context.goCheckDetail('${c['id']}'))];
+    return [
+      for (final c in s.items)
+        CheckListTile(
+            check: c, onTap: () => context.goCheckDetail('${c['id']}'))
+    ];
   }
 }
 
@@ -124,7 +143,9 @@ class CheckListTile extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: senet ? p.accentBg : p.primaryTint, borderRadius: BorderRadius.circular(11)),
+        decoration: BoxDecoration(
+            color: senet ? p.accentBg : p.primaryTint,
+            borderRadius: BorderRadius.circular(11)),
         child: Icon(senet ? Icons.description_outlined : Icons.receipt_outlined,
             size: 19, color: senet ? p.accentInk : p.primaryInk),
       ),
@@ -133,28 +154,37 @@ class CheckListTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(who.isEmpty ? when : '$who\n$when', maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-        Text(money(c['amount'], currency: (c['currency'] ?? 'TRY').toString()),
-            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.onSurface)),
-        const SizedBox(height: 4),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          if (files > 0) ...[
-            Icon(Icons.attach_file, size: 13, color: p.ink3),
-            Text('$files', style: TextStyle(fontSize: 11.5, color: p.ink3)),
-            const SizedBox(width: 6),
-          ],
-          HanioChip(
-            checkStatusLabels[status] ?? status,
-            tone: soon
-                ? HanioTone.amber
-                : status == 'in_portfolio'
-                    ? HanioTone.teal
-                    : HanioTone.neutral,
-            icon: soon ? Icons.schedule : null,
-          ),
-        ]),
-      ]),
+      subtitle: Text(who.isEmpty ? when : '$who\n$when',
+          maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+                money(c['amount'],
+                    currency: (c['currency'] ?? 'TRY').toString()),
+                style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
+            const SizedBox(height: 4),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (files > 0) ...[
+                Icon(Icons.attach_file, size: 13, color: p.ink3),
+                Text('$files', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                const SizedBox(width: 6),
+              ],
+              HanioChip(
+                checkStatusLabels[status] ?? status,
+                tone: soon
+                    ? HanioTone.amber
+                    : status == 'in_portfolio'
+                        ? HanioTone.teal
+                        : HanioTone.neutral,
+                icon: soon ? Icons.schedule : null,
+              ),
+            ]),
+          ]),
     );
   }
 }

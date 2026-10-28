@@ -10,11 +10,21 @@ void main() {
   });
 
   test('kullanim satiri teklife referans verir', () {
-    final m = {'kind': 'usage', 'delta': -1, 'order_id': 'o1', 'order_code': 'T-12', 'customer_name': 'Alfa'};
+    final m = {
+      'kind': 'usage',
+      'delta': -1,
+      'order_id': 'o1',
+      'order_code': 'T-12',
+      'customer_name': 'Alfa'
+    };
     expect(creditEntryTitle(m), 'T-12 · Alfa');
     expect(creditOrderId(m), 'o1');
-    expect(creditEntryTitle({'kind': 'usage', 'order_id': 'o1', 'customer_name': 'Alfa'}), 'Teklif · Alfa');
-    expect(creditEntryTitle({'kind': 'usage', 'order_id': null}), 'Teklif (silinmiş)');
+    expect(
+        creditEntryTitle(
+            {'kind': 'usage', 'order_id': 'o1', 'customer_name': 'Alfa'}),
+        'Teklif · Alfa');
+    expect(creditEntryTitle({'kind': 'usage', 'order_id': null}),
+        'Teklif (silinmiş)');
     expect(creditOrderId({'kind': 'usage', 'order_id': null}), isNull);
   });
 

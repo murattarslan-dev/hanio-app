@@ -21,10 +21,12 @@ Future<void> showKpiPalette(BuildContext context) {
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: context.palette.background,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     builder: (_) => BlocProvider.value(
       value: cubit,
-      child: const FractionallySizedBox(heightFactor: 0.9, child: _KpiPalette()),
+      child:
+          const FractionallySizedBox(heightFactor: 0.9, child: _KpiPalette()),
     ),
   );
 }
@@ -39,19 +41,33 @@ class _KpiPalette extends StatelessWidget {
       length: KpiModule.values.length,
       child: Column(children: [
         const SizedBox(height: 10),
-        Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line2, borderRadius: BorderRadius.circular(9))),
+        Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+                color: p.line2, borderRadius: BorderRadius.circular(9))),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
           child: Row(children: [
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Kart ekle', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
-                const SizedBox(height: 2),
-                Text('Her kart panelde bir kez yer alır. Boyutu sonradan da değiştirebilirsin.',
-                    style: TextStyle(fontSize: 12.5, color: p.ink2)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Kart ekle',
+                        style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: p.onSurface)),
+                    const SizedBox(height: 2),
+                    Text(
+                        'Her kart panelde bir kez yer alır. Boyutu sonradan da değiştirebilirsin.',
+                        style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                  ]),
             ),
-            IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close), tooltip: 'Kapat'),
+            IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close),
+                tooltip: 'Kapat'),
           ]),
         ),
         TabBar(
@@ -61,11 +77,21 @@ class _KpiPalette extends StatelessWidget {
           unselectedLabelColor: p.ink2,
           indicatorColor: p.primary,
           dividerColor: p.line,
-          tabs: [for (final m in KpiModule.values) Tab(icon: Icon(m.icon, size: 18), text: m.label, iconMargin: const EdgeInsets.only(bottom: 2))],
+          tabs: [
+            for (final m in KpiModule.values)
+              Tab(
+                  icon: Icon(m.icon, size: 18),
+                  text: m.label,
+                  iconMargin: const EdgeInsets.only(bottom: 2))
+          ],
         ),
         Expanded(
           child: TabBarView(children: [
-            for (final m in KpiModule.values) _ModuleTab(defs: [for (final d in kKpiCatalog) if (d.module == m) d]),
+            for (final m in KpiModule.values)
+              _ModuleTab(defs: [
+                for (final d in kKpiCatalog)
+                  if (d.module == m) d
+              ]),
           ]),
         ),
       ]),
@@ -87,7 +113,8 @@ class _ModuleTab extends StatelessWidget {
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
         child: Wrap(spacing: gap, runSpacing: gap, children: [
-          for (final d in defs) SizedBox(width: tileW, child: _PaletteTile(def: d)),
+          for (final d in defs)
+            SizedBox(width: tileW, child: _PaletteTile(def: d)),
         ]),
       );
     });
@@ -121,7 +148,8 @@ class _PaletteTileState extends State<_PaletteTile> {
       decoration: BoxDecoration(
         color: p.surfaceAlt,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: added ? p.primary.withValues(alpha: 0.5) : p.line),
+        border: Border.all(
+            color: added ? p.primary.withValues(alpha: 0.5) : p.line),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(
@@ -134,7 +162,8 @@ class _PaletteTileState extends State<_PaletteTile> {
                 child: KpiCardView(
                   def: def,
                   size: _size,
-                  data: KpiData(state.metric(def.id), period: state.period, loading: state.fetching),
+                  data: KpiData(state.metric(def.id),
+                      period: state.period, loading: state.fetching),
                   interactive: false,
                 ),
               ),
@@ -144,18 +173,26 @@ class _PaletteTileState extends State<_PaletteTile> {
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
-            child: Text(def.title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+            child: Text(def.title,
+                style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
           ),
           if (def.snapshot) const KpiSnapshotTag(),
         ]),
         const SizedBox(height: 2),
-        Text(def.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink2)),
+        Text(def.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: p.ink2)),
         const SizedBox(height: 10),
         Row(children: [
           if (def.sizes.length > 1)
             Expanded(
               child: Wrap(spacing: 6, children: [
-                for (final s in [KpiSize.s, KpiSize.w, KpiSize.l].where(def.sizes.contains))
+                for (final s in [KpiSize.s, KpiSize.w, KpiSize.l]
+                    .where(def.sizes.contains))
                   ChoiceChip(
                     label: Text(s.label),
                     selected: _size == s,
@@ -165,7 +202,9 @@ class _PaletteTileState extends State<_PaletteTile> {
               ]),
             )
           else
-            Expanded(child: Text(_size.label, style: TextStyle(fontSize: 12, color: p.ink3))),
+            Expanded(
+                child: Text(_size.label,
+                    style: TextStyle(fontSize: 12, color: p.ink3))),
           const SizedBox(width: 8),
           added
               ? OutlinedButton.icon(
@@ -174,7 +213,9 @@ class _PaletteTileState extends State<_PaletteTile> {
                   label: const Text('Eklendi'),
                 )
               : FilledButton.icon(
-                  onPressed: () => context.read<DashboardCubit>().addCard(KpiSlot(def.id, _size)),
+                  onPressed: () => context
+                      .read<DashboardCubit>()
+                      .addCard(KpiSlot(def.id, _size)),
                   icon: const Icon(Icons.add, size: 16),
                   label: const Text('Ekle'),
                 ),

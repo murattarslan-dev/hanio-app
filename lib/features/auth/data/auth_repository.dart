@@ -29,7 +29,8 @@ class AuthRepository {
   }
 
   Future<User> verifyOtp({required String email, required String code}) async {
-    final resp = await _dio.post('/auth/verify-otp', data: {'email': email, 'code': code});
+    final resp = await _dio
+        .post('/auth/verify-otp', data: {'email': email, 'code': code});
     final data = resp.data['data'] as Map<String, dynamic>;
     await _storage.save(
       access: data['access_token'] as String,
@@ -54,7 +55,8 @@ class AuthRepository {
 
   Future<void> logout() async {
     try {
-      await _dio.post('/auth/logout'); // access token ile; tum oturumlari iptal eder
+      await _dio
+          .post('/auth/logout'); // access token ile; tum oturumlari iptal eder
     } catch (_) {}
     await _storage.clear();
   }
@@ -73,7 +75,9 @@ class AuthRepository {
   String errorMessage(Object e) {
     if (e is DioException) {
       final data = e.response?.data;
-      if (data is Map && data['error'] is Map && data['error']['message'] != null) {
+      if (data is Map &&
+          data['error'] is Map &&
+          data['error']['message'] != null) {
         return data['error']['message'].toString();
       }
       if (e.type == DioExceptionType.connectionTimeout ||

@@ -42,9 +42,9 @@ class SignaturePadController extends ChangeNotifier {
     final canvas = Canvas(recorder);
     canvas.scale(pixelRatio);
     _paintStrokes(canvas, _strokes, const Color(0xFF111827));
-    final image = await recorder
-        .endRecording()
-        .toImage((_size.width * pixelRatio).round(), (_size.height * pixelRatio).round());
+    final image = await recorder.endRecording().toImage(
+        (_size.width * pixelRatio).round(),
+        (_size.height * pixelRatio).round());
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     if (bytes == null) return null;
     return 'data:image/png;base64,${base64Encode(bytes.buffer.asUint8List())}';
@@ -67,7 +67,8 @@ void _paintStrokes(Canvas canvas, List<List<Offset>> strokes, Color color) {
     final path = Path()..moveTo(s.first.dx, s.first.dy);
     for (var i = 1; i < s.length; i++) {
       // Ara noktalardan gecen yumusak egri.
-      final mid = Offset((s[i - 1].dx + s[i].dx) / 2, (s[i - 1].dy + s[i].dy) / 2);
+      final mid =
+          Offset((s[i - 1].dx + s[i].dx) / 2, (s[i - 1].dy + s[i].dy) / 2);
       path.quadraticBezierTo(s[i - 1].dx, s[i - 1].dy, mid.dx, mid.dy);
     }
     path.lineTo(s.last.dx, s.last.dy);
@@ -101,7 +102,8 @@ class SignaturePad extends StatelessWidget {
         return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
-            _EagerPanGestureRecognizer: GestureRecognizerFactoryWithHandlers<_EagerPanGestureRecognizer>(
+            _EagerPanGestureRecognizer: GestureRecognizerFactoryWithHandlers<
+                _EagerPanGestureRecognizer>(
               _EagerPanGestureRecognizer.new,
               (r) => r
                 ..dragStartBehavior = DragStartBehavior.down
@@ -125,9 +127,12 @@ class SignaturePad extends StatelessWidget {
                   bottom: 16,
                   child: Text('Buraya imzalayın',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, color: Color(0xFF9CA3AF))),
+                      style:
+                          TextStyle(fontSize: 12.5, color: Color(0xFF9CA3AF))),
                 ),
-              Positioned.fill(child: CustomPaint(painter: _StrokesPainter(controller.strokes))),
+              Positioned.fill(
+                  child: CustomPaint(
+                      painter: _StrokesPainter(controller.strokes))),
             ]),
           ),
         );
@@ -150,7 +155,8 @@ class _StrokesPainter extends CustomPainter {
   final List<List<Offset>> strokes;
 
   @override
-  void paint(Canvas canvas, Size size) => _paintStrokes(canvas, strokes, const Color(0xFF111827));
+  void paint(Canvas canvas, Size size) =>
+      _paintStrokes(canvas, strokes, const Color(0xFF111827));
 
   @override
   bool shouldRepaint(covariant _StrokesPainter old) => true;
@@ -211,7 +217,8 @@ class _SignatureSheetState extends State<_SignatureSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (png == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Önce imzanızı çizin')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Önce imzanızı çizin')));
       return;
     }
     Navigator.of(context).pop(png);
@@ -221,27 +228,37 @@ class _SignatureSheetState extends State<_SignatureSheet> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(widget.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
-        const SizedBox(height: 4),
-        Text(widget.subtitle, style: TextStyle(fontSize: 12.5, color: p.ink3)),
-        const SizedBox(height: 14),
-        SignaturePad(controller: _pad),
-        const SizedBox(height: 12),
-        Row(children: [
-          TextButton.icon(
-            onPressed: _pad.clear,
-            icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Temizle'),
-          ),
-          const Spacer(),
-          FilledButton(
-            onPressed: _busy ? null : _save,
-            child: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ]),
-      ]),
+      padding: EdgeInsets.fromLTRB(
+          20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title,
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
+            const SizedBox(height: 4),
+            Text(widget.subtitle,
+                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            const SizedBox(height: 14),
+            SignaturePad(controller: _pad),
+            const SizedBox(height: 12),
+            Row(children: [
+              TextButton.icon(
+                onPressed: _pad.clear,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Temizle'),
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: _busy ? null : _save,
+                child: const Text('Kaydet',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ]),
     );
   }
 }

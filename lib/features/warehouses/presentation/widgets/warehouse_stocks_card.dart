@@ -60,7 +60,9 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
               isDense: true,
               filled: true,
               fillColor: p.surfaceAlt,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none),
             ),
           ),
           const SizedBox(height: 10),
@@ -71,7 +73,8 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
             child: FilterChip(
               selected: _lowOnly,
               onSelected: (v) => setState(() => _lowOnly = v),
-              avatar: Icon(Icons.warning_amber_rounded, size: 16, color: p.danger),
+              avatar:
+                  Icon(Icons.warning_amber_rounded, size: 16, color: p.danger),
               label: Text('Kritik stok ($lowCount)'),
             ),
           ),
@@ -82,14 +85,17 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
         else if (list.isEmpty)
           _empty(p, 'Aramaya uyan ürün yok')
         else
-          for (var i = 0; i < list.length; i++) _StockRow(stock: list[i], last: i == list.length - 1),
+          for (var i = 0; i < list.length; i++)
+            _StockRow(stock: list[i], last: i == list.length - 1),
       ]),
     );
   }
 
   Widget _empty(AppPalette p, String t) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 18),
-        child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: p.ink3)),
+        child: Text(t,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13.5, color: p.ink3)),
       );
 }
 
@@ -103,8 +109,11 @@ class _StockRow extends StatelessWidget {
     final p = context.palette;
     final s = stock;
     String str(Object? v) => (v ?? '').toString();
-    final name = str(s['product_name']).isEmpty ? 'Ürün' : str(s['product_name']);
-    final sub = [str(s['product_sku']), str(s['category']), str(s['brand'])].where((e) => e.isNotEmpty).join(' · ');
+    final name =
+        str(s['product_name']).isEmpty ? 'Ürün' : str(s['product_name']);
+    final sub = [str(s['product_sku']), str(s['category']), str(s['brand'])]
+        .where((e) => e.isNotEmpty)
+        .join(' · ');
     final unit = str(s['unit']);
     final quantity = parseNum(s['quantity']) ?? 0;
     final reserved = parseNum(s['reserved_quantity']) ?? 0;
@@ -116,34 +125,50 @@ class _StockRow extends StatelessWidget {
       onTap: pid.isEmpty ? null : () => context.goProductDetail(pid),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        decoration: last
+            ? null
+            : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Container(
             width: 38,
             height: 38,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: low ? p.dangerBg : p.primaryTint, borderRadius: BorderRadius.circular(11)),
-            child: Icon(low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,
-                size: 17, color: low ? p.danger : p.primaryInk),
+            decoration: BoxDecoration(
+                color: low ? p.dangerBg : p.primaryTint,
+                borderRadius: BorderRadius.circular(11)),
+            child: Icon(
+                low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,
+                size: 17,
+                color: low ? p.danger : p.primaryInk),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface)),
               if (sub.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                Text(sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: p.ink3)),
               ],
               if (low || reserved != 0) ...[
                 const SizedBox(height: 5),
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   if (low)
                     HanioChip('Kritik · min ${qty(s['min_stock_level'])}',
-                        tone: HanioTone.danger, icon: Icons.warning_amber_rounded),
-                  if (reserved != 0) HanioChip('Rezerve ${qty(reserved)}', tone: HanioTone.neutral),
+                        tone: HanioTone.danger,
+                        icon: Icons.warning_amber_rounded),
+                  if (reserved != 0)
+                    HanioChip('Rezerve ${qty(reserved)}',
+                        tone: HanioTone.neutral),
                 ]),
               ],
             ]),
@@ -151,7 +176,10 @@ class _StockRow extends StatelessWidget {
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(qty(quantity),
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: quantity < 0 ? p.danger : p.onSurface)),
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: quantity < 0 ? p.danger : p.onSurface)),
             Text(reserved != 0 ? 'Kullanılabilir ${qty(available)}' : unit,
                 style: TextStyle(fontSize: 11.5, color: p.ink3)),
           ]),

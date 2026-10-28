@@ -38,8 +38,19 @@ import '../tasks_module.dart';
 }
 
 const _months = [
-  '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  '',
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
 ];
 
 String _dayLabel(String key) {
@@ -80,7 +91,10 @@ Future<void> _openCreate(BuildContext context) async {
 class _FilterBar extends StatelessWidget {
   const _FilterBar();
   static const _filters = [
-    ('', 'Tümü'), ('todo', 'Yapılacak'), ('in_progress', 'Devam'), ('done', 'Tamamlandı'),
+    ('', 'Tümü'),
+    ('todo', 'Yapılacak'),
+    ('in_progress', 'Devam'),
+    ('done', 'Tamamlandı'),
   ];
   @override
   Widget build(BuildContext context) {
@@ -96,11 +110,13 @@ class _FilterBar extends StatelessWidget {
             child: GestureDetector(
               onTap: () => context.read<TaskListCubit>().setFilter(f.$1),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: current == f.$1 ? p.primary : p.surface,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: current == f.$1 ? p.primary : p.line2),
+                  border:
+                      Border.all(color: current == f.$1 ? p.primary : p.line2),
                 ),
                 child: Text(
                   f.$2,
@@ -127,13 +143,20 @@ class _WebView extends StatelessWidget {
     return Column(children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+        decoration: BoxDecoration(
+            color: p.surface,
+            border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Text('Görevler', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
-          BlocBuilder<TaskListCubit, TaskListState>(builder: (_, s) => Text('· ${s.total}', style: TextStyle(color: p.ink3, fontSize: 12))),
+          BlocBuilder<TaskListCubit, TaskListState>(
+              builder: (_, s) => Text('· ${s.total}',
+                  style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
-          FilledButton.icon(onPressed: () => _openCreate(context), icon: const Icon(Icons.add), label: const Text('Ekle')),
+          FilledButton.icon(
+              onPressed: () => _openCreate(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Ekle')),
         ]),
       ),
       const _FilterBar(),
@@ -150,24 +173,52 @@ class _Table extends StatelessWidget {
     final p = context.palette;
     return BlocBuilder<TaskListCubit, TaskListState>(
       builder: (context, state) {
-        if (state.status == TaskListStatus.loading && state.items.isEmpty) return const Center(child: CircularProgressIndicator());
-        if (state.status == TaskListStatus.error) return _errBox(context, state.error);
-        Widget head(String t, int flex, {bool r = false}) => Expanded(flex: flex, child: Text(t, textAlign: r ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.ink3, letterSpacing: .4)));
+        if (state.status == TaskListStatus.loading && state.items.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == TaskListStatus.error) {
+          return _errBox(context, state.error);
+        }
+        Widget head(String t, int flex, {bool r = false}) => Expanded(
+            flex: flex,
+            child: Text(t,
+                textAlign: r ? TextAlign.right : TextAlign.left,
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: p.ink3,
+                    letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
-            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
+            decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.line)),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
               Container(
                 color: p.surfaceAlt,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(children: [head('GÖREV', 5), head('ÖNCELİK', 2), head('BİTİŞ', 2), head('DURUM', 2, r: true), const SizedBox(width: 34)]),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(children: [
+                  head('GÖREV', 5),
+                  head('ÖNCELİK', 2),
+                  head('BİTİŞ', 2),
+                  head('DURUM', 2, r: true),
+                  const SizedBox(width: 34)
+                ]),
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(child: Text('Görev yok', style: TextStyle(color: p.ink3)))
-                    : ListView.separated(itemCount: state.items.length, separatorBuilder: (_, __) => Divider(height: 1, color: p.line), itemBuilder: (_, i) => _row(context, state.items[i])),
+                    ? Center(
+                        child:
+                            Text('Görev yok', style: TextStyle(color: p.ink3)))
+                    : ListView.separated(
+                        itemCount: state.items.length,
+                        separatorBuilder: (_, __) =>
+                            Divider(height: 1, color: p.line),
+                        itemBuilder: (_, i) => _row(context, state.items[i])),
               ),
             ]),
           ),
@@ -185,22 +236,48 @@ class _Table extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
-          Expanded(flex: 5, child: Row(children: [
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: st.$2, shape: BoxShape.circle)),
-            const SizedBox(width: 11),
-            Flexible(child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: p.onSurface))),
-          ])),
-          Expanded(flex: 2, child: Text(taskPriorityLabels[t.priority] ?? t.priority, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: pr.$2))),
+          Expanded(
+              flex: 5,
+              child: Row(children: [
+                Container(
+                    width: 8,
+                    height: 8,
+                    decoration:
+                        BoxDecoration(color: st.$2, shape: BoxShape.circle)),
+                const SizedBox(width: 11),
+                Flexible(
+                    child: Text(t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, color: p.onSurface))),
+              ])),
+          Expanded(
+              flex: 2,
+              child: Text(taskPriorityLabels[t.priority] ?? t.priority,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: pr.$2))),
           Expanded(
             flex: 2,
             child: Text(t.due == null ? '—' : formatTaskDue(t.due!),
                 style: TextStyle(
                     fontSize: 12.5,
                     color: isTaskOverdue(t.due, t.status) ? p.danger : p.ink3,
-                    fontWeight: isTaskOverdue(t.due, t.status) ? FontWeight.w700 : null)),
+                    fontWeight: isTaskOverdue(t.due, t.status)
+                        ? FontWeight.w700
+                        : null)),
           ),
-          Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: _tag(taskStatusLabels[t.status] ?? t.status, st.$1, st.$2))),
-          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
+          Expanded(
+              flex: 2,
+              child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _tag(
+                      taskStatusLabels[t.status] ?? t.status, st.$1, st.$2))),
+          SizedBox(
+              width: 34,
+              child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
         ]),
       ),
     );
@@ -215,7 +292,8 @@ class _MobileView extends StatelessWidget {
     return Scaffold(
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
-        child: const Column(children: [_FilterBar(), Expanded(child: _Cards())]),
+        child:
+            const Column(children: [_FilterBar(), Expanded(child: _Cards())]),
       ),
     );
   }
@@ -228,9 +306,16 @@ class _Cards extends StatelessWidget {
     final p = context.palette;
     return BlocBuilder<TaskListCubit, TaskListState>(
       builder: (context, state) {
-        if (state.status == TaskListStatus.loading && state.items.isEmpty) return const Center(child: CircularProgressIndicator());
-        if (state.status == TaskListStatus.error) return _errBox(context, state.error);
-        if (state.items.isEmpty) return Center(child: Text('Görev yok', style: TextStyle(color: p.ink3)));
+        if (state.status == TaskListStatus.loading && state.items.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == TaskListStatus.error) {
+          return _errBox(context, state.error);
+        }
+        if (state.items.isEmpty) {
+          return Center(
+              child: Text('Görev yok', style: TextStyle(color: p.ink3)));
+        }
 
         // Görevleri bitiş gününe göre grupla (gerçek dueDate verisinden).
         final groups = <String, List<Task>>{};
@@ -253,7 +338,8 @@ class _Cards extends StatelessWidget {
           final items = groups[key]!;
           children.add(Padding(
             padding: const EdgeInsets.only(bottom: 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _groupHeader(p, key, items.length),
               const SizedBox(height: 10),
               for (final t in items) _row(context, p, t),
@@ -273,12 +359,18 @@ class _Cards extends StatelessWidget {
   Widget _groupHeader(AppPalette p, String key, int count) => Row(children: [
         Text(
           _dayLabel(key).toUpperCase(),
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3),
+          style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              color: p.ink3),
         ),
         const SizedBox(width: 10),
         Expanded(child: Container(height: 1, color: p.line)),
         const SizedBox(width: 10),
-        Text('$count', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+        Text('$count',
+            style: TextStyle(
+                fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
       ]);
 
   Widget _row(BuildContext context, AppPalette p, Task t) {
@@ -310,47 +402,61 @@ class _Cards extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: done ? p.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: done ? p.primary : p.line2, width: 1.5),
+                  border:
+                      Border.all(color: done ? p.primary : p.line2, width: 1.5),
                 ),
-                child: done ? Icon(Icons.check, size: 15, color: p.onPrimary) : null,
+                child: done
+                    ? Icon(Icons.check, size: 15, color: p.onPrimary)
+                    : null,
               ),
               const SizedBox(width: 13),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    t.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
-                      color: p.onSurface,
-                      decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Row(children: [
-                    Icon(Icons.flag_outlined, size: 13, color: pr.$2),
-                    const SizedBox(width: 5),
-                    Text(taskPriorityLabels[t.priority] ?? t.priority, style: TextStyle(fontSize: 12, color: p.ink3)),
-                    if (t.due != null && taskDueHasTime(t.due!)) ...[
-                      const SizedBox(width: 10),
-                      Icon(Icons.schedule, size: 13, color: overdue ? p.danger : p.ink3),
-                      const SizedBox(width: 4),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        '${t.due!.hour.toString().padLeft(2, '0')}:${t.due!.minute.toString().padLeft(2, '0')}',
+                        t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12,
-                            color: overdue ? p.danger : p.ink3,
-                            fontWeight: overdue ? FontWeight.w700 : null),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                          color: p.onSurface,
+                          decoration: done
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
                       ),
-                    ],
-                    if (overdue) ...[
-                      const SizedBox(width: 8),
-                      Text('Gecikti', style: TextStyle(fontSize: 12, color: p.danger, fontWeight: FontWeight.w800)),
-                    ],
-                  ]),
-                ]),
+                      const SizedBox(height: 3),
+                      Row(children: [
+                        Icon(Icons.flag_outlined, size: 13, color: pr.$2),
+                        const SizedBox(width: 5),
+                        Text(taskPriorityLabels[t.priority] ?? t.priority,
+                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                        if (t.due != null && taskDueHasTime(t.due!)) ...[
+                          const SizedBox(width: 10),
+                          Icon(Icons.schedule,
+                              size: 13, color: overdue ? p.danger : p.ink3),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${t.due!.hour.toString().padLeft(2, '0')}:${t.due!.minute.toString().padLeft(2, '0')}',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: overdue ? p.danger : p.ink3,
+                                fontWeight: overdue ? FontWeight.w700 : null),
+                          ),
+                        ],
+                        if (overdue) ...[
+                          const SizedBox(width: 8),
+                          Text('Gecikti',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: p.danger,
+                                  fontWeight: FontWeight.w800)),
+                        ],
+                      ]),
+                    ]),
               ),
               const SizedBox(width: 8),
               _tag(taskStatusLabels[t.status] ?? t.status, st.$1, st.$2),
@@ -364,8 +470,11 @@ class _Cards extends StatelessWidget {
 
 Widget _tag(String t, Color bg, Color fg) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Text(t,
+          style:
+              TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
     );
 
 Widget _errBox(BuildContext context, String? err) {
@@ -376,7 +485,9 @@ Widget _errBox(BuildContext context, String? err) {
       const SizedBox(height: 10),
       Text(err ?? 'Hata', style: TextStyle(color: p.ink2)),
       const SizedBox(height: 12),
-      FilledButton(onPressed: () => context.read<TaskListCubit>().load(), child: const Text('Tekrar dene')),
+      FilledButton(
+          onPressed: () => context.read<TaskListCubit>().load(),
+          child: const Text('Tekrar dene')),
     ]),
   );
 }
@@ -392,7 +503,10 @@ class _Pager extends StatelessWidget {
         final cubit = context.read<TaskListCubit>();
         final from = (s.page - 1) * s.pageSize + 1;
         final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(visualDensity: VisualDensity.compact, onPressed: on ? cb : null, icon: Icon(ic, size: 20));
+        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: on ? cb : null,
+            icon: Icon(ic, size: 20));
         return Container(
           decoration: BoxDecoration(
             color: p.surface,
@@ -402,11 +516,16 @@ class _Pager extends StatelessWidget {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(children: [
-            Text('$from–$to / ${s.total}', style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text('$from–$to / ${s.total}',
+                style: TextStyle(fontSize: 12, color: p.ink3)),
             const Spacer(),
-            nav(Icons.chevron_left, s.page > 1, () => cubit.setPage(s.page - 1)),
-            Text('${s.page} / ${s.totalPages}', style: TextStyle(fontWeight: FontWeight.w600, color: p.onSurface)),
-            nav(Icons.chevron_right, s.page < s.totalPages, () => cubit.setPage(s.page + 1)),
+            nav(Icons.chevron_left, s.page > 1,
+                () => cubit.setPage(s.page - 1)),
+            Text('${s.page} / ${s.totalPages}',
+                style:
+                    TextStyle(fontWeight: FontWeight.w600, color: p.onSurface)),
+            nav(Icons.chevron_right, s.page < s.totalPages,
+                () => cubit.setPage(s.page + 1)),
           ]),
         );
       },

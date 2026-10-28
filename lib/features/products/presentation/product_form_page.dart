@@ -14,7 +14,13 @@ import '../data/product_repository.dart';
 import '../products_module.dart';
 
 class ProductFormPage extends StatefulWidget {
-  const ProductFormPage({super.key, this.id, this.initialBarcode, this.initialTracking, this.returnId = false, this.repository});
+  const ProductFormPage(
+      {super.key,
+      this.id,
+      this.initialBarcode,
+      this.initialTracking,
+      this.returnId = false,
+      this.repository});
   final String? id;
 
   /// Yeni urunde onceden dolu gelen barkod/takip turu (barkod taramasindan).
@@ -43,7 +49,20 @@ class _ProductFormPageState extends State<ProductFormPage> {
   String? _image;
   bool _loading = true, _saving = false, _uploading = false;
 
-  static const _keys = ['name', 'sku', 'barcode', 'code', 'brand', 'category', 'unit', 'price', 'cost', 'tax_rate', 'discount_rate', 'description'];
+  static const _keys = [
+    'name',
+    'sku',
+    'barcode',
+    'code',
+    'brand',
+    'category',
+    'unit',
+    'price',
+    'cost',
+    'tax_rate',
+    'discount_rate',
+    'description'
+  ];
   static const _money = {'price', 'cost'};
 
   @override
@@ -59,7 +78,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
     if (widget.id == null) {
       _c['unit']!.text = 'adet';
       _c['barcode']!.text = widget.initialBarcode?.trim() ?? '';
-      if (const {'serial', 'lot'}.contains(widget.initialTracking)) _tracking = widget.initialTracking!;
+      if (const {'serial', 'lot'}.contains(widget.initialTracking)) {
+        _tracking = widget.initialTracking!;
+      }
       _loading = false;
     } else {
       _load();
@@ -71,7 +92,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
       final m = await _repo.detail(widget.id!);
       if (!mounted) return;
       for (final k in _keys) {
-        _c[k]!.text = _money.contains(k) ? numToInput(m[k]) : (m[k]?.toString() ?? '');
+        _c[k]!.text =
+            _money.contains(k) ? numToInput(m[k]) : (m[k]?.toString() ?? '');
       }
       _currency = (m['currency'] ?? 'TRY').toString();
       _costCurrency = (m['cost_currency'] ?? 'TRY').toString();
@@ -93,10 +115,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
     super.dispose();
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _pickImage() async {
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+    final f = await ImagePicker()
+        .pickImage(source: ImageSource.gallery, imageQuality: 82);
     if (f == null) return;
     setState(() => _uploading = true);
     try {
@@ -133,9 +157,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
       if (k == 'name') continue;
       final t = _c[k]!.text.trim();
       if (t.isEmpty) continue;
-      body[k] = (_money.contains(k) || k == 'tax_rate' || k == 'discount_rate') ? _num(t) : t;
+      body[k] = (_money.contains(k) || k == 'tax_rate' || k == 'discount_rate')
+          ? _num(t)
+          : t;
       // KDV dahil girilen fiyat KDV haric olarak kaydedilir.
-      if (_money.contains(k) && _vat[k] == VatMode.incl) body[k] = vatExclusive(_num(t), _taxRate);
+      if (_money.contains(k) && _vat[k] == VatMode.incl) {
+        body[k] = vatExclusive(_num(t), _taxRate);
+      }
     }
     setState(() => _saving = true);
     try {
@@ -148,7 +176,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
       if (!mounted) return;
       _snack(widget.id == null ? 'Ürün eklendi' : 'Güncellendi');
       if (widget.returnId) return context.pop(created?['id']?.toString());
-      widget.id == null ? context.goProducts() : context.goProductDetail('${widget.id}');
+      widget.id == null
+          ? context.goProducts()
+          : context.goProductDetail('${widget.id}');
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
@@ -159,7 +189,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
   void _close() {
     if (widget.returnId) return context.pop();
-    widget.id == null ? context.goProducts() : context.goProductDetail('${widget.id}');
+    widget.id == null
+        ? context.goProducts()
+        : context.goProductDetail('${widget.id}');
   }
 
   @override
@@ -175,11 +207,19 @@ class _ProductFormPageState extends State<ProductFormPage> {
       return Column(children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+          decoration: BoxDecoration(
+              color: p.surface,
+              border: Border(bottom: BorderSide(color: p.line))),
           child: Row(children: [
-            IconButton(icon: Icon(Icons.arrow_back, color: p.onSurface), onPressed: _close),
+            IconButton(
+                icon: Icon(Icons.arrow_back, color: p.onSurface),
+                onPressed: _close),
             const SizedBox(width: 4),
-            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+            Text(title,
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
           ]),
         ),
         Expanded(child: _body(inlineActions: false)),
@@ -199,84 +239,123 @@ class _ProductFormPageState extends State<ProductFormPage> {
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (widget.id == null && (widget.initialBarcode ?? '').isNotEmpty) ...[
-                  _prefillNote(),
-                  const SizedBox(height: 14),
-                ],
-                // Görsel + Ürün adı
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _imagePicker(),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: _labeled('Ürün adı', _input('name', hint: 'Örn. Ayçiçek Yağı 5L', required: true)),
-                  ),
-                ]),
-                const SizedBox(height: 14),
-                _labeled(
-                  'Barkod numarası',
-                  _input(
-                    'barcode',
-                    hint: 'Örn. 8690000000000',
-                    kb: TextInputType.number,
-                    suffixIcon: IconButton(
-                      tooltip: 'Kamerayla okut',
-                      icon: Icon(Icons.qr_code_scanner, color: p.ink2),
-                      onPressed: _scanBarcode,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.id == null &&
+                        (widget.initialBarcode ?? '').isNotEmpty) ...[
+                      _prefillNote(),
+                      const SizedBox(height: 14),
+                    ],
+                    // Görsel + Ürün adı
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _imagePicker(),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: _labeled(
+                                'Ürün adı',
+                                _input('name',
+                                    hint: 'Örn. Ayçiçek Yağı 5L',
+                                    required: true)),
+                          ),
+                        ]),
+                    const SizedBox(height: 14),
+                    _labeled(
+                      'Barkod numarası',
+                      _input(
+                        'barcode',
+                        hint: 'Örn. 8690000000000',
+                        kb: TextInputType.number,
+                        suffixIcon: IconButton(
+                          tooltip: 'Kamerayla okut',
+                          icon: Icon(Icons.qr_code_scanner, color: p.ink2),
+                          onPressed: _scanBarcode,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _labeled('Kategori', _input('category', hint: 'Örn. Abutment (paket haklarında kullanılır)')),
-                const SizedBox(height: 14),
-                _labeled('Seri / lot takibi (ÜTS)', _trackingSel()),
-                const SizedBox(height: 14),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _labeled('Stok kodu', _input('sku', hint: 'AYC-5L'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _labeled('Kod', _input('code', hint: 'Kod'))),
-                ]),
-                const SizedBox(height: 14),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _labeled('Marka', _input('brand', hint: 'Marka'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _labeled('Birim', _input('unit', hint: 'adet'))),
-                ]),
-                const SizedBox(height: 14),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _labeled('KDV oranı (%)', _input('tax_rate', hint: '20', kb: const TextInputType.numberWithOptions(decimal: true)))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _labeled('İskonto (%)', _input('discount_rate', hint: '0', kb: const TextInputType.numberWithOptions(decimal: true)))),
-                ]),
-                const SizedBox(height: 14),
-                _priceBox(
-                  icon: Icons.shopping_cart_outlined,
-                  iconBg: p.accentBg,
-                  iconColor: p.accentInk,
-                  title: 'Alış fiyatı',
-                  key: 'cost',
-                  currency: _costCurrency,
-                  onCurrency: (v) => setState(() => _costCurrency = v),
-                ),
-                const SizedBox(height: 14),
-                _priceBox(
-                  icon: Icons.local_offer_outlined,
-                  iconBg: p.primaryTint,
-                  iconColor: p.primaryInk,
-                  title: 'Satış fiyatı',
-                  key: 'price',
-                  currency: _currency,
-                  onCurrency: (v) => setState(() => _currency = v),
-                ),
-                const SizedBox(height: 14),
-                _descBox(),
-                const SizedBox(height: 14),
-                _statusBox(),
-                if (inlineActions) ...[
-                  const SizedBox(height: 16),
-                  _actions(),
-                ],
-              ]),
+                    const SizedBox(height: 14),
+                    _labeled(
+                        'Kategori',
+                        _input('category',
+                            hint:
+                                'Örn. Abutment (paket haklarında kullanılır)')),
+                    const SizedBox(height: 14),
+                    _labeled('Seri / lot takibi (ÜTS)', _trackingSel()),
+                    const SizedBox(height: 14),
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: _labeled(
+                                  'Stok kodu', _input('sku', hint: 'AYC-5L'))),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child:
+                                  _labeled('Kod', _input('code', hint: 'Kod'))),
+                        ]),
+                    const SizedBox(height: 14),
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: _labeled(
+                                  'Marka', _input('brand', hint: 'Marka'))),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: _labeled(
+                                  'Birim', _input('unit', hint: 'adet'))),
+                        ]),
+                    const SizedBox(height: 14),
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: _labeled(
+                                  'KDV oranı (%)',
+                                  _input('tax_rate',
+                                      hint: '20',
+                                      kb: const TextInputType.numberWithOptions(
+                                          decimal: true)))),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: _labeled(
+                                  'İskonto (%)',
+                                  _input('discount_rate',
+                                      hint: '0',
+                                      kb: const TextInputType.numberWithOptions(
+                                          decimal: true)))),
+                        ]),
+                    const SizedBox(height: 14),
+                    _priceBox(
+                      icon: Icons.shopping_cart_outlined,
+                      iconBg: p.accentBg,
+                      iconColor: p.accentInk,
+                      title: 'Alış fiyatı',
+                      key: 'cost',
+                      currency: _costCurrency,
+                      onCurrency: (v) => setState(() => _costCurrency = v),
+                    ),
+                    const SizedBox(height: 14),
+                    _priceBox(
+                      icon: Icons.local_offer_outlined,
+                      iconBg: p.primaryTint,
+                      iconColor: p.primaryInk,
+                      title: 'Satış fiyatı',
+                      key: 'price',
+                      currency: _currency,
+                      onCurrency: (v) => setState(() => _currency = v),
+                    ),
+                    const SizedBox(height: 14),
+                    _descBox(),
+                    const SizedBox(height: 14),
+                    _statusBox(),
+                    if (inlineActions) ...[
+                      const SizedBox(height: 16),
+                      _actions(),
+                    ],
+                  ]),
             ),
           ),
         ],
@@ -295,7 +374,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
     return Container(
       key: const ValueKey('prefill-note'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+          color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(Icons.qr_code_2, size: 18, color: p.primaryInk),
         const SizedBox(width: 10),
@@ -312,7 +392,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
   Widget _labeled(String label, Widget field) {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      Text(label,
+          style: TextStyle(
+              fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
       const SizedBox(height: 6),
       field,
     ]);
@@ -320,7 +402,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
   InputDecoration _dec(String? hint, {Widget? suffixIcon}) {
     final p = context.palette;
-    OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: c));
+    OutlineInputBorder b(Color c) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(11),
+        borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
       hintStyle: TextStyle(color: p.ink3, fontSize: 14),
@@ -337,7 +421,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
     );
   }
 
-  Widget _input(String key, {String? hint, bool required = false, int lines = 1, TextInputType? kb, Widget? suffixIcon}) {
+  Widget _input(String key,
+      {String? hint,
+      bool required = false,
+      int lines = 1,
+      TextInputType? kb,
+      Widget? suffixIcon}) {
     final p = context.palette;
     return TextFormField(
       controller: _c[key],
@@ -345,7 +434,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
       maxLines: lines,
       style: TextStyle(fontSize: 14, color: p.onSurface),
       decoration: _dec(hint, suffixIcon: suffixIcon),
-      validator: (v) => (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+      validator: (v) =>
+          (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
     );
   }
 
@@ -358,7 +448,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
       final t = _c[key]!.text.trim();
       if (t.isNotEmpty) {
         final v = _num(t);
-        _c[key]!.text = numToInput(m == VatMode.incl ? vatInclusive(v, _taxRate) : vatExclusive(v, _taxRate));
+        _c[key]!.text = numToInput(m == VatMode.incl
+            ? vatInclusive(v, _taxRate)
+            : vatExclusive(v, _taxRate));
       }
       _vat[key] = m;
     });
@@ -389,7 +481,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
       decoration: _dec(null),
       items: const [
         DropdownMenuItem(value: 'none', child: Text('Takip yok')),
-        DropdownMenuItem(value: 'serial', child: Text('Seri no — her adet tekil (ör. implant)')),
+        DropdownMenuItem(
+            value: 'serial',
+            child: Text('Seri no — her adet tekil (ör. implant)')),
         DropdownMenuItem(value: 'lot', child: Text('Lot / parti no + miktar')),
       ],
       onChanged: (v) => setState(() => _tracking = v ?? 'none'),
@@ -434,14 +528,28 @@ class _ProductFormPageState extends State<ProductFormPage> {
           border: Border.all(color: p.line2, width: 2),
         ),
         child: _uploading
-            ? const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
+            ? const Center(
+                child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2)))
             : (hasImg
-                ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.broken_image_outlined, color: p.ink3))
-                : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.add_photo_alternate_outlined, size: 22, color: p.ink3),
-                    const SizedBox(height: 5),
-                    Text('Görsel', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.ink3)),
-                  ])),
+                ? Image.network(url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        Icon(Icons.broken_image_outlined, color: p.ink3))
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                        Icon(Icons.add_photo_alternate_outlined,
+                            size: 22, color: p.ink3),
+                        const SizedBox(height: 5),
+                        Text('Görsel',
+                            style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.ink3)),
+                      ])),
       ),
     );
   }
@@ -468,7 +576,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
           Container(
             width: 30,
             height: 30,
-            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(9)),
+            decoration: BoxDecoration(
+                color: iconBg, borderRadius: BorderRadius.circular(9)),
             child: Icon(icon, size: 15, color: iconColor),
           ),
           const SizedBox(width: 8),
@@ -476,7 +585,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
             flex: 2,
             child: Text(title,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                    color: p.onSurface)),
           ),
           // Dar telefonda baslikla sigmazsa anahtar kuculur (tasma yok).
           Flexible(
@@ -485,7 +597,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
               alignment: Alignment.centerRight,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: VatModeToggle(mode: _vat[key]!, onChanged: (m) => _setVat(key, m)),
+                child: VatModeToggle(
+                    mode: _vat[key]!, onChanged: (m) => _setVat(key, m)),
               ),
             ),
           ),
@@ -498,7 +611,11 @@ class _ProductFormPageState extends State<ProductFormPage> {
         ]),
         if (_c[key]!.text.trim().isNotEmpty) ...[
           const SizedBox(height: 6),
-          VatHint(mode: _vat[key]!, amount: _num(_c[key]!.text), ratePct: _taxRate, currency: currency),
+          VatHint(
+              mode: _vat[key]!,
+              amount: _num(_c[key]!.text),
+              ratePct: _taxRate,
+              currency: currency),
         ],
       ]),
     );
@@ -517,7 +634,11 @@ class _ProductFormPageState extends State<ProductFormPage> {
         Row(children: [
           Icon(Icons.notes_outlined, size: 16, color: p.primary),
           const SizedBox(width: 8),
-          Text('Açıklama', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: p.onSurface)),
+          Text('Açıklama',
+              style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                  color: p.onSurface)),
         ]),
         const SizedBox(height: 12),
         _input('description', hint: 'Ürün hakkında kısa açıklama…', lines: 4),
@@ -537,7 +658,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
       child: Column(children: [
         _toggle('Aktif', _isActive, (v) => setState(() => _isActive = v)),
         Divider(height: 1, color: p.line),
-        _toggle('Öne çıkan', _isFeatured, (v) => setState(() => _isFeatured = v)),
+        _toggle(
+            'Öne çıkan', _isFeatured, (v) => setState(() => _isFeatured = v)),
       ]),
     );
   }
@@ -548,7 +670,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
       contentPadding: EdgeInsets.zero,
       dense: true,
       activeThumbColor: p.primary,
-      title: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+      title: Text(label,
+          style: TextStyle(
+              fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
       value: value,
       onChanged: onChanged,
     );
@@ -568,7 +692,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: p.line2),
             ),
-            child: Text('Vazgeç', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.ink2)),
+            child: Text('Vazgeç',
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, fontSize: 14, color: p.ink2)),
           ),
         ),
       ),
@@ -584,8 +710,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: _saving
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white))
+                : const Text('Kaydet',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: Colors.white)),
           ),
         ),
       ),
@@ -595,9 +729,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
   Widget _footer(BuildContext context) {
     return HanioBottomBar(
       child: Row(children: [
-        OutlinedButton(onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
+        OutlinedButton(
+            onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
         const Spacer(),
-        FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Kaydet')),
+        FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Kaydet')),
       ]),
     );
   }

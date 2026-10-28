@@ -3,7 +3,8 @@
 /// baska bir uc noktaya yonlendirebilirdi (path traversal). API token'i
 /// 48 hex karakter uretir (RandomToken(24)) ve 32-128 uzunluk kabul eder.
 final _tokenRe = RegExp(r'^[A-Za-z0-9_-]{32,128}$');
-final _uuidRe = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+final _uuidRe = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 /// Imza linki token'i gecerli bicimde mi?
 bool isValidSignToken(String token) => _tokenRe.hasMatch(token);

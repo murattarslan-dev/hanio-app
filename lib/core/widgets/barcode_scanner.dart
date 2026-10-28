@@ -48,8 +48,10 @@ class _BarcodeScannerDialog extends StatefulWidget {
   State<_BarcodeScannerDialog> createState() => _BarcodeScannerDialogState();
 }
 
-class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> with WidgetsBindingObserver {
-  final _controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates);
+class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
+    with WidgetsBindingObserver {
+  final _controller =
+      MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates);
   bool _handled = false;
   bool _closing = false;
   String? _error;
@@ -101,7 +103,9 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> with Widge
 
   void _onControllerError(Object error) {
     if (!mounted) return;
-    setState(() => _error = error is MobileScannerException ? _errorMessage(error) : 'Kamera açılamadı. Tekrar deneyin.');
+    setState(() => _error = error is MobileScannerException
+        ? _errorMessage(error)
+        : 'Kamera açılamadı. Tekrar deneyin.');
   }
 
   Future<void> _retry() async {
@@ -146,8 +150,11 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> with Widge
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(children: [
-                Expanded(child: Text('Barkod okut', style: Theme.of(context).textTheme.titleLarge)),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => _close()),
+                Expanded(
+                    child: Text('Barkod okut',
+                        style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(
+                    icon: const Icon(Icons.close), onPressed: () => _close()),
               ]),
             ),
             Expanded(
@@ -156,7 +163,8 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> with Widge
                   controller: _controller,
                   onDetect: _onDetect,
                   errorBuilder: (context, error) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) => _onControllerError(error));
+                    WidgetsBinding.instance
+                        .addPostFrameCallback((_) => _onControllerError(error));
                     return const SizedBox.shrink();
                   },
                 ),
@@ -173,11 +181,13 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> with Widge
                   )
                 else
                   Container(
-                    color: Theme.of(context).dialogTheme.backgroundColor ?? Theme.of(context).colorScheme.surface,
+                    color: Theme.of(context).dialogTheme.backgroundColor ??
+                        Theme.of(context).colorScheme.surface,
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
                           Text(_error!, textAlign: TextAlign.center),
                           const SizedBox(height: 12),
                           OutlinedButton.icon(

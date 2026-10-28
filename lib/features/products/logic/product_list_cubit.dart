@@ -7,7 +7,8 @@ import '../data/product_repository.dart';
 enum ProductListStatus { loading, loaded, error }
 
 class ProductFilter extends Equatable {
-  const ProductFilter({this.q = '', this.category, this.brand, this.priceMin, this.priceMax});
+  const ProductFilter(
+      {this.q = '', this.category, this.brand, this.priceMin, this.priceMax});
   final String q;
   final String? category;
   final String? brand;
@@ -89,7 +90,8 @@ class ProductListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, filter, categories, brands, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, filter, categories, brands, page, pageSize, total, error];
 }
 
 class ProductListCubit extends Cubit<ProductListState> {
@@ -104,8 +106,12 @@ class ProductListCubit extends Cubit<ProductListState> {
     try {
       final f = await _repo.facets();
       emit(state.copyWith(
-        categories: ((f['categories'] as List?) ?? const []).map((e) => e.toString()).toList(),
-        brands: ((f['brands'] as List?) ?? const []).map((e) => e.toString()).toList(),
+        categories: ((f['categories'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        brands: ((f['brands'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
       ));
     } catch (_) {}
   }
@@ -113,7 +119,8 @@ class ProductListCubit extends Cubit<ProductListState> {
   Future<void> load([String? q]) async {
     final f = q != null ? state.filter.copyWith(q: q) : state.filter;
     final page = q != null ? 1 : state.page;
-    emit(state.copyWith(status: ProductListStatus.loading, filter: f, page: page));
+    emit(state.copyWith(
+        status: ProductListStatus.loading, filter: f, page: page));
     try {
       final r = await _repo.listPaged(
         q: f.q,
@@ -124,9 +131,11 @@ class ProductListCubit extends Cubit<ProductListState> {
         page: state.page,
         limit: state.pageSize,
       );
-      emit(state.copyWith(status: ProductListStatus.loaded, items: r.items, total: r.total));
+      emit(state.copyWith(
+          status: ProductListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
-      emit(state.copyWith(status: ProductListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: ProductListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

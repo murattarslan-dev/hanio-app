@@ -9,7 +9,8 @@ import 'task.dart';
 class TaskRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<({List<Task> items, int total})> list({String? status, String? q, int page = 1, int limit = 20}) async {
+  Future<({List<Task> items, int total})> list(
+      {String? status, String? q, int page = 1, int limit = 20}) async {
     final resp = await _dio.get('/tasks', queryParameters: {
       'page': page,
       'limit': limit,
@@ -18,7 +19,12 @@ class TaskRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Task.fromJson(Map<String, dynamic>.from(e as Map))).toList(), total: total);
+    return (
+      items: data
+          .map((e) => Task.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      total: total
+    );
   }
 
   /// {task, comments, attachments}
@@ -39,10 +45,14 @@ class TaskRepository {
     await _dio.delete('/tasks/$id');
   }
 
-  Future<void> setStatus(String id, String status, {List<String> media = const []}) async {
+  Future<void> setStatus(String id, String status,
+      {List<String> media = const []}) async {
     await _dio.patch('/tasks/$id/status', data: {
       'status': status,
-      if (media.isNotEmpty) 'media': [for (final u in media) {'url': u}],
+      if (media.isNotEmpty)
+        'media': [
+          for (final u in media) {'url': u}
+        ],
     });
   }
 

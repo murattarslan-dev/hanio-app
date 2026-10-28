@@ -32,7 +32,9 @@ class CalendarData {
     return CalendarData(
       events: [
         for (final e in (j['events'] as List?) ?? const [])
-          if (CalendarEvent.fromJson(Map<String, dynamic>.from(e as Map)) case final ev?) ev,
+          if (CalendarEvent.fromJson(Map<String, dynamic>.from(e as Map))
+              case final ev?)
+            ev,
       ],
       overdueReceivable: d(od['receivable']),
       overduePayable: d(od['payable']),
@@ -48,7 +50,9 @@ class CalendarRepository {
 
   /// [from]..[to] (dahil) arasindaki olaylar. API en fazla 62 gun kabul eder.
   Future<CalendarData> range(DateTime from, DateTime to) async {
-    final resp = await _dio.get('/calendar', queryParameters: {'from': ymd(from), 'to': ymd(to)});
-    return CalendarData.fromJson(Map<String, dynamic>.from(resp.data['data'] as Map));
+    final resp = await _dio
+        .get('/calendar', queryParameters: {'from': ymd(from), 'to': ymd(to)});
+    return CalendarData.fromJson(
+        Map<String, dynamic>.from(resp.data['data'] as Map));
   }
 }

@@ -57,7 +57,8 @@ class _DetailViewState extends State<_DetailView> {
   }
 
   Future<void> _pickMedia() async {
-    final file = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    final file =
+        await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (file == null || !mounted) return;
     final err = await context.read<TaskDetailCubit>().addMedia(file);
     if (err != null && mounted) _snack(err);
@@ -97,8 +98,13 @@ class _DetailViewState extends State<_DetailView> {
         title: const Text('Silinsin mi?'),
         content: const Text('Bu görev kalıcı olarak silinecek.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: p.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );
@@ -120,12 +126,16 @@ class _DetailViewState extends State<_DetailView> {
         final loaded = state.status == TaskDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(state.task)),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+                IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _edit(state.task)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline), onPressed: _delete),
               ]
             : <Widget>[];
         final body = switch (state.status) {
-          TaskDetailStatus.loading => const Center(child: CircularProgressIndicator()),
+          TaskDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
           TaskDetailStatus.error => Center(child: Text(state.error ?? 'Hata')),
           TaskDetailStatus.loaded => _content(context, state),
         };
@@ -134,9 +144,13 @@ class _DetailViewState extends State<_DetailView> {
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goTasks()),
+                IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.goTasks()),
                 const SizedBox(width: 6),
                 Text('Görev', style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
@@ -147,7 +161,10 @@ class _DetailViewState extends State<_DetailView> {
           ]);
         }
         return Scaffold(
-          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
+          body: Column(children: [
+            PageActionBar(actions: actions),
+            Expanded(child: body)
+          ]),
         );
       },
     );
@@ -168,15 +185,21 @@ class _DetailViewState extends State<_DetailView> {
       padding: const EdgeInsets.all(18),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               (task['title'] ?? '').toString(),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface, height: 1.25),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface,
+                  height: 1.25),
             ),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               _statusChip(p, status),
-              if (requiresMedia) _chip(p, 'Medya zorunlu', p.accentBg, p.accentInk),
+              if (requiresMedia)
+                _chip(p, 'Medya zorunlu', p.accentBg, p.accentInk),
             ]),
           ]),
         ),
@@ -215,7 +238,8 @@ class _DetailViewState extends State<_DetailView> {
       child: Column(children: [
         _infoRow(p, 'Bitiş', due == null ? 'Belirtilmedi' : formatTaskDue(due),
             valueColor: isTaskOverdue(due, status) ? p.danger : null),
-        _infoRow(p, 'Öncelik', taskPriorityLabels[priority] ?? priority, last: true),
+        _infoRow(p, 'Öncelik', taskPriorityLabels[priority] ?? priority,
+            last: true),
       ]),
     );
 
@@ -226,10 +250,12 @@ class _DetailViewState extends State<_DetailView> {
         : Container(
             decoration: _cardDeco(p, 16),
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _sectionLabel(p, 'Açıklama'),
               const SizedBox(height: 8),
-              Text(desc, style: TextStyle(fontSize: 13.5, color: p.ink2, height: 1.6)),
+              Text(desc,
+                  style: TextStyle(fontSize: 13.5, color: p.ink2, height: 1.6)),
             ]),
           );
 
@@ -254,7 +280,10 @@ class _DetailViewState extends State<_DetailView> {
               Icon(Icons.cloud_upload_outlined, size: 22, color: p.ink3),
               const SizedBox(height: 5),
               Text('Fotoğraf / belge ekle',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.onSurface)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: p.onSurface)),
             ]),
           ),
         ),
@@ -292,13 +321,17 @@ class _DetailViewState extends State<_DetailView> {
         for (final c in state.comments)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+            decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: p.line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 width: 34,
                 height: 34,
-                decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.chat_bubble_outline, size: 16, color: p.primaryInk),
+                decoration: BoxDecoration(
+                    color: p.primaryTint,
+                    borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.chat_bubble_outline,
+                    size: 16, color: p.primaryInk),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -312,7 +345,8 @@ class _DetailViewState extends State<_DetailView> {
           Expanded(
             child: TextField(
               controller: _comment,
-              decoration: const InputDecoration(isDense: true, hintText: 'Yorum yaz…'),
+              decoration:
+                  const InputDecoration(isDense: true, hintText: 'Yorum yaz…'),
               onSubmitted: (_) => _sendComment(),
             ),
           ),
@@ -324,7 +358,8 @@ class _DetailViewState extends State<_DetailView> {
               borderRadius: BorderRadius.circular(11),
               onTap: _sendComment,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                 child: Icon(Icons.send, size: 18, color: p.onPrimary),
               ),
             ),
@@ -335,7 +370,9 @@ class _DetailViewState extends State<_DetailView> {
 
     // --- Yerleşim -----------------------------------------------------------
     final mainCol = <Widget>[];
-    if (descCard != null) mainCol.addAll([descCard, const SizedBox(height: 12)]);
+    if (descCard != null) {
+      mainCol.addAll([descCard, const SizedBox(height: 12)]);
+    }
     mainCol.addAll([mediaCard, const SizedBox(height: 12), commentsCard]);
 
     if (wide) {
@@ -390,10 +427,16 @@ class _DetailViewState extends State<_DetailView> {
 
   Widget _sectionLabel(AppPalette p, String t) => Text(
         t.toUpperCase(),
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3),
+        style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+            color: p.ink3),
       );
 
-  Widget _infoRow(AppPalette p, String label, String value, {bool last = false, Color? valueColor}) => Container(
+  Widget _infoRow(AppPalette p, String label, String value,
+          {bool last = false, Color? valueColor}) =>
+      Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
           border: last ? null : Border(bottom: BorderSide(color: p.line)),
@@ -405,7 +448,10 @@ class _DetailViewState extends State<_DetailView> {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: valueColor ?? p.onSurface),
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor ?? p.onSurface),
             ),
           ),
         ]),
@@ -413,8 +459,11 @@ class _DetailViewState extends State<_DetailView> {
 
   Widget _chip(AppPalette p, String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
       );
 
   Widget _statusChip(AppPalette p, String status) {

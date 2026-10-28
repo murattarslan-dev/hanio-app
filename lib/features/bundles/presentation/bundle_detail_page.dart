@@ -35,7 +35,8 @@ class _View extends StatelessWidget {
 
   /// Paket silinmez: pasife alinir / aktiflesir. Pasif urun iceren paket
   /// aktiflestirilemez; pencere urunu cikarmak icin duzenlemeye yonlendirir.
-  Future<void> _toggleActive(BuildContext context, Map<String, dynamic> b) async {
+  Future<void> _toggleActive(
+      BuildContext context, Map<String, dynamic> b) async {
     final p = context.palette;
     final cubit = context.read<BundleDetailCubit>();
     final passive = b['is_active'] == false;
@@ -48,8 +49,12 @@ class _View extends StatelessWidget {
           content: Text('Pakette pasif ürün var: ${blocked.join(', ')}.\n\n'
               'Paketi aktifleştirmek için önce bu ürünü paketten çıkarın ya da ürünü yeniden aktifleştirin.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Kapat')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Paketi düzenle')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Kapat')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Paketi düzenle')),
           ],
         ),
       );
@@ -59,15 +64,21 @@ class _View extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(passive ? 'Paket aktifleştirilsin mi?' : 'Paket pasife alınsın mı?'),
+        title: Text(passive
+            ? 'Paket aktifleştirilsin mi?'
+            : 'Paket pasife alınsın mı?'),
         content: Text(passive
             ? 'Paket yeniden teklif oluştururken listelenir.'
             : 'Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği teklifler etkilenmez; '
                 'istediğinizde yeniden aktifleştirebilirsiniz.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
           FilledButton(
-            style: passive ? null : FilledButton.styleFrom(backgroundColor: p.danger),
+            style: passive
+                ? null
+                : FilledButton.styleFrom(backgroundColor: p.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
           ),
@@ -77,8 +88,9 @@ class _View extends StatelessWidget {
     if (ok != true || !context.mounted) return;
     final err = await cubit.setActive(passive);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(err ?? (passive ? 'Paket aktifleştirildi' : 'Paket pasife alındı'))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(err ??
+            (passive ? 'Paket aktifleştirildi' : 'Paket pasife alındı'))));
   }
 
   @override
@@ -88,17 +100,25 @@ class _View extends StatelessWidget {
         final loaded = state.status == BundleDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => context.goEditBundle(id)),
                 IconButton(
-                  tooltip: state.bundle['is_active'] == false ? 'Aktifleştir' : 'Pasife al',
-                  icon: Icon(state.bundle['is_active'] == false ? Icons.check_circle_outline : Icons.block),
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => context.goEditBundle(id)),
+                IconButton(
+                  tooltip: state.bundle['is_active'] == false
+                      ? 'Aktifleştir'
+                      : 'Pasife al',
+                  icon: Icon(state.bundle['is_active'] == false
+                      ? Icons.check_circle_outline
+                      : Icons.block),
                   onPressed: () => _toggleActive(context, state.bundle),
                 ),
               ]
             : <Widget>[];
         final body = switch (state.status) {
-          BundleDetailStatus.loading => const Center(child: CircularProgressIndicator()),
-          BundleDetailStatus.error => Center(child: Text(state.error ?? 'Hata')),
+          BundleDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
+          BundleDetailStatus.error =>
+            Center(child: Text(state.error ?? 'Hata')),
           BundleDetailStatus.loaded => _content(context, state),
         };
         if (isWide(context)) {
@@ -106,9 +126,13 @@ class _View extends StatelessWidget {
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goBundles()),
+                IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.goBundles()),
                 const SizedBox(width: 6),
                 Text('Paket', style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
@@ -118,7 +142,11 @@ class _View extends StatelessWidget {
             Expanded(child: body),
           ]);
         }
-        return Scaffold(body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]));
+        return Scaffold(
+            body: Column(children: [
+          PageActionBar(actions: actions),
+          Expanded(child: body)
+        ]));
       },
     );
   }
@@ -132,148 +160,221 @@ class _View extends StatelessWidget {
     final desc = (b['description'] ?? '').toString();
     final blocked = passiveProductsOf(b);
 
-    final profile = _card(p, child: Column(children: [
-      const BundleAvatar(size: 64),
-      const SizedBox(height: 12),
-      Text((b['name'] ?? '').toString(),
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
-      if ((b['code'] ?? '').toString().isNotEmpty) ...[
-        const SizedBox(height: 2),
-        Text(b['code'].toString(), style: TextStyle(fontSize: 13, color: p.ink3)),
-      ],
-      const SizedBox(height: 10),
-      Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-        b['is_active'] != false
-            ? _chip(p, 'Aktif', p.primaryTint, p.primaryInk)
-            : _chip(p, 'Pasif', p.surfaceAlt, p.ink3),
-        _chip(p, bundleCountLabel(s), p.surfaceAlt, p.ink2),
-      ]),
-      if (blocked.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Pakette pasif ürün var: ${blocked.join(', ')}. Paket bu ürün çıkarılana kadar pasif kalır.',
-                style: TextStyle(fontSize: 12.5, height: 1.35, color: p.danger, fontWeight: FontWeight.w600),
-              ),
+    final profile = _card(p,
+        child: Column(children: [
+          const BundleAvatar(size: 64),
+          const SizedBox(height: 12),
+          Text((b['name'] ?? '').toString(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
+          if ((b['code'] ?? '').toString().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(b['code'].toString(),
+                style: TextStyle(fontSize: 13, color: p.ink3)),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              children: [
+                b['is_active'] != false
+                    ? _chip(p, 'Aktif', p.primaryTint, p.primaryInk)
+                    : _chip(p, 'Pasif', p.surfaceAlt, p.ink3),
+                _chip(p, bundleCountLabel(s), p.surfaceAlt, p.ink2),
+              ]),
+          if (blocked.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Pakette pasif ürün var: ${blocked.join(', ')}. Paket bu ürün çıkarılana kadar pasif kalır.',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: p.danger,
+                        fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ]),
             ),
-          ]),
-        ),
-      ],
-      const SizedBox(height: 14),
-      SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: () => context.goEditBundle(id),
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Düzenle'),
-        ),
-      ),
-    ]));
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => context.goEditBundle(id),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Düzenle'),
+            ),
+          ),
+        ]));
 
     final pricing = _priceCard(p, s);
     final components = _componentsCard(context, p, s, state.fx);
     final descCard = desc.isEmpty
         ? null
-        : _card(p, label: 'Açıklama', child: Text(desc, style: TextStyle(fontSize: 13, height: 1.55, color: p.ink2)));
+        : _card(p,
+            label: 'Açıklama',
+            child: Text(desc,
+                style: TextStyle(fontSize: 13, height: 1.55, color: p.ink2)));
 
     if (isWide(context)) {
-      return ListView(padding: const EdgeInsets.fromLTRB(24, 16, 24, 28), children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 340, child: Column(children: [profile, const SizedBox(height: 12), pricing])),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(children: [
-                  components,
-                  if (descCard != null) ...[const SizedBox(height: 12), descCard],
-                ]),
+      return ListView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                          width: 340,
+                          child: Column(children: [
+                            profile,
+                            const SizedBox(height: 12),
+                            pricing
+                          ])),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(children: [
+                          components,
+                          if (descCard != null) ...[
+                            const SizedBox(height: 12),
+                            descCard
+                          ],
+                        ]),
+                      ),
+                    ]),
               ),
-            ]),
-          ),
-        ),
-      ]);
+            ),
+          ]);
     }
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 116), children: [
-      profile,
-      const SizedBox(height: 12),
-      pricing,
-      const SizedBox(height: 12),
-      components,
-      if (descCard != null) ...[const SizedBox(height: 12), descCard],
-    ]);
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+        children: [
+          profile,
+          const SizedBox(height: 12),
+          pricing,
+          const SizedBox(height: 12),
+          components,
+          if (descCard != null) ...[const SizedBox(height: 12), descCard],
+        ]);
   }
 
   Widget _priceCard(AppPalette p, BundleSummary s) {
     final diff = s.listTotal - s.price;
-    return _card(p, label: 'Fiyat', child: Column(children: [
-      _infoRow(p, 'Liste toplamı', money(s.listTotal, currency: s.currency)),
-      if (diff.abs() >= 0.005)
-        _infoRow(p, diff > 0 ? 'Paket indirimi' : 'Liste üzeri fark', '${diff > 0 ? '−' : '+'}${money(diff.abs(), currency: s.currency)}',
-            valueColor: diff > 0 ? p.primaryInk : p.danger),
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Paket fiyatı', style: TextStyle(fontSize: 13, color: p.ink3)),
-              Text('KDV hariç', style: TextStyle(fontSize: 11, color: p.ink3)),
+    return _card(p,
+        label: 'Fiyat',
+        child: Column(children: [
+          _infoRow(
+              p, 'Liste toplamı', money(s.listTotal, currency: s.currency)),
+          if (diff.abs() >= 0.005)
+            _infoRow(p, diff > 0 ? 'Paket indirimi' : 'Liste üzeri fark',
+                '${diff > 0 ? '−' : '+'}${money(diff.abs(), currency: s.currency)}',
+                valueColor: diff > 0 ? p.primaryInk : p.danger),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Paket fiyatı',
+                          style: TextStyle(fontSize: 13, color: p.ink3)),
+                      Text('KDV hariç',
+                          style: TextStyle(fontSize: 11, color: p.ink3)),
+                    ]),
+              ),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(money(s.price, currency: s.currency),
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: p.onSurface,
+                        letterSpacing: -.3)),
+                const SizedBox(height: 3),
+                SavingBadge(pct: s.savingPct, large: true),
+              ]),
             ]),
           ),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(money(s.price, currency: s.currency),
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface, letterSpacing: -.3)),
-            const SizedBox(height: 3),
-            SavingBadge(pct: s.savingPct, large: true),
-          ]),
-        ]),
-      ),
-    ]));
+        ]));
   }
 
-  Widget _componentsCard(BuildContext context, AppPalette p, BundleSummary s, FxTable fx) {
-    return _card(p, label: 'Paket içeriği', child: Column(children: [
-      for (var i = 0; i < s.lines.length; i++)
-        _componentRow(context, p, s.lines[i], s.currency, fx, last: i == s.lines.length - 1),
-      if (s.lines.isEmpty) Text('Bileşen yok', style: TextStyle(color: p.ink3)),
-    ]));
+  Widget _componentsCard(
+      BuildContext context, AppPalette p, BundleSummary s, FxTable fx) {
+    return _card(p,
+        label: 'Paket içeriği',
+        child: Column(children: [
+          for (var i = 0; i < s.lines.length; i++)
+            _componentRow(context, p, s.lines[i], s.currency, fx,
+                last: i == s.lines.length - 1),
+          if (s.lines.isEmpty)
+            Text('Bileşen yok', style: TextStyle(color: p.ink3)),
+        ]));
   }
 
-  Widget _componentRow(BuildContext context, AppPalette p, BundleLine l, String cur, FxTable fx, {bool last = false}) {
+  Widget _componentRow(
+      BuildContext context, AppPalette p, BundleLine l, String cur, FxTable fx,
+      {bool last = false}) {
     final unit = l.unitIn(cur, fx);
     final foreign = l.currency.toUpperCase() != cur.toUpperCase();
     return InkWell(
       // Kategori bileseninin urun sayfasi yok (urun teslimatta secilir).
-      onTap: l.category != null ? null : () => context.goProductDetail(l.productId),
+      onTap: l.category != null
+          ? null
+          : () => context.goProductDetail(l.productId),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        decoration: last
+            ? null
+            : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Container(
             constraints: const BoxConstraints(minWidth: 40),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(9)),
+            decoration: BoxDecoration(
+                color: p.primaryTint, borderRadius: BorderRadius.circular(9)),
             child: Text('${qty(l.quantity)}×',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.primaryInk)),
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.primaryInk)),
           ),
           const SizedBox(width: 11),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                if (l.category != null) ...[const CategoryBadge(), const SizedBox(width: 6)],
-                if (l.isPassive) ...[const CategoryBadge(label: 'Pasif', muted: true), const SizedBox(width: 6)],
+                if (l.category != null) ...[
+                  const CategoryBadge(),
+                  const SizedBox(width: 6)
+                ],
+                if (l.isPassive) ...[
+                  const CategoryBadge(label: 'Pasif', muted: true),
+                  const SizedBox(width: 6)
+                ],
                 Flexible(
-                  child: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+                  child: Text(l.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.onSurface)),
                 ),
               ]),
               const SizedBox(height: 2),
@@ -281,15 +382,16 @@ class _View extends StatelessWidget {
                 l.category != null
                     ? 'Ort. ${money(unit, currency: cur)} / ${l.unit} · ürün teslimatta seçilir'
                     : foreign
-                    ? '${money(unit, currency: cur)} / ${l.unit}  ·  ${money(l.listPrice, currency: l.currency)}'
-                    : '${money(unit, currency: cur)} / ${l.unit}',
+                        ? '${money(unit, currency: cur)} / ${l.unit}  ·  ${money(l.listPrice, currency: l.currency)}'
+                        : '${money(unit, currency: cur)} / ${l.unit}',
                 style: TextStyle(fontSize: 11.5, color: p.ink3),
               ),
             ]),
           ),
           const SizedBox(width: 8),
           Text(money(unit * l.quantity, currency: cur),
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
         ]),
       ),
     );
@@ -297,7 +399,8 @@ class _View extends StatelessWidget {
 
   // --------------------------------------------------------------- pieces
 
-  Widget _card(AppPalette p, {String? label, required Widget child}) => Container(
+  Widget _card(AppPalette p, {String? label, required Widget child}) =>
+      Container(
         width: double.infinity,
         decoration: BoxDecoration(
           color: p.surface,
@@ -310,24 +413,40 @@ class _View extends StatelessWidget {
             ? child
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label.toUpperCase(),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3)),
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: p.ink3)),
                 const SizedBox(height: 8),
                 child,
               ]),
       );
 
-  Widget _infoRow(AppPalette p, String label, String value, {Color? valueColor}) => Container(
+  Widget _infoRow(AppPalette p, String label, String value,
+          {Color? valueColor}) =>
+      Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        decoration:
+            BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: p.ink3))),
-          Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: valueColor ?? p.onSurface)),
+          Expanded(
+              child:
+                  Text(label, style: TextStyle(fontSize: 13, color: p.ink3))),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor ?? p.onSurface)),
         ]),
       );
 
   Widget _chip(AppPalette p, String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
       );
 }

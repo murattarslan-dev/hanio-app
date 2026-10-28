@@ -10,7 +10,8 @@ class MockWarehouseRepository implements WarehouseRepository {
     List<Map<String, dynamic>>? movementList,
     Map<String, String>? names,
     Map<StockGroup, StockHistory>? histories,
-  })  : warehouse = warehouse ?? {'id': 'w1', 'name': 'Merkez Depo', 'type': 'main'},
+  })  : warehouse =
+            warehouse ?? {'id': 'w1', 'name': 'Merkez Depo', 'type': 'main'},
         stockList = stockList ?? [],
         movementList = movementList ?? [],
         names = names ?? {},
@@ -35,33 +36,43 @@ class MockWarehouseRepository implements WarehouseRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> detail(String id) => _run('detail', [id], () => {'id': id, ...warehouse});
+  Future<Map<String, dynamic>> detail(String id) =>
+      _run('detail', [id], () => {'id': id, ...warehouse});
 
   @override
-  Future<List<Map<String, dynamic>>> stocks(String id) => _run('stocks', [id], () => stockList);
+  Future<List<Map<String, dynamic>>> stocks(String id) =>
+      _run('stocks', [id], () => stockList);
 
   @override
   Future<List<Map<String, dynamic>>> movements(String id, {int limit = 8}) =>
       _run('movements', [id, limit], () => movementList);
 
   @override
-  Future<StockHistory> stockHistory(String id, {required StockGroup group, required StockRange range}) =>
-      _run('stockHistory', [id, group, range], () => histories[group] ?? StockHistory.empty);
+  Future<StockHistory> stockHistory(String id,
+          {required StockGroup group, required StockRange range}) =>
+      _run('stockHistory', [id, group, range],
+          () => histories[group] ?? StockHistory.empty);
 
   @override
-  Future<Map<String, String>> productNames() => _run('productNames', [], () => names);
+  Future<Map<String, String>> productNames() =>
+      _run('productNames', [], () => names);
 
   @override
   Future<void> delete(String id) => _run('delete', [id], () {});
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('mock: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('mock: ${invocation.memberName}');
 }
 
 /// [n] serili ornek gecmis: seri i'nin guncel miktari (n - i) * 10.
 StockHistory sampleHistory(int n, {String prefix = 'p'}) => StockHistory(
       interval: 'week',
-      dates: [DateTime(2026, 9, 7), DateTime(2026, 9, 14), DateTime(2026, 9, 21)],
+      dates: [
+        DateTime(2026, 9, 7),
+        DateTime(2026, 9, 14),
+        DateTime(2026, 9, 21)
+      ],
       series: [
         for (var i = 0; i < n; i++)
           StockSeries(

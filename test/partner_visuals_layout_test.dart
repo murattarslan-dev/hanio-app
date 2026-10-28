@@ -28,13 +28,15 @@ void main() {
   ];
 
   for (final w in [360.0, 1100.0]) {
-    testWidgets('PartnerBarChart ${w.toInt()}px genislikte tasmadan cizilir', (t) async {
+    testWidgets('PartnerBarChart ${w.toInt()}px genislikte tasmadan cizilir',
+        (t) async {
       await t.pumpWidget(host(const PartnerBarChart(bars: bars), width: w));
       expect(lastException(), isNull);
       expect(find.text('Tem'), findsOneWidget);
     });
 
-    testWidgets('4 sutunlu KPI izgarasi ${w.toInt()}px genislikte cizilir', (t) async {
+    testWidgets('4 sutunlu KPI izgarasi ${w.toInt()}px genislikte cizilir',
+        (t) async {
       await t.pumpWidget(host(
         const HanioKpiGrid(columns: 4, tiles: [
           HanioKpiTile(label: 'Net Bakiye', value: '186.400 TRY'),
@@ -59,8 +61,10 @@ void main() {
   });
 
   test('Net bakiye alacak/borc/kapali durumlarini ayirt eder', () {
-    expect(PartnerNet.of(const {'current_balance': 1500}).kind, NetKind.receivable);
-    expect(PartnerNet.of(const {'current_balance': -1500}).kind, NetKind.payable);
+    expect(PartnerNet.of(const {'current_balance': 1500}).kind,
+        NetKind.receivable);
+    expect(
+        PartnerNet.of(const {'current_balance': -1500}).kind, NetKind.payable);
     expect(PartnerNet.of(const {'current_balance': 0}).kind, NetKind.settled);
     // Tutar her zaman mutlak deger olarak yazilir (yon renkle anlatilir).
     expect(PartnerNet.of(const {'current_balance': -1500}).text, '1.500 TRY');

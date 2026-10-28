@@ -8,8 +8,8 @@ class SurveyRepository {
 
   /// Anket sorulari. all=true -> pasifler de gelir (yonetim ekrani).
   Future<List<Map<String, dynamic>>> questions({bool all = false}) async {
-    final resp = await _dio.get('/visit-survey-questions',
-        queryParameters: {if (all) 'all': '1'});
+    final resp = await _dio
+        .get('/visit-survey-questions', queryParameters: {if (all) 'all': '1'});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

@@ -101,14 +101,17 @@ class _ProductPickerState extends State<_ProductPicker> {
 
   void _onChanged(String v) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () => _search(v.trim()));
+    _debounce =
+        Timer(const Duration(milliseconds: 300), () => _search(v.trim()));
   }
 
   void _onScroll() {
     if (_scroll.position.extentAfter < 300) _loadMore();
   }
 
-  Future<({List<Map<String, dynamic>> items, int total})> _fetch(String q, int page) => _repo.searchProducts(
+  Future<({List<Map<String, dynamic>> items, int total})> _fetch(
+          String q, int page) =>
+      _repo.searchProducts(
         q,
         page: page,
         limit: _pageSize,
@@ -178,17 +181,22 @@ class _ProductPickerState extends State<_ProductPicker> {
     } catch (_) {}
     final r = await _search(term);
     if (!mounted) return;
-    if (exact.isEmpty) exact = r.where((e) => sameBarcode(e['barcode'], code)).toList();
-    final hit = exact.length == 1 ? exact.first : (r.length == 1 ? r.first : null);
+    if (exact.isEmpty) {
+      exact = r.where((e) => sameBarcode(e['barcode'], code)).toList();
+    }
+    final hit =
+        exact.length == 1 ? exact.first : (r.length == 1 ? r.first : null);
     if (hit == null) {
       if (exact.isEmpty && r.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Barkod eşleşmedi: $term')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Barkod eşleşmedi: $term')));
       }
       return;
     }
     final id = '${hit['id']}';
     if (widget.existingIds.contains(id)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${hit['name']} zaten listede')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${hit['name']} zaten listede')));
       return;
     }
     if (widget.single) {
@@ -205,16 +213,21 @@ class _ProductPickerState extends State<_ProductPicker> {
       Navigator.pop(context, [m]);
       return;
     }
-    setState(() => _selected.containsKey(id) ? _selected.remove(id) : _selected[id] = m);
+    setState(() =>
+        _selected.containsKey(id) ? _selected.remove(id) : _selected[id] = m);
   }
 
   /// Arama bossa listenin neye gore siralandigi.
   String? get _sectionLabel {
     if (_query.isNotEmpty) return null;
     if (widget.customerId == null) {
-      return widget.direction == 'purchase' ? 'En çok alınanlar' : 'En çok satılanlar';
+      return widget.direction == 'purchase'
+          ? 'En çok alınanlar'
+          : 'En çok satılanlar';
     }
-    return widget.direction == 'purchase' ? 'Bu tedarikçiden en çok alınanlar' : 'Bu müşteriye en çok satılanlar';
+    return widget.direction == 'purchase'
+        ? 'Bu tedarikçiden en çok alınanlar'
+        : 'Bu müşteriye en çok satılanlar';
   }
 
   @override
@@ -224,9 +237,16 @@ class _ProductPickerState extends State<_ProductPicker> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Row(children: [
-          Expanded(child: Text(widget.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface))),
+          Expanded(
+              child: Text(widget.title,
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface))),
           if (_selected.isNotEmpty)
-            TextButton(onPressed: () => setState(_selected.clear), child: const Text('Seçimi temizle')),
+            TextButton(
+                onPressed: () => setState(_selected.clear),
+                child: const Text('Seçimi temizle')),
         ]),
       ),
       Padding(
@@ -248,7 +268,10 @@ class _ProductPickerState extends State<_ProductPicker> {
           ),
         ),
       ),
-      if (_loading) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
+      if (_loading)
+        const LinearProgressIndicator(minHeight: 2)
+      else
+        const SizedBox(height: 2),
       if (_sectionLabel != null && _results.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -256,7 +279,11 @@ class _ProductPickerState extends State<_ProductPicker> {
             Icon(Icons.trending_up, size: 15, color: p.ink3),
             const SizedBox(width: 6),
             Text(_sectionLabel!.toUpperCase(),
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .5, color: p.ink3)),
+                style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .5,
+                    color: p.ink3)),
           ]),
         ),
       Expanded(child: _list(p)),
@@ -270,14 +297,16 @@ class _ProductPickerState extends State<_ProductPicker> {
     }
     if (!_loading && _results.isEmpty) {
       return Center(
-        child: Text(_query.isEmpty ? 'Henüz ürün yok' : 'Sonuç bulunamadı', style: TextStyle(color: p.ink3)),
+        child: Text(_query.isEmpty ? 'Henüz ürün yok' : 'Sonuç bulunamadı',
+            style: TextStyle(color: p.ink3)),
       );
     }
     return ListView.separated(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
       itemCount: _results.length + (_hasMore ? 1 : 0),
-      separatorBuilder: (_, __) => Divider(height: 1, indent: 64, color: p.line),
+      separatorBuilder: (_, __) =>
+          Divider(height: 1, indent: 64, color: p.line),
       itemBuilder: (_, i) {
         if (i == _results.length) {
           // Sayfa sonu: devami yukleniyor (kaydirma tetikler; liste kisa kalirsa buton).
@@ -285,8 +314,14 @@ class _ProductPickerState extends State<_ProductPicker> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Center(
               child: _loadingMore
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : TextButton(onPressed: _loadMore, child: Text('Daha fazla göster (${_total - _results.length})')),
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : TextButton(
+                      onPressed: _loadMore,
+                      child: Text(
+                          'Daha fazla göster (${_total - _results.length})')),
             ),
           );
         }
@@ -306,8 +341,12 @@ class _ProductPickerState extends State<_ProductPicker> {
               ? Icon(Icons.inventory_2_outlined, color: p.ink3)
               : _check(p, on: on || existing, dim: existing),
           title: Text((m['name'] ?? '').toString(),
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: existing ? p.ink3 : p.onSurface)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: existing ? p.ink3 : p.onSurface)),
           subtitle: (sub.isEmpty && customerSales == 0)
               ? null
               : Text(
@@ -320,30 +359,40 @@ class _ProductPickerState extends State<_ProductPicker> {
                   style: TextStyle(fontSize: 12, color: p.ink3),
                 ),
           trailing: existing
-              ? Text('Eklendi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3))
-              : Text(money(m['price'], currency: (m['currency'] ?? '').toString()),
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: p.ink2)),
+              ? Text('Eklendi',
+                  style: TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3))
+              : Text(
+                  money(m['price'], currency: (m['currency'] ?? '').toString()),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      color: p.ink2)),
         );
       },
     );
   }
 
-  Widget _check(AppPalette p, {required bool on, required bool dim}) => AnimatedContainer(
+  Widget _check(AppPalette p, {required bool on, required bool dim}) =>
+      AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         width: 26,
         height: 26,
         decoration: BoxDecoration(
           color: on ? (dim ? p.line2 : p.primary) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: on ? (dim ? p.line2 : p.primary) : p.line2, width: 2),
+          border: Border.all(
+              color: on ? (dim ? p.line2 : p.primary) : p.line2, width: 2),
         ),
-        child: on ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+        child:
+            on ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
       );
 
   Widget _footer(AppPalette p) {
     final n = _selected.length;
     return Container(
-      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
+      decoration: BoxDecoration(
+          color: p.surface, border: Border(top: BorderSide(color: p.line))),
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       child: SafeArea(
         top: false,
@@ -351,11 +400,16 @@ class _ProductPickerState extends State<_ProductPicker> {
           Expanded(
             child: Text(
               n == 0 ? 'Eklemek istediğin ürünlere dokun' : '$n ürün seçildi',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: n == 0 ? p.ink3 : p.onSurface),
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: n == 0 ? p.ink3 : p.onSurface),
             ),
           ),
           FilledButton(
-            onPressed: n == 0 ? null : () => Navigator.pop(context, _selected.values.toList()),
+            onPressed: n == 0
+                ? null
+                : () => Navigator.pop(context, _selected.values.toList()),
             child: Text(n == 0 ? 'Ekle' : '$n ürünü ekle'),
           ),
         ]),

@@ -21,7 +21,9 @@ class ForceUpdateGate extends StatelessWidget {
         final blocked = min != null;
         return Stack(
           children: [
-            Offstage(offstage: blocked, child: TickerMode(enabled: !blocked, child: child)),
+            Offstage(
+                offstage: blocked,
+                child: TickerMode(enabled: !blocked, child: child)),
             if (blocked) const Positioned.fill(child: _ForceUpdateView()),
           ],
         );
@@ -91,9 +93,13 @@ class _ForceUpdateViewState extends State<_ForceUpdateView> {
                     Text('Güncelleme gerekli',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w700, color: p.onSurface)),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: p.onSurface)),
                     const SizedBox(height: 8),
-                    Text(text, textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
+                    Text(text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: p.ink2)),
                     if (web || android) ...[
                       const SizedBox(height: 20),
                       SizedBox(
@@ -104,7 +110,8 @@ class _ForceUpdateViewState extends State<_ForceUpdateView> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                               : Text(label),
                         ),
                       ),

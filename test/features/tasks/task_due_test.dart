@@ -18,16 +18,20 @@ void main() {
     });
 
     test('formatTaskDue: bugun/yarin/dun, saatsiz gun, farkli yil', () {
-      expect(formatTaskDue(DateTime(2026, 10, 12, 14, 30), now: now), 'Bugün 14:30');
+      expect(formatTaskDue(DateTime(2026, 10, 12, 14, 30), now: now),
+          'Bugün 14:30');
       expect(formatTaskDue(DateTime(2026, 10, 13), now: now), 'Yarın');
-      expect(formatTaskDue(DateTime(2026, 10, 11, 9, 5), now: now), 'Dün 09:05');
+      expect(
+          formatTaskDue(DateTime(2026, 10, 11, 9, 5), now: now), 'Dün 09:05');
       expect(formatTaskDue(DateTime(2026, 10, 9, 17), now: now), '9 Eki 17:00');
       expect(formatTaskDue(DateTime(2027, 1, 3), now: now), '3 Oca 2027');
     });
 
     test('gecikme: saatli gorev saatinde, saatsiz gorev gun bitince', () {
-      expect(isTaskOverdue(DateTime(2026, 10, 12, 9), 'todo', now: now), isTrue);
-      expect(isTaskOverdue(DateTime(2026, 10, 12, 11), 'todo', now: now), isFalse);
+      expect(
+          isTaskOverdue(DateTime(2026, 10, 12, 9), 'todo', now: now), isTrue);
+      expect(
+          isTaskOverdue(DateTime(2026, 10, 12, 11), 'todo', now: now), isFalse);
       expect(isTaskOverdue(DateTime(2026, 10, 12), 'todo', now: now), isFalse);
       expect(isTaskOverdue(DateTime(2026, 10, 11), 'todo', now: now), isTrue);
       expect(isTaskOverdue(DateTime(2026, 10, 11), 'done', now: now), isFalse);
@@ -36,7 +40,8 @@ void main() {
   });
 
   group('gorev formu: Bitis (gun ve saat)', () {
-    Future<List<Map<String, dynamic>>> pumpForm(WidgetTester tester, {Map<String, dynamic>? initial}) async {
+    Future<List<Map<String, dynamic>>> pumpForm(WidgetTester tester,
+        {Map<String, dynamic>? initial}) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -77,7 +82,8 @@ void main() {
 
       final n = DateTime.now();
       String two(int v) => v.toString().padLeft(2, '0');
-      expect(find.text('${two(n.day)}.${two(n.month)}.${n.year} 09:00'), findsOneWidget);
+      expect(find.text('${two(n.day)}.${two(n.month)}.${n.year} 09:00'),
+          findsOneWidget);
 
       await save(tester);
       final sent = DateTime.parse(saved.single['due_date'] as String);
@@ -96,12 +102,15 @@ void main() {
 
       final n = DateTime.now();
       await save(tester);
-      expect(DateTime.parse(saved.last['due_date'] as String).toLocal(), DateTime(n.year, n.month, n.day));
+      expect(DateTime.parse(saved.last['due_date'] as String).toLocal(),
+          DateTime(n.year, n.month, n.day));
     });
 
-    testWidgets('Temizle ile bitis kaldirilir (null gonderilir)', (tester) async {
+    testWidgets('Temizle ile bitis kaldirilir (null gonderilir)',
+        (tester) async {
       // Kaydet formu kapatir; temizleme ayri formda denenir.
-      final saved = await pumpForm(tester, initial: {'title': 'X', 'due_date': '2026-10-09T14:00:00Z'});
+      final saved = await pumpForm(tester,
+          initial: {'title': 'X', 'due_date': '2026-10-09T14:00:00Z'});
       await tester.tap(find.byTooltip('Temizle'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Temizle'), findsNothing);
@@ -110,8 +119,10 @@ void main() {
       expect(saved.single['due_date'], isNull);
     });
 
-    testWidgets('oncelik secenekleri Turkce gosterilir, API degeri gonderilir', (tester) async {
-      final saved = await pumpForm(tester, initial: {'title': 'X', 'priority': 'high'});
+    testWidgets('oncelik secenekleri Turkce gosterilir, API degeri gonderilir',
+        (tester) async {
+      final saved =
+          await pumpForm(tester, initial: {'title': 'X', 'priority': 'high'});
       expect(find.text('Yüksek'), findsOneWidget);
       expect(find.text('high'), findsNothing);
       await tester.tap(find.text('Yüksek'));
@@ -125,7 +136,8 @@ void main() {
 
     testWidgets('duzenlemede mevcut deger yerel saatle gelir', (tester) async {
       final utc = DateTime(2026, 10, 9, 17).toUtc();
-      await pumpForm(tester, initial: {'title': 'X', 'due_date': utc.toIso8601String()});
+      await pumpForm(tester,
+          initial: {'title': 'X', 'due_date': utc.toIso8601String()});
       expect(find.text('09.10.2026 17:00'), findsOneWidget);
     });
   });

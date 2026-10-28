@@ -6,14 +6,22 @@ import '../data/notification_item.dart';
 import '../data/notification_repository.dart';
 
 class NotificationPrefsState extends Equatable {
-  const NotificationPrefsState({this.loading = true, this.prefs = const [], this.saving = const {}, this.error});
+  const NotificationPrefsState(
+      {this.loading = true,
+      this.prefs = const [],
+      this.saving = const {},
+      this.error});
 
   final bool loading;
   final List<NotificationPref> prefs;
   final Set<String> saving; // kaydedilen turler
   final String? error;
 
-  NotificationPrefsState copyWith({bool? loading, List<NotificationPref>? prefs, Set<String>? saving, String? error}) =>
+  NotificationPrefsState copyWith(
+          {bool? loading,
+          List<NotificationPref>? prefs,
+          Set<String>? saving,
+          String? error}) =>
       NotificationPrefsState(
         loading: loading ?? this.loading,
         prefs: prefs ?? this.prefs,
@@ -45,15 +53,21 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
   Future<String?> toggle(String kind, bool on) async {
     final before = state.prefs;
     emit(state.copyWith(
-      prefs: [for (final p in before) p.kind == kind ? NotificationPref(kind: kind, pushEnabled: on) : p],
+      prefs: [
+        for (final p in before)
+          p.kind == kind ? NotificationPref(kind: kind, pushEnabled: on) : p
+      ],
       saving: {...state.saving, kind},
     ));
     try {
-      final saved = await _repo.savePrefs([NotificationPref(kind: kind, pushEnabled: on)]);
-      emit(state.copyWith(prefs: saved, saving: {...state.saving}..remove(kind)));
+      final saved = await _repo
+          .savePrefs([NotificationPref(kind: kind, pushEnabled: on)]);
+      emit(state.copyWith(
+          prefs: saved, saving: {...state.saving}..remove(kind)));
       return null;
     } catch (e) {
-      emit(state.copyWith(prefs: before, saving: {...state.saving}..remove(kind)));
+      emit(state.copyWith(
+          prefs: before, saving: {...state.saving}..remove(kind)));
       return apiErrorMessage(e);
     }
   }

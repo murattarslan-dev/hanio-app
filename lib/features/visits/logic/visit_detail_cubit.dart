@@ -39,9 +39,11 @@ class VisitDetailCubit extends Cubit<VisitDetailState> {
       try {
         names = await _repo.partnerNames();
       } catch (_) {}
-      emit(VisitDetailState(status: VisitDetailStatus.loaded, visit: visit, names: names));
+      emit(VisitDetailState(
+          status: VisitDetailStatus.loaded, visit: visit, names: names));
     } catch (e) {
-      emit(VisitDetailState(status: VisitDetailStatus.error, error: apiErrorMessage(e)));
+      emit(VisitDetailState(
+          status: VisitDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 

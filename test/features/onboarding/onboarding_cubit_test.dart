@@ -60,7 +60,8 @@ void main() {
         await onboardingCubit.markAsComplete();
 
         // Verify flag was set
-        final hasSeenOnboarding = await onboardingRepository.hasSeenOnboarding();
+        final hasSeenOnboarding =
+            await onboardingRepository.hasSeenOnboarding();
         expect(hasSeenOnboarding, true);
       });
     });

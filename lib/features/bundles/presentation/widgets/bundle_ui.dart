@@ -35,8 +35,10 @@ class BundleAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: p.accentBg, borderRadius: BorderRadius.circular(size * .3)),
-      child: Icon(Icons.inventory_2_outlined, size: size * .48, color: p.accentInk),
+      decoration: BoxDecoration(
+          color: p.accentBg, borderRadius: BorderRadius.circular(size * .3)),
+      child: Icon(Icons.inventory_2_outlined,
+          size: size * .48, color: p.accentInk),
     );
   }
 }
@@ -53,7 +55,8 @@ class SavingBadge extends StatelessWidget {
     if (pct.abs() < 0.05) return const SizedBox.shrink();
     final saving = pct > 0;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: large ? 10 : 8, vertical: large ? 4 : 2),
+      padding: EdgeInsets.symmetric(
+          horizontal: large ? 10 : 8, vertical: large ? 4 : 2),
       decoration: BoxDecoration(
         color: saving ? p.primaryTint : p.dangerBg,
         borderRadius: BorderRadius.circular(999),
@@ -88,9 +91,14 @@ class CategoryBadge extends StatelessWidget {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: muted ? p.surfaceAlt : p.accentBg, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+          color: muted ? p.surfaceAlt : p.accentBg,
+          borderRadius: BorderRadius.circular(999)),
       child: Text(label,
-          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: muted ? p.ink3 : p.accentInk)),
+          style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: muted ? p.ink3 : p.accentInk)),
     );
   }
 }

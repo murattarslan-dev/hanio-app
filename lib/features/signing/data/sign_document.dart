@@ -6,10 +6,28 @@ import '../logic/signing_status.dart';
 
 // Belgedeki durum etiketleri. Dondurulmus belge hep imza oncesi teklif
 // oldugundan "Taslak" yerine "Teklif" yazilir.
-const _orderLabels = {'draft': 'Teklif', 'confirmed': 'Onaylandı', 'delivered': 'Teslim edildi', 'cancelled': 'İptal'};
-const _paymentLabels = {'unpaid': 'Ödenmedi', 'partial': 'Kısmi ödeme', 'paid': 'Ödendi'};
-const _deliveryLabels = {'pending': 'Bekliyor', 'partial': 'Kısmi teslimat', 'delivered': 'Teslim edildi'};
-const _installmentLabels = {'pending': 'Bekliyor', 'partial': 'Kısmi', 'paid': 'Ödendi', 'overdue': 'Gecikmiş'};
+const _orderLabels = {
+  'draft': 'Teklif',
+  'confirmed': 'Onaylandı',
+  'delivered': 'Teslim edildi',
+  'cancelled': 'İptal'
+};
+const _paymentLabels = {
+  'unpaid': 'Ödenmedi',
+  'partial': 'Kısmi ödeme',
+  'paid': 'Ödendi'
+};
+const _deliveryLabels = {
+  'pending': 'Bekliyor',
+  'partial': 'Kısmi teslimat',
+  'delivered': 'Teslim edildi'
+};
+const _installmentLabels = {
+  'pending': 'Bekliyor',
+  'partial': 'Kısmi',
+  'paid': 'Ödendi',
+  'overdue': 'Gecikmiş'
+};
 
 /// Imza talebindeki DONDURULMUS belge (teklif + doldurulmus sozlesme). Hem
 /// firma uygulamasi hem musteri imza sayfasi PDF'i bundan uretir; boylece
@@ -20,7 +38,8 @@ class SignDocument {
   final Map<String, dynamic> request;
   final Map<String, dynamic> _doc;
 
-  static Map<String, dynamic> _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+  static Map<String, dynamic> _map(Object? v) =>
+      v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
   static String _s(Object? v) => (v ?? '').toString();
 
   Map<String, dynamic> get order => _map(_doc['order']);
@@ -33,7 +52,9 @@ class SignDocument {
   DocumentContract? get contract {
     final c = _map(_doc['contract']);
     final body = _s(c['body']);
-    return body.trim().isEmpty ? null : DocumentContract(name: _s(c['name']), body: body);
+    return body.trim().isEmpty
+        ? null
+        : DocumentContract(name: _s(c['name']), body: body);
   }
 
   String get companyName => _s(company['name']);
@@ -48,21 +69,29 @@ class SignDocument {
 
   /// Imza kutulari. Islak imza belgesinde gorsel yok (elle imzalanacak).
   List<DocumentSigner> get signers {
-    final companySig = isWet ? null : signatureBytes(request['sender_signature']);
-    final customerSig = isWet ? null : signatureBytes(request['signer_signature']);
+    final companySig =
+        isWet ? null : signatureBytes(request['sender_signature']);
+    final customerSig =
+        isWet ? null : signatureBytes(request['signer_signature']);
     final contactName = _s(contact['name']);
     return [
       DocumentSigner(
         role: 'Firma adına · $companyName',
-        name: _s(request['sender_name']).isEmpty ? _s(sender['name']) : _s(request['sender_name']),
-        title: _s(request['sender_title']).isEmpty ? _s(sender['title']) : _s(request['sender_title']),
+        name: _s(request['sender_name']).isEmpty
+            ? _s(sender['name'])
+            : _s(request['sender_name']),
+        title: _s(request['sender_title']).isEmpty
+            ? _s(sender['title'])
+            : _s(request['sender_title']),
         image: companySig,
         date: isWet ? '' : trDateTime(request['sent_at']),
       ),
       DocumentSigner(
         role: 'Müşteri · ${_s(customer['name'])}',
         name: isSigned && !isWet ? _s(request['signer_name']) : contactName,
-        title: isSigned && !isWet ? _s(request['signer_title']) : _s(contact['title']),
+        title: isSigned && !isWet
+            ? _s(request['signer_title'])
+            : _s(contact['title']),
         image: customerSig,
         date: isSigned && !isWet ? trDateTime(request['signed_at']) : '',
       ),
@@ -84,7 +113,9 @@ class SignDocument {
           installmentStatusLabels: _installmentLabels,
           contract: contract,
           signers: signers,
-          audit: isSigned && !isWet ? signatureAuditRows(request, contractName: contract?.name ?? '') : const [],
+          audit: isSigned && !isWet
+              ? signatureAuditRows(request, contractName: contract?.name ?? '')
+              : const [],
         ),
       );
 }

@@ -15,11 +15,13 @@ class LeadRoutes {
 List<RouteBase> leadRoutes() => [
       GoRoute(
         path: 'm/leads',
-        pageBuilder: (_, s) => fadePage(s, const LeadsListPage(), key: 'm-leads'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const LeadsListPage(), key: 'm-leads'),
         routes: [
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, LeadDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, LeadDetailPage(id: s.pathParameters['id']!),
                 key: 'lead-${s.pathParameters['id']}'),
           ),
         ],

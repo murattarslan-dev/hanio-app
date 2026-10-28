@@ -14,7 +14,8 @@ class NotificationTarget {
   final String id;
 
   @override
-  bool operator ==(Object other) => other is NotificationTarget && other.type == type && other.id == id;
+  bool operator ==(Object other) =>
+      other is NotificationTarget && other.type == type && other.id == id;
 
   @override
   int get hashCode => Object.hash(type, id);
@@ -35,13 +36,15 @@ const _selfTargets = {'report'};
 /// id `notification_id`'dir.
 NotificationTarget? notificationTargetFromData(Map<String, dynamic> data) {
   final type = data['target_type']?.toString();
-  final id = _selfTargets.contains(type) ? data['notification_id'] : data['target_id'];
+  final id =
+      _selfTargets.contains(type) ? data['notification_id'] : data['target_id'];
   return notificationTargetFrom(type, id?.toString());
 }
 
 /// Kutudaki kaydin hedefi (push ile ayni kural).
 NotificationTarget? notificationTargetOf(NotificationItem n) =>
-    notificationTargetFrom(n.targetType, _selfTargets.contains(n.targetType) ? n.id : n.targetId);
+    notificationTargetFrom(
+        n.targetType, _selfTargets.contains(n.targetType) ? n.id : n.targetId);
 
 /// Hedefin uygulama ici adresi. Bilinmeyen tur ya da hedefsiz bildirim kutuyu acar.
 /// Web push linki (API `webLink`) ayni adresleri uretir; ikisi uyumlu kalmali.
@@ -57,5 +60,6 @@ String notificationLocation(NotificationTarget? t) {
 }
 
 extension NotificationTargetNav on BuildContext {
-  void openNotificationTarget(NotificationTarget? t) => go(notificationLocation(t));
+  void openNotificationTarget(NotificationTarget? t) =>
+      go(notificationLocation(t));
 }

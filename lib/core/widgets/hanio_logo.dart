@@ -14,7 +14,8 @@ class HanioLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tint = color ?? (isDark ? context.palette.primaryVariant : context.palette.primary);
+    final tint = color ??
+        (isDark ? context.palette.primaryVariant : context.palette.primary);
     return SvgPicture.asset(
       'assets/hanio_logo.svg',
       width: size,

@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 class Env {
   Env._();
 
-  static const _override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
+  static const _override =
+      String.fromEnvironment('API_BASE_URL', defaultValue: '');
 
   static const prod = 'https://api.hanio.app/api/v1';
   static const _localAndroid = 'http://10.0.2.2:8080/api/v1';
@@ -17,7 +18,8 @@ class Env {
   static const webBase = 'https://www.hanio.app';
 
   /// Sirketin KVKK aydinlatma metni (herkese acik): `<web>/kvkk/<sirket-id>`.
-  static String privacyNoticeUrl(String companyId) => '$webBase/kvkk/$companyId';
+  static String privacyNoticeUrl(String companyId) =>
+      '$webBase/kvkk/$companyId';
 
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;

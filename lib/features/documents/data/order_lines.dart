@@ -15,7 +15,8 @@ class OrderLineBlock {
   double get groupQty => _d(group?['quantity'], 1);
 
   /// Paketin KDV hariç toplamı (bileşen satır toplamları).
-  double get groupTotal => items.fold(0.0, (s, it) => s + _d(it['line_total'], 0));
+  double get groupTotal =>
+      items.fold(0.0, (s, it) => s + _d(it['line_total'], 0));
 }
 
 List<OrderLineBlock> orderLineBlocks(Map<String, dynamic> order) {
@@ -26,7 +27,8 @@ List<OrderLineBlock> orderLineBlocks(Map<String, dynamic> order) {
   // Stabil sıralama: sort_order eşitse (eski siparişler) gelen sıra korunur.
   final indexed = raw.asMap().entries.toList()
     ..sort((a, b) {
-      final c = _d(a.value['sort_order'], 0).compareTo(_d(b.value['sort_order'], 0));
+      final c =
+          _d(a.value['sort_order'], 0).compareTo(_d(b.value['sort_order'], 0));
       return c != 0 ? c : a.key.compareTo(b.key);
     });
 
@@ -56,4 +58,5 @@ List<OrderLineBlock> orderLineBlocks(Map<String, dynamic> order) {
   return [...singles, ...packs];
 }
 
-double _d(dynamic v, double def) => v is num ? v.toDouble() : (double.tryParse('$v') ?? def);
+double _d(dynamic v, double def) =>
+    v is num ? v.toDouble() : (double.tryParse('$v') ?? def);

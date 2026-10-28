@@ -1,7 +1,11 @@
 /// Hesap aktarimi: brut tutarin komisyon ve nete ayrilmasi. API'deki
 /// hesaplamanin (wallet/transfers_logic.go) aynisi; formda canli onizleme icin.
 class TransferSplit {
-  const TransferSplit({required this.gross, required this.rate, required this.commission, required this.net});
+  const TransferSplit(
+      {required this.gross,
+      required this.rate,
+      required this.commission,
+      required this.net});
   final double gross;
 
   /// Komisyon orani (%).
@@ -10,14 +14,20 @@ class TransferSplit {
   final double net;
 
   /// Gecerli bir aktarim mi (pozitif tutar, komisyon brutten kucuk).
-  bool get isValid => gross > 0 && commission >= 0 && commission < gross && rate >= 0 && rate < 100;
+  bool get isValid =>
+      gross > 0 &&
+      commission >= 0 &&
+      commission < gross &&
+      rate >= 0 &&
+      rate < 100;
 }
 
 double _round2(double v) => (v * 100).roundToDouble() / 100;
 
 /// [commission] verilirse (banka ekstresindeki gercek kesinti) o esas alinir
 /// ve oran ondan hesaplanir; verilmezse brut * [rate] / 100.
-TransferSplit splitTransfer(double gross, {double rate = 0, double? commission}) {
+TransferSplit splitTransfer(double gross,
+    {double rate = 0, double? commission}) {
   gross = _round2(gross);
   final double com;
   var r = rate;

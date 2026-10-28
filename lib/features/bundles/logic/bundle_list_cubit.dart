@@ -51,7 +51,8 @@ class BundleListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, q, page, pageSize, total, fx.toTry, error];
+  List<Object?> get props =>
+      [status, items, q, page, pageSize, total, fx.toTry, error];
 }
 
 class BundleListCubit extends Cubit<BundleListState> {
@@ -70,12 +71,20 @@ class BundleListCubit extends Cubit<BundleListState> {
   Future<void> load([String? q]) async {
     final query = q ?? state.q;
     final page = q != null ? 1 : state.page;
-    emit(state.copyWith(status: BundleListStatus.loading, q: query, page: page));
+    emit(
+        state.copyWith(status: BundleListStatus.loading, q: query, page: page));
     try {
-      final r = await _repo.listPaged(q: query, page: page, limit: state.pageSize);
-      if (!isClosed) emit(state.copyWith(status: BundleListStatus.loaded, items: r.items, total: r.total));
+      final r =
+          await _repo.listPaged(q: query, page: page, limit: state.pageSize);
+      if (!isClosed) {
+        emit(state.copyWith(
+            status: BundleListStatus.loaded, items: r.items, total: r.total));
+      }
     } catch (e) {
-      if (!isClosed) emit(state.copyWith(status: BundleListStatus.error, error: apiErrorMessage(e)));
+      if (!isClosed) {
+        emit(state.copyWith(
+            status: BundleListStatus.error, error: apiErrorMessage(e)));
+      }
     }
   }
 

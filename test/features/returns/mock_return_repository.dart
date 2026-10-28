@@ -22,7 +22,13 @@ class MockReturnRepository implements ReturnRepository {
   };
 
   static const defaultReturnable = {
-    'order': {'id': 'o1', 'code': 'ORD-1', 'currency': 'TRY', 'warehouse_id': 'w1', 'open_amount': 100},
+    'order': {
+      'id': 'o1',
+      'code': 'ORD-1',
+      'currency': 'TRY',
+      'warehouse_id': 'w1',
+      'open_amount': 100
+    },
     'items': [
       {
         'order_item_id': 'i1',
@@ -94,7 +100,8 @@ class MockReturnRepository implements ReturnRepository {
         final items = [
           for (final r in records)
             if ((kind.isEmpty || r['kind'] == kind) &&
-                (direction.isEmpty || (r['direction'] ?? 'sale') == direction) &&
+                (direction.isEmpty ||
+                    (r['direction'] ?? 'sale') == direction) &&
                 (status.isEmpty || (r['status'] ?? 'active') == status))
               r
         ];
@@ -102,23 +109,28 @@ class MockReturnRepository implements ReturnRepository {
       });
 
   @override
-  Future<Map<String, dynamic>> detail(String id) => _run('detail', [id], () => {'id': id, ...record});
+  Future<Map<String, dynamic>> detail(String id) =>
+      _run('detail', [id], () => {'id': id, ...record});
 
   @override
-  Future<Map<String, dynamic>> cancel(String id, {String? reason}) =>
-      _run('cancel', [id, reason], () => {'id': id, 'status': 'cancelled', 'cancel_reason': reason});
+  Future<Map<String, dynamic>> cancel(String id, {String? reason}) => _run(
+      'cancel',
+      [id, reason],
+      () => {'id': id, 'status': 'cancelled', 'cancel_reason': reason});
 
   @override
   Future<Map<String, dynamic>> create(Map<String, dynamic> body) =>
       _run('create', [body], () => {'id': 'r1', 'code': 'IAD-0001'});
 
   @override
-  Future<Map<String, dynamic>> returnable(String orderId) => _run('returnable', [orderId], () => returnableData);
+  Future<Map<String, dynamic>> returnable(String orderId) =>
+      _run('returnable', [orderId], () => returnableData);
 
   @override
   Future<List<Map<String, dynamic>>> returnableOrders(String customerId,
           {String? productId, String direction = 'sale'}) =>
-      _run('returnableOrders', [customerId, productId, direction], () => orders);
+      _run(
+          'returnableOrders', [customerId, productId, direction], () => orders);
 
   @override
   Future<List<Map<String, dynamic>>> openDeliveryOrders(String productId) =>
@@ -132,18 +144,23 @@ class MockReturnRepository implements ReturnRepository {
   ];
 
   @override
-  Future<List<Map<String, dynamic>>> searchPartners({String q = '', String role = 'customer'}) => _run(
-      'searchPartners',
-      [q, role],
-      () => [
-            for (final p in partners)
-              if ((role == 'supplier' ? p['is_supplier'] == true : p['is_customer'] == true) &&
-                  '${p['name']}'.toLowerCase().contains(q.toLowerCase()))
-                p
-          ]);
+  Future<List<Map<String, dynamic>>> searchPartners(
+          {String q = '', String role = 'customer'}) =>
+      _run(
+          'searchPartners',
+          [q, role],
+          () => [
+                for (final p in partners)
+                  if ((role == 'supplier'
+                          ? p['is_supplier'] == true
+                          : p['is_customer'] == true) &&
+                      '${p['name']}'.toLowerCase().contains(q.toLowerCase()))
+                    p
+              ]);
 
   @override
-  Future<Map<String, dynamic>> partner(String id) async => partners.firstWhere((p) => p['id'] == id);
+  Future<Map<String, dynamic>> partner(String id) async =>
+      partners.firstWhere((p) => p['id'] == id);
 
   @override
   Future<Map<String, String>> partnerNames() async => {'c1': 'Acme Klinik'};
@@ -157,13 +174,17 @@ class MockReturnRepository implements ReturnRepository {
       ];
 
   @override
-  Future<Map<String, dynamic>> product(String id) async => products.firstWhere((p) => p['id'] == id);
+  Future<Map<String, dynamic>> product(String id) async =>
+      products.firstWhere((p) => p['id'] == id);
 
   @override
-  Future<Map<String, dynamic>?> productByBarcode(String code, {bool active = true}) =>
+  Future<Map<String, dynamic>?> productByBarcode(String code,
+          {bool active = true}) =>
       _run('productByBarcode', [code, active], () {
         return products
-            .where((p) => (p['is_active'] != false) == active && sameBarcode(p['barcode'], code))
+            .where((p) =>
+                (p['is_active'] != false) == active &&
+                sameBarcode(p['barcode'], code))
             .firstOrNull;
       });
 

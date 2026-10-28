@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
-import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
+import '../../features/dashboard/presentation/widgets/profile_menu.dart'
+    show initialsOf;
 import '../widgets/hanio_logo.dart';
 import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
@@ -43,16 +44,15 @@ class AppSidebar extends StatelessWidget {
               ],
             ),
           ),
-          
           const Divider(height: 1),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                _navTile(context, Icons.dashboard_outlined, 'Genel Bakış', HomeRoutes.home,
-                    scheme.primary),
-                _navTile(context, Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar,
-                    scheme.primary),
+                _navTile(context, Icons.dashboard_outlined, 'Genel Bakış',
+                    HomeRoutes.home, scheme.primary),
+                _navTile(context, Icons.calendar_month_outlined, 'Takvim',
+                    CalendarRoutes.calendar, scheme.primary),
                 for (final c in kModuleConfigs)
                   _navTile(context, c.icon, c.title, c.route, c.color),
               ],
@@ -72,8 +72,8 @@ class AppSidebar extends StatelessWidget {
     );
   }
 
-  Widget _navTile(
-      BuildContext context, IconData icon, String title, String route, Color color) {
+  Widget _navTile(BuildContext context, IconData icon, String title,
+      String route, Color color) {
     final scheme = Theme.of(context).colorScheme;
     final selected = location == route;
     return ListTile(

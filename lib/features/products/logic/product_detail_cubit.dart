@@ -41,9 +41,13 @@ class ProductDetailCubit extends Cubit<ProductDetailState> {
       try {
         stocks = await _repo.stocks(id);
       } catch (_) {}
-      emit(ProductDetailState(status: ProductDetailStatus.loaded, product: product, stocks: stocks));
+      emit(ProductDetailState(
+          status: ProductDetailStatus.loaded,
+          product: product,
+          stocks: stocks));
     } catch (e) {
-      emit(ProductDetailState(status: ProductDetailStatus.error, error: apiErrorMessage(e)));
+      emit(ProductDetailState(
+          status: ProductDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 

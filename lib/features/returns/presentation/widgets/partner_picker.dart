@@ -33,7 +33,8 @@ class PartnerPickerField extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () async {
-        final picked = await showPartnerPicker(context, search: search, title: title);
+        final picked =
+            await showPartnerPicker(context, search: search, title: title);
         if (picked != null) onPicked(picked);
       },
       child: InputDecorator(
@@ -44,7 +45,8 @@ class PartnerPickerField extends StatelessWidget {
               name ?? hint,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: name == null ? p.ink3 : p.onSurface),
+              style: TextStyle(
+                  fontSize: 14, color: name == null ? p.ink3 : p.onSurface),
             ),
           ),
           Icon(Icons.search, size: 20, color: p.ink3),
@@ -66,7 +68,8 @@ Future<Map<String, dynamic>?> showPartnerPicker(BuildContext context,
     showDragHandle: true,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => FractionallySizedBox(heightFactor: .85, child: _PartnerPicker(search: search, title: title)),
+    builder: (_) => FractionallySizedBox(
+        heightFactor: .85, child: _PartnerPicker(search: search, title: title)),
   );
 }
 
@@ -132,15 +135,21 @@ class _PartnerPickerState extends State<_PartnerPicker> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, MediaQuery.viewInsetsOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(widget.title,
+            style: TextStyle(
+                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
         const SizedBox(height: 10),
         TextField(
           key: const ValueKey('partner-search'),
           controller: _q,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Ada göre ara', prefixIcon: Icon(Icons.search), isDense: true),
+          decoration: const InputDecoration(
+              hintText: 'Ada göre ara',
+              prefixIcon: Icon(Icons.search),
+              isDense: true),
           onChanged: _onChanged,
         ),
         const SizedBox(height: 8),
@@ -149,16 +158,22 @@ class _PartnerPickerState extends State<_PartnerPicker> {
           child: _error != null
               ? Center(child: Text(_error!, style: TextStyle(color: p.danger)))
               : !_loading && _items.isEmpty
-                  ? Center(child: Text('Sonuç yok', style: TextStyle(color: p.ink3)))
+                  ? Center(
+                      child: Text('Sonuç yok', style: TextStyle(color: p.ink3)))
                   : ListView.separated(
                       itemCount: _items.length,
-                      separatorBuilder: (_, __) => Divider(height: 1, color: p.line),
+                      separatorBuilder: (_, __) =>
+                          Divider(height: 1, color: p.line),
                       itemBuilder: (_, i) {
                         final m = _items[i];
-                        final sub = [m['city'], m['phone']].where((e) => '${e ?? ''}'.isNotEmpty).join(' · ');
+                        final sub = [m['city'], m['phone']]
+                            .where((e) => '${e ?? ''}'.isNotEmpty)
+                            .join(' · ');
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text('${m['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          title: Text('${m['name'] ?? ''}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: sub.isEmpty ? null : Text(sub),
                           onTap: () => Navigator.of(context).pop(m),
                         );

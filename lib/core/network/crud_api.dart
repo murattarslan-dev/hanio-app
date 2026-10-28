@@ -21,7 +21,8 @@ class CrudApi {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> update(
+      String id, Map<String, dynamic> body) async {
     final resp = await _dio.patch('/$path/$id', data: body);
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }

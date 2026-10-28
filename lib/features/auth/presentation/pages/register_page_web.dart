@@ -13,7 +13,8 @@ class RegisterWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Sirketini olustur', style: Theme.of(context).textTheme.headlineSmall),
+          Text('Sirketini olustur',
+              style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
           Text('Birkac saniyede hesabini ac',
               style: Theme.of(context)

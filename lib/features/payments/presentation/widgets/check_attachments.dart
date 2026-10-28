@@ -27,7 +27,10 @@ String? checkFileMime(String name) {
 
 bool isPdfFile(Map<String, dynamic> f) =>
     (f['mime_type'] ?? '').toString() == 'application/pdf' ||
-    (f['file_name'] ?? f['url'] ?? '').toString().toLowerCase().endsWith('.pdf');
+    (f['file_name'] ?? f['url'] ?? '')
+        .toString()
+        .toLowerCase()
+        .endsWith('.pdf');
 
 /// Cek/senet belgeleri: foto (kamera/galeri) ya da PDF ekleme, onizleme, silme.
 /// Dosya secilince [upload] ile yuklenir ve [onAdded] ile ust widget'a verilir;
@@ -43,7 +46,8 @@ class CheckAttachmentsField extends StatefulWidget {
   });
 
   final List<Map<String, dynamic>> files;
-  final Future<Map<String, dynamic>> Function(Uint8List bytes, String name, String mime) upload;
+  final Future<Map<String, dynamic>> Function(
+      Uint8List bytes, String name, String mime) upload;
   final Future<void> Function(Map<String, dynamic> file) onAdded;
   final Future<void> Function(Map<String, dynamic> file) onRemove;
   final bool readOnly;
@@ -55,7 +59,8 @@ class CheckAttachmentsField extends StatefulWidget {
 class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
   int _uploading = 0;
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _pick() async {
     final p = context.palette;
@@ -63,7 +68,8 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
       context: context,
       useRootNavigator: true,
       backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
@@ -91,7 +97,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
     final picked = <(Uint8List, String)>[];
     try {
       if (src == 'pdf') {
-        final r = await FilePicker.platform.pickFiles(
+        final r = await FilePicker.pickFiles(
           type: FileType.custom,
           allowedExtensions: const ['pdf'],
           allowMultiple: true,
@@ -101,7 +107,8 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
           if (f.bytes != null) picked.add((f.bytes!, f.name));
         }
       } else if (src == 'camera') {
-        final x = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 82);
+        final x = await ImagePicker()
+            .pickImage(source: ImageSource.camera, imageQuality: 82);
         if (x != null) picked.add((await x.readAsBytes(), x.name));
       } else {
         final xs = await ImagePicker().pickMultiImage(imageQuality: 82);
@@ -120,8 +127,12 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
 
   Future<void> _uploadOne(Uint8List bytes, String name) async {
     final mime = checkFileMime(name);
-    if (mime == null) return _snack('$name: yalnız fotoğraf ya da PDF eklenebilir');
-    if (bytes.length > kMaxCheckFileBytes) return _snack('$name: dosya en fazla 10 MB olabilir');
+    if (mime == null) {
+      return _snack('$name: yalnız fotoğraf ya da PDF eklenebilir');
+    }
+    if (bytes.length > kMaxCheckFileBytes) {
+      return _snack('$name: dosya en fazla 10 MB olabilir');
+    }
     setState(() => _uploading++);
     try {
       final f = await widget.upload(bytes, name, mime);
@@ -147,11 +158,14 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
         insetPadding: const EdgeInsets.all(12),
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
-          InteractiveViewer(maxScale: 5, child: PrivateImage(url, fit: BoxFit.contain)),
+          InteractiveViewer(
+              maxScale: 5, child: PrivateImage(url, fit: BoxFit.contain)),
           Positioned(
             right: 4,
             top: 4,
-            child: IconButton.filledTonal(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+            child: IconButton.filledTonal(
+                onPressed: () => Navigator.pop(ctx),
+                icon: const Icon(Icons.close)),
           ),
         ]),
       ),
@@ -164,7 +178,12 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
     final tiles = <Widget>[
       for (final f in widget.files) _tile(p, f),
       if (_uploading > 0)
-        _box(p, child: const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))),
+        _box(p,
+            child: const Center(
+                child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2)))),
       if (!widget.readOnly)
         InkWell(
           onTap: _pick,
@@ -172,10 +191,15 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
           child: _box(
             p,
             dashed: true,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.add_a_photo_outlined, color: p.primaryInk, size: 22),
               const SizedBox(height: 4),
-              Text('Ekle', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
+              Text('Ekle',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: p.primaryInk)),
             ]),
           ),
         ),
@@ -190,13 +214,15 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
     ]);
   }
 
-  Widget _box(AppPalette p, {required Widget child, bool dashed = false}) => Container(
+  Widget _box(AppPalette p, {required Widget child, bool dashed = false}) =>
+      Container(
         width: 84,
         height: 84,
         decoration: BoxDecoration(
           color: dashed ? p.primaryTint : p.surfaceAlt,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: dashed ? p.primary.withValues(alpha: 0.35) : p.line2),
+          border: Border.all(
+              color: dashed ? p.primary.withValues(alpha: 0.35) : p.line2),
         ),
         clipBehavior: Clip.antiAlias,
         child: child,
@@ -214,20 +240,24 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
           child: pdf
               ? Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.picture_as_pdf_outlined, color: p.danger, size: 26),
-                    const SizedBox(height: 4),
-                    Text(name.isEmpty ? 'PDF' : name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 10.5, color: p.ink2)),
-                  ]),
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.picture_as_pdf_outlined,
+                            color: p.danger, size: 26),
+                        const SizedBox(height: 4),
+                        Text(name.isEmpty ? 'PDF' : name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 10.5, color: p.ink2)),
+                      ]),
                 )
               : PrivateImage(
                   (f['url'] ?? '').toString(),
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Icon(Icons.image_outlined, color: p.ink3),
+                  errorBuilder: (_, __, ___) =>
+                      Icon(Icons.image_outlined, color: p.ink3),
                 ),
         ),
       ),

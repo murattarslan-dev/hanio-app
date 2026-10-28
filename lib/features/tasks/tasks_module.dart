@@ -15,11 +15,13 @@ class TaskRoutes {
 List<RouteBase> taskRoutes() => [
       GoRoute(
         path: 'm/tasks',
-        pageBuilder: (_, s) => fadePage(s, const TasksListPage(), key: 'm-tasks'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const TasksListPage(), key: 'm-tasks'),
         routes: [
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, TaskDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, TaskDetailPage(id: s.pathParameters['id']!),
                 key: 'task-${s.pathParameters['id']}'),
           ),
         ],

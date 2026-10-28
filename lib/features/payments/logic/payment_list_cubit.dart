@@ -46,7 +46,8 @@ class PaymentListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, names, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, names, page, pageSize, total, error];
 }
 
 class PaymentListCubit extends Cubit<PaymentListState> {
@@ -66,9 +67,14 @@ class PaymentListCubit extends Cubit<PaymentListState> {
           names = await _repo.partnerNames();
         } catch (_) {}
       }
-      emit(state.copyWith(status: PaymentListStatus.loaded, items: r.items, total: r.total, names: names));
+      emit(state.copyWith(
+          status: PaymentListStatus.loaded,
+          items: r.items,
+          total: r.total,
+          names: names));
     } catch (e) {
-      emit(state.copyWith(status: PaymentListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: PaymentListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

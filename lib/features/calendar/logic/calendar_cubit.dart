@@ -20,7 +20,15 @@ const trMonths = [
   'Aralık'
 ];
 const trWeekdaysShort = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const trWeekdays = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const trWeekdays = [
+  'Pazartesi',
+  'Salı',
+  'Çarşamba',
+  'Perşembe',
+  'Cuma',
+  'Cumartesi',
+  'Pazar'
+];
 
 /// Ay gorunumu izgarasi: ayin 1'ini iceren haftanin pazartesisinden, son
 /// gununu iceren haftanin pazarina kadar (35 ya da 42 gun).
@@ -73,7 +81,8 @@ class CalendarState extends Equatable {
   final bool busy;
   final String? error;
 
-  List<CalendarEvent> get visible => data.events.where((e) => !hidden.contains(e.type)).toList();
+  List<CalendarEvent> get visible =>
+      data.events.where((e) => !hidden.contains(e.type)).toList();
 
   /// Gun -> olaylar (filtre uygulanmis).
   Map<DateTime, List<CalendarEvent>> get byDay {
@@ -84,11 +93,12 @@ class CalendarState extends Equatable {
     return out;
   }
 
-  List<CalendarEvent> get selectedEvents => byDay[dayOnly(selected)] ?? const [];
+  List<CalendarEvent> get selectedEvents =>
+      byDay[dayOnly(selected)] ?? const [];
 
   /// Yalniz gorunen ayin (izgara kenarlari haric) olaylari.
-  Iterable<CalendarEvent> get monthEvents =>
-      visible.where((e) => e.date.year == month.year && e.date.month == month.month);
+  Iterable<CalendarEvent> get monthEvents => visible
+      .where((e) => e.date.year == month.year && e.date.month == month.month);
 
   CalendarState copyWith({
     DateTime? month,
@@ -110,13 +120,15 @@ class CalendarState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [month, selected, status, data, hidden, busy, error];
+  List<Object?> get props =>
+      [month, selected, status, data, hidden, busy, error];
 }
 
 class CalendarCubit extends Cubit<CalendarState> {
   CalendarCubit(this._repo, {DateTime? initialDay, DateTime? today})
       : super(CalendarState(
-          month: DateTime((initialDay ?? today ?? DateTime.now()).year, (initialDay ?? today ?? DateTime.now()).month),
+          month: DateTime((initialDay ?? today ?? DateTime.now()).year,
+              (initialDay ?? today ?? DateTime.now()).month),
           selected: dayOnly(initialDay ?? today ?? DateTime.now()),
         )) {
     load();
@@ -129,15 +141,22 @@ class CalendarCubit extends Cubit<CalendarState> {
     final req = ++_req;
     final (from, to) = monthGrid(state.month);
     emit(state.copyWith(
-        busy: true, status: state.status == CalendarStatus.loaded ? CalendarStatus.loaded : CalendarStatus.loading));
+        busy: true,
+        status: state.status == CalendarStatus.loaded
+            ? CalendarStatus.loaded
+            : CalendarStatus.loading));
     try {
       final data = await _repo.range(from, to);
       // Hizli ay degisiminde eski istegin cevabi yenisini ezmesin.
       if (isClosed || req != _req) return;
-      emit(state.copyWith(status: CalendarStatus.loaded, data: data, busy: false));
+      emit(state.copyWith(
+          status: CalendarStatus.loaded, data: data, busy: false));
     } catch (e) {
       if (isClosed || req != _req) return;
-      emit(state.copyWith(status: CalendarStatus.error, busy: false, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: CalendarStatus.error,
+          busy: false,
+          error: apiErrorMessage(e)));
     }
   }
 
@@ -146,14 +165,21 @@ class CalendarCubit extends Cubit<CalendarState> {
     final m = DateTime(state.month.year, state.month.month + delta);
     final lastDay = DateTime(m.year, m.month + 1, 0).day;
     final day = state.selected.day > lastDay ? lastDay : state.selected.day;
-    emit(state.copyWith(month: m, selected: DateTime(m.year, m.month, day), data: const CalendarData()));
+    emit(state.copyWith(
+        month: m,
+        selected: DateTime(m.year, m.month, day),
+        data: const CalendarData()));
     return load();
   }
 
   Future<void> goToday([DateTime? now]) {
     final t = dayOnly(now ?? DateTime.now());
-    final sameMonth = t.year == state.month.year && t.month == state.month.month;
-    emit(state.copyWith(month: DateTime(t.year, t.month), selected: t, data: sameMonth ? null : const CalendarData()));
+    final sameMonth =
+        t.year == state.month.year && t.month == state.month.month;
+    emit(state.copyWith(
+        month: DateTime(t.year, t.month),
+        selected: t,
+        data: sameMonth ? null : const CalendarData()));
     return sameMonth ? Future.value() : load();
   }
 
@@ -164,7 +190,10 @@ class CalendarCubit extends Cubit<CalendarState> {
       emit(state.copyWith(selected: d));
       return Future.value();
     }
-    emit(state.copyWith(month: DateTime(d.year, d.month), selected: d, data: const CalendarData()));
+    emit(state.copyWith(
+        month: DateTime(d.year, d.month),
+        selected: d,
+        data: const CalendarData()));
     return load();
   }
 

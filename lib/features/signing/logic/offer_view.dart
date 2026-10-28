@@ -6,7 +6,8 @@ import 'signing_status.dart';
 /// icerikleri) ve odeme plani. Saf fonksiyonlar; dondurulmus belgenin
 /// `order` alanindan uretilir. test/features/signing/offer_view_test.dart.
 
-double _d(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
+double _d(Object? v) =>
+    v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 String _s(Object? v) => (v ?? '').toString().trim();
 
 /// Teklifteki tek bir satir (urun ya da paket).
@@ -46,7 +47,8 @@ List<OfferLine> offerLines(Map<String, dynamic> order) {
         total: money(b.groupTotal, currency: cur),
         tax: _taxText(b.items),
         components: [
-          for (final it in b.items) '${_s(it['name_snapshot']).isEmpty ? _s(it['category']) : _s(it['name_snapshot'])} × ${qty(_d(it['quantity']))}',
+          for (final it in b.items)
+            '${_s(it['name_snapshot']).isEmpty ? _s(it['category']) : _s(it['name_snapshot'])} × ${qty(_d(it['quantity']))}',
         ],
       ));
       continue;
@@ -55,8 +57,11 @@ List<OfferLine> offerLines(Map<String, dynamic> order) {
       final disc = _d(it['discount']);
       final dq = it['discount_qty'];
       out.add(OfferLine(
-        name: _s(it['name_snapshot']).isEmpty ? _s(it['category']) : _s(it['name_snapshot']),
-        detail: '${qty(_d(it['quantity']))} × ${money(it['unit_price'], currency: cur)}',
+        name: _s(it['name_snapshot']).isEmpty
+            ? _s(it['category'])
+            : _s(it['name_snapshot']),
+        detail:
+            '${qty(_d(it['quantity']))} × ${money(it['unit_price'], currency: cur)}',
         total: money(it['line_total'], currency: cur),
         discount: disc > 0
             ? 'İskonto −${money(disc, currency: cur)}${dq == null ? '' : ' (${qty(_d(dq))} adet)'}'
@@ -102,12 +107,20 @@ List<PaymentRow> paymentRows(Map<String, dynamic> order) {
 }
 
 /// Taraf (firma/musteri) icin gosterilecek satirlar; bos olanlar atlanir.
-List<String> partyLines(Map<String, dynamic> p, {Map<String, dynamic>? contact}) {
-  final legal = _s(p['legal_name']).isNotEmpty ? _s(p['legal_name']) : _s(p['company_name']);
-  final tax = [_s(p['tax_office']), _s(p['tax_number'])].where((e) => e.isNotEmpty).join(' ');
-  final addr = [_s(p['address']), _s(p['district']), _s(p['city'])].where((e) => e.isNotEmpty).join(', ');
+List<String> partyLines(Map<String, dynamic> p,
+    {Map<String, dynamic>? contact}) {
+  final legal = _s(p['legal_name']).isNotEmpty
+      ? _s(p['legal_name'])
+      : _s(p['company_name']);
+  final tax = [_s(p['tax_office']), _s(p['tax_number'])]
+      .where((e) => e.isNotEmpty)
+      .join(' ');
+  final addr = [_s(p['address']), _s(p['district']), _s(p['city'])]
+      .where((e) => e.isNotEmpty)
+      .join(', ');
   final c = contact ?? const {};
-  final who = [_s(c['name']), _s(c['title'])].where((e) => e.isNotEmpty).join(', ');
+  final who =
+      [_s(c['name']), _s(c['title'])].where((e) => e.isNotEmpty).join(', ');
   return [
     if (legal.isNotEmpty && legal != _s(p['name'])) legal,
     if (tax.isNotEmpty) 'VD: $tax',

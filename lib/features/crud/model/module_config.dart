@@ -25,7 +25,8 @@ class ModuleConfig {
   final String Function(Map<String, dynamic> item) itemTitle;
   final String Function(Map<String, dynamic> item)? itemSubtitle;
   final List<FieldDef> fields;
-  final bool canWrite; // false ise sadece liste/detay/sil (orn: orders, payments)
+  final bool
+      canWrite; // false ise sadece liste/detay/sil (orn: orders, payments)
 
   String get route => '/home/m/$key';
 }

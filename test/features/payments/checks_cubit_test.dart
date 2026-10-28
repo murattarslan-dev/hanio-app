@@ -9,7 +9,8 @@ Future<void> _settle() => Future<void>.delayed(Duration.zero);
 void main() {
   group('ChecksCubit', () {
     test('acilista portfoydekileri yukler', () async {
-      final repo = MockPaymentRepository(checkList: [sampleNote('1'), sampleNote('2', status: 'endorsed')]);
+      final repo = MockPaymentRepository(
+          checkList: [sampleNote('1'), sampleNote('2', status: 'endorsed')]);
       final cubit = ChecksCubit(repo);
       await _settle();
 
@@ -39,7 +40,8 @@ void main() {
       await cubit.close();
     });
 
-    test('portfoy toplami para birimine gore, 7 gun icinde vade sayisi', () async {
+    test('portfoy toplami para birimine gore, 7 gun icinde vade sayisi',
+        () async {
       final repo = MockPaymentRepository(checkList: [
         sampleNote('1', amount: 1000, days: 3),
         sampleNote('2', amount: 2500, days: 40),
@@ -89,22 +91,29 @@ void main() {
       final cubit = CheckDetailCubit(repo, '1');
       await _settle();
 
-      await cubit.addAttachment({'url': 'https://cdn/arka.pdf', 'file_name': 'arka.pdf', 'mime_type': 'application/pdf'});
+      await cubit.addAttachment({
+        'url': 'https://cdn/arka.pdf',
+        'file_name': 'arka.pdf',
+        'mime_type': 'application/pdf'
+      });
       expect(repo.calls['addCheckAttachment']![0], '1');
       expect(cubit.state.attachments.length, 2);
 
-      expect(await cubit.removeAttachment(cubit.state.attachments.first), isNull);
+      expect(
+          await cubit.removeAttachment(cubit.state.attachments.first), isNull);
       expect(repo.calls['deleteCheckAttachment'], ['1', 'a1']);
       expect(cubit.state.attachments.single['file_name'], 'arka.pdf');
       await cubit.close();
     });
 
     test('silme hatasi mesaj doner, liste degismez', () async {
-      final repo = MockPaymentRepository(details: {'1': detail})..failOn.add('deleteCheckAttachment');
+      final repo = MockPaymentRepository(details: {'1': detail})
+        ..failOn.add('deleteCheckAttachment');
       final cubit = CheckDetailCubit(repo, '1');
       await _settle();
 
-      expect(await cubit.removeAttachment(cubit.state.attachments.first), isNotNull);
+      expect(await cubit.removeAttachment(cubit.state.attachments.first),
+          isNotNull);
       expect(cubit.state.attachments.length, 1);
       await cubit.close();
     });
@@ -132,7 +141,8 @@ void main() {
     test('isPdfFile mime ya da uzantidan', () {
       expect(isPdfFile({'mime_type': 'application/pdf'}), isTrue);
       expect(isPdfFile({'file_name': 'X.PDF'}), isTrue);
-      expect(isPdfFile({'mime_type': 'image/png', 'file_name': 'a.png'}), isFalse);
+      expect(
+          isPdfFile({'mime_type': 'image/png', 'file_name': 'a.png'}), isFalse);
     });
   });
 }

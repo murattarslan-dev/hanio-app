@@ -36,6 +36,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Push hedefi Firebase Installation ID (register()/onRegistered);
+             API'ye fid gonderilir, FCM v1 message.fid ile hedeflenir. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <!-- Push (FCM) bildirimlerinin kucuk ikonu ve vurgu rengi. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

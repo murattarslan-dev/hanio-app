@@ -7,7 +7,8 @@ import '../../../core/network/crud_api.dart';
 enum CrudStatus { loading, loaded, error }
 
 class CrudState extends Equatable {
-  const CrudState({this.status = CrudStatus.loading, this.items = const [], this.error});
+  const CrudState(
+      {this.status = CrudStatus.loading, this.items = const [], this.error});
 
   final CrudStatus status;
   final List<Map<String, dynamic>> items;

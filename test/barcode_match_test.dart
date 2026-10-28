@@ -42,7 +42,11 @@ void main() {
     const raw = '010880616912709911250116173001151024C1559A';
 
     test('fotograftaki kutu: GTIN, uretim, SKT ve parti', () {
-      for (final code in [raw, ']d2$raw', '(01)08806169127099(11)250116(17)300115(10)24C1559A']) {
+      for (final code in [
+        raw,
+        ']d2$raw',
+        '(01)08806169127099(11)250116(17)300115(10)24C1559A'
+      ]) {
         final g = parseGs1(code)!;
         expect(g.gtin, '08806169127099', reason: code);
         expect(g.production, DateTime(2025, 1, 16), reason: code);

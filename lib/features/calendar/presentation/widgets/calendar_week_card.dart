@@ -26,7 +26,8 @@ class CalendarWeekCard extends StatelessWidget {
       // RouteReloadListener Stack(expand) kullanir; anasayfa ListView'inde
       // sinirsiz yukseklikte cokerdi. Mixin yalniz yeniden yukler.
       child: _ReloadOnReveal(
-        child: BlocBuilder<_WeekCubit, _WeekState>(builder: (context, s) => _card(context, s, t)),
+        child: BlocBuilder<_WeekCubit, _WeekState>(
+            builder: (context, s) => _card(context, s, t)),
       ),
     );
   }
@@ -39,8 +40,11 @@ class CalendarWeekCard extends StatelessWidget {
       (byDay[e.date] ??= []).add(e);
     }
     final (inc, out) = moneyTotals(s.data.events);
-    final visits = s.data.events.where((e) => e.type == CalendarEventType.visit).length;
-    final tasks = s.data.events.where((e) => e.type == CalendarEventType.task && e.status != 'done').length;
+    final visits =
+        s.data.events.where((e) => e.type == CalendarEventType.visit).length;
+    final tasks = s.data.events
+        .where((e) => e.type == CalendarEventType.task && e.status != 'done')
+        .length;
     final od = s.data;
 
     return Container(
@@ -56,7 +60,11 @@ class CalendarWeekCard extends StatelessWidget {
           Icon(Icons.calendar_month_outlined, size: 17, color: p.primaryInk),
           const SizedBox(width: 7),
           Text('BU HAFTA',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3)),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: p.ink3)),
           const Spacer(),
           InkWell(
             borderRadius: BorderRadius.circular(8),
@@ -64,7 +72,11 @@ class CalendarWeekCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('Takvim', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.primaryInk)),
+                Text('Takvim',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: p.primaryInk)),
                 Icon(Icons.chevron_right, size: 18, color: p.primaryInk),
               ]),
             ),
@@ -87,12 +99,18 @@ class CalendarWeekCard extends StatelessWidget {
                   ),
                   child: Column(children: [
                     Text(trWeekdaysShort[d.weekday - 1],
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.ink3)),
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: p.ink3)),
                     Text('${d.day}',
                         style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w800, color: d == t ? p.primaryInk : p.onSurface)),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: d == t ? p.primaryInk : p.onSurface)),
                     const SizedBox(height: 3),
-                    DayTypeIcons(events: byDay[d] ?? const [], size: 11, max: 3),
+                    DayTypeIcons(
+                        events: byDay[d] ?? const [], size: 11, max: 3),
                   ]),
                 ),
               ),
@@ -104,12 +122,16 @@ class CalendarWeekCard extends StatelessWidget {
         ] else ...[
           const SizedBox(height: 10),
           Wrap(spacing: 12, runSpacing: 4, children: [
-            if (inc > 0) _stat(p, Icons.south_west, 'Giriş ${money(inc)}', p.primaryInk),
-            if (out > 0) _stat(p, Icons.north_east, 'Ödenecek ${money(out)}', p.danger),
-            if (visits > 0) _stat(p, Icons.place_outlined, '$visits ziyaret', p.ink2),
+            if (inc > 0)
+              _stat(p, Icons.south_west, 'Giriş ${money(inc)}', p.primaryInk),
+            if (out > 0)
+              _stat(p, Icons.north_east, 'Ödenecek ${money(out)}', p.danger),
+            if (visits > 0)
+              _stat(p, Icons.place_outlined, '$visits ziyaret', p.ink2),
             if (tasks > 0) _stat(p, Icons.task_alt, '$tasks görev', p.ink2),
             if (inc == 0 && out == 0 && visits == 0 && tasks == 0)
-              Text('Bu hafta planlı kayıt yok', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              Text('Bu hafta planlı kayıt yok',
+                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
           ]),
           if (od.overdueInstallments > 0 || od.overdueTasks > 0) ...[
             const SizedBox(height: 8),
@@ -121,10 +143,14 @@ class CalendarWeekCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Gecikmiş: ${[
-                      if (od.overdueInstallments > 0) '${od.overdueInstallments} taksit',
+                      if (od.overdueInstallments > 0)
+                        '${od.overdueInstallments} taksit',
                       if (od.overdueTasks > 0) '${od.overdueTasks} görev',
                     ].join(' · ')}',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.danger),
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.danger),
                   ),
                 ),
               ]),
@@ -135,10 +161,13 @@ class CalendarWeekCard extends StatelessWidget {
     );
   }
 
-  Widget _stat(AppPalette p, IconData icon, String text, Color color) => Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget _stat(AppPalette p, IconData icon, String text, Color color) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 14, color: color),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
+        Text(text,
+            style: TextStyle(
+                fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
       ]);
 }
 
@@ -151,7 +180,8 @@ class _ReloadOnReveal extends StatefulWidget {
   State<_ReloadOnReveal> createState() => _ReloadOnRevealState();
 }
 
-class _ReloadOnRevealState extends State<_ReloadOnReveal> with RouteReloadStateMixin {
+class _ReloadOnRevealState extends State<_ReloadOnReveal>
+    with RouteReloadStateMixin {
   @override
   void onRouteReappear() => context.read<_WeekCubit>().load();
 
@@ -176,7 +206,8 @@ class _WeekCubit extends Cubit<_WeekState> {
   Future<void> load() async {
     emit(_WeekState(loading: true, data: state.data));
     try {
-      final data = await _repo.range(_today, _today.add(const Duration(days: 6)));
+      final data =
+          await _repo.range(_today, _today.add(const Duration(days: 6)));
       if (!isClosed) emit(_WeekState(loading: false, data: data));
     } catch (_) {
       // Anasayfa karti: hata halinde sessizce bos kalir (takvim sayfasi hatayi gosterir).

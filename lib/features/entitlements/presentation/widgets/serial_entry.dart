@@ -28,6 +28,7 @@ class SerialEntryController {
   SerialEntryController();
 
   String tracking = 'none';
+
   /// Teslim edilen urunun barkodu: okutulan GS1 kodunun GTIN'i buna uymali.
   String? productBarcode;
   final serialsC = TextEditingController();
@@ -52,10 +53,14 @@ class SerialEntryController {
   }
 
   /// Girilen seri numaralari (satir, virgul ya da noktali virgulle ayrilmis).
-  List<String> get serials =>
-      serialsC.text.split(RegExp(r'[\n,;]+')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+  List<String> get serials => serialsC.text
+      .split(RegExp(r'[\n,;]+'))
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList();
 
-  double get lotTotal => _lots.fold(0.0, (s, l) => s + (parseNum(unformatInput(l.qtyC.text)) ?? 0));
+  double get lotTotal => _lots.fold(
+      0.0, (s, l) => s + (parseNum(unformatInput(l.qtyC.text)) ?? 0));
 
   /// Hata yoksa null. [required]=false ise (alis) bos giris kabul edilir.
   String? validate(double q, {bool required = true}) {
@@ -63,15 +68,20 @@ class SerialEntryController {
     if (tracking == 'serial') {
       final s = serials;
       if (s.isEmpty && !required) return null;
-      if (q != q.truncateToDouble()) return 'Seri takipli üründe miktar tam sayı olmalı';
+      if (q != q.truncateToDouble()) {
+        return 'Seri takipli üründe miktar tam sayı olmalı';
+      }
       if (s.toSet().length != s.length) return 'Aynı seri no iki kez girilmiş';
-      if (s.length != q) return '${qty(q)} adet için ${qty(q)} seri no gerekli (girilen: ${s.length})';
+      if (s.length != q) {
+        return '${qty(q)} adet için ${qty(q)} seri no gerekli (girilen: ${s.length})';
+      }
       return null;
     }
     final filled = _lots.where((l) => l.lotC.text.trim().isNotEmpty).toList();
     if (filled.isEmpty && !required) return null;
     if (filled.isEmpty) return 'Lot no zorunlu';
-    final total = filled.fold(0.0, (s, l) => s + (parseNum(unformatInput(l.qtyC.text)) ?? 0));
+    final total = filled.fold(
+        0.0, (s, l) => s + (parseNum(unformatInput(l.qtyC.text)) ?? 0));
     if ((total - q).abs() > 0.00005) {
       return 'Lot miktarları toplamı (${qty(total)}) teslim miktarına (${qty(q)}) eşit olmalı';
     }
@@ -85,7 +95,9 @@ class SerialEntryController {
   /// [quantity]: teslim miktari (yeni lot satirina kalan miktar yazilir).
   String applyScan(String code, double quantity) {
     final gs1 = parseGs1(code);
-    if (gs1 != null && productBarcode != null && !sameBarcode(productBarcode, gs1.gtin!)) {
+    if (gs1 != null &&
+        productBarcode != null &&
+        !sameBarcode(productBarcode, gs1.gtin!)) {
       return 'Okutulan kutu bu ürüne ait değil (GTIN ${gs1.gtin})';
     }
     if (tracking == 'serial') {
@@ -99,7 +111,9 @@ class SerialEntryController {
     if (tracking != 'lot') return 'Bu ürün seri/lot takipli değil';
     final lot = gs1 == null ? code.trim() : gs1.lot;
     if (lot == null || lot.isEmpty) return 'Kodda parti numarası yok';
-    if (_lots.any((l) => l.lotC.text.trim() == lot)) return 'Lot zaten ekli: $lot';
+    if (_lots.any((l) => l.lotC.text.trim() == lot)) {
+      return 'Lot zaten ekli: $lot';
+    }
     final empty = _lots.where((l) => l.lotC.text.trim().isEmpty);
     final _LotRow row;
     if (empty.isNotEmpty) {
@@ -115,11 +129,17 @@ class SerialEntryController {
   }
 
   /// Lot satirlari (test/okuma icin): parti no, miktar metni, SKT.
-  List<({String lot, String qty, DateTime? expiry})> get lots =>
-      [for (final l in _lots) (lot: l.lotC.text, qty: l.qtyC.text, expiry: l.expiry)];
+  List<({String lot, String qty, DateTime? expiry})> get lots => [
+        for (final l in _lots)
+          (lot: l.lotC.text, qty: l.qtyC.text, expiry: l.expiry)
+      ];
 
   List<Map<String, dynamic>> toJson() {
-    if (tracking == 'serial') return [for (final s in serials) {'serial_no': s}];
+    if (tracking == 'serial') {
+      return [
+        for (final s in serials) {'serial_no': s}
+      ];
+    }
     if (tracking != 'lot') return const [];
     String iso(DateTime d) =>
         '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -145,7 +165,11 @@ class SerialEntryController {
 /// Seri/lot giris alani. Takipsiz urunde hicbir sey cizmez.
 /// [quantity]: teslim miktari (lot satirinin varsayilani ve sayac icin).
 class SerialEntry extends StatefulWidget {
-  const SerialEntry({super.key, required this.controller, required this.quantity, this.required = true});
+  const SerialEntry(
+      {super.key,
+      required this.controller,
+      required this.quantity,
+      this.required = true});
 
   final SerialEntryController controller;
   final double quantity;
@@ -165,7 +189,8 @@ class _SerialEntryState extends State<SerialEntry> {
     if (code == null || code.trim().isEmpty || !mounted) return;
     late final String msg;
     setState(() => msg = c.applyScan(code, widget.quantity));
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _pickExpiry(_LotRow l) async {
@@ -185,7 +210,8 @@ class _SerialEntryState extends State<SerialEntry> {
     if (!c.active) return const SizedBox.shrink();
     final p = context.palette;
     final err = c.validate(widget.quantity, required: widget.required);
-    final hint = TextStyle(fontSize: 11.5, color: err == null ? p.primaryInk : p.ink3);
+    final hint =
+        TextStyle(fontSize: 11.5, color: err == null ? p.primaryInk : p.ink3);
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -200,16 +226,21 @@ class _SerialEntryState extends State<SerialEntry> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              c.tracking == 'serial' ? 'Seri numaraları (ÜTS)' : 'Lot / parti numarası (ÜTS)',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.onSurface),
+              c.tracking == 'serial'
+                  ? 'Seri numaraları (ÜTS)'
+                  : 'Lot / parti numarası (ÜTS)',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface),
             ),
           ),
           IconButton(
-              tooltip: 'Barkod okut',
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.qr_code_scanner, size: 18, color: p.primary),
-              onPressed: _scan,
-            ),
+            tooltip: 'Barkod okut',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.qr_code_scanner, size: 18, color: p.primary),
+            onPressed: _scan,
+          ),
         ]),
         if (c.tracking == 'serial') ...[
           TextField(
@@ -224,11 +255,15 @@ class _SerialEntryState extends State<SerialEntry> {
             ),
           ),
           const SizedBox(height: 4),
-          Text('${c.serials.length} / ${qty(widget.quantity)} seri no', style: hint),
+          Text('${c.serials.length} / ${qty(widget.quantity)} seri no',
+              style: hint),
         ] else ...[
           for (final l in c._lots) _lotRow(p, l),
           Row(children: [
-            Expanded(child: Text('Toplam ${qty(c.lotTotal)} / ${qty(widget.quantity)}', style: hint)),
+            Expanded(
+                child: Text(
+                    'Toplam ${qty(c.lotTotal)} / ${qty(widget.quantity)}',
+                    style: hint)),
             TextButton.icon(
               onPressed: () => setState(() => c._lots.add(_LotRow())),
               icon: const Icon(Icons.add, size: 16),
@@ -252,7 +287,10 @@ class _SerialEntryState extends State<SerialEntry> {
           child: TextField(
             controller: l.lotC,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(isDense: true, labelText: 'Lot no', border: OutlineInputBorder()),
+            decoration: const InputDecoration(
+                isDense: true,
+                labelText: 'Lot no',
+                border: OutlineInputBorder()),
           ),
         ),
         const SizedBox(width: 6),
@@ -262,15 +300,21 @@ class _SerialEntryState extends State<SerialEntry> {
             controller: l.qtyC,
             onChanged: (_) => setState(() {}),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-            decoration: const InputDecoration(isDense: true, labelText: 'Adet', border: OutlineInputBorder()),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+            ],
+            decoration: const InputDecoration(
+                isDense: true, labelText: 'Adet', border: OutlineInputBorder()),
           ),
         ),
         const SizedBox(width: 2),
         IconButton(
-          tooltip: l.expiry == null ? 'SKT (opsiyonel)' : 'SKT: ${two(l.expiry!.day)}.${two(l.expiry!.month)}.${l.expiry!.year}',
+          tooltip: l.expiry == null
+              ? 'SKT (opsiyonel)'
+              : 'SKT: ${two(l.expiry!.day)}.${two(l.expiry!.month)}.${l.expiry!.year}',
           visualDensity: VisualDensity.compact,
-          icon: Icon(Icons.event_outlined, size: 18, color: l.expiry == null ? p.ink3 : p.primary),
+          icon: Icon(Icons.event_outlined,
+              size: 18, color: l.expiry == null ? p.ink3 : p.primary),
           onPressed: () => _pickExpiry(l),
         ),
         if (c._lots.length > 1)

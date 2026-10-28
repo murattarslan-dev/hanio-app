@@ -33,7 +33,8 @@ Future<Map<String, String>> collectDeviceHeaders() async {
         case TargetPlatform.android:
           final a = await info.androidInfo;
           headers['X-Device-Os'] = 'android';
-          headers['X-Os-Version'] = 'Android ${a.version.release} (SDK ${a.version.sdkInt})';
+          headers['X-Os-Version'] =
+              'Android ${a.version.release} (SDK ${a.version.sdkInt})';
           headers['X-Device-Model'] = '${a.manufacturer} ${a.model}';
           headers['X-Device-Name'] = a.model;
         case TargetPlatform.iOS:
@@ -50,6 +51,7 @@ Future<Map<String, String>> collectDeviceHeaders() async {
 
   // Bos degerleri at + header'da satir sonu olmasin (ASCII guvenligi)
   headers.removeWhere((_, v) => v.trim().isEmpty);
-  headers.updateAll((_, v) => v.replaceAll('\n', ' ').replaceAll('\r', ' ').trim());
+  headers.updateAll(
+      (_, v) => v.replaceAll('\n', ' ').replaceAll('\r', ' ').trim());
   return headers;
 }

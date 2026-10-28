@@ -86,8 +86,9 @@ class _LoginFormState extends State<LoginForm> {
                 ),
                 onPressed: loading
                     ? null
-                    : () =>
-                        context.read<LoginCubit>().requestOtp(_email.text.trim()),
+                    : () => context
+                        .read<LoginCubit>()
+                        .requestOtp(_email.text.trim()),
                 child: loading
                     ? const SizedBox(
                         height: 22,

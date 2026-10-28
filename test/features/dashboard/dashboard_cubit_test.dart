@@ -19,9 +19,13 @@ class _FakeRepo implements DashboardRepository {
   final metricCalls = <(List<String>, String)>[];
 
   @override
-  Future<Map<String, dynamic>> metrics(List<String> keys, {required String period}) async {
+  Future<Map<String, dynamic>> metrics(List<String> keys,
+      {required String period}) async {
     metricCalls.add((keys, period));
-    return {for (final k in keys) if (kSampleMetrics.containsKey(k)) k: kSampleMetrics[k]};
+    return {
+      for (final k in keys)
+        if (kSampleMetrics.containsKey(k)) k: kSampleMetrics[k]
+    };
   }
 
   @override
@@ -34,7 +38,8 @@ class _FakeRepo implements DashboardRepository {
   Future<List?> cachedLayout() async => cache;
 
   @override
-  Future<void> cacheLayout(List<KpiSlot> slots) async => cache = [for (final s in slots) s.toJson()];
+  Future<void> cacheLayout(List<KpiSlot> slots) async =>
+      cache = [for (final s in slots) s.toJson()];
 
   @override
   Future<List> rates() async => const [];
@@ -47,13 +52,17 @@ Future<DashboardCubit> _loaded(_FakeRepo repo) async {
 }
 
 void main() {
-  test('kayitli duzen yoksa varsayilan duzen + header metrikleri cekilir', () async {
+  test('kayitli duzen yoksa varsayilan duzen + header metrikleri cekilir',
+      () async {
     final repo = _FakeRepo();
     final c = await _loaded(repo);
     expect(c.state.layout, kDefaultKpiLayout);
     expect(c.state.status, DashboardStatus.loaded);
     final keys = repo.metricCalls.single.$1;
-    for (final k in [...kHeaderKpiKeys, ...kDefaultKpiLayout.map((s) => s.id)]) {
+    for (final k in [
+      ...kHeaderKpiKeys,
+      ...kDefaultKpiLayout.map((s) => s.id)
+    ]) {
       expect(keys, contains(k));
     }
     expect(keys.toSet().length, keys.length, reason: 'anahtarlar tekil');
@@ -81,7 +90,8 @@ void main() {
     await c.close();
   });
 
-  test('ekleme tekil, eksik metrik cekilir, degisiklik tek istekle kaydedilir', () async {
+  test('ekleme tekil, eksik metrik cekilir, degisiklik tek istekle kaydedilir',
+      () async {
     final repo = _FakeRepo();
     final c = await _loaded(repo);
     c.setEditing(true);
@@ -104,7 +114,8 @@ void main() {
     await c.close();
   });
 
-  testWidgets('pano: duzenle modunda kaldir ve boyut dugmeleri calisir', (tester) async {
+  testWidgets('pano: duzenle modunda kaldir ve boyut dugmeleri calisir',
+      (tester) async {
     tester.view.physicalSize = const Size(400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -112,14 +123,16 @@ void main() {
       {'id': 'sales.revenue', 'size': 'W'},
       {'id': 'finance.overdue', 'size': 'S'},
     ]);
-    final cubit = DashboardCubit(repo, allowedSizes: kKpiSizes, autoLoad: false);
+    final cubit =
+        DashboardCubit(repo, allowedSizes: kKpiSizes, autoLoad: false);
     await tester.runAsync(cubit.load);
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
       home: Scaffold(
         body: BlocProvider.value(
           value: cubit,
-          child: const SingleChildScrollView(padding: EdgeInsets.all(15), child: KpiBoard()),
+          child: const SingleChildScrollView(
+              padding: EdgeInsets.all(15), child: KpiBoard()),
         ),
       ),
     ));

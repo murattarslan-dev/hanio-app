@@ -64,11 +64,13 @@ class DashboardState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, period, layout, metrics, rates, editing, fetching, error];
+  List<Object?> get props =>
+      [status, period, layout, metrics, rates, editing, fetching, error];
 }
 
 class DashboardCubit extends Cubit<DashboardState> {
-  DashboardCubit(this._repo, {required this.allowedSizes, bool autoLoad = true}) : super(const DashboardState()) {
+  DashboardCubit(this._repo, {required this.allowedSizes, bool autoLoad = true})
+      : super(const DashboardState()) {
     if (autoLoad) load();
   }
 
@@ -81,10 +83,13 @@ class DashboardCubit extends Cubit<DashboardState> {
   bool _dirty = false;
   int _fetchSeq = 0;
 
-  List<String> _keysFor(List<KpiSlot> layout) => {...kHeaderKpiKeys, ...layout.map((s) => s.id)}.toList();
+  List<String> _keysFor(List<KpiSlot> layout) =>
+      {...kHeaderKpiKeys, ...layout.map((s) => s.id)}.toList();
 
   Future<void> load() async {
-    emit(state.copyWith(status: state.metrics.isEmpty ? DashboardStatus.loading : state.status, fetching: true));
+    emit(state.copyWith(
+        status: state.metrics.isEmpty ? DashboardStatus.loading : state.status,
+        fetching: true));
     // Once cihazdaki duzen (hizli), sonra sunucudaki (kaynak).
     final cached = await _repo.cachedLayout();
     if (cached != null && !state.editing) {
@@ -93,7 +98,9 @@ class DashboardCubit extends Cubit<DashboardState> {
     try {
       final remote = await _repo.layout();
       if (!state.editing) {
-        final layout = remote == null ? kDefaultKpiLayout : sanitizeKpiLayout(remote, allowedSizes);
+        final layout = remote == null
+            ? kDefaultKpiLayout
+            : sanitizeKpiLayout(remote, allowedSizes);
         emit(state.copyWith(layout: layout));
         unawaited(_repo.cacheLayout(layout));
       }
@@ -128,7 +135,9 @@ class DashboardCubit extends Cubit<DashboardState> {
     } catch (e) {
       if (seq != _fetchSeq) return;
       emit(state.copyWith(
-        status: state.metrics.isEmpty ? DashboardStatus.error : DashboardStatus.loaded,
+        status: state.metrics.isEmpty
+            ? DashboardStatus.error
+            : DashboardStatus.loaded,
         fetching: false,
         error: apiErrorMessage(e),
       ));
@@ -160,9 +169,11 @@ class DashboardCubit extends Cubit<DashboardState> {
 
   void removeCard(String id) => _setLayout(removeKpiSlot(state.layout, id));
 
-  void moveCard(int from, int to) => _setLayout(moveKpiSlot(state.layout, from, to));
+  void moveCard(int from, int to) =>
+      _setLayout(moveKpiSlot(state.layout, from, to));
 
-  void cycleSize(String id) => _setLayout(cycleKpiSize(state.layout, id, allowedSizes[id] ?? const []));
+  void cycleSize(String id) =>
+      _setLayout(cycleKpiSize(state.layout, id, allowedSizes[id] ?? const []));
 
   void resetLayout() {
     _setLayout(kDefaultKpiLayout);
@@ -188,7 +199,10 @@ class DashboardCubit extends Cubit<DashboardState> {
       await _repo.saveLayout(state.layout);
     } catch (e) {
       _dirty = true;
-      if (!isClosed) emit(state.copyWith(error: 'Düzen kaydedilemedi: ${apiErrorMessage(e)}'));
+      if (!isClosed) {
+        emit(state.copyWith(
+            error: 'Düzen kaydedilemedi: ${apiErrorMessage(e)}'));
+      }
     }
   }
 

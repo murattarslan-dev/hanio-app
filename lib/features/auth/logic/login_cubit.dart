@@ -6,7 +6,8 @@ import '../data/auth_repository.dart';
 enum LoginStatus { idle, loading, otpSent, error }
 
 class LoginState extends Equatable {
-  const LoginState({this.status = LoginStatus.idle, this.email = '', this.error});
+  const LoginState(
+      {this.status = LoginStatus.idle, this.email = '', this.error});
 
   final LoginStatus status;
   final String email;
@@ -28,7 +29,10 @@ class LoginCubit extends Cubit<LoginState> {
       await _repo.requestOtp(email);
       emit(LoginState(status: LoginStatus.otpSent, email: email));
     } catch (e) {
-      emit(LoginState(status: LoginStatus.error, email: email, error: _repo.errorMessage(e)));
+      emit(LoginState(
+          status: LoginStatus.error,
+          email: email,
+          error: _repo.errorMessage(e)));
     }
   }
 
@@ -39,10 +43,14 @@ class LoginCubit extends Cubit<LoginState> {
   }) async {
     emit(LoginState(status: LoginStatus.loading, email: email));
     try {
-      await _repo.registerCompany(companyName: companyName, ownerName: ownerName, email: email);
+      await _repo.registerCompany(
+          companyName: companyName, ownerName: ownerName, email: email);
       emit(LoginState(status: LoginStatus.otpSent, email: email));
     } catch (e) {
-      emit(LoginState(status: LoginStatus.error, email: email, error: _repo.errorMessage(e)));
+      emit(LoginState(
+          status: LoginStatus.error,
+          email: email,
+          error: _repo.errorMessage(e)));
     }
   }
 }

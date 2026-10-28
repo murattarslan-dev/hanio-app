@@ -41,8 +41,8 @@ class CrudModuleWeb extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 12),
                   child: FilledButton.icon(
-                    onPressed: () =>
-                        openItemForm(context, config, context.read<CrudCubit>()),
+                    onPressed: () => openItemForm(
+                        context, config, context.read<CrudCubit>()),
                     icon: const Icon(Icons.add),
                     label: const Text('Ekle'),
                   ),

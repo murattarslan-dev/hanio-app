@@ -2,7 +2,8 @@ import 'dart:typed_data';
 
 import '../../documents/documents_module.dart';
 import '../data/order_repository.dart';
-import '../presentation/orders_list_page.dart' show orderStatusLabels, paymentLabels, deliveryLabels;
+import '../presentation/orders_list_page.dart'
+    show orderStatusLabels, paymentLabels, deliveryLabels;
 
 const _instLabels = {
   'pending': 'Bekliyor',
@@ -35,11 +36,13 @@ class OrderDocument {
 
   bool get isPurchase => (order['direction'] ?? '') == 'purchase';
   bool get isDraft => (order['status'] ?? '') == 'draft';
-  DocKind get kind => DocKind.fromOrder(isDraft: isDraft, isPurchase: isPurchase);
+  DocKind get kind =>
+      DocKind.fromOrder(isDraft: isDraft, isPurchase: isPurchase);
 
   String get fileName {
     final code = (order['code'] ?? '').toString();
-    final base = isDraft ? 'teklif' : (isPurchase ? 'alis-ozeti' : 'satis-ozeti');
+    final base =
+        isDraft ? 'teklif' : (isPurchase ? 'alis-ozeti' : 'satis-ozeti');
     return code.isEmpty ? '$base.pdf' : '$base-$code.pdf';
   }
 
@@ -61,12 +64,17 @@ class OrderDocument {
 
   /// Sirket kaydi zorunlu (sablon + antet buradan gelir); digerleri "olursa
   /// iyi" — biri patlarsa belge yine uretilir, alan bos kalir.
-  static Future<OrderDocument> load(Map<String, dynamic> order, OrderRepository repo) async {
+  static Future<OrderDocument> load(
+      Map<String, dynamic> order, OrderRepository repo) async {
     final company = await repo.company();
     final cid = (order['customer_id'] ?? '').toString();
     final r = await Future.wait([
-      _safe(() => cid.isEmpty ? Future.value(<String, dynamic>{}) : repo.customerDetail(cid)),
-      _safe(() => cid.isEmpty ? Future.value(<Map<String, dynamic>>[]) : repo.contacts(cid)),
+      _safe(() => cid.isEmpty
+          ? Future.value(<String, dynamic>{})
+          : repo.customerDetail(cid)),
+      _safe(() => cid.isEmpty
+          ? Future.value(<Map<String, dynamic>>[])
+          : repo.contacts(cid)),
       _safe(() => _preparedBy(order, repo)),
     ]);
     return OrderDocument._(
@@ -104,11 +112,14 @@ class OrderDocument {
   }
 
   /// "Duzenleyen": siparisi olusturan kullanicinin adi (orders.user_id).
-  static Future<String> _preparedBy(Map<String, dynamic> order, OrderRepository repo) async {
+  static Future<String> _preparedBy(
+      Map<String, dynamic> order, OrderRepository repo) async {
     final uid = (order['user_id'] ?? '').toString();
     if (uid.isEmpty) return '';
     for (final u in await repo.teamUsers()) {
-      if ((u['id'] ?? '').toString() == uid) return (u['name'] ?? '').toString();
+      if ((u['id'] ?? '').toString() == uid) {
+        return (u['name'] ?? '').toString();
+      }
     }
     return '';
   }

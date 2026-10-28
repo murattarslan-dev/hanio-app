@@ -52,7 +52,8 @@ class DocumentShare {
   }) async {
     if (kIsWeb) {
       await Printing.sharePdf(bytes: pdf, filename: fileName);
-      return launchUrl(Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(text)}'),
+      return launchUrl(
+          Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(text)}'),
           webOnlyWindowName: '_blank');
     }
     return await _channel.invokeMethod<bool>('whatsapp', {

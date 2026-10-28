@@ -15,7 +15,13 @@ class ProductRepository {
     double? priceMin,
     double? priceMax,
   }) async {
-    final r = await listPaged(q: q, category: category, brand: brand, priceMin: priceMin, priceMax: priceMax, limit: 200);
+    final r = await listPaged(
+        q: q,
+        category: category,
+        brand: brand,
+        priceMin: priceMin,
+        priceMax: priceMax,
+        limit: 200);
     return r.items;
   }
 
@@ -39,7 +45,10 @@ class ProductRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   Future<String> uploadImage(XFile file) async => _upload(file);
@@ -69,6 +78,7 @@ class ProductRepository {
     final data = resp.data is Map ? resp.data['data'] : null;
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
+
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/products/$id', data: body);
 

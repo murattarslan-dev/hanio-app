@@ -18,16 +18,19 @@ class NotificationRoutes {
 List<RouteBase> notificationRoutes() => [
       GoRoute(
         path: 'notifications',
-        pageBuilder: (_, s) => fadePage(s, const NotificationsPage(), key: 'notifications'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const NotificationsPage(), key: 'notifications'),
         routes: [
           GoRoute(
             path: 'prefs',
-            pageBuilder: (_, s) => fadePage(s, const NotificationPrefsPage(), key: 'notification-prefs'),
+            pageBuilder: (_, s) => fadePage(s, const NotificationPrefsPage(),
+                key: 'notification-prefs'),
           ),
           // Icerigi kaydin kendisinde olan bildirim (gunluk rapor). prefs'ten SONRA.
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, DailyReportPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, DailyReportPage(id: s.pathParameters['id']!),
                 key: 'notification-${s.pathParameters['id']}'),
           ),
         ],

@@ -9,7 +9,8 @@ import 'package:hanio_app/features/payments/presentation/widgets/check_attachmen
 
 import 'mock_payment_repository.dart';
 
-Future<void> _pump(WidgetTester tester, Widget page, {String initial = '/x'}) async {
+Future<void> _pump(WidgetTester tester, Widget page,
+    {String initial = '/x'}) async {
   // Test fontu genis: mobil yerlesimin ust sinirina yakin genislik.
   tester.view.physicalSize = const Size(800, 2600);
   tester.view.devicePixelRatio = 1;
@@ -20,17 +21,27 @@ Future<void> _pump(WidgetTester tester, Widget page, {String initial = '/x'}) as
       path: '/home/m/payments',
       builder: (_, __) => const Text('TAHSILATLAR'),
       routes: [
-        GoRoute(path: 'new', builder: (_, s) => Text('FORM ${s.uri.queryParameters['endorse']}')),
+        GoRoute(
+            path: 'new',
+            builder: (_, s) =>
+                Text('FORM ${s.uri.queryParameters['endorse']}')),
         GoRoute(
           path: 'checks',
           builder: (_, __) => const Text('PORTFOY'),
-          routes: [GoRoute(path: ':id', builder: (_, s) => Text('SENET ${s.pathParameters['id']}'))],
+          routes: [
+            GoRoute(
+                path: ':id',
+                builder: (_, s) => Text('SENET ${s.pathParameters['id']}'))
+          ],
         ),
-        GoRoute(path: ':id', builder: (_, s) => Text('ODEME ${s.pathParameters['id']}')),
+        GoRoute(
+            path: ':id',
+            builder: (_, s) => Text('ODEME ${s.pathParameters['id']}')),
       ],
     ),
   ]);
-  await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -48,11 +59,13 @@ Future<void> _pickPartner(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
-Map<String, dynamic> _body(MockPaymentRepository repo) => repo.calls['create']!.single as Map<String, dynamic>;
+Map<String, dynamic> _body(MockPaymentRepository repo) =>
+    repo.calls['create']!.single as Map<String, dynamic>;
 
 void main() {
   group('PaymentFormPage — cek/senet', () {
-    testWidgets('Cek ve Senet ayri yontemler; Havale API degeri eft', (tester) async {
+    testWidgets('Cek ve Senet ayri yontemler; Havale API degeri eft',
+        (tester) async {
       final repo = MockPaymentRepository();
       await _pump(tester, PaymentFormPage(repository: repo));
 
@@ -69,7 +82,8 @@ void main() {
       expect(_body(repo)['target_account_id'], 'k1');
     });
 
-    testWidgets('portfoy hesabi kasa seciminde yok; varsayilan ilk kasa', (tester) async {
+    testWidgets('portfoy hesabi kasa seciminde yok; varsayilan ilk kasa',
+        (tester) async {
       final repo = MockPaymentRepository(accounts: [
         {'id': 'pf', 'name': 'Çek/Senet Portföyü', 'type': 'check_portfolio'},
         {'id': 'k1', 'name': 'Merkez Kasa', 'type': 'cash'},
@@ -84,7 +98,8 @@ void main() {
       expect(_body(repo)['target_account_id'], 'k1');
     });
 
-    testWidgets('senet tahsilatinda senede ozgu alanlar ve belgeler alani', (tester) async {
+    testWidgets('senet tahsilatinda senede ozgu alanlar ve belgeler alani',
+        (tester) async {
       final repo = MockPaymentRepository();
       await _pump(tester, PaymentFormPage(repository: repo));
       await _tapText(tester, 'Senet');
@@ -111,7 +126,8 @@ void main() {
       expect(repo.countOf('create'), 0);
     });
 
-    testWidgets('senet tahsilati: senet bilgileri gider, kasa gitmez', (tester) async {
+    testWidgets('senet tahsilati: senet bilgileri gider, kasa gitmez',
+        (tester) async {
       final repo = MockPaymentRepository();
       await _pump(tester, PaymentFormPage(repository: repo));
       await _pickPartner(tester, 'Yildiz Yapi');
@@ -119,7 +135,9 @@ void main() {
       await _tapText(tester, 'Senet');
 
       Finder field(String label) => find.descendant(
-            of: find.ancestor(of: find.text(label), matching: find.byType(Column)).first,
+            of: find
+                .ancestor(of: find.text(label), matching: find.byType(Column))
+                .first,
             matching: find.byType(TextField),
           );
       await tester.enterText(field('Senet no'), 'S-1001');
@@ -140,7 +158,9 @@ void main() {
       expect(b['check'].containsKey('bank_name'), isFalse);
     });
 
-    testWidgets('odemede senet: portfoyden secilir, tutar toplanir, ciro govdesi', (tester) async {
+    testWidgets(
+        'odemede senet: portfoyden secilir, tutar toplanir, ciro govdesi',
+        (tester) async {
       final repo = MockPaymentRepository(checkList: [
         sampleNote('n1', amount: 15000, no: 'S-1001'),
         sampleNote('n2', amount: 8000, no: 'S-1002'),
@@ -193,9 +213,14 @@ void main() {
       expect(find.text('Portföyde vadesi gelmemiş çek yok.'), findsOneWidget);
     });
 
-    testWidgets('"Tedarikciye ver" ile acilinca odeme + senet secili gelir', (tester) async {
-      final repo = MockPaymentRepository(checkList: [sampleNote('n1', amount: 15000, no: 'S-1001'), sampleNote('n2')]);
-      await _pump(tester, PaymentFormPage(repository: repo, endorseCheckId: 'n1'));
+    testWidgets('"Tedarikciye ver" ile acilinca odeme + senet secili gelir',
+        (tester) async {
+      final repo = MockPaymentRepository(checkList: [
+        sampleNote('n1', amount: 15000, no: 'S-1001'),
+        sampleNote('n2')
+      ]);
+      await _pump(
+          tester, PaymentFormPage(repository: repo, endorseCheckId: 'n1'));
 
       expect(repo.calls['checkDetail'], ['n1']);
       expect(find.text('Tedarikçi'), findsOneWidget);
@@ -205,7 +230,8 @@ void main() {
   });
 
   group('portfoy sayfalari', () {
-    testWidgets('liste: toplam, vade uyarisi, satira dokununca detay', (tester) async {
+    testWidgets('liste: toplam, vade uyarisi, satira dokununca detay',
+        (tester) async {
       final repo = MockPaymentRepository(checkList: [
         sampleNote('n1', amount: 15000, no: 'S-1001', days: 3, files: 2),
         sampleNote('n2', amount: 8000, no: 'S-1002', days: 40),
@@ -220,12 +246,21 @@ void main() {
       expect(find.text('SENET n2'), findsOneWidget);
     });
 
-    testWidgets('detay: bilgiler, belgeler, Tedarikciye ver formu acar', (tester) async {
+    testWidgets('detay: bilgiler, belgeler, Tedarikciye ver formu acar',
+        (tester) async {
       final repo = MockPaymentRepository(details: {
         'n1': {
-          'check': {...sampleNote('n1', no: 'S-1001'), 'guarantor_name': 'Ayse Kaya'},
+          'check': {
+            ...sampleNote('n1', no: 'S-1001'),
+            'guarantor_name': 'Ayse Kaya'
+          },
           'attachments': [
-            {'id': 'a1', 'url': 'https://cdn/senet.pdf', 'file_name': 'senet.pdf', 'mime_type': 'application/pdf'},
+            {
+              'id': 'a1',
+              'url': 'https://cdn/senet.pdf',
+              'file_name': 'senet.pdf',
+              'mime_type': 'application/pdf'
+            },
           ],
           'payment': {'id': 'p1', 'received_at': '2026-10-01T00:00:00Z'},
         },
@@ -242,11 +277,19 @@ void main() {
       expect(find.text('FORM n1'), findsOneWidget);
     });
 
-    testWidgets('ciro edilmis senette Tedarikciye ver yok, kime verildigi var', (tester) async {
+    testWidgets('ciro edilmis senette Tedarikciye ver yok, kime verildigi var',
+        (tester) async {
       final repo = MockPaymentRepository(details: {
         'n1': {
-          'check': {...sampleNote('n1', status: 'endorsed'), 'endorsed_to_name': 'Ege Toptan', 'endorsed_at': '2026-10-12T10:00:00Z'},
-          'endorsed_payment': {'id': 'p9', 'received_at': '2026-10-12T00:00:00Z'},
+          'check': {
+            ...sampleNote('n1', status: 'endorsed'),
+            'endorsed_to_name': 'Ege Toptan',
+            'endorsed_at': '2026-10-12T10:00:00Z'
+          },
+          'endorsed_payment': {
+            'id': 'p9',
+            'received_at': '2026-10-12T00:00:00Z'
+          },
         },
       });
       await _pump(tester, CheckDetailPage(id: 'n1', repository: repo));

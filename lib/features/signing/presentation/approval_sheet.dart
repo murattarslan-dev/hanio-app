@@ -29,12 +29,14 @@ Future<bool?> showApprovalSheet(
     showDragHandle: true,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => _ApprovalSheet(order: order, contact: contact, customerName: customerName),
+    builder: (_) => _ApprovalSheet(
+        order: order, contact: contact, customerName: customerName),
   );
 }
 
 class _ApprovalSheet extends StatefulWidget {
-  const _ApprovalSheet({required this.order, this.contact, required this.customerName});
+  const _ApprovalSheet(
+      {required this.order, this.contact, required this.customerName});
   final Map<String, dynamic> order;
   final Map<String, dynamic>? contact;
   final String customerName;
@@ -73,7 +75,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     super.dispose();
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _openLink() async {
     setState(() {
@@ -89,7 +92,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       if (_email.text.isEmpty || _name.text.isEmpty) {
         final cust = await _repo.customer('${widget.order['customer_id']}');
         if (_email.text.isEmpty) _email.text = (cust['email'] ?? '').toString();
-        if (_name.text.isEmpty) _name.text = (cust['name'] ?? widget.customerName).toString();
+        if (_name.text.isEmpty) {
+          _name.text = (cust['name'] ?? widget.customerName).toString();
+        }
       }
       if (mounted) setState(() => _signature = sig);
     } catch (_) {
@@ -101,7 +106,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
 
   Future<void> _drawSignature() async {
     final png = await showSignaturePadSheet(context,
-        title: 'İmzanız', subtitle: 'Firma adına belgeye eklenecek. Profilinize de kaydedilir.');
+        title: 'İmzanız',
+        subtitle: 'Firma adına belgeye eklenecek. Profilinize de kaydedilir.');
     if (png == null) return;
     try {
       await _repo.saveMySignature(png);
@@ -114,10 +120,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Future<void> _sendLink() async {
     if (_signature == null) return _snack('Önce imzanızı ekleyin');
     final email = _email.text.trim();
-    if (!email.contains('@')) return _snack('Müşterinin e-posta adresini girin');
+    if (!email.contains('@')) {
+      return _snack('Müşterinin e-posta adresini girin');
+    }
     setState(() => _busy = true);
     try {
-      await _repo.create(_orderId, method: 'link', email: email, name: _name.text);
+      await _repo.create(_orderId,
+          method: 'link', email: email, name: _name.text);
       signingRevision.value++;
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -148,7 +157,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(
+          20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: switch (_step) {
           _Step.choose => _choose(),
@@ -162,7 +172,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _title(String t, String sub) {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+      Text(t,
+          style: TextStyle(
+              fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
       const SizedBox(height: 4),
       Text(sub, style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.35)),
       const SizedBox(height: 16),
@@ -172,11 +184,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _choose() {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _title('Alışverişi onayla', 'Teklif, müşteri imzaladığında onaylanır. İmzayı nasıl almak istersiniz?'),
+      _title('Alışverişi onayla',
+          'Teklif, müşteri imzaladığında onaylanır. İmzayı nasıl almak istersiniz?'),
       if (_open != null) ...[
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: p.accentBg, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(
+              color: p.accentBg, borderRadius: BorderRadius.circular(12)),
           child: Text(
             _open!['method'] == 'link'
                 ? 'Bu teklif için ${_open!['recipient_email'] ?? ''} adresine gönderilmiş açık bir imza linki var. '
@@ -191,7 +205,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         icon: Icons.forward_to_inbox_outlined,
         title: 'Uzaktan imza linki gönder',
         badge: 'Önerilen',
-        sub: 'Müşterinin e-postasına kişiye özel imza linki gider. Sizin imzanız belgeye eklenir; '
+        sub:
+            'Müşterinin e-postasına kişiye özel imza linki gider. Sizin imzanız belgeye eklenir; '
             'müşteri ekranda imzaladığı anda teklif onaylanır.',
         onTap: _openLink,
       ),
@@ -199,7 +214,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       _option(
         icon: Icons.picture_as_pdf_outlined,
         title: 'PDF çıkar, ıslak imza al',
-        sub: 'Belge imzasız çıkar. İki taraf imzaladıktan sonra imzalı halini teklife yüklersiniz; '
+        sub:
+            'Belge imzasız çıkar. İki taraf imzaladıktan sonra imzalı halini teklife yüklersiniz; '
             'teklif o zaman onaylanır.',
         onTap: () => setState(() => _step = _Step.pdf),
       ),
@@ -208,7 +224,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         Icon(Icons.eco_outlined, size: 16, color: p.primaryInk),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('Uzaktan imza kâğıt kullanmaz.', style: TextStyle(fontSize: 12, color: p.ink3)),
+          child: Text('Uzaktan imza kâğıt kullanmaz.',
+              style: TextStyle(fontSize: 12, color: p.ink3)),
         ),
       ]),
     ]);
@@ -232,37 +249,54 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: badge != null ? p.primary : p.line2, width: badge != null ? 1.4 : 1),
+            border: Border.all(
+                color: badge != null ? p.primary : p.line2,
+                width: badge != null ? 1.4 : 1),
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                  color: p.primaryTint,
+                  borderRadius: BorderRadius.circular(12)),
               child: Icon(icon, size: 20, color: p.primaryInk),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(title,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
-                  ),
-                  if (badge != null) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(999)),
-                      child: Text(badge,
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.onPrimary)),
-                    ),
-                  ],
-                ]),
-                const SizedBox(height: 4),
-                Text(sub, style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Flexible(
+                        child: Text(title,
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: p.onSurface)),
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                              color: p.primary,
+                              borderRadius: BorderRadius.circular(999)),
+                          child: Text(badge,
+                              style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: p.onPrimary)),
+                        ),
+                      ],
+                    ]),
+                    const SizedBox(height: 4),
+                    Text(sub,
+                        style: TextStyle(
+                            fontSize: 12.5, color: p.ink2, height: 1.35)),
+                  ]),
             ),
           ]),
         ),
@@ -272,8 +306,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
 
   InputDecoration _dec(String label) {
     final p = context.palette;
-    OutlineInputBorder b(Color c) =>
-        OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
+    OutlineInputBorder b(Color c) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c));
     return InputDecoration(
       labelText: label,
       filled: true,
@@ -297,14 +332,21 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _link() {
     final p = context.palette;
     if (_loadingLink) {
-      return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
+      return const Padding(
+          padding: EdgeInsets.all(40),
+          child: Center(child: CircularProgressIndicator()));
     }
     final sig = signatureBytes(_signature);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _back(),
-      _title('Uzaktan imza linki', 'Müşteri linke tıkladığında teklifi ve sözleşmeyi görür, ekranda imzalar.'),
+      _title('Uzaktan imza linki',
+          'Müşteri linke tıkladığında teklifi ve sözleşmeyi görür, ekranda imzalar.'),
       Text('FİRMA ADINA İMZANIZ',
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .6, color: p.ink3)),
+          style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: .6,
+              color: p.ink3)),
       const SizedBox(height: 6),
       Container(
         height: 84,
@@ -324,7 +366,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
               )
             : Row(children: [
                 Expanded(child: Image.memory(sig, fit: BoxFit.contain)),
-                TextButton(onPressed: _drawSignature, child: const Text('Değiştir')),
+                TextButton(
+                    onPressed: _drawSignature, child: const Text('Değiştir')),
               ]),
       ),
       const SizedBox(height: 16),
@@ -338,7 +381,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+            color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.mail_outline, size: 16, color: p.ink2),
           const SizedBox(width: 8),
@@ -356,9 +400,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       FilledButton.icon(
         onPressed: _busy ? null : _sendLink,
         icon: _busy
-            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.send_outlined, size: 18),
-        label: const Text('İmzaya gönder', style: TextStyle(fontWeight: FontWeight.w800)),
+        label: const Text('İmzaya gönder',
+            style: TextStyle(fontWeight: FontWeight.w800)),
       ),
     ]);
   }
@@ -367,17 +415,20 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _back(),
-      _title('PDF çıkar, ıslak imza al',
+      _title(
+          'PDF çıkar, ıslak imza al',
           'Belge firma imzası olmadan, iki imza kutusuyla çıkar. Yazdırıp iki taraf imzaladıktan sonra '
               'imzalı halini (PDF ya da fotoğraf) teklif detayından yükleyin. Teklif yükleme anında onaylanır.'),
       Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+            color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.info_outline, size: 16, color: p.ink2),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('Daha önce gönderilmiş açık bir imza linki varsa iptal edilir.',
+            child: Text(
+                'Daha önce gönderilmiş açık bir imza linki varsa iptal edilir.',
                 style: TextStyle(fontSize: 12, color: p.ink2)),
           ),
         ]),
@@ -386,9 +437,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       FilledButton.icon(
         onPressed: _busy ? null : _makePdf,
         icon: _busy
-            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.picture_as_pdf_outlined, size: 18),
-        label: const Text('PDF oluştur', style: TextStyle(fontWeight: FontWeight.w800)),
+        label: const Text('PDF oluştur',
+            style: TextStyle(fontWeight: FontWeight.w800)),
       ),
     ]);
   }

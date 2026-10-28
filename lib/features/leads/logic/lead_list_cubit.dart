@@ -50,7 +50,8 @@ class LeadListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, filter, query, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, filter, query, page, pageSize, total, error];
 }
 
 class LeadListCubit extends Cubit<LeadListState> {
@@ -63,10 +64,16 @@ class LeadListCubit extends Cubit<LeadListState> {
   Future<void> load() async {
     emit(state.copyWith(status: LeadListStatus.loading));
     try {
-      final r = await _repo.list(q: state.query, status: state.filter, page: state.page, limit: state.pageSize);
-      emit(state.copyWith(status: LeadListStatus.loaded, items: r.items, total: r.total));
+      final r = await _repo.list(
+          q: state.query,
+          status: state.filter,
+          page: state.page,
+          limit: state.pageSize);
+      emit(state.copyWith(
+          status: LeadListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
-      emit(state.copyWith(status: LeadListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: LeadListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

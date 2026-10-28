@@ -15,7 +15,8 @@ class ProductRoutes {
 
   /// Okutulan barkoddan yeni urun: barkod (ve varsa takip turu) dolu gelir,
   /// kayitta form kapanir ve olusan urunun id'si cagirana doner.
-  static String createFromScan(String barcode, {String? tracking}) => Uri(path: create, queryParameters: {
+  static String createFromScan(String barcode, {String? tracking}) =>
+      Uri(path: create, queryParameters: {
         'barcode': barcode,
         if (tracking != null) 'tracking': tracking,
         'ret': '1',
@@ -27,7 +28,8 @@ class ProductRoutes {
 List<RouteBase> productRoutes() => [
       GoRoute(
         path: 'm/products',
-        pageBuilder: (_, s) => fadePage(s, const ProductsListPage(), key: 'm-products'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const ProductsListPage(), key: 'm-products'),
         routes: [
           GoRoute(
             path: 'new',
@@ -42,12 +44,14 @@ List<RouteBase> productRoutes() => [
           ),
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, ProductDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, ProductDetailPage(id: s.pathParameters['id']!),
                 key: 'product-${s.pathParameters['id']}'),
             routes: [
               GoRoute(
                 path: 'edit',
-                pageBuilder: (_, s) => fadePage(s, ProductFormPage(id: s.pathParameters['id']!),
+                pageBuilder: (_, s) => fadePage(
+                    s, ProductFormPage(id: s.pathParameters['id']!),
                     key: 'product-edit-${s.pathParameters['id']}'),
               ),
             ],
@@ -62,7 +66,8 @@ extension ProductNav on BuildContext {
 
   /// Barkod taramasinda bulunamayan urunu ekle; kaydedilirse urun id'si doner.
   Future<String?> pushNewProductFromScan(String raw) =>
-      push<String>(ProductRoutes.createFromScan(productBarcodeOf(raw), tracking: trackingOf(raw)));
+      push<String>(ProductRoutes.createFromScan(productBarcodeOf(raw),
+          tracking: trackingOf(raw)));
   void goProductDetail(String id) => go(ProductRoutes.detail(id));
   void goEditProduct(String id) => go(ProductRoutes.edit(id));
 }

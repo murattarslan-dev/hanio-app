@@ -6,7 +6,8 @@ import '../../data/survey_repository.dart';
 /// Ziyaret detayinda anket bolumu. Sorulari + mevcut cevaplari yukler,
 /// [editable] ise duzenlemeye + kaydetmeye izin verir.
 class VisitSurveySection extends StatefulWidget {
-  const VisitSurveySection({super.key, required this.visitId, this.editable = true});
+  const VisitSurveySection(
+      {super.key, required this.visitId, this.editable = true});
 
   final String visitId;
   final bool editable;
@@ -65,7 +66,8 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
       }
     }
   }
@@ -92,7 +94,10 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           const Spacer(),
           if (widget.editable)
             (_saving
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : TextButton.icon(
                     onPressed: _save,
                     icon: const Icon(Icons.save_outlined, size: 18),
@@ -149,7 +154,9 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           ],
           selected: (val == 'true' || val == 'false') ? {val!} : <String>{},
           emptySelectionAllowed: true,
-          onSelectionChanged: ro ? null : (s) => setState(() => _values[id] = s.isEmpty ? null : s.first),
+          onSelectionChanged: ro
+              ? null
+              : (s) => setState(() => _values[id] = s.isEmpty ? null : s.first),
         );
       case 'select':
         final opts = (q['options'] ?? '')
@@ -161,8 +168,11 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
         return DropdownButtonFormField<String>(
           initialValue: opts.contains(val) ? val : null,
           isExpanded: true,
-          decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-          items: [for (final o in opts) DropdownMenuItem(value: o, child: Text(o))],
+          decoration: const InputDecoration(
+              isDense: true, border: OutlineInputBorder()),
+          items: [
+            for (final o in opts) DropdownMenuItem(value: o, child: Text(o))
+          ],
           onChanged: ro ? null : (v) => setState(() => _values[id] = v),
         );
       default: // text
@@ -171,7 +181,8 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           readOnly: ro,
           minLines: 1,
           maxLines: 3,
-          decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+              isDense: true, border: OutlineInputBorder()),
           onChanged: (v) => _values[id] = v,
         );
     }

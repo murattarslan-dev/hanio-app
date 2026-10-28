@@ -23,7 +23,8 @@ class NotificationsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final badge = context.read<UnreadBadgeCubit>();
     return BlocProvider(
-      create: (_) => NotificationsCubit(NotificationRepository(), onUnread: badge.set),
+      create: (_) =>
+          NotificationsCubit(NotificationRepository(), onUnread: badge.set),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<NotificationsCubit>().load(),
         child: Builder(
@@ -69,13 +70,16 @@ class _WebView extends StatelessWidget {
     return Column(children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+        decoration: BoxDecoration(
+            color: p.surface,
+            border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Text('Bildirimler', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<NotificationsCubit, NotificationsState>(
             buildWhen: (a, b) => a.unread != b.unread,
-            builder: (_, s) => Text(s.unread > 0 ? '· ${s.unread} okunmamış' : '',
+            builder: (_, s) => Text(
+                s.unread > 0 ? '· ${s.unread} okunmamış' : '',
                 style: TextStyle(color: p.ink3, fontSize: 12)),
           ),
           const Spacer(),
@@ -117,7 +121,8 @@ class _List extends StatelessWidget {
               Text(s.error ?? 'Hata', style: TextStyle(color: p.ink2)),
               const SizedBox(height: 12),
               FilledButton(
-                  onPressed: () => context.read<NotificationsCubit>().load(), child: const Text('Tekrar dene')),
+                  onPressed: () => context.read<NotificationsCubit>().load(),
+                  child: const Text('Tekrar dene')),
             ]),
           );
         }
@@ -126,10 +131,13 @@ class _List extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.notifications_none, color: p.ink3, size: 40),
               const SizedBox(height: 10),
-              Text('Henüz bildirim yok', style: TextStyle(color: p.ink2, fontWeight: FontWeight.w600)),
+              Text('Henüz bildirim yok',
+                  style: TextStyle(color: p.ink2, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              Text('Teklif imzaları ve hafta içi 10:00 günlük rapor burada görünür.',
-                  textAlign: TextAlign.center, style: TextStyle(color: p.ink3, fontSize: 12.5)),
+              Text(
+                  'Teklif imzaları ve hafta içi 10:00 günlük rapor burada görünür.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.ink3, fontSize: 12.5)),
             ]),
           );
         }
@@ -151,7 +159,11 @@ class _List extends StatelessWidget {
                 if (i >= s.items.length) {
                   return const Padding(
                     padding: EdgeInsets.all(16),
-                    child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+                    child: Center(
+                        child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2))),
                   );
                 }
                 return Center(
@@ -182,7 +194,8 @@ class _Tile extends StatelessWidget {
     final declined = item.kind == 'sign.declined';
     final report = item.kind == 'report.daily';
     final iconFg = declined ? p.danger : (report ? p.accentInk : p.primaryInk);
-    final iconBg = declined ? p.dangerBg : (report ? p.accentBg : p.primaryTint);
+    final iconBg =
+        declined ? p.dangerBg : (report ? p.accentBg : p.primaryTint);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -198,41 +211,54 @@ class _Tile extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: unread ? p.primary.withValues(alpha: 0.35) : p.line),
+              border: Border.all(
+                  color: unread ? p.primary.withValues(alpha: 0.35) : p.line),
             ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(11)),
-                child: Icon(notificationKindIcon(item.kind), color: iconFg, size: 20),
+                decoration: BoxDecoration(
+                    color: iconBg, borderRadius: BorderRadius.circular(11)),
+                child: Icon(notificationKindIcon(item.kind),
+                    color: iconFg, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(
-                      child: Text(item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: Text(item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: p.onSurface,
+                                  fontWeight: unread
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  fontSize: 14.5)),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(notificationTimeLabel(item.createdAt, now),
+                            style: TextStyle(color: p.ink3, fontSize: 12)),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text(item.body,
                           style: TextStyle(
-                              color: p.onSurface,
-                              fontWeight: unread ? FontWeight.w800 : FontWeight.w600,
-                              fontSize: 14.5)),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(notificationTimeLabel(item.createdAt, now), style: TextStyle(color: p.ink3, fontSize: 12)),
-                  ]),
-                  const SizedBox(height: 4),
-                  Text(item.body, style: TextStyle(color: p.ink2, fontSize: 13.5, height: 1.35)),
-                ]),
+                              color: p.ink2, fontSize: 13.5, height: 1.35)),
+                    ]),
               ),
               if (unread) ...[
                 const SizedBox(width: 10),
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Container(
-                      width: 9, height: 9, decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)),
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                          color: p.primary, shape: BoxShape.circle)),
                 ),
               ],
             ]),

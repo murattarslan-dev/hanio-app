@@ -28,12 +28,16 @@ void main() {
 
   group('vadeli', () {
     test('varsayilan: ilk vade +1 ay, her ay ayni gun, esit tutar', () {
-      final p = PaymentPlan(mode: PayMode.installments, orderDate: oct3, total: 900, count: 3);
-      expect(p.entries.map((e) => e.due), [DateTime(2026, 11, 3), DateTime(2026, 12, 3), DateTime(2027, 1, 3)]);
+      final p = PaymentPlan(
+          mode: PayMode.installments, orderDate: oct3, total: 900, count: 3);
+      expect(p.entries.map((e) => e.due),
+          [DateTime(2026, 11, 3), DateTime(2026, 12, 3), DateTime(2027, 1, 3)]);
       expect(p.entries.map((e) => e.amount), [300, 300, 300]);
     });
 
-    test('ilk odeme gunu secilince sonrakiler o gune duser (ayin 3u zorunlu degil)', () {
+    test(
+        'ilk odeme gunu secilince sonrakiler o gune duser (ayin 3u zorunlu degil)',
+        () {
       final p = PaymentPlan(
         mode: PayMode.installments,
         orderDate: oct3,
@@ -41,18 +45,34 @@ void main() {
         count: 3,
         firstDue: DateTime(2026, 10, 15),
       );
-      expect(p.entries.map((e) => e.due), [DateTime(2026, 10, 15), DateTime(2026, 11, 15), DateTime(2026, 12, 15)]);
+      expect(p.entries.map((e) => e.due), [
+        DateTime(2026, 10, 15),
+        DateTime(2026, 11, 15),
+        DateTime(2026, 12, 15)
+      ]);
     });
 
     test('ay sonu: 31 Ocak -> 28 Subat, 31 Mart', () {
-      final p = PaymentPlan(mode: PayMode.installments, orderDate: oct3, total: 3, count: 3, firstDue: DateTime(2027, 1, 31));
-      expect(p.entries.map((e) => e.due), [DateTime(2027, 1, 31), DateTime(2027, 2, 28), DateTime(2027, 3, 31)]);
-      expect(PaymentPlan.addMonths(DateTime(2028, 1, 31), 1), DateTime(2028, 2, 29)); // artik yil
-      expect(PaymentPlan.addMonths(DateTime(2026, 11, 30), 2), DateTime(2027, 1, 30)); // yil devri
+      final p = PaymentPlan(
+          mode: PayMode.installments,
+          orderDate: oct3,
+          total: 3,
+          count: 3,
+          firstDue: DateTime(2027, 1, 31));
+      expect(p.entries.map((e) => e.due), [
+        DateTime(2027, 1, 31),
+        DateTime(2027, 2, 28),
+        DateTime(2027, 3, 31)
+      ]);
+      expect(PaymentPlan.addMonths(DateTime(2028, 1, 31), 1),
+          DateTime(2028, 2, 29)); // artik yil
+      expect(PaymentPlan.addMonths(DateTime(2026, 11, 30), 2),
+          DateTime(2027, 1, 30)); // yil devri
     });
 
     test('kurus farki son taksite', () {
-      final p = PaymentPlan(mode: PayMode.installments, orderDate: oct3, total: 100, count: 3);
+      final p = PaymentPlan(
+          mode: PayMode.installments, orderDate: oct3, total: 100, count: 3);
       expect(p.entries.map((e) => e.amount), [33.33, 33.33, 33.34]);
       expect(p.balanced, isTrue);
     });
@@ -65,7 +85,11 @@ void main() {
         count: 3,
         dueOverrides: {1: DateTime(2026, 12, 20)},
       );
-      expect(p.entries.map((e) => e.due), [DateTime(2026, 11, 3), DateTime(2026, 12, 20), DateTime(2027, 1, 3)]);
+      expect(p.entries.map((e) => e.due), [
+        DateTime(2026, 11, 3),
+        DateTime(2026, 12, 20),
+        DateTime(2027, 1, 3)
+      ]);
       expect(p.entries[1].customDate, isTrue);
     });
 

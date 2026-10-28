@@ -8,7 +8,10 @@ import '../data/task_repository.dart';
 enum TaskDetailStatus { loading, loaded, error }
 
 class TaskDetailState extends Equatable {
-  const TaskDetailState({this.status = TaskDetailStatus.loading, this.data = const {}, this.error});
+  const TaskDetailState(
+      {this.status = TaskDetailStatus.loading,
+      this.data = const {},
+      this.error});
 
   final TaskDetailStatus status;
   final Map<String, dynamic> data; // {task, comments, attachments}
@@ -43,7 +46,8 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
       final data = await _repo.detail(id);
       emit(TaskDetailState(status: TaskDetailStatus.loaded, data: data));
     } catch (e) {
-      emit(TaskDetailState(status: TaskDetailStatus.error, error: apiErrorMessage(e)));
+      emit(TaskDetailState(
+          status: TaskDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 

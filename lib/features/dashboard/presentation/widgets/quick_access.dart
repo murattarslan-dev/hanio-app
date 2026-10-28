@@ -18,9 +18,11 @@ class _QuickItem {
 // Path'ler ilgili modullerin Route sabitlerinden gelir (tek kaynak).
 const _items = [
   _QuickItem('Müşteri Öner', Icons.person_add_alt_1_outlined, LeadRoutes.list),
-  _QuickItem('Ödeme Al', Icons.account_balance_wallet_outlined, PaymentRoutes.create),
+  _QuickItem(
+      'Ödeme Al', Icons.account_balance_wallet_outlined, PaymentRoutes.create),
   _QuickItem('Ziyaret Gir', Icons.location_on_outlined, VisitRoutes.list),
-  _QuickItem('Teklif Oluştur', Icons.note_add_outlined, OrderRoutes.create, accent: true),
+  _QuickItem('Teklif Oluştur', Icons.note_add_outlined, OrderRoutes.create,
+      accent: true),
 ];
 
 /// Header altındaki hızlı erişim menüsü — 2x2 ayrı kartlar (mobil).
@@ -36,7 +38,9 @@ class QuickAccess extends StatelessWidget {
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
-        children: [for (final it in _items) SizedBox(width: w, child: _tile(context, it))],
+        children: [
+          for (final it in _items) SizedBox(width: w, child: _tile(context, it))
+        ],
       );
     });
   }
@@ -66,7 +70,11 @@ class QuickAccess extends StatelessWidget {
                 it.label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: p.onSurface, height: 1.15),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: p.onSurface,
+                    height: 1.15),
               ),
             ),
           ]),

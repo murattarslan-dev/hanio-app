@@ -15,11 +15,13 @@ class VisitRoutes {
 List<RouteBase> visitRoutes() => [
       GoRoute(
         path: 'm/visits',
-        pageBuilder: (_, s) => fadePage(s, const VisitsListPage(), key: 'm-visits'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const VisitsListPage(), key: 'm-visits'),
         routes: [
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, VisitDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, VisitDetailPage(id: s.pathParameters['id']!),
                 key: 'visit-${s.pathParameters['id']}'),
           ),
         ],

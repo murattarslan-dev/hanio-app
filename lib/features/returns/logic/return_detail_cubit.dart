@@ -5,7 +5,12 @@ import '../data/return_repository.dart';
 
 class ReturnDetailState {
   const ReturnDetailState(
-      {this.loading = true, this.item, this.customerName = '', this.warehouseName = '', this.error, this.busy = false});
+      {this.loading = true,
+      this.item,
+      this.customerName = '',
+      this.warehouseName = '',
+      this.error,
+      this.busy = false});
 
   /// Iptal istegi suruyor.
   final bool busy;
@@ -48,15 +53,25 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
   Future<String?> cancel(String reason) async {
     final s = state;
     emit(ReturnDetailState(
-        loading: false, item: s.item, customerName: s.customerName, warehouseName: s.warehouseName, busy: true));
+        loading: false,
+        item: s.item,
+        customerName: s.customerName,
+        warehouseName: s.warehouseName,
+        busy: true));
     try {
       final r = await _repo.cancel(id, reason: reason);
       emit(ReturnDetailState(
-          loading: false, item: {...?s.item, ...r}, customerName: s.customerName, warehouseName: s.warehouseName));
+          loading: false,
+          item: {...?s.item, ...r},
+          customerName: s.customerName,
+          warehouseName: s.warehouseName));
       return null;
     } catch (e) {
       emit(ReturnDetailState(
-          loading: false, item: s.item, customerName: s.customerName, warehouseName: s.warehouseName));
+          loading: false,
+          item: s.item,
+          customerName: s.customerName,
+          warehouseName: s.warehouseName));
       return apiErrorMessage(e);
     }
   }

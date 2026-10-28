@@ -12,7 +12,12 @@ library;
 enum PayMode { single, installments }
 
 class PlanEntry {
-  const PlanEntry({required this.no, required this.due, required this.amount, this.customDate = false, this.customAmount = false});
+  const PlanEntry(
+      {required this.no,
+      required this.due,
+      required this.amount,
+      this.customDate = false,
+      this.customAmount = false});
   final int no;
   final DateTime due;
   final double amount;
@@ -48,7 +53,8 @@ class PaymentPlan {
   int get n => mode == PayMode.single ? 1 : (count < 1 ? 1 : count);
 
   /// Ilk vade: secilmisse o, degilse tek cekimde siparis tarihi, vadelide +1 ay.
-  DateTime get defaultFirstDue => mode == PayMode.single ? _day(orderDate) : addMonths(orderDate, 1);
+  DateTime get defaultFirstDue =>
+      mode == PayMode.single ? _day(orderDate) : addMonths(orderDate, 1);
   DateTime get effectiveFirstDue => _day(firstDue ?? defaultFirstDue);
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -69,8 +75,14 @@ class PaymentPlan {
     // Tutar: tek cekimde hep toplam; vadelide elle girilmeyenler kalani paylasir.
     final fixed = mode == PayMode.single
         ? const <int, double>{}
-        : {for (final e in amountOverrides.entries) if (e.key < count) e.key: e.value};
-    final free = [for (var i = 0; i < count; i++) if (!fixed.containsKey(i)) i];
+        : {
+            for (final e in amountOverrides.entries)
+              if (e.key < count) e.key: e.value
+          };
+    final free = [
+      for (var i = 0; i < count; i++)
+        if (!fixed.containsKey(i)) i
+    ];
     final rest = total - fixed.values.fold(0.0, (s, v) => s + v);
     final per = free.isEmpty ? 0.0 : _r2(rest / free.length);
     final amounts = List<double>.filled(count, 0);
@@ -101,10 +113,14 @@ class PaymentPlan {
   /// Hata mesaji; sorun yoksa null.
   String? get error {
     final list = entries;
-    if (list.any((e) => e.amount < 0)) return 'Taksit tutarları genel toplamı aşıyor';
+    if (list.any((e) => e.amount < 0)) {
+      return 'Taksit tutarları genel toplamı aşıyor';
+    }
     if (!balanced) return 'Taksitlerin toplamı genel toplama eşit olmalı';
     for (var i = 1; i < list.length; i++) {
-      if (list[i].due.isBefore(list[i - 1].due)) return '${list[i].no}. taksit bir öncekinden önce olamaz';
+      if (list[i].due.isBefore(list[i - 1].due)) {
+        return '${list[i].no}. taksit bir öncekinden önce olamaz';
+      }
     }
     return null;
   }

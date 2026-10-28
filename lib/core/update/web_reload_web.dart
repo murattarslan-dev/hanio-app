@@ -26,7 +26,8 @@ Future<void> clearCachesAndReload() async {
         .setItem(_key, '${DateTime.now().millisecondsSinceEpoch}');
   } catch (_) {}
   try {
-    final regs = await web.window.navigator.serviceWorker.getRegistrations().toDart;
+    final regs =
+        await web.window.navigator.serviceWorker.getRegistrations().toDart;
     for (final r in regs.toDart) {
       await r.unregister().toDart;
     }

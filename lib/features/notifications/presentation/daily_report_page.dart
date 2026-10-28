@@ -25,7 +25,8 @@ class DailyReportPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final badge = context.read<UnreadBadgeCubit>();
     return BlocProvider(
-      create: (_) => DailyReportCubit(NotificationRepository(), id, onUnread: badge.set),
+      create: (_) =>
+          DailyReportCubit(NotificationRepository(), id, onUnread: badge.set),
       child: const Scaffold(body: _Body()),
     );
   }
@@ -47,10 +48,15 @@ class _Body extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.error_outline, color: p.danger, size: 34),
               const SizedBox(height: 10),
-              Text(s.error ?? 'Rapor bulunamadı', style: TextStyle(color: p.ink2)),
+              Text(s.error ?? 'Rapor bulunamadı',
+                  style: TextStyle(color: p.ink2)),
               const SizedBox(height: 12),
-              FilledButton(onPressed: () => context.read<DailyReportCubit>().load(), child: const Text('Tekrar dene')),
-              TextButton(onPressed: () => context.goNotifications(), child: const Text('Bildirimlere dön')),
+              FilledButton(
+                  onPressed: () => context.read<DailyReportCubit>().load(),
+                  child: const Text('Tekrar dene')),
+              TextButton(
+                  onPressed: () => context.goNotifications(),
+                  child: const Text('Bildirimlere dön')),
             ]),
           );
         }
@@ -61,19 +67,26 @@ class _Body extends StatelessWidget {
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(item.title,
-                      style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: -0.3)),
-                  const SizedBox(height: 4),
-                  Text('Gönderildi: ${notificationTimeLabel(item.createdAt, DateTime.now())}',
-                      style: TextStyle(color: p.ink3, fontSize: 12.5)),
-                  const SizedBox(height: 16),
-                  _RatesCard(rates: r.rates),
-                  const SizedBox(height: 14),
-                  _VisitsCard(report: r),
-                  const SizedBox(height: 14),
-                  _PaymentsCard(report: r),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(item.title,
+                          style: TextStyle(
+                              color: p.onSurface,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 20,
+                              letterSpacing: -0.3)),
+                      const SizedBox(height: 4),
+                      Text(
+                          'Gönderildi: ${notificationTimeLabel(item.createdAt, DateTime.now())}',
+                          style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                      const SizedBox(height: 16),
+                      _RatesCard(rates: r.rates),
+                      const SizedBox(height: 14),
+                      _VisitsCard(report: r),
+                      const SizedBox(height: 14),
+                      _PaymentsCard(report: r),
+                    ]),
               ),
             ),
           ],
@@ -84,7 +97,11 @@ class _Body extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.icon, required this.title, this.trailing, required this.children});
+  const _Card(
+      {required this.icon,
+      required this.title,
+      this.trailing,
+      required this.children});
 
   final IconData icon;
   final String title;
@@ -106,7 +123,11 @@ class _Card extends StatelessWidget {
           Icon(icon, size: 18, color: p.primary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(title, style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w800, fontSize: 15)),
+            child: Text(title,
+                style: TextStyle(
+                    color: p.onSurface,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15)),
           ),
           if (trailing != null) trailing!,
         ]),
@@ -119,7 +140,8 @@ class _Card extends StatelessWidget {
 
 Widget _empty(BuildContext context, String text) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(text, style: TextStyle(color: context.palette.ink3, fontSize: 13.5)),
+      child: Text(text,
+          style: TextStyle(color: context.palette.ink3, fontSize: 13.5)),
     );
 
 Widget _more(BuildContext context, String text, VoidCallback onTap) => Align(
@@ -150,13 +172,24 @@ class _RatesCard extends StatelessWidget {
             child: Row(children: [
               for (final r in rates)
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${r.currency}/TRY', style: TextStyle(color: p.ink3, fontSize: 12, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(money(r.rate),
-                        style: TextStyle(color: p.onSurface, fontSize: 20, fontWeight: FontWeight.w800)),
-                    if (r.date != null) Text(_date(r.date), style: TextStyle(color: p.ink3, fontSize: 11.5)),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${r.currency}/TRY',
+                            style: TextStyle(
+                                color: p.ink3,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(money(r.rate),
+                            style: TextStyle(
+                                color: p.onSurface,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800)),
+                        if (r.date != null)
+                          Text(_date(r.date),
+                              style: TextStyle(color: p.ink3, fontSize: 11.5)),
+                      ]),
                 ),
             ]),
           ),
@@ -179,7 +212,8 @@ class _VisitsCard extends StatelessWidget {
       title: 'Bugünün ziyaretleri',
       trailing: r.visitsTotal == 0
           ? null
-          : Text('${r.visitsDone}/${r.visitsTotal} yapıldı', style: TextStyle(color: p.ink3, fontSize: 12.5)),
+          : Text('${r.visitsDone}/${r.visitsTotal} yapıldı',
+              style: TextStyle(color: p.ink3, fontSize: 12.5)),
       children: [
         if (r.visits.isEmpty) _empty(context, 'Bugün planlı ziyaret yok'),
         for (final v in r.visits)
@@ -191,25 +225,39 @@ class _VisitsCard extends StatelessWidget {
               child: Row(children: [
                 SizedBox(
                   width: 48,
-                  child: Text(v.time, style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w700)),
+                  child: Text(v.time,
+                      style: TextStyle(
+                          color: p.onSurface, fontWeight: FontWeight.w700)),
                 ),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(v.customer.isEmpty ? 'Ziyaret' : v.customer,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w600)),
-                    if (v.user.isNotEmpty) Text(v.user, style: TextStyle(color: p.ink3, fontSize: 12.5)),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(v.customer.isEmpty ? 'Ziyaret' : v.customer,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.onSurface,
+                                fontWeight: FontWeight.w600)),
+                        if (v.user.isNotEmpty)
+                          Text(v.user,
+                              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                      ]),
                 ),
-                if (v.done) Icon(Icons.check_circle, size: 18, color: p.primary),
+                if (v.done)
+                  Icon(Icons.check_circle, size: 18, color: p.primary),
                 const SizedBox(width: 4),
                 Icon(Icons.chevron_right, size: 18, color: p.ink3),
               ]),
             ),
           ),
         if (r.moreVisits || r.visits.isNotEmpty)
-          _more(context, r.moreVisits ? 'Tüm ziyaretler (${r.visitsTotal})' : 'Ziyaretlere git', () => context.goVisits()),
+          _more(
+              context,
+              r.moreVisits
+                  ? 'Tüm ziyaretler (${r.visitsTotal})'
+                  : 'Ziyaretlere git',
+              () => context.goVisits()),
       ],
     );
   }
@@ -230,9 +278,13 @@ class _PaymentsCard extends StatelessWidget {
       trailing: r.dueCount == 0
           ? null
           : Text(money(r.dueAmount, currency: '₺'),
-              style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w800, fontSize: 14)),
+              style: TextStyle(
+                  color: p.onSurface,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14)),
       children: [
-        if (r.dueCount == 0) _empty(context, 'Vadesi gelmiş ödenmemiş ödeme yok'),
+        if (r.dueCount == 0)
+          _empty(context, 'Vadesi gelmiş ödenmemiş ödeme yok'),
         if (r.dueCount > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
@@ -240,33 +292,52 @@ class _PaymentsCard extends StatelessWidget {
                 r.overdueCount > 0
                     ? '${r.dueCount} taksit · ${r.overdueCount} tanesi gecikmiş'
                     : '${r.dueCount} taksitin vadesi bugün',
-                style: TextStyle(color: r.overdueCount > 0 ? p.danger : p.ink3, fontSize: 12.5)),
+                style: TextStyle(
+                    color: r.overdueCount > 0 ? p.danger : p.ink3,
+                    fontSize: 12.5)),
           ),
         for (final pay in r.payments)
           InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: pay.orderId.isEmpty ? null : () => context.goOrderDetail(pay.orderId),
+            onTap: pay.orderId.isEmpty
+                ? null
+                : () => context.goOrderDetail(pay.orderId),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text([pay.code, pay.customer].where((s) => s.isNotEmpty).join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.onSurface, fontWeight: FontWeight.w600)),
-                    Text(pay.overdue ? 'Vade ${_date(pay.dueDate)} · gecikmiş' : 'Vade bugün',
-                        style: TextStyle(color: pay.overdue ? p.danger : p.ink3, fontSize: 12.5)),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            [pay.code, pay.customer]
+                                .where((s) => s.isNotEmpty)
+                                .join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.onSurface,
+                                fontWeight: FontWeight.w600)),
+                        Text(
+                            pay.overdue
+                                ? 'Vade ${_date(pay.dueDate)} · gecikmiş'
+                                : 'Vade bugün',
+                            style: TextStyle(
+                                color: pay.overdue ? p.danger : p.ink3,
+                                fontSize: 12.5)),
+                      ]),
                 ),
                 Text(money(pay.amount, currency: '₺'),
-                    style: TextStyle(color: pay.overdue ? p.danger : p.onSurface, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        color: pay.overdue ? p.danger : p.onSurface,
+                        fontWeight: FontWeight.w700)),
                 const SizedBox(width: 4),
                 Icon(Icons.chevron_right, size: 18, color: p.ink3),
               ]),
             ),
           ),
-        if (r.morePayments) _more(context, 'Tüm siparişler', () => context.goOrders()),
+        if (r.morePayments)
+          _more(context, 'Tüm siparişler', () => context.goOrders()),
       ],
     );
   }

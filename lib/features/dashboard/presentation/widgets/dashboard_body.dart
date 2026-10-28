@@ -16,8 +16,31 @@ import 'profile_menu.dart' show initialsOf;
 import 'quick_access.dart';
 import '../../../settings/settings_module.dart';
 
-const _trMonths = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const _trDays = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const _trMonths = [
+  '',
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık'
+];
+const _trDays = [
+  '',
+  'Pazartesi',
+  'Salı',
+  'Çarşamba',
+  'Perşembe',
+  'Cuma',
+  'Cumartesi',
+  'Pazar'
+];
 
 String _todayStr() {
   final n = DateTime.now();
@@ -34,11 +57,16 @@ class DashboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => DashboardCubit(DashboardRepository(), allowedSizes: kKpiSizes),
+      create: (_) =>
+          DashboardCubit(DashboardRepository(), allowedSizes: kKpiSizes),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<DashboardCubit>().load(),
         child: BlocBuilder<DashboardCubit, DashboardState>(
-          buildWhen: (a, b) => a.status != b.status || a.rates != b.rates || a.metrics != b.metrics || a.period != b.period,
+          buildWhen: (a, b) =>
+              a.status != b.status ||
+              a.rates != b.rates ||
+              a.metrics != b.metrics ||
+              a.period != b.period,
           builder: (context, state) {
             return Column(children: [
               _TopBar(state: state, showMenu: showMenu),
@@ -61,7 +89,9 @@ class DashboardBody extends StatelessWidget {
           const SizedBox(height: 10),
           Text(state.error ?? 'Hata', style: TextStyle(color: p.ink2)),
           const SizedBox(height: 12),
-          FilledButton(onPressed: () => context.read<DashboardCubit>().load(), child: const Text('Tekrar dene')),
+          FilledButton(
+              onPressed: () => context.read<DashboardCubit>().load(),
+              child: const Text('Tekrar dene')),
         ]),
       );
     }
@@ -71,7 +101,8 @@ class DashboardBody extends StatelessWidget {
       onRefresh: () => context.read<DashboardCubit>().load(),
       child: ListView(
         // Mobilde alttaki yüzen hub'ı geçmesi için ekstra alt boşluk.
-        padding: EdgeInsets.fromLTRB(mob ? 15 : 22, 16, mob ? 15 : 22, mob ? 116 : 30),
+        padding: EdgeInsets.fromLTRB(
+            mob ? 15 : 22, 16, mob ? 15 : 22, mob ? 116 : 30),
         children: [
           const CalendarWeekCard(),
           SizedBox(height: gap),
@@ -92,7 +123,9 @@ class _TopBar extends StatelessWidget {
   String _rate(String cur) {
     for (final r in state.rates) {
       final m = Map<String, dynamic>.from(r as Map);
-      if (m['currency'] == cur && m['quote_currency'] == 'TRY') return money(m['rate']);
+      if (m['currency'] == cur && m['quote_currency'] == 'TRY') {
+        return money(m['rate']);
+      }
     }
     return '—';
   }
@@ -119,20 +152,36 @@ class _TopBar extends StatelessWidget {
             InkWell(
               customBorder: const CircleBorder(),
               onTap: () => context.goSettings(),
-              child: CircleAvatar(radius: 21, backgroundColor: Colors.white.withValues(alpha: 0.2), child: Text(initialsOf(user?.name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              child: CircleAvatar(
+                  radius: 21,
+                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  child: Text(initialsOf(user?.name),
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w800))),
             ),
             const SizedBox(width: 12),
           ],
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text('Günaydın, ${user?.name ?? ''}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white, fontSize: wide ? 25 : 21, fontWeight: FontWeight.w800, letterSpacing: -.4)),
-              const SizedBox(height: 3),
-              Text(_todayStr(),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: wide ? 14 : 13, color: Colors.white.withValues(alpha: 0.78))),
-            ]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Günaydın, ${user?.name ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: wide ? 25 : 21,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.4)),
+                  const SizedBox(height: 3),
+                  Text(_todayStr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: wide ? 14 : 13,
+                          color: Colors.white.withValues(alpha: 0.78))),
+                ]),
           ),
           if (wide) ...[
             _rateChip(context, 'USD', _rate('USD')),
@@ -144,11 +193,13 @@ class _TopBar extends StatelessWidget {
         ]);
 
         if (wide) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            firstRow,
-            const SizedBox(height: 16),
-            _bandKpis(context),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                firstRow,
+                const SizedBox(height: 16),
+                _bandKpis(context),
+              ]);
         }
         return Column(children: [
           firstRow,
@@ -175,14 +226,18 @@ class _TopBar extends StatelessWidget {
   Widget _bandKpis(BuildContext context) {
     String val(String key, String Function(num) fmt) {
       final m = state.metric(key);
-      return m == null || m['error'] != null ? '—' : fmt((m['value'] ?? m['count'] ?? 0) as num);
+      return m == null || m['error'] != null
+          ? '—'
+          : fmt((m['value'] ?? m['count'] ?? 0) as num);
     }
 
     return Row(children: [
       const Spacer(),
-      _kpiCard('Ciro · ${periodLabel(state.period)}', val('sales.revenue', moneyShort)),
+      _kpiCard('Ciro · ${periodLabel(state.period)}',
+          val('sales.revenue', moneyShort)),
       const SizedBox(width: 12),
-      _kpiCard('Tahsilat · ${periodLabel(state.period)}', val('finance.collected', moneyShort)),
+      _kpiCard('Tahsilat · ${periodLabel(state.period)}',
+          val('finance.collected', moneyShort)),
       const SizedBox(width: 12),
       _kpiCard('Gecikmiş görev', val('tasks.overdue', (v) => '$v')),
     ]);
@@ -196,11 +251,23 @@ class _TopBar extends StatelessWidget {
           border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(label, style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.78), fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3)),
-        ]),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withValues(alpha: 0.78),
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: -0.3)),
+            ]),
       );
 
   Widget _rateChip(BuildContext c, String label, String value) {
@@ -213,12 +280,24 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Container(
-          width: 24, height: 24, alignment: Alignment.center,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
-          child: Text(label == 'USD' ? '\$' : '€', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              shape: BoxShape.circle),
+          child: Text(label == 'USD' ? '\$' : '€',
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13)),
         ),
         const SizedBox(width: 8),
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+        Text(value,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w800)),
       ]),
     );
   }
@@ -233,16 +312,29 @@ class _TopBar extends StatelessWidget {
         onTap: () => c.read<DashboardCubit>().setPeriod(key),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(color: on ? Colors.white : null, borderRadius: BorderRadius.circular(8)),
-          child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? band : Colors.white.withValues(alpha: 0.8))),
+          decoration: BoxDecoration(
+              color: on ? Colors.white : null,
+              borderRadius: BorderRadius.circular(8)),
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: on ? band : Colors.white.withValues(alpha: 0.8))),
         ),
       );
     }
 
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), border: Border.all(color: Colors.white.withValues(alpha: 0.16)), borderRadius: BorderRadius.circular(10)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [seg('today', 'Bugün'), seg('month', 'Bu Ay'), seg('year', 'Yıl')]),
+      decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.1),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          borderRadius: BorderRadius.circular(10)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg('today', 'Bugün'),
+        seg('month', 'Bu Ay'),
+        seg('year', 'Yıl')
+      ]),
     );
   }
 }

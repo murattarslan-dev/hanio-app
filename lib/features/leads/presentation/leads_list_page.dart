@@ -15,8 +15,12 @@ import '../leads_module.dart';
 import '../logic/lead_list_cubit.dart';
 
 const leadStatusLabels = {
-  'new': 'Yeni', 'contacted': 'Görüşüldü', 'qualified': 'Nitelikli',
-  'proposal': 'Teklif', 'won': 'Kazanıldı', 'lost': 'Kaybedildi',
+  'new': 'Yeni',
+  'contacted': 'Görüşüldü',
+  'qualified': 'Nitelikli',
+  'proposal': 'Teklif',
+  'won': 'Kazanıldı',
+  'lost': 'Kaybedildi',
 };
 
 class LeadsListPage extends StatelessWidget {
@@ -49,11 +53,13 @@ Future<void> _openCreate(BuildContext context) async {
 
 Widget _search(BuildContext context) => TextField(
       onSubmitted: (q) => context.read<LeadListCubit>().search(q),
-      decoration: const InputDecoration(isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
+      decoration: const InputDecoration(
+          isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
     );
 
 String _initials(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+  final parts =
+      name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
   if (parts.isEmpty) return '?';
   final first = parts.first.substring(0, 1);
   final second = parts.length > 1 ? parts.last.substring(0, 1) : '';
@@ -68,7 +74,9 @@ String _leadSub(Map<String, dynamic> m) {
   return '';
 }
 
-Widget _avatar(AppPalette p, String name, {double size = 44, double radius = 13, double fontSize = 14}) => Container(
+Widget _avatar(AppPalette p, String name,
+        {double size = 44, double radius = 13, double fontSize = 14}) =>
+    Container(
       width: size,
       height: size,
       alignment: Alignment.center,
@@ -77,7 +85,9 @@ Widget _avatar(AppPalette p, String name, {double size = 44, double radius = 13,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: p.line2),
       ),
-      child: Text(_initials(name), style: TextStyle(fontWeight: FontWeight.w800, fontSize: fontSize, color: p.ink2)),
+      child: Text(_initials(name),
+          style: TextStyle(
+              fontWeight: FontWeight.w800, fontSize: fontSize, color: p.ink2)),
     );
 
 Widget _statusChip(AppPalette p, String st) {
@@ -104,8 +114,10 @@ Widget _statusChip(AppPalette p, String st) {
   }
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-    child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+    decoration:
+        BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+    child: Text(label,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
   );
 }
 
@@ -126,7 +138,8 @@ class _Filters extends StatelessWidget {
             child: GestureDetector(
               onTap: () => context.read<LeadListCubit>().setFilter(e.key),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: cur == e.key ? p.primary : p.surface,
                   borderRadius: BorderRadius.circular(999),
@@ -157,15 +170,22 @@ class _WebView extends StatelessWidget {
     return Column(children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+        decoration: BoxDecoration(
+            color: p.surface,
+            border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Text('Adaylar', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
-          BlocBuilder<LeadListCubit, LeadListState>(builder: (_, s) => Text('· ${s.total} aday', style: TextStyle(color: p.ink3, fontSize: 12))),
+          BlocBuilder<LeadListCubit, LeadListState>(
+              builder: (_, s) => Text('· ${s.total} aday',
+                  style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
           SizedBox(width: 240, child: _search(context)),
           const SizedBox(width: 8),
-          FilledButton.icon(onPressed: () => _openCreate(context), icon: const Icon(Icons.add), label: const Text('Ekle')),
+          FilledButton.icon(
+              onPressed: () => _openCreate(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Ekle')),
         ]),
       ),
       const _Filters(),
@@ -182,24 +202,53 @@ class _Table extends StatelessWidget {
     final p = context.palette;
     return BlocBuilder<LeadListCubit, LeadListState>(
       builder: (context, state) {
-        if (state.status == LeadListStatus.loading && state.items.isEmpty) return const Center(child: CircularProgressIndicator());
-        if (state.status == LeadListStatus.error) return _errBox(context, state.error);
-        Widget head(String t, int flex, {bool r = false}) => Expanded(flex: flex, child: Text(t, textAlign: r ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3, letterSpacing: .4)));
+        if (state.status == LeadListStatus.loading && state.items.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == LeadListStatus.error) {
+          return _errBox(context, state.error);
+        }
+        Widget head(String t, int flex, {bool r = false}) => Expanded(
+            flex: flex,
+            child: Text(t,
+                textAlign: r ? TextAlign.right : TextAlign.left,
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: p.ink3,
+                    letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
-            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line), boxShadow: p.shadowSm),
+            decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.line),
+                boxShadow: p.shadowSm),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
               Container(
                 color: p.surfaceAlt,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(children: [head('ADAY', 4), head('DURUM', 2), head('KAYNAK', 2), head('TAHMİNİ DEĞER', 2, r: true), const SizedBox(width: 34)]),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(children: [
+                  head('ADAY', 4),
+                  head('DURUM', 2),
+                  head('KAYNAK', 2),
+                  head('TAHMİNİ DEĞER', 2, r: true),
+                  const SizedBox(width: 34)
+                ]),
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(child: Text('Aday yok', style: TextStyle(color: p.ink3)))
-                    : ListView.separated(itemCount: state.items.length, separatorBuilder: (_, __) => Divider(height: 1, color: p.line), itemBuilder: (_, i) => _row(context, state.items[i])),
+                    ? Center(
+                        child:
+                            Text('Aday yok', style: TextStyle(color: p.ink3)))
+                    : ListView.separated(
+                        itemCount: state.items.length,
+                        separatorBuilder: (_, __) =>
+                            Divider(height: 1, color: p.line),
+                        itemBuilder: (_, i) => _row(context, state.items[i])),
               ),
             ]),
           ),
@@ -217,18 +266,44 @@ class _Table extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
-          Expanded(flex: 4, child: Row(children: [
-            _avatar(p, name, size: 34, radius: 10, fontSize: 12),
-            const SizedBox(width: 11),
-            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-              if ((m['company_name'] ?? '').toString().isNotEmpty) Text(m['company_name'].toString(), style: TextStyle(fontSize: 11.5, color: p.ink3)),
-            ])),
-          ])),
-          Expanded(flex: 2, child: Align(alignment: Alignment.centerLeft, child: _statusChip(p, st))),
-          Expanded(flex: 2, child: Text((m['source'] ?? '—').toString(), style: TextStyle(fontSize: 13, color: p.ink3))),
-          Expanded(flex: 2, child: Text(money(m['estimated_value'], currency: (m['currency'] ?? '').toString()), textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface))),
-          SizedBox(width: 34, child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
+          Expanded(
+              flex: 4,
+              child: Row(children: [
+                _avatar(p, name, size: 34, radius: 10, fontSize: 12),
+                const SizedBox(width: 11),
+                Flexible(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, color: p.onSurface)),
+                      if ((m['company_name'] ?? '').toString().isNotEmpty)
+                        Text(m['company_name'].toString(),
+                            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                    ])),
+              ])),
+          Expanded(
+              flex: 2,
+              child: Align(
+                  alignment: Alignment.centerLeft, child: _statusChip(p, st))),
+          Expanded(
+              flex: 2,
+              child: Text((m['source'] ?? '—').toString(),
+                  style: TextStyle(fontSize: 13, color: p.ink3))),
+          Expanded(
+              flex: 2,
+              child: Text(
+                  money(m['estimated_value'],
+                      currency: (m['currency'] ?? '').toString()),
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: p.onSurface))),
+          SizedBox(
+              width: 34,
+              child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
         ]),
       ),
     );
@@ -245,10 +320,12 @@ class _MobileView extends StatelessWidget {
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
         child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: _search(context)),
-        const _Filters(),
-        const Expanded(child: _Cards()),
-      ]),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: _search(context)),
+          const _Filters(),
+          const Expanded(child: _Cards()),
+        ]),
       ),
     );
   }
@@ -261,14 +338,23 @@ class _Cards extends StatelessWidget {
     final p = context.palette;
     return BlocBuilder<LeadListCubit, LeadListState>(
       builder: (context, state) {
-        if (state.status == LeadListStatus.loading && state.items.isEmpty) return const Center(child: CircularProgressIndicator());
-        if (state.status == LeadListStatus.error) return _errBox(context, state.error);
-        if (state.items.isEmpty) return Center(child: Text('Aday yok', style: TextStyle(color: p.ink3)));
+        if (state.status == LeadListStatus.loading && state.items.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == LeadListStatus.error) {
+          return _errBox(context, state.error);
+        }
+        if (state.items.isEmpty) {
+          return Center(
+              child: Text('Aday yok', style: TextStyle(color: p.ink3)));
+        }
         return ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
           itemCount: state.items.length + 1,
           // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
-          itemBuilder: (_, i) => i == state.items.length ? const _Pager(compact: true) : _card(context, state.items[i]),
+          itemBuilder: (_, i) => i == state.items.length
+              ? const _Pager(compact: true)
+              : _card(context, state.items[i]),
         );
       },
     );
@@ -279,7 +365,8 @@ class _Cards extends StatelessWidget {
     final st = (m['status'] ?? '').toString();
     final name = (m['name'] ?? '').toString();
     final sub = _leadSub(m);
-    final value = money(m['estimated_value'], currency: (m['currency'] ?? '').toString());
+    final value =
+        money(m['estimated_value'], currency: (m['currency'] ?? '').toString());
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -299,26 +386,46 @@ class _Cards extends StatelessWidget {
               _avatar(p, name),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: p.onSurface)),
-                  if (sub.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Row(children: [
-                      Icon(Icons.person_outline, size: 13, color: p.ink3),
-                      const SizedBox(width: 5),
-                      Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: p.onSurface)),
+                      if (sub.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Row(children: [
+                          Icon(Icons.person_outline, size: 13, color: p.ink3),
+                          const SizedBox(width: 5),
+                          Expanded(
+                              child: Text(sub,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 12.5, color: p.ink3))),
+                        ]),
+                      ],
                     ]),
-                  ],
-                ]),
               ),
               const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                _statusChip(p, st),
-                if (value.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.onSurface)),
-                ],
-              ]),
+              Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _statusChip(p, st),
+                    if (value.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(value,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: p.onSurface)),
+                    ],
+                  ]),
             ]),
           ),
         ),
@@ -333,7 +440,9 @@ Widget _errBox(BuildContext context, String? err) => Center(
         const SizedBox(height: 8),
         Text(err ?? 'Hata'),
         const SizedBox(height: 12),
-        FilledButton(onPressed: () => context.read<LeadListCubit>().load(), child: const Text('Tekrar dene')),
+        FilledButton(
+            onPressed: () => context.read<LeadListCubit>().load(),
+            child: const Text('Tekrar dene')),
       ]),
     );
 

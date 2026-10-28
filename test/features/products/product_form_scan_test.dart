@@ -16,11 +16,14 @@ class _MockProductRepository implements ProductRepository {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('mock: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('mock: ${invocation.memberName}');
 }
 
 void main() {
-  testWidgets('barkod taramasindan acilan form: barkod ve takip dolu gelir, kayitta id doner', (tester) async {
+  testWidgets(
+      'barkod taramasindan acilan form: barkod ve takip dolu gelir, kayitta id doner',
+      (tester) async {
     tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -45,13 +48,15 @@ void main() {
         ),
       ),
     ]);
-    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+    await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
     await tester.tap(find.text('AC'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('prefill-note')), findsOneWidget);
     expect(find.textContaining('seri takibi seçildi'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, '08691234560017'), findsOneWidget);
+    expect(
+        find.widgetWithText(TextFormField, '08691234560017'), findsOneWidget);
     expect(find.text('Seri no — her adet tekil (ör. implant)'), findsOneWidget);
 
     // Ad zorunlu: bossa kaydedilmez.
@@ -61,7 +66,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.created, isNull);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Örn. Ayçiçek Yağı 5L'), 'İmplant 4.0');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Örn. Ayçiçek Yağı 5L'),
+        'İmplant 4.0');
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -73,7 +80,8 @@ void main() {
     expect(find.text('AC'), findsOneWidget);
   });
 
-  testWidgets('elle acilan yeni urun formunda not yok, takip varsayilan', (tester) async {
+  testWidgets('elle acilan yeni urun formunda not yok, takip varsayilan',
+      (tester) async {
     tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

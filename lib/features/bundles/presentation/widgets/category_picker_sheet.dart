@@ -9,7 +9,8 @@ import '../../data/bundle_repository.dart';
 /// Pakete kategori bileseni ("50 Abutment") eklemek icin kategori secer.
 /// Donus: secilen kategoriler [categoryProduct] haritasi olarak; iptalde null.
 /// [existing]: pakette zaten olan kategori adlari (tekrar secilemez).
-Future<List<Map<String, dynamic>>?> showCategoryPicker(BuildContext context, {Set<String> existing = const {}}) {
+Future<List<Map<String, dynamic>>?> showCategoryPicker(BuildContext context,
+    {Set<String> existing = const {}}) {
   return showModalBottomSheet<List<Map<String, dynamic>>>(
     context: context,
     useRootNavigator: true,
@@ -18,7 +19,8 @@ Future<List<Map<String, dynamic>>?> showCategoryPicker(BuildContext context, {Se
     showDragHandle: true,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => FractionallySizedBox(heightFactor: .7, child: _CategoryPicker(existing: existing)),
+    builder: (_) => FractionallySizedBox(
+        heightFactor: .7, child: _CategoryPicker(existing: existing)),
   );
 }
 
@@ -57,7 +59,8 @@ class _CategoryPickerState extends State<_CategoryPicker> {
 
   void _done() => Navigator.pop(context, [
         for (final c in _cats)
-          if (_selected.contains('${c['name']}')) categoryProduct('${c['name']}', c),
+          if (_selected.contains('${c['name']}'))
+            categoryProduct('${c['name']}', c),
       ]);
 
   @override
@@ -66,7 +69,9 @@ class _CategoryPickerState extends State<_CategoryPicker> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-        child: Text('Kategori ekle', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        child: Text('Kategori ekle',
+            style: TextStyle(
+                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -83,7 +88,9 @@ class _CategoryPickerState extends State<_CategoryPicker> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
             onPressed: _selected.isEmpty ? null : _done,
-            child: Text(_selected.isEmpty ? 'Kategori seç' : '${_selected.length} kategori ekle'),
+            child: Text(_selected.isEmpty
+                ? 'Kategori seç'
+                : '${_selected.length} kategori ekle'),
           ),
         ),
       ),
@@ -92,13 +99,17 @@ class _CategoryPickerState extends State<_CategoryPicker> {
 
   Widget _body(AppPalette p) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+    if (_error != null) {
+      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+    }
     if (_cats.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Henüz kategorili ürün yok. Ürün kartında "Kategori" alanını doldurun.',
-              textAlign: TextAlign.center, style: TextStyle(color: p.ink3)),
+          child: Text(
+              'Henüz kategorili ürün yok. Ürün kartında "Kategori" alanını doldurun.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: p.ink3)),
         ),
       );
     }
@@ -114,10 +125,15 @@ class _CategoryPickerState extends State<_CategoryPicker> {
         final count = (c['product_count'] as num?)?.toInt() ?? 0;
         return CheckboxListTile(
           value: taken || sel,
-          onChanged: taken ? null : (v) => setState(() => v == true ? _selected.add(name) : _selected.remove(name)),
+          onChanged: taken
+              ? null
+              : (v) => setState(() =>
+                  v == true ? _selected.add(name) : _selected.remove(name)),
           activeColor: p.primary,
           controlAffinity: ListTileControlAffinity.leading,
-          title: Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+          title: Text(name,
+              style:
+                  TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
           subtitle: Text(
             taken
                 ? 'Pakette zaten var'

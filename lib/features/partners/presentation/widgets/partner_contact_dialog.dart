@@ -28,11 +28,15 @@ Future<bool> confirmDelete(
     builder: (ctx) => AlertDialog(
       backgroundColor: p.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      title: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface)),
+      title: Text(title,
+          style: TextStyle(
+              fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface)),
       content: Text(message, style: TextStyle(fontSize: 13.5, color: p.ink2)),
       actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
       actions: [
-        HanioButton('Vazgeç', tone: HanioTone.neutral, onPressed: () => Navigator.pop(ctx, false)),
+        HanioButton('Vazgeç',
+            tone: HanioTone.neutral,
+            onPressed: () => Navigator.pop(ctx, false)),
         const SizedBox(width: 8),
         Material(
           color: p.danger,
@@ -43,7 +47,10 @@ Future<bool> confirmDelete(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
               child: Text(confirmLabel,
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                  style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white)),
             ),
           ),
         ),
@@ -90,7 +97,8 @@ class _ContactDialogState extends State<_ContactDialog> {
       'phone': _phone.text.trim(),
       'email': _email.text.trim(),
       // Duzenlemede mevcut deger korunur (prototipte bu alan yok).
-      if (widget.contact?['is_primary'] != null) 'is_primary': widget.contact!['is_primary'],
+      if (widget.contact?['is_primary'] != null)
+        'is_primary': widget.contact!['is_primary'],
     });
   }
 
@@ -103,7 +111,8 @@ class _ContactDialogState extends State<_ContactDialog> {
       insetPadding: const EdgeInsets.all(20),
       child: Container(
         width: width - 40 < 420 ? width - 40 : 420,
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
         decoration: BoxDecoration(
           color: p.surface,
           borderRadius: BorderRadius.circular(22),
@@ -124,7 +133,9 @@ class _ContactDialogState extends State<_ContactDialog> {
                     autofocus: true,
                     decoration: InputDecoration(
                       hintText: 'Örn. Merve Yılmaz',
-                      errorText: _touched && _name.text.trim().isEmpty ? 'Zorunlu' : null,
+                      errorText: _touched && _name.text.trim().isEmpty
+                          ? 'Zorunlu'
+                          : null,
                     ),
                     onChanged: (_) => _touched ? setState(() {}) : null,
                   ),
@@ -134,7 +145,8 @@ class _ContactDialogState extends State<_ContactDialog> {
                   label: 'Görevi',
                   child: TextField(
                     controller: _role,
-                    decoration: const InputDecoration(hintText: 'Örn. Satın Alma'),
+                    decoration:
+                        const InputDecoration(hintText: 'Örn. Satın Alma'),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -145,7 +157,8 @@ class _ContactDialogState extends State<_ContactDialog> {
                       child: TextField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(hintText: '0532 000 00 00'),
+                        decoration:
+                            const InputDecoration(hintText: '0532 000 00 00'),
                       ),
                     ),
                   ),
@@ -156,7 +169,8 @@ class _ContactDialogState extends State<_ContactDialog> {
                       child: TextField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(hintText: 'ad@firma.com'),
+                        decoration:
+                            const InputDecoration(hintText: 'ad@firma.com'),
                       ),
                     ),
                   ),
@@ -166,10 +180,15 @@ class _ContactDialogState extends State<_ContactDialog> {
                   Expanded(
                     flex: 10,
                     child: HanioButton('Vazgeç',
-                        tone: HanioTone.neutral, expand: true, onPressed: () => Navigator.pop(context)),
+                        tone: HanioTone.neutral,
+                        expand: true,
+                        onPressed: () => Navigator.pop(context)),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(flex: 14, child: HanioButton('Kaydet', expand: true, onPressed: _save)),
+                  Expanded(
+                      flex: 14,
+                      child: HanioButton('Kaydet',
+                          expand: true, onPressed: _save)),
                 ]),
               ]),
             ),
@@ -182,21 +201,29 @@ class _ContactDialogState extends State<_ContactDialog> {
   Widget _header(AppPalette p) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      decoration:
+          BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
       child: Row(children: [
         Container(
           width: 40,
           height: 40,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
-          child: Icon(Icons.person_add_alt_1_outlined, size: 19, color: p.primaryInk),
+          decoration: BoxDecoration(
+              color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.person_add_alt_1_outlined,
+              size: 19, color: p.primaryInk),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.contact == null ? 'Kişi Ekle' : 'Kişiyi Düzenle',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface)),
-            Text('Firmada iletişim kurulacak kişi', style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
+            Text('Firmada iletişim kurulacak kişi',
+                style: TextStyle(fontSize: 12.5, color: p.ink3)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -206,7 +233,10 @@ class _ContactDialogState extends State<_ContactDialog> {
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => Navigator.pop(context),
-            child: SizedBox(width: 34, height: 34, child: Icon(Icons.close, size: 18, color: p.ink2)),
+            child: SizedBox(
+                width: 34,
+                height: 34,
+                child: Icon(Icons.close, size: 18, color: p.ink2)),
           ),
         ),
       ]),

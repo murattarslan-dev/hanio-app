@@ -8,9 +8,11 @@ import 'package:flutter/material.dart';
 import '../network/dio_client.dart';
 import 'firebase_config.dart';
 
-/// FCM push bildirimleri: Firebase'i baslatir, giristen sonra izin ister ve
-/// cihaz token'ini API'ye kaydeder (POST /push/tokens). Cikista API
-/// (/auth/logout) kullanicinin token'larini zaten siler.
+/// FCM push bildirimleri: Firebase'i baslatir, giristen sonra izin ister,
+/// cihazi FCM'e kaydeder (register) ve gelen Firebase Installation ID'yi
+/// (onRegistered) API'ye yazar (POST /push/tokens, `fid`). API gonderimde
+/// FCM v1 message.fid kullanir. Cikista API (/auth/logout) kullanicinin
+/// kayitlarini zaten siler.
 ///
 /// Uygulama arka plandayken/kapaliyken bildirimi sistem gosterir (Android
 /// bildirim cubugu, web'de firebase-messaging-sw.js). Onplandayken FCM
@@ -29,9 +31,9 @@ class PushService {
   static final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   bool _ready = false;
-  String? _registered; // "<userId>|<token>": ayni kaydi tekrar gonderme
+  String? _registered; // "<userId>|<fid>": ayni kaydi tekrar gonderme
   String? _userId;
-  StreamSubscription<String>? _refreshSub;
+  StreamSubscription<String>? _registeredSub;
 
   final _opened = StreamController<Map<String, String>>.broadcast();
   final _foreground = StreamController<Map<String, String>>.broadcast();
@@ -49,7 +51,8 @@ class PushService {
     try {
       await Firebase.initializeApp(options: options);
       FirebaseMessaging.onMessage.listen(_showForeground);
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => _opened.add(pushDataOf(m.data)));
+      FirebaseMessaging.onMessageOpenedApp
+          .listen((m) => _opened.add(pushDataOf(m.data)));
       _ready = true;
     } catch (e) {
       debugPrint('[push] Firebase baslatilamadi: $e');
@@ -68,7 +71,8 @@ class PushService {
     }
   }
 
-  /// Oturum acildiginda: izin iste, token al, API'ye kaydet.
+  /// Oturum acildiginda: izin iste, cihazi FCM'e kaydet; FID geldikce
+  /// (ilk kayit ve her degisim) API'ye yaz.
   Future<void> onLoggedIn(String userId) async {
     if (!_ready) return;
     _userId = userId;
@@ -76,14 +80,15 @@ class PushService {
       final messaging = FirebaseMessaging.instance;
       final settings = await messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      // Once dinle, sonra kaydet: onRegistered kayit tamamlaninca ve FID her
+      // degistiginde Firebase Installation ID'yi verir.
+      _registeredSub ??= messaging.onRegistered.listen(_register);
       // Web: VAPID bossa SDK varsayilan FCM anahtarini kullanir.
       const vapid = FirebaseConfig.vapidKey;
-      final token = await messaging.getToken(
+      await messaging.register(
           vapidKey: kIsWeb && vapid.isNotEmpty ? vapid : null);
-      if (token != null) await _register(token);
-      _refreshSub ??= messaging.onTokenRefresh.listen(_register);
     } catch (e) {
-      debugPrint('[push] token alinamadi: $e');
+      debugPrint('[push] kayit yapilamadi: $e');
     }
   }
 
@@ -93,16 +98,17 @@ class PushService {
     _registered = null;
   }
 
-  Future<void> _register(String token) async {
+  Future<void> _register(String fid) async {
     final uid = _userId;
     if (uid == null) return;
-    final key = '$uid|$token';
+    final key = '$uid|$fid';
     if (_registered == key) return;
     try {
-      await _client.dio.post('/push/tokens', data: pushTokenBody(token, pushPlatform()));
+      await _client.dio
+          .post('/push/tokens', data: pushTokenBody(fid, pushPlatform()));
       _registered = key;
     } catch (e) {
-      debugPrint('[push] token kaydedilemedi: $e');
+      debugPrint('[push] FID kaydedilemedi: $e');
     }
   }
 
@@ -111,13 +117,16 @@ class PushService {
     _foreground.add(data);
     final n = m.notification;
     if (n == null) return;
-    final text = [n.title, n.body].where((s) => s != null && s.isNotEmpty).join('\n');
+    final text =
+        [n.title, n.body].where((s) => s != null && s.isNotEmpty).join('\n');
     if (text.isEmpty) return;
     messengerKey.currentState?.showSnackBar(SnackBar(
       content: Text(text),
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
-      action: data.isEmpty ? null : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
+      action: data.isEmpty
+          ? null
+          : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
     ));
   }
 }
@@ -134,6 +143,6 @@ Map<String, String> pushDataOf(Map<String, dynamic> data) => {
         if (e.value != null && '${e.value}'.isNotEmpty) e.key: '${e.value}',
     };
 
-/// POST /push/tokens govdesi.
-Map<String, String> pushTokenBody(String token, String platform) =>
-    {'token': token, 'platform': platform};
+/// POST /push/tokens govdesi: Firebase Installation ID + platform.
+Map<String, String> pushTokenBody(String fid, String platform) =>
+    {'fid': fid, 'platform': platform};

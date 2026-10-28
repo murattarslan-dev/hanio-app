@@ -34,7 +34,10 @@ class PartnerRepository {
     int limit = 20,
     Set<String>? overdueIds,
   }) async {
-    if (role == 'debtor') return _debtorsPaged(q: q, page: page, limit: limit, overdueIds: overdueIds);
+    if (role == 'debtor') {
+      return _debtorsPaged(
+          q: q, page: page, limit: limit, overdueIds: overdueIds);
+    }
     final resp = await _dio.get('/customers', queryParameters: {
       'page': page,
       'limit': limit,
@@ -43,7 +46,10 @@ class PartnerRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   Future<({List<Map<String, dynamic>> items, int total})> _debtorsPaged({
@@ -55,7 +61,9 @@ class PartnerRepository {
     final ids = overdueIds ?? await overduePartnerIds();
     if (ids.isEmpty) return (items: <Map<String, dynamic>>[], total: 0);
     final all = await listPaged(q: q, limit: _maxLimit);
-    final hit = all.items.where((m) => ids.contains((m['id'] ?? '').toString())).toList();
+    final hit = all.items
+        .where((m) => ids.contains((m['id'] ?? '').toString()))
+        .toList();
     final from = ((page - 1) * limit).clamp(0, hit.length);
     final to = (from + limit).clamp(0, hit.length);
     return (items: hit.sublist(from, to), total: hit.length);
@@ -65,9 +73,11 @@ class PartnerRepository {
   /// (limit=1 ile yalnizca meta.total okunur); "Borclu" [overdueIds] kumesiyle
   /// eslesen partner sayisidir.
   /// TODO(api): GET /customers/stats gelince tek istege dusecek.
-  Future<PartnerFilterCounts> filterCounts({String? q, Set<String>? overdueIds}) async {
+  Future<PartnerFilterCounts> filterCounts(
+      {String? q, Set<String>? overdueIds}) async {
     Future<int> totalOf(String? role) async {
-      final r = await listPaged(q: q, role: role, limit: 1, overdueIds: overdueIds);
+      final r =
+          await listPaged(q: q, role: role, limit: 1, overdueIds: overdueIds);
       return r.total;
     }
 
@@ -96,7 +106,8 @@ class PartnerRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<void> create(Map<String, dynamic> body) async => _dio.post('/customers', data: body);
+  Future<void> create(Map<String, dynamic> body) async =>
+      _dio.post('/customers', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/customers/$id', data: body);
 
@@ -128,7 +139,8 @@ class PartnerRepository {
       _topProducts(id),
       _avgCollectionDays(id),
     ]);
-    final orders = results[0] as ({List<Map<String, dynamic>> items, int total});
+    final orders =
+        results[0] as ({List<Map<String, dynamic>> items, int total});
     final payments = results[1] as List<Map<String, dynamic>>;
     final topProducts = results[2] as List<PartnerTopProduct>;
     final avgCollectionDays = results[3] as int?;
@@ -141,10 +153,15 @@ class PartnerRepository {
     var hasOverdue = false;
     for (final o in orders.items) {
       final d = DateTime.tryParse((o['order_date'] ?? '').toString());
-      if (d != null && d.isAfter(since12m)) revenue12m += _try(o['grand_total'], o['fx_rate_to_try']);
+      if (d != null && d.isAfter(since12m)) {
+        revenue12m += _try(o['grand_total'], o['fx_rate_to_try']);
+      }
       final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
       final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-      if (_isDebt(o) && remaining > 0 && due != null && due.isBefore(DateTime(now.year, now.month, now.day))) {
+      if (_isDebt(o) &&
+          remaining > 0 &&
+          due != null &&
+          due.isBefore(DateTime(now.year, now.month, now.day))) {
         hasOverdue = true;
       }
     }
@@ -153,13 +170,27 @@ class PartnerRepository {
     ];
 
     // --- odemeler: son 7 ay + son 3 hareket
-    const monthNames = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const monthNames = [
+      'Oca',
+      'Şub',
+      'Mar',
+      'Nis',
+      'May',
+      'Haz',
+      'Tem',
+      'Ağu',
+      'Eyl',
+      'Eki',
+      'Kas',
+      'Ara'
+    ];
     final buckets = <String, double>{};
     for (final p in payments) {
       final d = DateTime.tryParse((p['received_at'] ?? '').toString());
       if (d == null) continue;
       final key = '${d.year}-${d.month}';
-      buckets[key] = (buckets[key] ?? 0) + _try(p['amount'], p['fx_rate_to_try']);
+      buckets[key] =
+          (buckets[key] ?? 0) + _try(p['amount'], p['fx_rate_to_try']);
     }
     final months = <PartnerMonthBar>[];
     for (var i = 6; i >= 0; i--) {
@@ -174,7 +205,8 @@ class PartnerRepository {
     // Degisim: bu ay vs onceki ay.
     final prev = months[months.length - 2].value;
     final last = months.last.value;
-    final delta = prev <= 0 ? (last > 0 ? 100.0 : 0.0) : (last - prev) / prev * 100;
+    final delta =
+        prev <= 0 ? (last > 0 ? 100.0 : 0.0) : (last - prev) / prev * 100;
 
     final recentPayments = <PartnerPaymentEntry>[
       for (final p in payments.take(3))
@@ -188,7 +220,11 @@ class PartnerRepository {
       revenue12m: revenue12m,
       orderCount: orders.total,
       avgCollectionDays: avgCollectionDays,
-      payments: PartnerPayments(total: total, deltaPercent: delta, months: months, recent: recentPayments),
+      payments: PartnerPayments(
+          total: total,
+          deltaPercent: delta,
+          months: months,
+          recent: recentPayments),
       topProducts: topProducts,
       recentOrders: recentOrders,
       hasOverdue: hasOverdue,
@@ -214,7 +250,10 @@ class PartnerRepository {
       for (final o in batch) {
         final remaining = (o['remaining_amount'] as num?)?.toDouble() ?? 0;
         final due = DateTime.tryParse((o['due_date'] ?? '').toString());
-        if (_isDebt(o) && remaining > 0 && due != null && due.isBefore(midnight)) {
+        if (_isDebt(o) &&
+            remaining > 0 &&
+            due != null &&
+            due.isBefore(midnight)) {
           out.add((o['customer_id'] ?? '').toString());
         }
       }
@@ -229,7 +268,8 @@ class PartnerRepository {
     return st != 'draft' && st != 'cancelled';
   }
 
-  Future<({List<Map<String, dynamic>> items, int total})> _orders(String customerId) async {
+  Future<({List<Map<String, dynamic>> items, int total})> _orders(
+      String customerId) async {
     final resp = await _dio.get('/orders', queryParameters: {
       'customer_id': customerId,
       'page': 1,
@@ -237,10 +277,14 @@ class PartnerRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
-  Future<List<Map<String, dynamic>>> _ordersByPaymentStatus(String status) async {
+  Future<List<Map<String, dynamic>>> _ordersByPaymentStatus(
+      String status) async {
     final resp = await _dio.get('/orders', queryParameters: {
       'payment_status': status,
       'page': 1,
@@ -268,7 +312,8 @@ class PartnerRepository {
   /// Ikincil bir kart oldugu icin hata detay ekranini dusurmez; bos liste doner.
   Future<List<PartnerTopProduct>> _topProducts(String customerId) async {
     try {
-      final resp = await _dio.get('/customers/$customerId/top-products', queryParameters: {'limit': 4});
+      final resp = await _dio.get('/customers/$customerId/top-products',
+          queryParameters: {'limit': 4});
       final data = (resp.data['data'] as List?) ?? const [];
       return [
         for (final e in data)
@@ -326,13 +371,27 @@ class PartnerRepository {
   }
 
   static String _dayLabel(DateTime d) {
-    const m = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const m = [
+      'Oca',
+      'Şub',
+      'Mar',
+      'Nis',
+      'May',
+      'Haz',
+      'Tem',
+      'Ağu',
+      'Eyl',
+      'Eki',
+      'Kas',
+      'Ara'
+    ];
     return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 
   // ---- contacts ----
   Future<List<Map<String, dynamic>>> contacts(String customerId) async {
-    final resp = await _dio.get('/contacts', queryParameters: {'customer_id': customerId});
+    final resp = await _dio
+        .get('/contacts', queryParameters: {'customer_id': customerId});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

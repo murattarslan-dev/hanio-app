@@ -57,7 +57,8 @@ class ForceUpdate {
     try {
       if (await launchUrl(market, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
-    await launchUrl(Uri.parse('https://play.google.com/store/apps/details?id=$id'),
+    await launchUrl(
+        Uri.parse('https://play.google.com/store/apps/details?id=$id'),
         mode: LaunchMode.externalApplication);
   }
 }

@@ -54,6 +54,6 @@ void main() {
   });
 
   test('token govdesi', () {
-    expect(pushTokenBody('t', 'android'), {'token': 't', 'platform': 'android'});
+    expect(pushTokenBody('f', 'android'), {'fid': 'f', 'platform': 'android'});
   });
 }

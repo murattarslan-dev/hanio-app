@@ -65,14 +65,16 @@ class PartnerPayments {
   final List<PartnerMonthBar> months;
   final List<PartnerPaymentEntry> recent;
 
-  static const empty = PartnerPayments(total: 0, deltaPercent: 0, months: [], recent: []);
+  static const empty =
+      PartnerPayments(total: 0, deltaPercent: 0, months: [], recent: []);
 }
 
 /// Cubuk grafik verisi. [tone] cubugun rengini secer.
 enum BarTone { soft, mid, strong }
 
 class PartnerMonthBar {
-  const PartnerMonthBar({required this.label, required this.value, this.tone = BarTone.soft});
+  const PartnerMonthBar(
+      {required this.label, required this.value, this.tone = BarTone.soft});
 
   final String label; // Oca, Sub, ...
   final double value;
@@ -114,7 +116,8 @@ class PartnerRecentOrder {
 
 /// Liste ekranindaki filtre ciplerinin sayaclari (Tumu / Musteri / Tedarikci / Borclu).
 class PartnerFilterCounts {
-  const PartnerFilterCounts({this.all = 0, this.customer = 0, this.supplier = 0, this.debtor = 0});
+  const PartnerFilterCounts(
+      {this.all = 0, this.customer = 0, this.supplier = 0, this.debtor = 0});
 
   final int all;
   final int customer;

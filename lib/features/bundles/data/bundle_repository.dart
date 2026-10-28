@@ -22,7 +22,10 @@ class BundleRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -38,7 +41,8 @@ class BundleRepository {
   }
 
   /// PUT: paketi ve bilesen listesini tamamen degistirir.
-  Future<void> update(String id, Map<String, dynamic> body) async => _dio.put('/bundles/$id', data: body);
+  Future<void> update(String id, Map<String, dynamic> body) async =>
+      _dio.put('/bundles/$id', data: body);
 
   /// Paket silinmez; pasife alinir / aktiflesir. Pasif urun iceren paket
   /// aktiflestirilemez (sunucu reddeder).
@@ -66,17 +70,25 @@ class BundleRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   /// Okutulan barkoda uyan aktif urunler (sunucuda `barcode=` ile; bosluk/tire
   /// ve bastaki sifir farki yok sayilir).
   Future<List<Map<String, dynamic>>> productsByBarcode(String code) async {
-    final resp = await _dio.get('/products', queryParameters: {'barcode': productBarcodeOf(code), 'limit': 20, 'active': true});
+    final resp = await _dio.get('/products', queryParameters: {
+      'barcode': productBarcodeOf(code),
+      'limit': 20,
+      'active': true
+    });
     final data = (resp.data['data'] as List?) ?? const [];
     return [
       for (final e in data)
-        if (sameBarcode((e as Map)['barcode'], code)) Map<String, dynamic>.from(e),
+        if (sameBarcode((e as Map)['barcode'], code))
+          Map<String, dynamic>.from(e),
     ];
   }
 
@@ -93,7 +105,9 @@ class BundleRepository {
       final resp = await _dio.get('/exchange-rates/latest');
       final data = (resp.data['data'] as List?) ?? const [];
       return FxTable({
-        for (final e in data) (e['currency'] ?? '').toString(): (e['rate'] as num?)?.toDouble() ?? 0,
+        for (final e in data)
+          (e['currency'] ?? '').toString():
+              (e['rate'] as num?)?.toDouble() ?? 0,
       });
     } catch (_) {
       return const FxTable.empty();
@@ -106,10 +120,12 @@ class BundleRepository {
 List<BundleLine> bundleLinesOf(Map<String, dynamic> bundle) => [
       for (final it in (bundle['items'] as List? ?? const []))
         if (it is Map && it['product'] is Map)
-          BundleLine(Map<String, dynamic>.from(it['product'] as Map), parseQty(it['quantity']))
+          BundleLine(Map<String, dynamic>.from(it['product'] as Map),
+              parseQty(it['quantity']))
         else if (it is Map && (it['category'] ?? '').toString().isNotEmpty)
           BundleLine(
-            categoryProduct('${it['category']}', it['category_info'] is Map ? it['category_info'] as Map : null),
+            categoryProduct('${it['category']}',
+                it['category_info'] is Map ? it['category_info'] as Map : null),
             parseQty(it['quantity']),
           ),
     ];
@@ -120,4 +136,5 @@ List<String> passiveProductsOf(Map<String, dynamic> bundle) => [
         if (l.isPassive) l.name,
     ];
 
-double parseQty(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+double parseQty(dynamic v) =>
+    v is num ? v.toDouble() : double.tryParse('$v') ?? 0;

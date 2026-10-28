@@ -50,7 +50,8 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
           contacts: results[0] as List<Map<String, dynamic>>,
           insights: results[1] as PartnerInsights));
     } catch (e) {
-      emit(PartnerDetailState(status: PartnerDetailStatus.error, error: apiErrorMessage(e)));
+      emit(PartnerDetailState(
+          status: PartnerDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 

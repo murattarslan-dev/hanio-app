@@ -56,7 +56,8 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
       if (_lat != null) 'check_in_lat': _lat,
       if (_lng != null) 'check_in_lng': _lng,
       if (_type == 'planned' && _plannedAt != null)
-        'planned_at': '${_plannedAt!.toIso8601String().split('T').first}T00:00:00Z',
+        'planned_at':
+            '${_plannedAt!.toIso8601String().split('T').first}T00:00:00Z',
     };
     setState(() => _submitting = true);
     try {
@@ -102,7 +103,9 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                 decoration: const InputDecoration(labelText: 'Müşteri'),
                 items: [
                   for (final e in widget.names.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
+                    DropdownMenuItem(
+                        value: e.key,
+                        child: Text(e.value.isEmpty ? e.key : e.value)),
                 ],
                 onChanged: (v) => setState(() => _customerId = v),
               ),
@@ -153,7 +156,10 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ],

@@ -63,7 +63,9 @@ Future<void> main() async {
     router.go(notificationLocation(notificationTargetFromData(data)));
     final id = data['notification_id'];
     if (id != null && loggedIn()) {
-      NotificationRepository().markRead(id).then(unreadBadge.set, onError: (_) {});
+      NotificationRepository()
+          .markRead(id)
+          .then(unreadBadge.set, onError: (_) {});
     }
   });
   push.foreground.listen((_) {
@@ -81,7 +83,8 @@ Future<void> main() async {
       unreadBadge: unreadBadge,
       router: router));
   // Uygulama kapaliyken dokunulan bildirim (Android): ilk kareden sonra ac.
-  WidgetsBinding.instance.addPostFrameCallback((_) => push.deliverInitialMessage());
+  WidgetsBinding.instance
+      .addPostFrameCallback((_) => push.deliverInitialMessage());
 }
 
 class HanioApp extends StatelessWidget {
@@ -135,8 +138,9 @@ class HanioApp extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: palette.background,
                   image: DecorationImage(
-                    image: AssetImage(
-                        isDark ? 'assets/textures/hay_dark.png' : 'assets/textures/hay.png'),
+                    image: AssetImage(isDark
+                        ? 'assets/textures/hay_dark.png'
+                        : 'assets/textures/hay.png'),
                     repeat: ImageRepeat.repeat,
                   ),
                 ),

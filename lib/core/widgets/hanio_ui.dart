@@ -32,14 +32,23 @@ class HanioScale {
 String initialsOf(String s) {
   final t = s.trim();
   if (t.isEmpty) return '?';
-  return t.split(RegExp(r'\s+')).take(2).map((e) => e.isEmpty ? '' : e[0]).join().toUpperCase();
+  return t
+      .split(RegExp(r'\s+'))
+      .take(2)
+      .map((e) => e.isEmpty ? '' : e[0])
+      .join()
+      .toUpperCase();
 }
 
 // ---------------------------------------------------------------------------
 // Gövde sarmalayıcı — kaydırılabilir ekran içeriği + doğru alt boşluk
 // ---------------------------------------------------------------------------
 class HanioBody extends StatelessWidget {
-  const HanioBody({super.key, required this.children, this.gap = HanioScale.gap, this.controller});
+  const HanioBody(
+      {super.key,
+      required this.children,
+      this.gap = HanioScale.gap,
+      this.controller});
 
   final List<Widget> children;
   final double gap;
@@ -101,14 +110,18 @@ class HanioCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(radius),
-      child: InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: box),
+      child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: box),
     );
   }
 }
 
 /// Üstünde UPPERCASE bölüm etiketi (+ opsiyonel aksiyon) olan kart.
 class HanioSectionCard extends StatelessWidget {
-  const HanioSectionCard({super.key, required this.label, required this.child, this.action});
+  const HanioSectionCard(
+      {super.key, required this.label, required this.child, this.action});
 
   final String label;
   final Widget child;
@@ -153,7 +166,8 @@ class HanioSectionLabel extends StatelessWidget {
 enum HanioTone { teal, amber, danger, neutral }
 
 class HanioChip extends StatelessWidget {
-  const HanioChip(this.label, {super.key, this.tone = HanioTone.teal, this.icon});
+  const HanioChip(this.label,
+      {super.key, this.tone = HanioTone.teal, this.icon});
 
   final String label;
   final HanioTone tone;
@@ -169,11 +183,18 @@ class HanioChip extends StatelessWidget {
       HanioTone.neutral => (p.surfaceAlt, p.ink2),
     };
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: icon == null ? 9 : 8, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      padding:
+          EdgeInsets.symmetric(horizontal: icon == null ? 9 : 8, vertical: 3),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
-        Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+        if (icon != null) ...[
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4)
+        ],
+        Text(label,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
       ]),
     );
   }
@@ -196,11 +217,16 @@ class HanioAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(size * 0.29)),
+      decoration: BoxDecoration(
+          color: p.primaryTint,
+          borderRadius: BorderRadius.circular(size * 0.29)),
       child: icon != null
           ? Icon(icon, color: p.primaryInk, size: size * 0.5)
           : Text(initialsOf(text),
-              style: TextStyle(color: p.primaryInk, fontWeight: FontWeight.w800, fontSize: size * 0.34)),
+              style: TextStyle(
+                  color: p.primaryInk,
+                  fontWeight: FontWeight.w800,
+                  fontSize: size * 0.34)),
     );
   }
 }
@@ -237,19 +263,25 @@ class HanioListCard extends StatelessWidget {
         Row(children: [
           if (leading != null) ...[leading!, const SizedBox(width: 12)],
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              DefaultTextStyle.merge(
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface),
-                child: title,
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                DefaultTextStyle.merge(
-                  style: TextStyle(fontSize: 12.5, color: p.ink3),
-                  child: subtitle!,
-                ),
-              ],
-            ]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DefaultTextStyle.merge(
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: p.onSurface),
+                    child: title,
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    DefaultTextStyle.merge(
+                      style: TextStyle(fontSize: 12.5, color: p.ink3),
+                      child: subtitle!,
+                    ),
+                  ],
+                ]),
           ),
           if (trailing != null) ...[const SizedBox(width: 10), trailing!],
         ]),
@@ -268,7 +300,12 @@ class HanioListCard extends StatelessWidget {
 // Bilgi satırı (detay) — ikon kutusu + etiket/değer
 // ---------------------------------------------------------------------------
 class HanioInfoRow extends StatelessWidget {
-  const HanioInfoRow({super.key, required this.icon, required this.label, required this.value, this.divider = true});
+  const HanioInfoRow(
+      {super.key,
+      required this.icon,
+      required this.label,
+      required this.value,
+      this.divider = true});
 
   final IconData icon;
   final String label;
@@ -279,22 +316,30 @@ class HanioInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      decoration: divider ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line))) : null,
+      decoration: divider
+          ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
+          : null,
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(children: [
         Container(
           width: 36,
           height: 36,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(
+              color: p.surfaceAlt, borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, size: 16, color: p.ink2),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
             const SizedBox(height: 1),
-            Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+            Text(value,
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: p.onSurface)),
           ]),
         ),
       ]),
@@ -306,7 +351,8 @@ class HanioInfoRow extends StatelessWidget {
 // KPI kutucuğu + 2'li grid
 // ---------------------------------------------------------------------------
 class HanioKpiTile extends StatelessWidget {
-  const HanioKpiTile({super.key, required this.label, required this.value, this.valueColor});
+  const HanioKpiTile(
+      {super.key, required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
@@ -318,13 +364,19 @@ class HanioKpiTile extends StatelessWidget {
     return HanioCard(
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+        Text(label,
+            style: TextStyle(
+                fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(value,
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: valueColor ?? p.onSurface, letterSpacing: -0.3)),
+              style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: valueColor ?? p.onSurface,
+                  letterSpacing: -0.3)),
         ),
       ]),
     );
@@ -367,7 +419,12 @@ class HanioKpiGrid extends StatelessWidget {
 // Boş / hata durumları
 // ---------------------------------------------------------------------------
 class HanioEmptyState extends StatelessWidget {
-  const HanioEmptyState({super.key, required this.icon, required this.title, this.subtitle, this.action});
+  const HanioEmptyState(
+      {super.key,
+      required this.icon,
+      required this.title,
+      this.subtitle,
+      this.action});
 
   final IconData icon;
   final String title;
@@ -387,10 +444,15 @@ class HanioEmptyState extends StatelessWidget {
       child: Column(children: [
         Icon(icon, size: 30, color: p.ink3),
         const SizedBox(height: 12),
-        Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
         if (subtitle != null) ...[
           const SizedBox(height: 5),
-          Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text(subtitle!,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: p.ink3)),
         ],
         if (action != null) ...[const SizedBox(height: 14), action!],
       ]),
@@ -410,7 +472,8 @@ class HanioError extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.error_outline, color: p.danger, size: 30),
         const SizedBox(height: 10),
-        Text(message ?? 'Bir hata oluştu', textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
+        Text(message ?? 'Bir hata oluştu',
+            textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
         if (onRetry != null) ...[
           const SizedBox(height: 12),
           FilledButton(onPressed: onRetry, child: const Text('Tekrar dene')),
@@ -431,7 +494,11 @@ class HanioFilter {
 }
 
 class HanioFilterChips extends StatelessWidget {
-  const HanioFilterChips({super.key, required this.filters, required this.selected, required this.onSelect});
+  const HanioFilterChips(
+      {super.key,
+      required this.filters,
+      required this.selected,
+      required this.onSelect});
 
   final List<HanioFilter> filters;
   final String selected;
@@ -469,14 +536,18 @@ class HanioFilterChips extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(f.label,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? Colors.white : p.ink2)),
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: on ? Colors.white : p.ink2)),
             if (f.count != null) ...[
               const SizedBox(width: 6),
               Text('${f.count}',
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: on ? Colors.white.withValues(alpha: 0.85) : p.ink3)),
+                      color:
+                          on ? Colors.white.withValues(alpha: 0.85) : p.ink3)),
             ],
           ]),
         ),
@@ -489,7 +560,12 @@ class HanioFilterChips extends StatelessWidget {
 // Butonlar (tasarım stili)
 // ---------------------------------------------------------------------------
 class HanioButton extends StatelessWidget {
-  const HanioButton(this.label, {super.key, this.icon, this.onPressed, this.tone = HanioTone.teal, this.expand = false});
+  const HanioButton(this.label,
+      {super.key,
+      this.icon,
+      this.onPressed,
+      this.tone = HanioTone.teal,
+      this.expand = false});
 
   final String label;
   final IconData? icon;
@@ -507,8 +583,13 @@ class HanioButton extends StatelessWidget {
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[Icon(icon, size: 17, color: fg), const SizedBox(width: 7)],
-        Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: fg)),
+        if (icon != null) ...[
+          Icon(icon, size: 17, color: fg),
+          const SizedBox(width: 7)
+        ],
+        Text(label,
+            style: TextStyle(
+                fontSize: 14.5, fontWeight: FontWeight.w800, color: fg)),
       ],
     );
     return Material(
@@ -542,7 +623,9 @@ class HanioField extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      Text(label,
+          style: TextStyle(
+              fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
       const SizedBox(height: 6),
       child,
     ]);
@@ -560,7 +643,10 @@ class HanioField extends StatelessWidget {
 /// Kullanim: `Column(children: [Expanded(child: liste), HanioBottomBar(child: Row(...))])`.
 /// Ustundeki kaydirilabilir icerik ayrica hub boslugu birakmak zorunda degildir.
 class HanioBottomBar extends StatelessWidget {
-  const HanioBottomBar({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 10)});
+  const HanioBottomBar(
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 10)});
 
   final Widget child;
   final EdgeInsets padding;
@@ -622,10 +708,12 @@ class HanioPager extends StatelessWidget {
           icon: Icon(ic, size: 20),
         );
     final row = Row(children: [
-      Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}', style: TextStyle(fontSize: 12, color: p.ink3)),
+      Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
+          style: TextStyle(fontSize: 12, color: p.ink3)),
       const Spacer(),
       nav(Icons.chevron_left, page > 1, page - 1),
-      Text('$page / $totalPages', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+      Text('$page / $totalPages',
+          style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
       nav(Icons.chevron_right, page < totalPages, page + 1),
     ]);
     if (inline) {
@@ -641,8 +729,11 @@ class HanioPager extends StatelessWidget {
       );
     }
     return DecoratedBox(
-      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.line))),
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: row),
+      decoration: BoxDecoration(
+          color: p.surface, border: Border(top: BorderSide(color: p.line))),
+      child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: row),
     );
   }
 }

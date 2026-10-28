@@ -9,7 +9,8 @@ void main() {
   });
 
   test('isValidSignToken yol gezinmesi ve kisa/uzun degerleri reddeder', () {
-    expect(isValidSignToken('../../orders/x/signature-requests/y/cancel?'), isFalse);
+    expect(isValidSignToken('../../orders/x/signature-requests/y/cancel?'),
+        isFalse);
     expect(isValidSignToken('..%2F..%2Fauth%2Flogout'), isFalse);
     expect(isValidSignToken('abc'), isFalse);
     expect(isValidSignToken('a' * 129), isFalse);

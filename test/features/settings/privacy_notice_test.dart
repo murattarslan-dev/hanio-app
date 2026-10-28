@@ -24,6 +24,7 @@ void main() {
   });
 
   test('eksik alan etiketleri', () {
-    expect(missingFieldLabels(['address', 'email', 'phone']), ['Adres', 'E-posta', 'Telefon']);
+    expect(missingFieldLabels(['address', 'email', 'phone']),
+        ['Adres', 'E-posta', 'Telefon']);
   });
 }

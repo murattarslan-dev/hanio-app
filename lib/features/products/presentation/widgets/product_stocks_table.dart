@@ -7,7 +7,8 @@ import '../../../warehouses/warehouses_module.dart';
 /// Urunun hangi depoda ne kadar oldugu: Depo | Miktar | Rezerve | Kullanılabilir
 /// + toplam satiri. Depo adina dokununca depo detayina gider.
 class ProductStocksTable extends StatelessWidget {
-  const ProductStocksTable({super.key, required this.stocks, this.unit = '', this.minLevel = 0});
+  const ProductStocksTable(
+      {super.key, required this.stocks, this.unit = '', this.minLevel = 0});
 
   final List<Map<String, dynamic>> stocks;
   final String unit;
@@ -21,25 +22,35 @@ class ProductStocksTable extends StatelessWidget {
     if (stocks.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Text('Bu ürün henüz hiçbir depoda yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text('Bu ürün henüz hiçbir depoda yok.',
+            style: TextStyle(fontSize: 13, color: p.ink3)),
       );
     }
 
     double sum(String k) => stocks.fold(0, (s, e) => s + (parseNum(e[k]) ?? 0));
-    final hasReserved = stocks.any((e) => (parseNum(e['reserved_quantity']) ?? 0) != 0);
-    final head = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.3, color: p.ink3);
-    final cell = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface);
-    final total = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface);
+    final hasReserved =
+        stocks.any((e) => (parseNum(e['reserved_quantity']) ?? 0) != 0);
+    final head = TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.3,
+        color: p.ink3);
+    final cell = TextStyle(
+        fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface);
+    final total = TextStyle(
+        fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface);
 
-    Widget num(String text, TextStyle st) =>
-        Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(text, textAlign: TextAlign.right, style: st));
+    Widget num(String text, TextStyle st) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(text, textAlign: TextAlign.right, style: st));
 
     TableRow row(Map<String, dynamic> s) {
       final q = parseNum(s['quantity']) ?? 0;
       final low = minLevel > 0 && q <= minLevel;
       final wid = (s['warehouse_id'] ?? '').toString();
       return TableRow(
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        decoration:
+            BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         children: [
           InkWell(
             onTap: wid.isEmpty ? null : () => context.goWarehouseDetail(wid),
@@ -49,7 +60,8 @@ class ProductStocksTable extends StatelessWidget {
                 if (low) ...[
                   Tooltip(
                     message: 'Min. seviyenin altında',
-                    child: Icon(Icons.warning_amber_rounded, size: 15, color: p.danger),
+                    child: Icon(Icons.warning_amber_rounded,
+                        size: 15, color: p.danger),
                   ),
                   const SizedBox(width: 5),
                 ],
@@ -57,13 +69,17 @@ class ProductStocksTable extends StatelessWidget {
                   child: Text((s['warehouse_name'] ?? 'Depo').toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.primaryInk)),
                 ),
               ]),
             ),
           ),
           num(qty(q), cell.copyWith(color: q < 0 ? p.danger : null)),
-          if (hasReserved) num(qty(s['reserved_quantity']), cell.copyWith(color: p.ink2)),
+          if (hasReserved)
+            num(qty(s['reserved_quantity']), cell.copyWith(color: p.ink2)),
           if (hasReserved) num(qty(s['available_quantity']), cell),
         ],
       );
@@ -79,22 +95,39 @@ class ProductStocksTable extends StatelessWidget {
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
         TableRow(
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line2))),
+          decoration:
+              BoxDecoration(border: Border(bottom: BorderSide(color: p.line2))),
           children: [
-            Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('DEPO', style: head)),
+            Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('DEPO', style: head)),
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(unit.isEmpty ? 'MİKTAR' : 'MİKTAR (${unit.toUpperCase()})', textAlign: TextAlign.right, style: head),
+              child: Text(
+                  unit.isEmpty ? 'MİKTAR' : 'MİKTAR (${unit.toUpperCase()})',
+                  textAlign: TextAlign.right,
+                  style: head),
             ),
-            if (hasReserved) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('REZERVE', textAlign: TextAlign.right, style: head)),
-            if (hasReserved) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('KULLANILABİLİR', textAlign: TextAlign.right, style: head)),
+            if (hasReserved)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child:
+                      Text('REZERVE', textAlign: TextAlign.right, style: head)),
+            if (hasReserved)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('KULLANILABİLİR',
+                      textAlign: TextAlign.right, style: head)),
           ],
         ),
         for (final s in stocks) row(s),
         TableRow(children: [
-          Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('Toplam', style: total)),
+          Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text('Toplam', style: total)),
           num(qty(sum('quantity')), total),
-          if (hasReserved) num(qty(sum('reserved_quantity')), total.copyWith(color: p.ink2)),
+          if (hasReserved)
+            num(qty(sum('reserved_quantity')), total.copyWith(color: p.ink2)),
           if (hasReserved) num(qty(sum('available_quantity')), total),
         ]),
       ],

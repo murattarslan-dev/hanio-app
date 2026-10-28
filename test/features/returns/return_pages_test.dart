@@ -28,30 +28,41 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
       routes: [
         GoRoute(
           path: 'new',
-          builder: (_, s) => Text('IADE FORMU ${s.uri.queryParameters['product_id']}'),
+          builder: (_, s) =>
+              Text('IADE FORMU ${s.uri.queryParameters['product_id']}'),
         ),
         GoRoute(
           path: 'exchange',
-          builder: (_, s) => Text('DEGISIM ${s.uri.queryParameters['product_id']} ${s.uri.queryParameters['side']}'),
+          builder: (_, s) => Text(
+              'DEGISIM ${s.uri.queryParameters['product_id']} ${s.uri.queryParameters['side']}'),
         ),
-        GoRoute(path: ':id', builder: (_, s) => Text('IADE ${s.pathParameters['id']}')),
+        GoRoute(
+            path: ':id',
+            builder: (_, s) => Text('IADE ${s.pathParameters['id']}')),
       ],
     ),
-    GoRoute(path: '/home/m/orders/:id', builder: (_, s) => Text('SIPARIS ${s.pathParameters['id']}')),
+    GoRoute(
+        path: '/home/m/orders/:id',
+        builder: (_, s) => Text('SIPARIS ${s.pathParameters['id']}')),
     GoRoute(
       path: '/home/m/products/new',
       builder: (ctx, s) {
         final q = s.uri.queryParameters;
         return Column(children: [
           Text('URUN FORMU ${q['barcode']} ${q['tracking']} ${q['ret']}'),
-          TextButton(onPressed: () => ctx.pop(onProductSaved?.call()), child: const Text('KAYDET')),
+          TextButton(
+              onPressed: () => ctx.pop(onProductSaved?.call()),
+              child: const Text('KAYDET')),
           TextButton(onPressed: () => ctx.pop(), child: const Text('VAZGEC')),
         ]);
       },
     ),
-    GoRoute(path: '/home/m/products/:id', builder: (_, s) => Text('URUN ${s.pathParameters['id']}')),
+    GoRoute(
+        path: '/home/m/products/:id',
+        builder: (_, s) => Text('URUN ${s.pathParameters['id']}')),
   ]);
-  await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -63,7 +74,9 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 
 void main() {
   group('ReturnFormPage', () {
-    testWidgets('musteri on secili: tek siparis otomatik secilir, miktar dogrulanir, iade kaydedilir', (tester) async {
+    testWidgets(
+        'musteri on secili: tek siparis otomatik secilir, miktar dogrulanir, iade kaydedilir',
+        (tester) async {
       final repo = MockReturnRepository();
       await _pump(tester, ReturnFormPage(customerId: 'c1', repository: repo));
 
@@ -91,10 +104,12 @@ void main() {
       expect(find.text('140,00 TRY'), findsOneWidget);
 
       await _tap(tester, find.byKey(const ValueKey('settle-switch')));
-      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '200');
+      await tester.enterText(
+          find.byKey(const ValueKey('settle-amount')), '200');
       await tester.pumpAndSettle();
       expect(find.text('En fazla 140,00 TRY'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '140');
+      await tester.enterText(
+          find.byKey(const ValueKey('settle-amount')), '140');
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Hatalı / arızalı'));
       await _tap(tester, find.byKey(const ValueKey('save-return')));
@@ -113,14 +128,18 @@ void main() {
       expect(find.text('IADE r1'), findsOneWidget);
     });
 
-    testWidgets('barkoddan gelince okutulan urunun kalemine 1 yazilir', (tester) async {
+    testWidgets('barkoddan gelince okutulan urunun kalemine 1 yazilir',
+        (tester) async {
       final repo = MockReturnRepository();
-      await _pump(tester, ReturnFormPage(customerId: 'c1', productId: 'p1', repository: repo));
+      await _pump(tester,
+          ReturnFormPage(customerId: 'c1', productId: 'p1', repository: repo));
       expect(repo.calls['returnableOrders'], ['c1', 'p1', 'sale']);
       expect(find.text('120,00 TRY'), findsWidgets);
     });
 
-    testWidgets('alis iadesi: tedarikci aranarak secilir, siparis alis yonunde gelir', (tester) async {
+    testWidgets(
+        'alis iadesi: tedarikci aranarak secilir, siparis alis yonunde gelir',
+        (tester) async {
       final repo = MockReturnRepository();
       await _pump(tester, ReturnFormPage(repository: repo));
 
@@ -130,14 +149,16 @@ void main() {
       // Satis musterileri tedarikci aramasinda gelmez; arama sunucuda suzulur.
       expect(repo.calls['searchPartners'], ['', 'supplier']);
       expect(find.text('Acme Klinik'), findsNothing);
-      await tester.enterText(find.byKey(const ValueKey('partner-search')), 'impl');
+      await tester.enterText(
+          find.byKey(const ValueKey('partner-search')), 'impl');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(repo.calls['searchPartners'], ['impl', 'supplier']);
       await _tap(tester, find.text('Implant Tedarik'));
 
       expect(repo.calls['returnableOrders'], ['s1', null, 'purchase']);
-      expect(find.text('Tedarikçiye iade edilen ürünler'.toUpperCase()), findsOneWidget);
+      expect(find.text('Tedarikçiye iade edilen ürünler'.toUpperCase()),
+          findsOneWidget);
       expect(find.text('Çıktığı depo'), findsOneWidget);
 
       // 2 x 120 = 240; acik borc 100 -> 140 tedarikciden alinacak.
@@ -151,17 +172,29 @@ void main() {
       expect(body['kind'], 'return');
     });
 
-    testWidgets('iade edilebilir siparis yoksa bilgi gosterilir', (tester) async {
+    testWidgets('iade edilebilir siparis yoksa bilgi gosterilir',
+        (tester) async {
       final repo = MockReturnRepository(orders: []);
       await _pump(tester, ReturnFormPage(customerId: 'c1', repository: repo));
-      expect(find.text('Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.'), findsOneWidget);
+      expect(
+          find.text(
+              'Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.'),
+          findsOneWidget);
     });
   });
 
   group('ExchangeFormPage', () {
-    testWidgets('barkoddaki urun verilen olarak eklenir; siparisten alinanla fark hesaplanir', (tester) async {
+    testWidgets(
+        'barkoddaki urun verilen olarak eklenir; siparisten alinanla fark hesaplanir',
+        (tester) async {
       final repo = MockReturnRepository();
-      await _pump(tester, ExchangeFormPage(customerId: 'c1', productId: 'p1', side: 'out', repository: repo));
+      await _pump(
+          tester,
+          ExchangeFormPage(
+              customerId: 'c1',
+              productId: 'p1',
+              side: 'out',
+              repository: repo));
 
       // Verilen: Vida 1 x 100 + %20 = 120 -> musteri oder.
       expect(find.text('Müşteri öder'), findsWidgets);
@@ -198,7 +231,13 @@ void main() {
 
     testWidgets('alinan urun olmadan kaydedilmez', (tester) async {
       final repo = MockReturnRepository();
-      await _pump(tester, ExchangeFormPage(customerId: 'c1', productId: 'p1', side: 'out', repository: repo));
+      await _pump(
+          tester,
+          ExchangeFormPage(
+              customerId: 'c1',
+              productId: 'p1',
+              side: 'out',
+              repository: repo));
       await _tap(tester, find.byKey(const ValueKey('save-exchange')));
       expect(repo.calls['create'], isNull);
       expect(find.text('Müşteriden alınan ürünü ekleyin'), findsOneWidget);
@@ -248,7 +287,14 @@ void main() {
       final repo = MockReturnRepository()
         ..records = [
           ret,
-          {...ret, 'id': 'r2', 'code': 'DEG-0001', 'kind': 'exchange', 'net_amount': 380, 'items': []},
+          {
+            ...ret,
+            'id': 'r2',
+            'code': 'DEG-0001',
+            'kind': 'exchange',
+            'net_amount': 380,
+            'items': []
+          },
         ];
       await _pump(tester, ReturnsListPage(repository: repo));
       expect(find.text('IAD-0001 · 2026-10-22'), findsOneWidget);
@@ -261,7 +307,8 @@ void main() {
       expect(find.text('IADE r2'), findsOneWidget);
     });
 
-    testWidgets('liste: alis iadesi ve iptal edilen filtreleri', (tester) async {
+    testWidgets('liste: alis iadesi ve iptal edilen filtreleri',
+        (tester) async {
       final repo = MockReturnRepository()
         ..records = [
           {...ret, 'customer_name': 'Acme Klinik'},
@@ -273,7 +320,13 @@ void main() {
             'customer_name': 'Implant Tedarik',
             'net_amount': -300
           },
-          {...ret, 'id': 'r4', 'code': 'IAD-0002', 'status': 'cancelled', 'customer_name': 'Beta Dis'},
+          {
+            ...ret,
+            'id': 'r4',
+            'code': 'IAD-0002',
+            'status': 'cancelled',
+            'customer_name': 'Beta Dis'
+          },
         ];
       await _pump(tester, ReturnsListPage(repository: repo));
       expect(find.text('İptal'), findsOneWidget);
@@ -291,7 +344,8 @@ void main() {
       final repo = MockReturnRepository()..record = ret;
       await _pump(tester, ReturnDetailPage(id: 'r1', repository: repo));
       await _tap(tester, find.byKey(const ValueKey('cancel-return')));
-      await tester.enterText(find.byKey(const ValueKey('cancel-reason')), 'Yanlış giriş');
+      await tester.enterText(
+          find.byKey(const ValueKey('cancel-reason')), 'Yanlış giriş');
       await _tap(tester, find.widgetWithText(FilledButton, 'İptal et'));
       expect(repo.calls['cancel'], ['r1', 'Yanlış giriş']);
       expect(find.text('İptal edildi'), findsOneWidget);
@@ -299,7 +353,8 @@ void main() {
       expect(find.byKey(const ValueKey('cancel-return')), findsNothing);
     });
 
-    testWidgets('detay: kalemler, seri no ve cari/kasa dagilimi', (tester) async {
+    testWidgets('detay: kalemler, seri no ve cari/kasa dagilimi',
+        (tester) async {
       final repo = MockReturnRepository()..record = ret;
       await _pump(tester, ReturnDetailPage(id: 'r1', repository: repo));
       expect(find.text('IAD-0001'), findsOneWidget);
@@ -324,7 +379,13 @@ void main() {
 
       expect(find.text('Vida'), findsOneWidget);
       expect(find.textContaining('Stok 7'), findsOneWidget);
-      for (final t in ['Teslimat yap', 'İade al', 'Değişimde geri al', 'Değişimde ver', 'Ürün kartı']) {
+      for (final t in [
+        'Teslimat yap',
+        'İade al',
+        'Değişimde geri al',
+        'Değişimde ver',
+        'Ürün kartı'
+      ]) {
         expect(find.text(t), findsOneWidget);
       }
       await _tap(tester, find.byKey(const ValueKey('act-exchange-out')));
@@ -338,7 +399,9 @@ void main() {
       expect(find.text('IADE FORMU p1'), findsOneWidget);
     });
 
-    testWidgets('teslimat: tek bekleyen siparis dogrudan acilir, yoksa bilgi verilir', (tester) async {
+    testWidgets(
+        'teslimat: tek bekleyen siparis dogrudan acilir, yoksa bilgi verilir',
+        (tester) async {
       debugBarcodeScanner = (_) async => '8806169127099';
       await _pump(tester, ScanPage(repository: MockReturnRepository()));
       await _tap(tester, find.byKey(const ValueKey('act-deliver')));
@@ -363,12 +426,14 @@ void main() {
       expect(find.byKey(const ValueKey('act-add-product')), findsOneWidget);
     });
 
-    testWidgets('bulunamayan GS1 kodu: urun ekle barkod ve seri takibiyle formu acar, kayittan sonra urun gelir',
+    testWidgets(
+        'bulunamayan GS1 kodu: urun ekle barkod ve seri takibiyle formu acar, kayittan sonra urun gelir',
         (tester) async {
       addTearDown(() => onProductSaved = null);
       const code = '(01)08691234560017(17)300115(21)SN42';
       debugBarcodeScanner = (_) async => code;
-      final repo = MockReturnRepository(products: [...MockReturnRepository.defaultProducts]);
+      final repo = MockReturnRepository(
+          products: [...MockReturnRepository.defaultProducts]);
       await _pump(tester, ScanPage(repository: repo));
 
       expect(find.text('Ürün bulunamadı'), findsOneWidget);
@@ -383,7 +448,12 @@ void main() {
 
       // Kaydedilince urun yeniden aranir ve aksiyonlar gelir.
       onProductSaved = () {
-        repo.products.add({'id': 'p9', 'name': 'İmplant 4.0', 'barcode': '08691234560017', 'tracking': 'serial'});
+        repo.products.add({
+          'id': 'p9',
+          'name': 'İmplant 4.0',
+          'barcode': '08691234560017',
+          'tracking': 'serial'
+        });
         return 'p9';
       };
       await _tap(tester, find.byKey(const ValueKey('act-add-product')));
@@ -393,11 +463,18 @@ void main() {
       expect(find.text('Ürün bulunamadı'), findsNothing);
     });
 
-    testWidgets('barkod pasif urunde kayitliysa yeni urun yerine urun karti onerilir', (tester) async {
+    testWidgets(
+        'barkod pasif urunde kayitliysa yeni urun yerine urun karti onerilir',
+        (tester) async {
       debugBarcodeScanner = (_) async => '8690000000999';
       final repo = MockReturnRepository(products: [
         ...MockReturnRepository.defaultProducts,
-        {'id': 'p7', 'name': 'Eski Vida', 'barcode': '8690000000999', 'is_active': false},
+        {
+          'id': 'p7',
+          'name': 'Eski Vida',
+          'barcode': '8690000000999',
+          'is_active': false
+        },
       ]);
       await _pump(tester, ScanPage(repository: repo));
 

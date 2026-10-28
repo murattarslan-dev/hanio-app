@@ -13,7 +13,8 @@ class DailyReportState extends Equatable {
   final NotificationItem? item;
   final String? error;
 
-  DailyReport? get report => item == null ? null : DailyReport.fromJson(item!.data);
+  DailyReport? get report =>
+      item == null ? null : DailyReport.fromJson(item!.data);
 
   @override
   List<Object?> get props => [loading, item, error];
@@ -22,7 +23,8 @@ class DailyReportState extends Equatable {
 /// Gunluk rapor detayi: kaydi yukler, okunmadiysa okundu yapar.
 /// [onUnread] okunmamis sayisi degisince (rozet) cagrilir.
 class DailyReportCubit extends Cubit<DailyReportState> {
-  DailyReportCubit(this._repo, this.id, {this.onUnread}) : super(const DailyReportState()) {
+  DailyReportCubit(this._repo, this.id, {this.onUnread})
+      : super(const DailyReportState()) {
     load();
   }
 

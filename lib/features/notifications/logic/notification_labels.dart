@@ -10,10 +10,12 @@ const notificationKindLabels = {
 const notificationKindHints = {
   'sign.signed': 'Müşteri teklifi uzaktan imzaladığında',
   'sign.declined': 'Müşteri teklifi reddettiğinde',
-  'report.daily': 'Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler',
+  'report.daily':
+      'Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler',
 };
 
-String notificationKindLabel(String kind) => notificationKindLabels[kind] ?? kind;
+String notificationKindLabel(String kind) =>
+    notificationKindLabels[kind] ?? kind;
 
 IconData notificationKindIcon(String kind) {
   switch (kind) {
@@ -38,7 +40,20 @@ String notificationTimeLabel(DateTime at, DateTime now) {
   final day = DateTime(at.year, at.month, at.day);
   if (day == today) return '${diff.inHours} sa önce';
   if (today.difference(day).inDays == 1) return 'Dün';
-  const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const months = [
+    'Oca',
+    'Şub',
+    'Mar',
+    'Nis',
+    'May',
+    'Haz',
+    'Tem',
+    'Ağu',
+    'Eyl',
+    'Eki',
+    'Kas',
+    'Ara'
+  ];
   if (at.year == now.year) return '${at.day} ${months[at.month - 1]}';
   return '${at.day.toString().padLeft(2, '0')}.${at.month.toString().padLeft(2, '0')}.${at.year}';
 }

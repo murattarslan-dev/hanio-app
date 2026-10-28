@@ -5,7 +5,9 @@ import 'mock_payment_repository.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
-Map<String, dynamic> _tx(String id, String ref, num amount, {String dir = 'out', String? transfer}) => {
+Map<String, dynamic> _tx(String id, String ref, num amount,
+        {String dir = 'out', String? transfer}) =>
+    {
       'id': id,
       'ref_type': ref,
       'direction': dir,
@@ -19,8 +21,19 @@ void main() {
     test('hesap, komisyon ozeti ve hareketleri yukler', () async {
       final repo = MockPaymentRepository()
         ..accountHead = {
-          'account': {'id': 'cc', 'name': 'POS', 'type': 'credit_card', 'balance': 0, 'commission_rate': 5},
-          'summary': {'total_in': 1000, 'commission_total': 50, 'commission_count': 1, 'transferred_out': 950},
+          'account': {
+            'id': 'cc',
+            'name': 'POS',
+            'type': 'credit_card',
+            'balance': 0,
+            'commission_rate': 5
+          },
+          'summary': {
+            'total_in': 1000,
+            'commission_total': 50,
+            'commission_count': 1,
+            'transferred_out': 950
+          },
         }
         ..accountTx = [
           _tx('1', 'commission', 50, transfer: 't1'),
@@ -41,7 +54,8 @@ void main() {
     });
 
     test('komisyon filtresi repository\'ye iletilir', () async {
-      final repo = MockPaymentRepository()..accountTx = [_tx('1', 'commission', 50), _tx('2', 'transfer', 950)];
+      final repo = MockPaymentRepository()
+        ..accountTx = [_tx('1', 'commission', 50), _tx('2', 'transfer', 950)];
       final cubit = CashAccountCubit(repo, 'cc');
       await _settle();
       expect(cubit.state.canTransfer, isTrue);

@@ -47,7 +47,8 @@ class _SessionsPageState extends State<SessionsPage> {
                 children: [
                   const Text('Oturumlar yuklenemedi'),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _reload, child: const Text('Tekrar dene')),
+                  FilledButton(
+                      onPressed: _reload, child: const Text('Tekrar dene')),
                 ],
               ),
             );
@@ -62,18 +63,27 @@ class _SessionsPageState extends State<SessionsPage> {
                   itemBuilder: (context, i) {
                     final s = list[i];
                     final current = s['current'] == true;
-                    final title = (s['device_name'] ?? s['device_os'] ?? 'Cihaz').toString();
+                    final title =
+                        (s['device_name'] ?? s['device_os'] ?? 'Cihaz')
+                            .toString();
                     final sub = [
-                      if ((s['os_version'] ?? '').toString().isNotEmpty) s['os_version'].toString(),
-                      if ((s['app_version'] ?? '').toString().isNotEmpty) 'v${s['app_version']}',
-                      if ((s['ip_address'] ?? '').toString().isNotEmpty) s['ip_address'].toString(),
-                      if (_fmt(s['last_used_at']).isNotEmpty) 'Son: ${_fmt(s['last_used_at'])}',
+                      if ((s['os_version'] ?? '').toString().isNotEmpty)
+                        s['os_version'].toString(),
+                      if ((s['app_version'] ?? '').toString().isNotEmpty)
+                        'v${s['app_version']}',
+                      if ((s['ip_address'] ?? '').toString().isNotEmpty)
+                        s['ip_address'].toString(),
+                      if (_fmt(s['last_used_at']).isNotEmpty)
+                        'Son: ${_fmt(s['last_used_at'])}',
                     ].join('  ·  ');
                     return ListTile(
-                      leading: Icon(current ? Icons.smartphone : Icons.devices_other),
+                      leading: Icon(
+                          current ? Icons.smartphone : Icons.devices_other),
                       title: Row(
                         children: [
-                          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+                          Flexible(
+                              child:
+                                  Text(title, overflow: TextOverflow.ellipsis)),
                           if (current) ...[
                             const SizedBox(width: 8),
                             const Chip(
@@ -92,7 +102,8 @@ class _SessionsPageState extends State<SessionsPage> {
                           if (current) {
                             context.read<AuthCubit>().logout();
                           } else {
-                            await sl<AuthRepository>().revokeSession(s['id'].toString());
+                            await sl<AuthRepository>()
+                                .revokeSession(s['id'].toString());
                             if (mounted) _reload();
                           }
                         },

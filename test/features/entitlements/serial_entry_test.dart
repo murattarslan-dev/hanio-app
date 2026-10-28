@@ -33,7 +33,8 @@ void main() {
     const box = '010880616912709911250116173001151024C1559A';
 
     test('lot: DataMatrix okutulunca parti no ve SKT dolar', () {
-      final c = SerialEntryController()..reset('lot', 3, barcode: '8806169127099');
+      final c = SerialEntryController()
+        ..reset('lot', 3, barcode: '8806169127099');
       expect(c.applyScan(box, 3), 'Lot eklendi: 24C1559A');
       expect(c.lots.single.lot, '24C1559A');
       expect(c.lots.single.qty, '3');
@@ -56,7 +57,8 @@ void main() {
     });
 
     test('lot: baska urunun kutusu reddedilir', () {
-      final c = SerialEntryController()..reset('lot', 1, barcode: '8690000000000');
+      final c = SerialEntryController()
+        ..reset('lot', 1, barcode: '8690000000000');
       expect(c.applyScan(box, 1), contains('bu ürüne ait değil'));
       expect(c.lots.single.lot, '');
     });
@@ -69,8 +71,10 @@ void main() {
 
     test('seri: DataMatrix (21) seri no alinir, partisiz kodda uyari', () {
       final c = SerialEntryController()..reset('serial', 2);
-      expect(c.applyScan('(01)08806169127099(21)SN-1', 2), 'Seri no eklendi: SN-1');
-      expect(c.applyScan('(01)08806169127099(21)SN-1', 2), 'Seri no zaten ekli: SN-1');
+      expect(c.applyScan('(01)08806169127099(21)SN-1', 2),
+          'Seri no eklendi: SN-1');
+      expect(c.applyScan('(01)08806169127099(21)SN-1', 2),
+          'Seri no zaten ekli: SN-1');
       expect(c.applyScan(box, 2), 'Kodda seri numarası yok');
       expect(c.applyScan('SN-2', 2), 'Seri no eklendi: SN-2');
       expect(c.serials, ['SN-1', 'SN-2']);
@@ -89,12 +93,23 @@ void main() {
         {
           'category': 'Abutment',
           'quantity': 50,
-          'category_info': {'avg_price': 1000, 'currency': 'TRY', 'unit': 'adet', 'tax_rate': 10, 'product_count': 3},
+          'category_info': {
+            'avg_price': 1000,
+            'currency': 'TRY',
+            'unit': 'adet',
+            'tax_rate': 10,
+            'product_count': 3
+          },
         },
         {
           'product_id': 'p1',
           'quantity': 2,
-          'product': {'id': 'p1', 'name': 'Implant', 'price': 3000, 'currency': 'TRY'},
+          'product': {
+            'id': 'p1',
+            'name': 'Implant',
+            'price': 3000,
+            'currency': 'TRY'
+          },
         },
       ],
     });

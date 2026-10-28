@@ -29,7 +29,8 @@ DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
       'grand_total': 58200,
       'paid_amount': 20000,
       'remaining_amount': 38200,
-      'notes': 'Teslimat adresi fatura adresinden farklıdır, lütfen teyit ediniz.',
+      'notes':
+          'Teslimat adresi fatura adresinden farklıdır, lütfen teyit ediniz.',
       'items': [
         {
           'name_snapshot': 'Paslanmaz Çelik Bağlantı Elemanı 12mm',
@@ -60,7 +61,11 @@ DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
         },
       ],
       'groups': [
-        {'id': 'demo-paket', 'name_snapshot': 'Bakım ve Devreye Alma Paketi', 'quantity': 1},
+        {
+          'id': 'demo-paket',
+          'name_snapshot': 'Bakım ve Devreye Alma Paketi',
+          'quantity': 1
+        },
       ],
       'installments': [
         {

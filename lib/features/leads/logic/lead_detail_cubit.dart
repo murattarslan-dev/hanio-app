@@ -35,7 +35,8 @@ class LeadDetailCubit extends Cubit<LeadDetailState> {
       final lead = await _repo.detail(id);
       emit(LeadDetailState(status: LeadDetailStatus.loaded, lead: lead));
     } catch (e) {
-      emit(LeadDetailState(status: LeadDetailStatus.error, error: apiErrorMessage(e)));
+      emit(LeadDetailState(
+          status: LeadDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 

@@ -26,7 +26,10 @@ IconData eventIcon(CalendarEventType t) => switch (t) {
       CalendarEventType.task => (p.ink2, p.surfaceAlt),
       CalendarEventType.receivable => (p.primaryInk, p.primaryTint),
       CalendarEventType.payable => (p.danger, p.dangerBg),
-      CalendarEventType.check || CalendarEventType.note || CalendarEventType.pos => (p.accentInk, p.accentBg),
+      CalendarEventType.check ||
+      CalendarEventType.note ||
+      CalendarEventType.pos =>
+        (p.accentInk, p.accentBg),
     };
 
 /// Olayin kaydina git (ziyaret, gorev, siparis, cek/senet, kasa).
@@ -70,39 +73,50 @@ class CalendarEventTile extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
         child: Icon(eventIcon(e.type), size: 19, color: fg),
       ),
       title: Text(
         e.title.isEmpty ? e.type.label : e.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: done ? TextStyle(color: p.ink3, decoration: TextDecoration.lineThrough) : null,
+        style: done
+            ? TextStyle(color: p.ink3, decoration: TextDecoration.lineThrough)
+            : null,
       ),
       subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-        if (e.amount != null)
-          Text(
-            '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
-            style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: e.type == CalendarEventType.payable ? p.danger : p.onSurface),
-          ),
-        if (status.isNotEmpty)
-          Text(status,
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: e.overdue || e.status == 'missed' ? p.danger : (done ? p.ink3 : p.primaryInk))),
-      ]),
+      trailing: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (e.amount != null)
+              Text(
+                '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: e.type == CalendarEventType.payable
+                        ? p.danger
+                        : p.onSurface),
+              ),
+            if (status.isNotEmpty)
+              Text(status,
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: e.overdue || e.status == 'missed'
+                          ? p.danger
+                          : (done ? p.ink3 : p.primaryInk))),
+          ]),
     );
   }
 }
 
 /// Takvim hucresindeki kucuk tur ikonlari (tur basina bir tane, en fazla 4).
 class DayTypeIcons extends StatelessWidget {
-  const DayTypeIcons({super.key, required this.events, this.size = 12, this.max = 4});
+  const DayTypeIcons(
+      {super.key, required this.events, this.size = 12, this.max = 4});
   final List<CalendarEvent> events;
   final double size;
   final int max;
@@ -121,9 +135,15 @@ class DayTypeIcons extends StatelessWidget {
       runSpacing: 2,
       alignment: WrapAlignment.center,
       children: [
-        for (final t in shown) Icon(eventIcon(t), size: size, color: eventColors(p, t).$1),
+        for (final t in shown)
+          Icon(eventIcon(t), size: size, color: eventColors(p, t).$1),
         if (more > 0)
-          Text('+$more', style: TextStyle(fontSize: size - 2, height: 1.1, fontWeight: FontWeight.w800, color: p.ink3)),
+          Text('+$more',
+              style: TextStyle(
+                  fontSize: size - 2,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: p.ink3)),
       ],
     );
   }

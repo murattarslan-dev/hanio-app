@@ -8,7 +8,8 @@ Future<void> _settle() => Future<void>.delayed(Duration.zero);
 void main() {
   group('OrderDetailCubit', () {
     test('siparisi ve musteri adini yukler', () async {
-      final repo = MockOrderRepository(order: {'customer_id': 'c1', 'status': 'draft'});
+      final repo =
+          MockOrderRepository(order: {'customer_id': 'c1', 'status': 'draft'});
       final cubit = OrderDetailCubit(repo, 'o1');
       await _settle();
 
@@ -30,7 +31,8 @@ void main() {
     });
 
     test('musteri adlari alinamazsa detay yine yuklenir', () async {
-      final repo = MockOrderRepository(order: {'customer_id': 'c1'})..failOn.add('partnerNames');
+      final repo = MockOrderRepository(order: {'customer_id': 'c1'})
+        ..failOn.add('partnerNames');
       final cubit = OrderDetailCubit(repo, 'o1');
       await _settle();
 
@@ -49,7 +51,8 @@ void main() {
       await cubit.close();
     });
 
-    test('setStatus basarili: durumu gonderir ve detayi yeniden yukler', () async {
+    test('setStatus basarili: durumu gonderir ve detayi yeniden yukler',
+        () async {
       final repo = MockOrderRepository(order: {'status': 'draft'});
       final cubit = OrderDetailCubit(repo, 'o1');
       await _settle();

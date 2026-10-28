@@ -74,7 +74,8 @@ String numToInput(dynamic v) {
 /// Sayi girisi icin: yazildikca binlik ayirici ekler, ondalik icin virgul.
 class ThousandsInputFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldV, TextEditingValue newV) {
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldV, TextEditingValue newV) {
     var t = newV.text;
     if (t.isEmpty) return newV;
     t = t.replaceAll('.', '');
@@ -99,4 +100,5 @@ class ThousandsInputFormatter extends TextInputFormatter {
 
 /// Turkce buyuk harf: "imzalandı" -> "İMZALANDI" (Dart'in toUpperCase'i
 /// noktali i'yi I yapar).
-String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+String trUpper(String s) =>
+    s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();

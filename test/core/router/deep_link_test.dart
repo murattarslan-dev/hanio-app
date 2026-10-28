@@ -18,7 +18,8 @@ void main() {
 
   group('loginLocationFor', () {
     test('splash uzerindeki from login\'e tasinir', () {
-      expect(loginLocationFor(Uri.parse('/splash?from=$_enc')), '/login?from=$_enc');
+      expect(loginLocationFor(Uri.parse('/splash?from=$_enc')),
+          '/login?from=$_enc');
     });
     test('kabuk icinden (or. oturum dusunce) konumun kendisi tasinir', () {
       expect(loginLocationFor(Uri.parse(_orders)), '/login?from=$_enc');
@@ -38,13 +39,31 @@ void main() {
       expect(resumeLocation(Uri.parse('/otp')), '/home');
     });
     test('auth/onboarding/splash hedefleri home\'a duser', () {
-      for (final f in ['/login', '/register', '/otp', '/onboarding', '/splash']) {
-        expect(resumeLocation(Uri.parse('/splash?from=${Uri.encodeComponent(f)}')), '/home', reason: f);
+      for (final f in [
+        '/login',
+        '/register',
+        '/otp',
+        '/onboarding',
+        '/splash'
+      ]) {
+        expect(
+            resumeLocation(Uri.parse('/splash?from=${Uri.encodeComponent(f)}')),
+            '/home',
+            reason: f);
       }
     });
     test('harici veya gecersiz from home\'a duser', () {
-      for (final f in ['https://evil.example/x', '//evil.example', 'home/m/orders', '/other', '/homex']) {
-        expect(resumeLocation(Uri.parse('/login?from=${Uri.encodeComponent(f)}')), '/home', reason: f);
+      for (final f in [
+        'https://evil.example/x',
+        '//evil.example',
+        'home/m/orders',
+        '/other',
+        '/homex'
+      ]) {
+        expect(
+            resumeLocation(Uri.parse('/login?from=${Uri.encodeComponent(f)}')),
+            '/home',
+            reason: f);
       }
     });
   });

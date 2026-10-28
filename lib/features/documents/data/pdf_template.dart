@@ -43,8 +43,8 @@ enum DocKind {
     return isPurchase ? DocKind.purchase : DocKind.sales;
   }
 
-  static DocKind byKey(String key) =>
-      DocKind.values.firstWhere((e) => e.key == key, orElse: () => DocKind.sales);
+  static DocKind byKey(String key) => DocKind.values
+      .firstWhere((e) => e.key == key, orElse: () => DocKind.sales);
 }
 
 /// Urun tablosunda gosterilebilecek kolonlar.
@@ -159,8 +159,8 @@ enum LogoPos {
   final String key;
   final String label;
 
-  static LogoPos byKey(String? key) =>
-      LogoPos.values.firstWhere((e) => e.key == key, orElse: () => LogoPos.left);
+  static LogoPos byKey(String? key) => LogoPos.values
+      .firstWhere((e) => e.key == key, orElse: () => LogoPos.left);
 }
 
 /// Kagit boyutu.
@@ -172,8 +172,8 @@ enum PaperSize {
   final String key;
   final String label;
 
-  static PaperSize byKey(String? key) =>
-      PaperSize.values.firstWhere((e) => e.key == key, orElse: () => PaperSize.a4);
+  static PaperSize byKey(String? key) => PaperSize.values
+      .firstWhere((e) => e.key == key, orElse: () => PaperSize.a4);
 }
 
 /// Ust bilgi (antet) ayarlari.
@@ -254,7 +254,8 @@ class FooterConfig {
         showPageNumbers: _bool(j['showPageNumbers'], false),
       );
 
-  Map<String, dynamic> toJson() => {'text': text, 'showPageNumbers': showPageNumbers};
+  Map<String, dynamic> toJson() =>
+      {'text': text, 'showPageNumbers': showPageNumbers};
 }
 
 /// Tek bir bolumun ayari. [columns], [rows] ve [text] yalnizca ilgili
@@ -384,7 +385,8 @@ class PdfTemplate {
         for (final r in ItemColumns.mandatory) {
           if (!cols.contains(r)) cols.insert(0, r);
         }
-        cols.sort((a, b) => ItemColumns.all.indexOf(a).compareTo(ItemColumns.all.indexOf(b)));
+        cols.sort((a, b) =>
+            ItemColumns.all.indexOf(a).compareTo(ItemColumns.all.indexOf(b)));
         sc = sc.copyWith(columns: cols);
       } else if (key == SectionKeys.totals) {
         var rows = sc.rows.where(TotalRows.all.contains).toList();
@@ -392,7 +394,8 @@ class PdfTemplate {
         for (final r in TotalRows.mandatory) {
           if (!rows.contains(r)) rows.add(r);
         }
-        rows.sort((a, b) => TotalRows.all.indexOf(a).compareTo(TotalRows.all.indexOf(b)));
+        rows.sort((a, b) =>
+            TotalRows.all.indexOf(a).compareTo(TotalRows.all.indexOf(b)));
         sc = sc.copyWith(rows: rows);
       }
       sections.add(sc);
@@ -411,19 +414,22 @@ class PdfTemplate {
     }
 
     final rawAccent = json['accent'];
-    final accentHex =
-        (rawAccent is String && hexToArgb(rawAccent) != null) ? rawAccent : d.accentHex;
+    final accentHex = (rawAccent is String && hexToArgb(rawAccent) != null)
+        ? rawAccent
+        : d.accentHex;
 
     return PdfTemplate(
       accentHex: accentHex,
       paper: PaperSize.byKey(json['paper']?.toString()),
       header: json['header'] is Map
-          ? HeaderConfig.fromJson(Map<String, dynamic>.from(json['header'] as Map))
+          ? HeaderConfig.fromJson(
+              Map<String, dynamic>.from(json['header'] as Map))
           : d.header,
       sections: sections,
       titles: titles,
       footer: json['footer'] is Map
-          ? FooterConfig.fromJson(Map<String, dynamic>.from(json['footer'] as Map))
+          ? FooterConfig.fromJson(
+              Map<String, dynamic>.from(json['footer'] as Map))
           : d.footer,
     );
   }
@@ -482,7 +488,8 @@ class PdfTemplate {
 
   /// Tek bir bolumu gunceller.
   PdfTemplate withSection(SectionConfig updated) => copyWith(
-        sections: sections.map((e) => e.key == updated.key ? updated : e).toList(),
+        sections:
+            sections.map((e) => e.key == updated.key ? updated : e).toList(),
       );
 }
 

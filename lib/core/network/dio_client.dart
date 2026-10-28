@@ -28,7 +28,8 @@ class DioClient {
     );
     dio = Dio(options);
     _bare = Dio(options);
-    dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest, onError: _onError));
+    dio.interceptors
+        .add(InterceptorsWrapper(onRequest: _onRequest, onError: _onError));
   }
 
   late final Dio dio;
@@ -59,7 +60,8 @@ class DioClient {
 
   bool _skipAuth(String path) => _skipAuthPaths.any((p) => path.contains(p));
 
-  Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  Future<void> _onRequest(
+      RequestOptions options, RequestInterceptorHandler handler) async {
     if (!_skipAuth(options.path)) {
       final token = await _storage.accessToken;
       if (token != null && token.isNotEmpty) {
@@ -69,7 +71,8 @@ class DioClient {
     handler.next(options);
   }
 
-  Future<void> _onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> _onError(
+      DioException err, ErrorInterceptorHandler handler) async {
     final minVersion = upgradeRequiredMinVersion(err);
     if (minVersion != null) {
       onUpgradeRequired?.call(minVersion);
@@ -105,7 +108,9 @@ class DioClient {
     if (refresh == null || refresh.isEmpty) return false;
     try {
       // Web'de refresh token cookie'de: govde bos gider, API cookie'yi okur.
-      final body = refresh == TokenStorage.cookieMarker ? const <String, dynamic>{} : {'refresh_token': refresh};
+      final body = refresh == TokenStorage.cookieMarker
+          ? const <String, dynamic>{}
+          : {'refresh_token': refresh};
       final resp = await _bare.post('/auth/refresh', data: body);
       final data = resp.data['data'] as Map<String, dynamic>;
       await _storage.save(

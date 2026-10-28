@@ -34,7 +34,9 @@ class PrivacyNoticeInfo {
       custom: c is String && c.trim().isNotEmpty ? c : null,
       text: (j['text'] ?? '').toString(),
       template: (j['template'] ?? '').toString(),
-      missing: [for (final m in (j['missing'] as List?) ?? const []) m.toString()],
+      missing: [
+        for (final m in (j['missing'] as List?) ?? const []) m.toString()
+      ],
       publicUrl: (j['public_url'] ?? '').toString(),
     );
   }

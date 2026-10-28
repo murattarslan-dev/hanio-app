@@ -28,8 +28,10 @@ class DailyReport {
   bool get morePayments => dueCount > payments.length;
 
   factory DailyReport.fromJson(Map<String, dynamic> j) {
-    List<Map<String, dynamic>> list(Object? v) =>
-        [for (final e in (v as List?) ?? const []) Map<String, dynamic>.from(e as Map)];
+    List<Map<String, dynamic>> list(Object? v) => [
+          for (final e in (v as List?) ?? const [])
+            Map<String, dynamic>.from(e as Map)
+        ];
     return DailyReport(
       day: DateTime.tryParse('${j['day'] ?? ''}'),
       rates: list(j['rates']).map(ReportRate.fromJson).toList(),
@@ -58,7 +60,12 @@ class ReportRate {
 }
 
 class ReportVisit {
-  const ReportVisit({required this.id, this.time = '', this.customer = '', this.user = '', this.done = false});
+  const ReportVisit(
+      {required this.id,
+      this.time = '',
+      this.customer = '',
+      this.user = '',
+      this.done = false});
   final String id;
   final String time; // HH:MM
   final String customer;
@@ -76,7 +83,12 @@ class ReportVisit {
 
 class ReportPayment {
   const ReportPayment(
-      {required this.orderId, this.code = '', this.customer = '', this.dueDate, this.amount = 0, this.overdue = false});
+      {required this.orderId,
+      this.code = '',
+      this.customer = '',
+      this.dueDate,
+      this.amount = 0,
+      this.overdue = false});
   final String orderId;
   final String code;
   final String customer;

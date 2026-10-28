@@ -40,7 +40,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     _controller.nextPage(duration: _kDuration, curve: _kCurve);
   }
 
-  void _prev() => _controller.previousPage(duration: _kDuration, curve: _kCurve);
+  void _prev() =>
+      _controller.previousPage(duration: _kDuration, curve: _kCurve);
 
   void _complete() => context.read<OnboardingCubit>().markAsComplete();
 
@@ -64,21 +65,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     controller: _controller,
                     itemCount: onboardingSlides.length,
                     onPageChanged: (i) => setState(() => _page = i),
-                    itemBuilder: (_, i) => OnboardingSlideView(slide: onboardingSlides[i], wide: wide),
+                    itemBuilder: (_, i) => OnboardingSlideView(
+                        slide: onboardingSlides[i], wide: wide),
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(wide ? 48 : 20, 8, wide ? 48 : 20, wide ? 20 : 12),
+                  padding: EdgeInsets.fromLTRB(
+                      wide ? 48 : 20, 8, wide ? 48 : 20, wide ? 20 : 12),
                   child: Row(children: [
-                    _Dots(count: onboardingSlides.length, index: _page, color: p.primary, muted: p.line2),
+                    _Dots(
+                        count: onboardingSlides.length,
+                        index: _page,
+                        color: p.primary,
+                        muted: p.line2),
                     const Spacer(),
                     if (_page > 0) ...[
-                      HanioButton('Geri', icon: Icons.arrow_back_rounded, tone: HanioTone.neutral, onPressed: _prev),
+                      HanioButton('Geri',
+                          icon: Icons.arrow_back_rounded,
+                          tone: HanioTone.neutral,
+                          onPressed: _prev),
                       const SizedBox(width: 10),
                     ],
                     HanioButton(
                       _isLast ? 'Başla' : 'İleri',
-                      icon: _isLast ? Icons.rocket_launch_outlined : Icons.arrow_forward_rounded,
+                      icon: _isLast
+                          ? Icons.rocket_launch_outlined
+                          : Icons.arrow_forward_rounded,
                       onPressed: _next,
                     ),
                   ]),
@@ -102,18 +114,25 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: EdgeInsets.fromLTRB(wide ? 48 : 20, wide ? 22 : 12, wide ? 40 : 12, 4),
+      padding: EdgeInsets.fromLTRB(
+          wide ? 48 : 20, wide ? 22 : 12, wide ? 40 : 12, 4),
       child: Row(children: [
         const HanioLogo(size: 30),
         const SizedBox(width: 10),
-        Text('Hanio', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4, color: p.onSurface)),
+        Text('Hanio',
+            style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.4,
+                color: p.onSurface)),
         const Spacer(),
         AnimatedOpacity(
           opacity: onSkip == null ? 0 : 1,
           duration: const Duration(milliseconds: 200),
           child: TextButton(
             onPressed: onSkip,
-            child: Text('Atla', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink2)),
+            child: Text('Atla',
+                style: TextStyle(fontWeight: FontWeight.w700, color: p.ink2)),
           ),
         ),
       ]),
@@ -122,7 +141,11 @@ class _Header extends StatelessWidget {
 }
 
 class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.index, required this.color, required this.muted});
+  const _Dots(
+      {required this.count,
+      required this.index,
+      required this.color,
+      required this.muted});
 
   final int count;
   final int index;
@@ -138,7 +161,9 @@ class _Dots extends StatelessWidget {
           margin: const EdgeInsets.only(right: 6),
           width: i == index ? 22 : 8,
           height: 8,
-          decoration: BoxDecoration(color: i == index ? color : muted, borderRadius: BorderRadius.circular(999)),
+          decoration: BoxDecoration(
+              color: i == index ? color : muted,
+              borderRadius: BorderRadius.circular(999)),
         ),
     ]);
   }

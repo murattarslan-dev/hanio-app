@@ -1,6 +1,17 @@
 /// [dateTime]: gun + saat (yerel). API'ye UTC ISO gonderilir; saat secilmezse
 /// gun 00:00 olarak kaydedilir (saatsiz).
-enum FieldType { text, multiline, number, email, phone, select, toggle, date, dateTime, location }
+enum FieldType {
+  text,
+  multiline,
+  number,
+  email,
+  phone,
+  select,
+  toggle,
+  date,
+  dateTime,
+  location
+}
 
 /// Metadata tabanli form alani tanimi.
 class FieldDef {

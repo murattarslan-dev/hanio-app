@@ -31,7 +31,8 @@ class SurveyQuestionsPage extends StatelessWidget {
 class _View extends StatelessWidget {
   const _View();
 
-  Future<void> _openForm(BuildContext context, {Map<String, dynamic>? item}) async {
+  Future<void> _openForm(BuildContext context,
+      {Map<String, dynamic>? item}) async {
     final cubit = context.read<SurveyQuestionsCubit>();
     await showDialog<void>(
       context: context,
@@ -39,8 +40,7 @@ class _View extends StatelessWidget {
     );
   }
 
-  Widget _typeChip(BuildContext context, String label,
-      {Color? bg, Color? fg}) {
+  Widget _typeChip(BuildContext context, String label, {Color? bg, Color? fg}) {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -59,7 +59,8 @@ class _View extends StatelessWidget {
     );
   }
 
-  Widget _questionCard(BuildContext context, Map<String, dynamic> q, int index) {
+  Widget _questionCard(
+      BuildContext context, Map<String, dynamic> q, int index) {
     final p = context.palette;
     final active = q['is_active'] != false;
     final type = (q['type'] ?? '').toString();
@@ -268,7 +269,8 @@ class _QuestionFormState extends State<_QuestionForm> {
   Future<void> _submit() async {
     final text = _text.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Soru metni gir')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Soru metni gir')));
       return;
     }
     final body = <String, dynamic>{
@@ -280,7 +282,8 @@ class _QuestionFormState extends State<_QuestionForm> {
       'is_active': _active,
     };
     setState(() => _submitting = true);
-    final err = await widget.cubit.save(body, id: widget.item?['id']?.toString());
+    final err =
+        await widget.cubit.save(body, id: widget.item?['id']?.toString());
     if (!mounted) return;
     setState(() => _submitting = false);
     if (err == null) {
@@ -295,10 +298,15 @@ class _QuestionFormState extends State<_QuestionForm> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Silinsin mi?'),
-        content: const Text('Bu soru silinecek. (Pasife almak icin duzenleyip kapatabilirsin.)'),
+        content: const Text(
+            'Bu soru silinecek. (Pasife almak icin duzenleyip kapatabilirsin.)'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgec')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgec')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );
@@ -386,7 +394,10 @@ class _QuestionFormState extends State<_QuestionForm> {
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ],

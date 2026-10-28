@@ -21,17 +21,23 @@ class SettingsRepository {
       _dio.patch('/companies', data: body);
 
   /// Teklif hakki hareketleri (en yeni once).
-  Future<({List<Map<String, dynamic>> items, int total})> creditHistory({int page = 1, int limit = 30}) async {
-    final resp = await _dio.get('/credits/history', queryParameters: {'page': page, 'limit': limit});
+  Future<({List<Map<String, dynamic>> items, int total})> creditHistory(
+      {int page = 1, int limit = 30}) async {
+    final resp = await _dio.get('/credits/history',
+        queryParameters: {'page': page, 'limit': limit});
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   /// Hesap silme iki adimli: once e-postaya kod, sonra kodla silme.
   Future<void> requestDeleteCode() async => _dio.post('/auth/me/delete-code');
 
-  Future<void> deleteAccount(String code) async => _dio.delete('/auth/me', data: {'code': code});
+  Future<void> deleteAccount(String code) async =>
+      _dio.delete('/auth/me', data: {'code': code});
 
   // ---- KVKK aydinlatma metni (musterilere gosterilen) ----
   Future<Map<String, dynamic>> privacyNotice() async {
@@ -63,10 +69,12 @@ class SettingsRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<void> inviteUser({required String name, required String email}) async =>
+  Future<void> inviteUser(
+          {required String name, required String email}) async =>
       _dio.post('/companies/invite', data: {'name': name, 'email': email});
 
-  Future<void> removeUser(String id) async => _dio.delete('/companies/users/$id');
+  Future<void> removeUser(String id) async =>
+      _dio.delete('/companies/users/$id');
 
   /// Bekleyen davetler (kabul edilmemis; kisi kodla ilk giriste calisan olur).
   Future<List<Map<String, dynamic>>> teamInvitations() async {
@@ -75,7 +83,8 @@ class SettingsRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<void> revokeInvitation(String id) async => _dio.delete('/companies/invitations/$id');
+  Future<void> revokeInvitation(String id) async =>
+      _dio.delete('/companies/invitations/$id');
 
   /// Gorsel yukler, public URL doner.
   Future<String> uploadImage(XFile file, String folder) async {

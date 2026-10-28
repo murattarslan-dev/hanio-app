@@ -11,7 +11,8 @@ Widget _app(Widget child, {double hub = 0}) => MaterialApp(
 
 void main() {
   group('HanioBottomBar', () {
-    testWidgets('hub varken icerik hub seridinin ustunde kalir', (tester) async {
+    testWidgets('hub varken icerik hub seridinin ustunde kalir',
+        (tester) async {
       await tester.pumpWidget(_app(
         const Column(children: [
           Expanded(child: SizedBox()),
@@ -25,7 +26,8 @@ void main() {
       expect(content.bottom, screen.height - 82 - 10);
     });
 
-    testWidgets('hub yokken (klavye acik / genis) yalniz ic bosluk', (tester) async {
+    testWidgets('hub yokken (klavye acik / genis) yalniz ic bosluk',
+        (tester) async {
       await tester.pumpWidget(_app(
         const Column(children: [
           Expanded(child: SizedBox()),
@@ -33,7 +35,8 @@ void main() {
         ]),
       ));
       final screen = tester.getSize(find.byType(Scaffold));
-      expect(tester.getRect(find.byKey(const Key('icerik'))).bottom, screen.height - 10);
+      expect(tester.getRect(find.byKey(const Key('icerik'))).bottom,
+          screen.height - 10);
     });
 
     testWidgets('HubInset.of: kabuk disinda 0', (tester) async {
@@ -49,7 +52,8 @@ void main() {
   group('HanioPager', () {
     testWidgets('sayac ve sayfa; sinirda oklar pasif', (tester) async {
       final pages = <int>[];
-      await tester.pumpWidget(_app(HanioPager(page: 1, pageSize: 20, total: 45, onPage: pages.add)));
+      await tester.pumpWidget(_app(
+          HanioPager(page: 1, pageSize: 20, total: 45, onPage: pages.add)));
 
       expect(find.text('1–20 / 45'), findsOneWidget);
       expect(find.text('1 / 3'), findsOneWidget);
@@ -58,11 +62,14 @@ void main() {
       expect(pages, [2]);
     });
 
-    testWidgets('son sayfada aralik toplamla sinirli, kayit yoksa gizli', (tester) async {
-      await tester.pumpWidget(_app(HanioPager(page: 3, pageSize: 20, total: 45, onPage: (_) {}, noun: 'sipariş')));
+    testWidgets('son sayfada aralik toplamla sinirli, kayit yoksa gizli',
+        (tester) async {
+      await tester.pumpWidget(_app(HanioPager(
+          page: 3, pageSize: 20, total: 45, onPage: (_) {}, noun: 'sipariş')));
       expect(find.text('41–45 / 45 sipariş'), findsOneWidget);
 
-      await tester.pumpWidget(_app(HanioPager(page: 1, pageSize: 20, total: 0, onPage: (_) {})));
+      await tester.pumpWidget(
+          _app(HanioPager(page: 1, pageSize: 20, total: 0, onPage: (_) {})));
       expect(find.byType(IconButton), findsNothing);
     });
   });

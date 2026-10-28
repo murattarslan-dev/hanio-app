@@ -32,6 +32,7 @@ class _ScanPageState extends State<ScanPage> {
   bool _searching = false;
   String? _code;
   Map<String, dynamic>? _product;
+
   /// Aktif urun yoksa ayni barkodlu pasif urun (yeni kayit yerine aktif edilir).
   Map<String, dynamic>? _inactive;
   double? _stock;
@@ -40,7 +41,9 @@ class _ScanPageState extends State<ScanPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.autoScan) WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
+    if (widget.autoScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
+    }
   }
 
   @override
@@ -67,12 +70,14 @@ class _ScanPageState extends State<ScanPage> {
     });
     try {
       final p = await _repo.productByBarcode(code);
-      final inactive = p == null ? await _repo.productByBarcode(code, active: false) : null;
+      final inactive =
+          p == null ? await _repo.productByBarcode(code, active: false) : null;
       double? stock;
       if (p != null) {
         try {
           final rows = await _repo.productStocks('${p['id']}');
-          stock = rows.fold<double>(0, (a, r) => a + ((r['quantity'] as num?)?.toDouble() ?? 0));
+          stock = rows.fold<double>(
+              0, (a, r) => a + ((r['quantity'] as num?)?.toDouble() ?? 0));
         } catch (_) {}
       }
       if (!mounted) return;
@@ -105,38 +110,52 @@ class _ScanPageState extends State<ScanPage> {
     final pid = '${_product!['id']}';
     try {
       final orders = await _repo.openDeliveryOrders(pid);
-      final names = orders.isEmpty ? const <String, String>{} : await _repo.partnerNames();
+      final names = orders.isEmpty
+          ? const <String, String>{}
+          : await _repo.partnerNames();
       if (!mounted) return;
       if (orders.isEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Bu ürünü bekleyen onaylı sipariş yok')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Bu ürünü bekleyen onaylı sipariş yok')));
         return;
       }
-      if (orders.length == 1) return context.goOrderDetail('${orders.first['id']}');
+      if (orders.length == 1) {
+        return context.goOrderDetail('${orders.first['id']}');
+      }
       final id = await showModalBottomSheet<String>(
         context: context,
         useRootNavigator: true,
         showDragHandle: true,
         backgroundColor: context.palette.surface,
         builder: (ctx) => SafeArea(
-          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-            Text('Teslimat bekleyen siparişler',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ctx.palette.onSurface)),
-            const SizedBox(height: 10),
-            for (final o in orders)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(names['${o['customer_id']}'] ?? 'Müşteri'),
-                subtitle: Text('${o['code'] ?? 'Sipariş'} · ${(o['order_date'] ?? '').toString().split('T').first}'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(ctx).pop('${o['id']}'),
-              ),
-          ]),
+          child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Text('Teslimat bekleyen siparişler',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: ctx.palette.onSurface)),
+                const SizedBox(height: 10),
+                for (final o in orders)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(names['${o['customer_id']}'] ?? 'Müşteri'),
+                    subtitle: Text(
+                        '${o['code'] ?? 'Sipariş'} · ${(o['order_date'] ?? '').toString().split('T').first}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(ctx).pop('${o['id']}'),
+                  ),
+              ]),
         ),
       );
       if (id != null && mounted) context.goOrderDetail(id);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
     }
   }
 
@@ -150,7 +169,8 @@ class _ScanPageState extends State<ScanPage> {
           FilledButton.icon(
             key: const ValueKey('scan'),
             onPressed: _searching ? null : _scan,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style:
+                FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             icon: const Icon(Icons.qr_code_scanner),
             label: Text(_code == null ? 'Barkodu okut' : 'Yeniden okut'),
           ),
@@ -161,7 +181,8 @@ class _ScanPageState extends State<ScanPage> {
                 key: const ValueKey('manual-code'),
                 controller: _codeC,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(hintText: 'ya da barkodu elle girin', isDense: true),
+                decoration: const InputDecoration(
+                    hintText: 'ya da barkodu elle girin', isDense: true),
                 onSubmitted: (v) {
                   if (v.trim().isNotEmpty) _lookup(v);
                 },
@@ -183,14 +204,18 @@ class _ScanPageState extends State<ScanPage> {
     ];
 
     if (_searching) {
-      children.add(const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())));
+      children.add(const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator())));
     } else if (_error != null) {
-      children.add(HanioError(message: _error, onRetry: () => _lookup(_code ?? '')));
+      children.add(
+          HanioError(message: _error, onRetry: () => _lookup(_code ?? '')));
     } else if (_code != null && prod == null && _inactive != null) {
       children.add(HanioEmptyState(
         icon: Icons.visibility_off_outlined,
         title: 'Ürün pasif',
-        subtitle: 'Barkod: ${productBarcodeOf(_code!)}\n"${_inactive!['name']}" ürününde kayıtlı ama pasif. '
+        subtitle:
+            'Barkod: ${productBarcodeOf(_code!)}\n"${_inactive!['name']}" ürününde kayıtlı ama pasif. '
             'Kullanmak için ürün kartından aktif edin.',
         action: OutlinedButton.icon(
           key: const ValueKey('act-inactive-product'),
@@ -218,13 +243,20 @@ class _ScanPageState extends State<ScanPage> {
           const HanioAvatar('', icon: Icons.inventory_2_outlined, size: 48),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${prod['name']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${prod['name']}',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface)),
               const SizedBox(height: 2),
               Text(
                 [
-                  if ((prod['sku'] ?? '').toString().isNotEmpty) 'SKU ${prod['sku']}',
-                  if (_stock != null) 'Stok ${qty(_stock)} ${prod['unit'] ?? ''}'.trim(),
+                  if ((prod['sku'] ?? '').toString().isNotEmpty)
+                    'SKU ${prod['sku']}',
+                  if (_stock != null)
+                    'Stok ${qty(_stock)} ${prod['unit'] ?? ''}'.trim(),
                   money(prod['price'], currency: '${prod['currency'] ?? ''}'),
                 ].join(' · '),
                 style: TextStyle(fontSize: 12.5, color: p.ink3),
@@ -232,27 +264,49 @@ class _ScanPageState extends State<ScanPage> {
             ]),
           ),
           if ((prod['tracking'] ?? 'none') != 'none')
-            HanioChip(prod['tracking'] == 'serial' ? 'Seri takipli' : 'Lot takipli', tone: HanioTone.neutral),
+            HanioChip(
+                prod['tracking'] == 'serial' ? 'Seri takipli' : 'Lot takipli',
+                tone: HanioTone.neutral),
         ]),
       ));
       children.add(const HanioSectionLabel('Ne yapmak istiyorsunuz?'));
       children.addAll([
-        _action(
-            context, Icons.local_shipping_outlined, 'Teslimat yap', 'Bu ürünü bekleyen siparişe teslim et', _deliver,
+        _action(context, Icons.local_shipping_outlined, 'Teslimat yap',
+            'Bu ürünü bekleyen siparişe teslim et', _deliver,
             key: 'act-deliver'),
-        _action(context, Icons.assignment_return_outlined, 'İade al', 'Müşteriden geri al, stoğa ve cariye işle',
+        _action(
+            context,
+            Icons.assignment_return_outlined,
+            'İade al',
+            'Müşteriden geri al, stoğa ve cariye işle',
             () => context.goNewReturn(productId: pid),
             key: 'act-return'),
-        _action(context, Icons.north_east, 'Tedarikçiye iade et', 'Alış siparişinden tedarikçiye geri gönder',
+        _action(
+            context,
+            Icons.north_east,
+            'Tedarikçiye iade et',
+            'Alış siparişinden tedarikçiye geri gönder',
             () => context.goNewReturn(productId: pid, direction: 'purchase'),
             key: 'act-purchase-return'),
-        _action(context, Icons.south_west, 'Değişimde geri al', 'Müşteriden alınan ürün olarak değişim başlat',
+        _action(
+            context,
+            Icons.south_west,
+            'Değişimde geri al',
+            'Müşteriden alınan ürün olarak değişim başlat',
             () => context.goNewExchange(productId: pid, side: 'in'),
             key: 'act-exchange-in'),
-        _action(context, Icons.north_east, 'Değişimde ver', 'Müşteriye verilen ürün olarak değişim başlat',
+        _action(
+            context,
+            Icons.north_east,
+            'Değişimde ver',
+            'Müşteriye verilen ürün olarak değişim başlat',
             () => context.goNewExchange(productId: pid, side: 'out'),
             key: 'act-exchange-out'),
-        _action(context, Icons.info_outline, 'Ürün kartı', 'Stok, fiyat ve hareketleri gör',
+        _action(
+            context,
+            Icons.info_outline,
+            'Ürün kartı',
+            'Stok, fiyat ve hareketleri gör',
             () => context.goProductDetail(pid),
             key: 'act-product'),
       ]);
@@ -261,7 +315,9 @@ class _ScanPageState extends State<ScanPage> {
     }
     return Scaffold(
       body: Center(
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: HanioBody(children: children)),
+        child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: HanioBody(children: children)),
       ),
     );
   }
@@ -290,7 +346,8 @@ class _ScanPageState extends State<ScanPage> {
         style: TextStyle(fontSize: 13, color: context.palette.ink3),
       );
 
-  Widget _action(BuildContext context, IconData icon, String title, String subtitle, VoidCallback onTap,
+  Widget _action(BuildContext context, IconData icon, String title,
+      String subtitle, VoidCallback onTap,
       {required String key}) {
     final p = context.palette;
     return HanioListCard(

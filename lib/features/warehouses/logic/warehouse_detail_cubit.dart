@@ -24,11 +24,13 @@ class WarehouseDetailState extends Equatable {
   final String? error;
 
   @override
-  List<Object?> get props => [status, warehouse, stocks, movements, names, error];
+  List<Object?> get props =>
+      [status, warehouse, stocks, movements, names, error];
 }
 
 class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
-  WarehouseDetailCubit(this._repo, this.id) : super(const WarehouseDetailState()) {
+  WarehouseDetailCubit(this._repo, this.id)
+      : super(const WarehouseDetailState()) {
     load();
   }
 
@@ -55,11 +57,13 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
           ...names,
           // Ad listesi 100 urunle sinirli; depodaki urunlerin adi stok satirinda gelir.
           for (final s in stocks)
-            if ((s['product_name'] ?? '').toString().isNotEmpty) '${s['product_id']}': '${s['product_name']}',
+            if ((s['product_name'] ?? '').toString().isNotEmpty)
+              '${s['product_id']}': '${s['product_name']}',
         },
       ));
     } catch (e) {
-      emit(WarehouseDetailState(status: WarehouseDetailStatus.error, error: apiErrorMessage(e)));
+      emit(WarehouseDetailState(
+          status: WarehouseDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 

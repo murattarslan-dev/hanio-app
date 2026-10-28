@@ -7,7 +7,8 @@ import 'stock_history.dart';
 class WarehouseRepository {
   final Dio _dio = sl<DioClient>().dio;
 
-  Future<({List<Map<String, dynamic>> items, int total})> list({String? q, String? type, int page = 1, int limit = 20}) async {
+  Future<({List<Map<String, dynamic>> items, int total})> list(
+      {String? q, String? type, int page = 1, int limit = 20}) async {
     final resp = await _dio.get('/warehouses', queryParameters: {
       'page': page,
       'limit': limit,
@@ -16,7 +17,10 @@ class WarehouseRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -33,21 +37,25 @@ class WarehouseRepository {
   }
 
   /// Depodaki son stok hareketleri (giris/cikis/transfer/sayim), yeniden eskiye.
-  Future<List<Map<String, dynamic>>> movements(String id, {int limit = 8}) async {
-    final resp = await _dio.get('/stock-movements', queryParameters: {'warehouse_id': id, 'limit': limit});
+  Future<List<Map<String, dynamic>>> movements(String id,
+      {int limit = 8}) async {
+    final resp = await _dio.get('/stock-movements',
+        queryParameters: {'warehouse_id': id, 'limit': limit});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   /// Zamana gore stok miktari serileri (rapor grafigi).
-  Future<StockHistory> stockHistory(String id, {required StockGroup group, required StockRange range}) async {
+  Future<StockHistory> stockHistory(String id,
+      {required StockGroup group, required StockRange range}) async {
     final to = DateTime.now();
     final from = to.subtract(Duration(days: range.days));
     String d(DateTime t) =>
         '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
     final resp = await _dio.get('/warehouses/$id/stock-history',
         queryParameters: {'group': group.api, 'from': d(from), 'to': d(to)});
-    return StockHistory.fromJson(Map<String, dynamic>.from(resp.data['data'] as Map));
+    return StockHistory.fromJson(
+        Map<String, dynamic>.from(resp.data['data'] as Map));
   }
 
   /// Stoklarda urun adini gostermek icin id -> ad haritasi.
@@ -60,7 +68,8 @@ class WarehouseRepository {
     };
   }
 
-  Future<void> create(Map<String, dynamic> body) async => _dio.post('/warehouses', data: body);
+  Future<void> create(Map<String, dynamic> body) async =>
+      _dio.post('/warehouses', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/warehouses/$id', data: body);
   Future<void> delete(String id) async => _dio.delete('/warehouses/$id');

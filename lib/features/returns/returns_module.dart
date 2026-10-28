@@ -23,13 +23,16 @@ String _withQuery(String path, Map<String, String?> q) {
     for (final e in q.entries)
       if (e.value != null && e.value!.isNotEmpty) e.key: e.value!
   };
-  return params.isEmpty ? path : Uri(path: path, queryParameters: params).toString();
+  return params.isEmpty
+      ? path
+      : Uri(path: path, queryParameters: params).toString();
 }
 
 List<RouteBase> returnRoutes() => [
       GoRoute(
         path: 'm/returns',
-        pageBuilder: (_, s) => fadePage(s, const ReturnsListPage(), key: 'm-returns'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const ReturnsListPage(), key: 'm-returns'),
         routes: [
           // Sabit alt rotalar ':id'den ONCE.
           GoRoute(
@@ -54,19 +57,24 @@ List<RouteBase> returnRoutes() => [
               final q = s.uri.queryParameters;
               return fadePage(
                 s,
-                ExchangeFormPage(customerId: q['customer_id'], productId: q['product_id'], side: q['side'] ?? 'in'),
+                ExchangeFormPage(
+                    customerId: q['customer_id'],
+                    productId: q['product_id'],
+                    side: q['side'] ?? 'in'),
                 key: 'exchange-new-${s.uri.query}',
               );
             },
           ),
           GoRoute(
             path: 'scan',
-            pageBuilder: (_, s) => fadePage(s, const ScanPage(), key: 'returns-scan'),
+            pageBuilder: (_, s) =>
+                fadePage(s, const ScanPage(), key: 'returns-scan'),
           ),
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) =>
-                fadePage(s, ReturnDetailPage(id: s.pathParameters['id']!), key: 'return-${s.pathParameters['id']}'),
+            pageBuilder: (_, s) => fadePage(
+                s, ReturnDetailPage(id: s.pathParameters['id']!),
+                key: 'return-${s.pathParameters['id']}'),
           ),
         ],
       ),
@@ -79,7 +87,11 @@ extension ReturnNav on BuildContext {
 
   /// Iade formu; siparis detayindan [orderId]+[customerId], barkoddan [productId] ile.
   /// [direction]: sale (musteri iadesi) | purchase (tedarikciye alis iadesi).
-  void goNewReturn({String? customerId, String? orderId, String? productId, String direction = 'sale'}) =>
+  void goNewReturn(
+          {String? customerId,
+          String? orderId,
+          String? productId,
+          String direction = 'sale'}) =>
       go(_withQuery(ReturnRoutes.create, {
         'customer_id': customerId,
         'order_id': orderId,
@@ -88,7 +100,11 @@ extension ReturnNav on BuildContext {
       }));
 
   /// Degisim formu; barkoddan gelince [productId] alinan ([side] = in) ya da verilen (out) olarak eklenir.
-  void goNewExchange({String? customerId, String? productId, String side = 'in'}) => go(_withQuery(
-      ReturnRoutes.exchange,
-      {'customer_id': customerId, 'product_id': productId, if (productId != null) 'side': side}));
+  void goNewExchange(
+          {String? customerId, String? productId, String side = 'in'}) =>
+      go(_withQuery(ReturnRoutes.exchange, {
+        'customer_id': customerId,
+        'product_id': productId,
+        if (productId != null) 'side': side
+      }));
 }

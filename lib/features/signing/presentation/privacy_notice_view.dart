@@ -6,7 +6,8 @@ import '../data/signing_repository.dart';
 
 /// KVKK aydinlatma metnini alt sayfada gosterir (imza sayfasindaki baglanti).
 /// [load] `{company_name, text}` doner.
-Future<void> showPrivacyNoticeSheet(BuildContext context, Future<Map<String, dynamic>> Function() load) {
+Future<void> showPrivacyNoticeSheet(
+    BuildContext context, Future<Map<String, dynamic>> Function() load) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -16,7 +17,8 @@ Future<void> showPrivacyNoticeSheet(BuildContext context, Future<Map<String, dyn
     constraints: const BoxConstraints(maxWidth: 720),
     builder: (_) => FractionallySizedBox(
       heightFactor: 0.85,
-      child: _NoticeLoader(load: load, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24)),
+      child: _NoticeLoader(
+          load: load, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24)),
     ),
   );
 }
@@ -49,7 +51,8 @@ class PublicPrivacyNoticePage extends StatelessWidget {
 }
 
 class _NoticeLoader extends StatefulWidget {
-  const _NoticeLoader({required this.load, required this.padding, this.card = false});
+  const _NoticeLoader(
+      {required this.load, required this.padding, this.card = false});
 
   final Future<Map<String, dynamic>> Function() load;
   final EdgeInsets padding;
@@ -76,7 +79,9 @@ class _NoticeLoaderState extends State<_NoticeLoader> {
             child: Padding(
               padding: widget.padding,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(apiErrorMessage(snap.error!), textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
+                Text(apiErrorMessage(snap.error!),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.ink2)),
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () => setState(() => _future = widget.load()),
@@ -88,13 +93,19 @@ class _NoticeLoaderState extends State<_NoticeLoader> {
         }
         final d = snap.data ?? const {};
         final company = (d['company_name'] ?? '').toString();
-        final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        final body =
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (company.isNotEmpty)
             Text(company.toUpperCase(),
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: p.ink3)),
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: p.ink3)),
           const SizedBox(height: 8),
           SelectableText((d['text'] ?? '').toString(),
-              style: TextStyle(fontSize: 13.5, height: 1.55, color: p.onSurface)),
+              style:
+                  TextStyle(fontSize: 13.5, height: 1.55, color: p.onSurface)),
         ]);
         return SingleChildScrollView(
           padding: widget.padding,

@@ -7,7 +7,8 @@ import '../../data/warehouse_repository.dart';
 /// Stok islemi: bu depoya giris/cikis ya da baska depoya transfer.
 /// Basariliysa Navigator.pop(context, true).
 class StockOpDialog extends StatefulWidget {
-  const StockOpDialog({super.key, required this.warehouseId, required this.names});
+  const StockOpDialog(
+      {super.key, required this.warehouseId, required this.names});
 
   final String warehouseId;
   final Map<String, String> names; // productId -> ad
@@ -36,8 +37,9 @@ class _StockOpDialogState extends State<StockOpDialog> {
     try {
       final all = await _repo.list();
       if (!mounted) return;
-      setState(() =>
-          _warehouses = all.items.where((w) => w['id'].toString() != widget.warehouseId).toList());
+      setState(() => _warehouses = all.items
+          .where((w) => w['id'].toString() != widget.warehouseId)
+          .toList());
     } catch (_) {}
   }
 
@@ -67,7 +69,12 @@ class _StockOpDialogState extends State<StockOpDialog> {
         'quantity': quantity,
       };
     } else {
-      body = {'type': _type, 'product_id': pid, 'warehouse_id': widget.warehouseId, 'quantity': quantity};
+      body = {
+        'type': _type,
+        'product_id': pid,
+        'warehouse_id': widget.warehouseId,
+        'quantity': quantity
+      };
     }
 
     setState(() => _submitting = true);
@@ -109,14 +116,17 @@ class _StockOpDialogState extends State<StockOpDialog> {
               decoration: const InputDecoration(labelText: 'Urun'),
               items: [
                 for (final e in widget.names.entries)
-                  DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
+                  DropdownMenuItem(
+                      value: e.key,
+                      child: Text(e.value.isEmpty ? e.key : e.value)),
               ],
               onChanged: (v) => setState(() => _productId = v),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _qty,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [ThousandsInputFormatter()],
               decoration: const InputDecoration(labelText: 'Miktar'),
             ),
@@ -129,7 +139,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 items: [
                   for (final w in _warehouses)
                     DropdownMenuItem(
-                        value: w['id'].toString(), child: Text((w['name'] ?? '').toString())),
+                        value: w['id'].toString(),
+                        child: Text((w['name'] ?? '').toString())),
                 ],
                 onChanged: (v) => setState(() => _target = v),
               ),
@@ -144,7 +155,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ],

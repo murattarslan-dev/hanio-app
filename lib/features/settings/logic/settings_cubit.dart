@@ -7,8 +7,8 @@ class SettingsState {
   final ThemeMode themeMode;
   final String lang; // 'tr' | 'en'
 
-  SettingsState copyWith({ThemeMode? themeMode, String? lang}) =>
-      SettingsState(themeMode: themeMode ?? this.themeMode, lang: lang ?? this.lang);
+  SettingsState copyWith({ThemeMode? themeMode, String? lang}) => SettingsState(
+      themeMode: themeMode ?? this.themeMode, lang: lang ?? this.lang);
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
