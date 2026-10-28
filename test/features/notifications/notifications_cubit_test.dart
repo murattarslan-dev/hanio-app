@@ -33,14 +33,16 @@ class _FakeRepo implements NotificationRepository {
   int get _unread => all.where((n) => !n.isRead && !read.contains(n.id)).length;
 
   @override
-  Future<({List<NotificationItem> items, int total, int unread})> list({int page = 1, int limit = 20}) async {
+  Future<({List<NotificationItem> items, int total, int unread})> list(
+      {int page = 1, int limit = 20}) async {
     final start = (page - 1) * limit;
     final items = all.skip(start).take(limit).toList();
     return (items: items, total: all.length, unread: _unread);
   }
 
   @override
-  Future<NotificationItem> get(String id) async => all.firstWhere((n) => n.id == id);
+  Future<NotificationItem> get(String id) async =>
+      all.firstWhere((n) => n.id == id);
 
   @override
   Future<int> unreadCount() async => _unread;
@@ -61,7 +63,8 @@ class _FakeRepo implements NotificationRepository {
   Future<List<NotificationPref>> savePrefs(List<NotificationPref> prefs) async {
     if (failSave) throw Exception('ag hatasi');
     savedPrefs = [
-      for (final p in savedPrefs) prefs.firstWhere((x) => x.kind == p.kind, orElse: () => p),
+      for (final p in savedPrefs)
+        prefs.firstWhere((x) => x.kind == p.kind, orElse: () => p),
     ];
     return savedPrefs;
   }
@@ -70,7 +73,8 @@ class _FakeRepo implements NotificationRepository {
 void main() {
   group('NotificationsCubit', () {
     test('yukler, sayfa sayfa devam eder, rozeti bildirir', () async {
-      final repo = _FakeRepo([for (var i = 0; i < 25; i++) _n('$i', read: i >= 3)]);
+      final repo =
+          _FakeRepo([for (var i = 0; i < 25; i++) _n('$i', read: i >= 3)]);
       final badges = <int>[];
       final c = NotificationsCubit(repo, onUnread: badges.add);
       await _settle();
@@ -159,7 +163,11 @@ void main() {
       final c = NotificationPrefsCubit(repo);
       await _settle();
       expect(await c.toggle('sign.declined', false), isNull);
-      expect(c.state.prefs.firstWhere((p) => p.kind == 'sign.declined').pushEnabled, isFalse);
+      expect(
+          c.state.prefs
+              .firstWhere((p) => p.kind == 'sign.declined')
+              .pushEnabled,
+          isFalse);
       expect(c.state.saving, isEmpty);
       await c.close();
     });
@@ -169,7 +177,9 @@ void main() {
       final c = NotificationPrefsCubit(repo);
       await _settle();
       expect(await c.toggle('sign.signed', false), isNotNull);
-      expect(c.state.prefs.firstWhere((p) => p.kind == 'sign.signed').pushEnabled, isTrue);
+      expect(
+          c.state.prefs.firstWhere((p) => p.kind == 'sign.signed').pushEnabled,
+          isTrue);
       await c.close();
     });
   });

@@ -21,7 +21,8 @@ Future<Map<String, dynamic>?> showBundlePicker(BuildContext context) {
     showDragHandle: true,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => const FractionallySizedBox(heightFactor: .8, child: _BundlePicker()),
+    builder: (_) =>
+        const FractionallySizedBox(heightFactor: .8, child: _BundlePicker()),
   );
 }
 
@@ -89,7 +90,11 @@ class _BundlePickerState extends State<_BundlePicker> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Text('Paket ekle', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+          child: Text('Paket ekle',
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
         ),
       ),
       Padding(
@@ -98,24 +103,35 @@ class _BundlePickerState extends State<_BundlePicker> {
           controller: _q,
           onChanged: (v) {
             _debounce?.cancel();
-            _debounce = Timer(const Duration(milliseconds: 300), () => _search(v.trim()));
+            _debounce = Timer(
+                const Duration(milliseconds: 300), () => _search(v.trim()));
           },
-          decoration: const InputDecoration(isDense: true, hintText: 'Paket adı veya kodu', prefixIcon: Icon(Icons.search)),
+          decoration: const InputDecoration(
+              isDense: true,
+              hintText: 'Paket adı veya kodu',
+              prefixIcon: Icon(Icons.search)),
         ),
       ),
-      if (_loading) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
+      if (_loading)
+        const LinearProgressIndicator(minHeight: 2)
+      else
+        const SizedBox(height: 2),
       Expanded(child: _list(p)),
     ]);
   }
 
   Widget _list(AppPalette p) {
-    if (_error != null) return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+    if (_error != null) {
+      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+    }
     if (!_loading && _items.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            _q.text.isEmpty ? 'Aktif paket yok. Paketler ekranından oluşturabilirsin.' : 'Sonuç bulunamadı',
+            _q.text.isEmpty
+                ? 'Aktif paket yok. Paketler ekranından oluşturabilirsin.'
+                : 'Sonuç bulunamadı',
             textAlign: TextAlign.center,
             style: TextStyle(color: p.ink3),
           ),
@@ -143,23 +159,34 @@ class _BundlePickerState extends State<_BundlePicker> {
               const BundleAvatar(size: 40),
               const SizedBox(width: 11),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text((b['name'] ?? '').toString(),
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.onSurface)),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.lines.map((l) => '${qty(l.quantity)}× ${l.name}').join(', '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: p.ink3),
-                  ),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((b['name'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: p.onSurface)),
+                      const SizedBox(height: 2),
+                      Text(
+                        s.lines
+                            .map((l) => '${qty(l.quantity)}× ${l.name}')
+                            .join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: p.ink3),
+                      ),
+                    ]),
               ),
               const SizedBox(width: 8),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(money(s.price, currency: s.currency),
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: p.onSurface)),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: p.onSurface)),
                 const SizedBox(height: 3),
                 SavingBadge(pct: s.savingPct),
               ]),

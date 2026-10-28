@@ -37,13 +37,16 @@ class PageRevealObserver extends NavigatorObserver {
   }
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _reveal(previousRoute);
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _reveal(previousRoute);
 
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _reveal(previousRoute);
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _reveal(previousRoute);
 
   @override
-  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _reveal(newRoute);
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      _reveal(newRoute);
 }
 
 /// Shell Navigator'ina takilan tekil observer. app_router.dart icinde
@@ -67,7 +70,8 @@ final PageRevealObserver appRevealObserver = PageRevealObserver();
 /// [onReappear] bu widget'in context'iyle cagirilir; context BlocProvider'in
 /// ALTINDA oldugundan `ctx.read<XCubit>()` cozulur.
 class RouteReloadListener extends StatefulWidget {
-  const RouteReloadListener({super.key, required this.onReappear, required this.child});
+  const RouteReloadListener(
+      {super.key, required this.onReappear, required this.child});
 
   /// Ustteki sayfa kapaninca cagirilir. Bir [Future] dondururse (tipik:
   /// `ctx.read<XCubit>().load()`), tamamlanana kadar sayfanin ustunde ince bir
@@ -81,7 +85,8 @@ class RouteReloadListener extends StatefulWidget {
   State<RouteReloadListener> createState() => _RouteReloadListenerState();
 }
 
-class _RouteReloadListenerState extends State<RouteReloadListener> with RouteReloadStateMixin {
+class _RouteReloadListenerState extends State<RouteReloadListener>
+    with RouteReloadStateMixin {
   bool _refreshing = false;
 
   @override
@@ -98,7 +103,8 @@ class _RouteReloadListenerState extends State<RouteReloadListener> with RouteRel
   Widget build(BuildContext context) {
     return Stack(fit: StackFit.expand, children: [
       widget.child,
-      if (_refreshing) const Positioned(top: 0, left: 0, right: 0, child: _TopRefreshBar()),
+      if (_refreshing)
+        const Positioned(top: 0, left: 0, right: 0, child: _TopRefreshBar()),
     ]);
   }
 }

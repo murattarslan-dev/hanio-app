@@ -7,7 +7,12 @@ import '../../../core/utils/format.dart';
 import '../../warehouses/warehouses_module.dart';
 import '../data/stock_repository.dart';
 
-const _typeLabels = {'in': 'Giris', 'out': 'Cikis', 'transfer': 'Transfer', 'adjustment': 'Duzeltme'};
+const _typeLabels = {
+  'in': 'Giris',
+  'out': 'Cikis',
+  'transfer': 'Transfer',
+  'adjustment': 'Duzeltme'
+};
 const _typeIcons = {
   'in': Icons.south_west,
   'out': Icons.north_east,
@@ -76,11 +81,13 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     }
   }
 
-  List<Map<String, dynamic>> get _filtered =>
-      _filter.isEmpty ? _items : _items.where((m) => m['type'] == _filter).toList();
+  List<Map<String, dynamic>> get _filtered => _filter.isEmpty
+      ? _items
+      : _items.where((m) => m['type'] == _filter).toList();
 
-  int _countOf(String key) =>
-      key.isEmpty ? _items.length : _items.where((m) => m['type'] == key).length;
+  int _countOf(String key) => key.isEmpty
+      ? _items.length
+      : _items.where((m) => m['type'] == key).length;
 
   String _wh(dynamic id) => _warehouses[(id ?? '').toString()] ?? '-';
 
@@ -133,7 +140,9 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
             const SizedBox(width: 4),
             Text(title,
                 style: TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
           ]),
         ),
         Expanded(child: body),
@@ -178,7 +187,8 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
                 ),
                 const SizedBox(width: 7),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
                     color: selected
                         ? Colors.white.withValues(alpha: 0.22)

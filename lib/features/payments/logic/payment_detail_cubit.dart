@@ -44,9 +44,12 @@ class PaymentDetailCubit extends Cubit<PaymentDetailState> {
         } catch (_) {}
       }
       emit(PaymentDetailState(
-          status: PaymentDetailStatus.loaded, payment: payment, customerName: name));
+          status: PaymentDetailStatus.loaded,
+          payment: payment,
+          customerName: name));
     } catch (e) {
-      emit(PaymentDetailState(status: PaymentDetailStatus.error, error: apiErrorMessage(e)));
+      emit(PaymentDetailState(
+          status: PaymentDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 }

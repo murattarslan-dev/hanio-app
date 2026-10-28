@@ -41,7 +41,8 @@ class ModuleCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(title,
-                  style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w500, fontSize: 15)),
             ],
           ),
         ),

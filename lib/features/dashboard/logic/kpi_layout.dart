@@ -10,9 +10,14 @@ extension KpiSizeX on KpiSize {
   int get rows => this == KpiSize.l ? 2 : 1;
 
   /// API'deki kod ("S" | "W" | "L").
-  String get code => switch (this) { KpiSize.s => 'S', KpiSize.w => 'W', KpiSize.l => 'L' };
+  String get code =>
+      switch (this) { KpiSize.s => 'S', KpiSize.w => 'W', KpiSize.l => 'L' };
 
-  String get label => switch (this) { KpiSize.s => 'Dar', KpiSize.w => 'Geniş', KpiSize.l => 'Büyük' };
+  String get label => switch (this) {
+        KpiSize.s => 'Dar',
+        KpiSize.w => 'Geniş',
+        KpiSize.l => 'Büyük'
+      };
 
   static KpiSize? fromCode(Object? code) => switch (code) {
         'S' => KpiSize.s,
@@ -33,7 +38,8 @@ class KpiSlot {
   Map<String, dynamic> toJson() => {'id': id, 'size': size.code};
 
   @override
-  bool operator ==(Object other) => other is KpiSlot && other.id == id && other.size == size;
+  bool operator ==(Object other) =>
+      other is KpiSlot && other.id == id && other.size == size;
 
   @override
   int get hashCode => Object.hash(id, size);
@@ -106,7 +112,8 @@ int kpiGridRows(List<KpiPlacement> placements) =>
 /// API/onbellekten gelen ham duzeni dogrular: bilinmeyen kartlar ve tekrarlar
 /// atilir, kartin desteklemedigi boyut kartin varsayilan boyutuna cekilir.
 /// [allowed]: kart id -> desteklenen boyutlar (ilki varsayilan).
-List<KpiSlot> sanitizeKpiLayout(Object? raw, Map<String, List<KpiSize>> allowed) {
+List<KpiSlot> sanitizeKpiLayout(
+    Object? raw, Map<String, List<KpiSize>> allowed) {
   if (raw is! List) return const [];
   final seen = <String>{};
   final out = <KpiSlot>[];
@@ -118,14 +125,19 @@ List<KpiSlot> sanitizeKpiLayout(Object? raw, Map<String, List<KpiSize>> allowed)
     if (sizes == null || sizes.isEmpty) continue;
     final size = KpiSizeX.fromCode(e['size']);
     seen.add(id);
-    out.add(KpiSlot(id, size != null && sizes.contains(size) ? size : sizes.first));
+    out.add(
+        KpiSlot(id, size != null && sizes.contains(size) ? size : sizes.first));
   }
   return out;
 }
 
 /// [from] sirasindaki karti [to] sirasina tasir.
 List<KpiSlot> moveKpiSlot(List<KpiSlot> slots, int from, int to) {
-  if (from < 0 || from >= slots.length || to < 0 || to >= slots.length || from == to) {
+  if (from < 0 ||
+      from >= slots.length ||
+      to < 0 ||
+      to >= slots.length ||
+      from == to) {
     return slots;
   }
   final out = [...slots];
@@ -135,11 +147,15 @@ List<KpiSlot> moveKpiSlot(List<KpiSlot> slots, int from, int to) {
 }
 
 /// Karti, desteklenen boyutlar arasinda bir sonrakine gecirir.
-List<KpiSlot> cycleKpiSize(List<KpiSlot> slots, String id, List<KpiSize> sizes) {
+List<KpiSlot> cycleKpiSize(
+    List<KpiSlot> slots, String id, List<KpiSize> sizes) {
   if (sizes.length < 2) return slots;
   return [
     for (final s in slots)
-      if (s.id == id) s.withSize(sizes[(sizes.indexOf(s.size) + 1) % sizes.length]) else s,
+      if (s.id == id)
+        s.withSize(sizes[(sizes.indexOf(s.size) + 1) % sizes.length])
+      else
+        s,
   ];
 }
 
@@ -147,8 +163,10 @@ List<KpiSlot> cycleKpiSize(List<KpiSlot> slots, String id, List<KpiSize> sizes) 
 List<KpiSlot> addKpiSlot(List<KpiSlot> slots, KpiSlot slot) =>
     slots.any((s) => s.id == slot.id) ? slots : [...slots, slot];
 
-List<KpiSlot> removeKpiSlot(List<KpiSlot> slots, String id) =>
-    [for (final s in slots) if (s.id != id) s];
+List<KpiSlot> removeKpiSlot(List<KpiSlot> slots, String id) => [
+      for (final s in slots)
+        if (s.id != id) s
+    ];
 
 /// Duzende hic kayit olmayan kullanicinin gordugu baslangic duzeni.
 const kDefaultKpiLayout = <KpiSlot>[

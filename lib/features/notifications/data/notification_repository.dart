@@ -8,12 +8,17 @@ class NotificationRepository {
   final Dio _dio = sl<DioClient>().dio;
 
   /// Yeniden eskiye; [unread] okunmamis sayisi (rozet).
-  Future<({List<NotificationItem> items, int total, int unread})> list({int page = 1, int limit = 20}) async {
-    final resp = await _dio.get('/notifications', queryParameters: {'page': page, 'limit': limit});
+  Future<({List<NotificationItem> items, int total, int unread})> list(
+      {int page = 1, int limit = 20}) async {
+    final resp = await _dio
+        .get('/notifications', queryParameters: {'page': page, 'limit': limit});
     final data = (resp.data['data'] as List?) ?? const [];
     final meta = resp.data['meta'] as Map? ?? const {};
     return (
-      items: data.map((e) => NotificationItem.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      items: data
+          .map((e) =>
+              NotificationItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
       total: (meta['total'] as num?)?.toInt() ?? data.length,
       unread: (meta['unread_count'] as num?)?.toInt() ?? 0,
     );
@@ -22,7 +27,8 @@ class NotificationRepository {
   /// Tekil kayit (data dahil; orn. gunluk rapor).
   Future<NotificationItem> get(String id) async {
     final resp = await _dio.get('/notifications/$id');
-    return NotificationItem.fromJson(Map<String, dynamic>.from(resp.data['data'] as Map));
+    return NotificationItem.fromJson(
+        Map<String, dynamic>.from(resp.data['data'] as Map));
   }
 
   Future<int> unreadCount() async {
@@ -43,12 +49,19 @@ class NotificationRepository {
   Future<List<NotificationPref>> prefs() async {
     final resp = await _dio.get('/notifications/prefs');
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => NotificationPref.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    return data
+        .map((e) =>
+            NotificationPref.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   Future<List<NotificationPref>> savePrefs(List<NotificationPref> prefs) async {
-    final resp = await _dio.put('/notifications/prefs', data: [for (final p in prefs) p.toJson()]);
+    final resp = await _dio
+        .put('/notifications/prefs', data: [for (final p in prefs) p.toJson()]);
     final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => NotificationPref.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    return data
+        .map((e) =>
+            NotificationPref.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 }

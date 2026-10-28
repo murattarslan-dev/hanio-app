@@ -14,7 +14,8 @@ class OnboardingRoutes {
 List<RouteBase> onboardingRoutes() => [
       GoRoute(
         path: OnboardingRoutes.main,
-        pageBuilder: (_, s) => fadePage(s, const OnboardingPage(), key: 'onboarding'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const OnboardingPage(), key: 'onboarding'),
       ),
     ];
 

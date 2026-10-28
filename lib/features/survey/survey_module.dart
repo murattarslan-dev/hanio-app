@@ -13,7 +13,8 @@ class SurveyRoutes {
 List<RouteBase> surveyRoutes() => [
       GoRoute(
         path: 'survey-questions',
-        pageBuilder: (_, s) => fadePage(s, const SurveyQuestionsPage(), key: 'survey-questions'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const SurveyQuestionsPage(), key: 'survey-questions'),
       ),
     ];
 

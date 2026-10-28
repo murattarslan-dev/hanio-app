@@ -16,6 +16,7 @@ const kModules = <ModuleItem>[
   ModuleItem(Icons.inventory_2_outlined, 'Ürünler', Color(0xFF7C3AED)),
   ModuleItem(Icons.warehouse_outlined, 'Depolar', Color(0xFF0891B2)),
   ModuleItem(Icons.receipt_long_outlined, 'Siparişler', Color(0xFF059669)),
-  ModuleItem(Icons.account_balance_wallet_outlined, 'Tahsilat', Color(0xFFD97706)),
+  ModuleItem(
+      Icons.account_balance_wallet_outlined, 'Tahsilat', Color(0xFFD97706)),
   ModuleItem(Icons.checklist_outlined, 'Görevler', Color(0xFFDB2777)),
 ];

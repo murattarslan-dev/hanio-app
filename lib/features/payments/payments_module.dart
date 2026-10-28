@@ -17,35 +17,41 @@ class PaymentRoutes {
   static const create = '/home/m/payments/new';
   static String detail(String id) => '/home/m/payments/$id';
   static const cashAccounts = '/home/m/payments/cash-accounts';
-  static String cashAccountDetail(String id) => '/home/m/payments/cash-accounts/$id';
+  static String cashAccountDetail(String id) =>
+      '/home/m/payments/cash-accounts/$id';
   static const checks = '/home/m/payments/checks';
   static String checkDetail(String id) => '/home/m/payments/checks/$id';
 
   /// Portfoydeki cek/senedi tedarikciye vermek icin dolu odeme formu.
-  static String endorse(String checkId) => '/home/m/payments/new?endorse=$checkId';
+  static String endorse(String checkId) =>
+      '/home/m/payments/new?endorse=$checkId';
 }
 
 List<RouteBase> paymentRoutes() => [
       GoRoute(
         path: 'm/payments',
-        pageBuilder: (_, s) => fadePage(s, const PaymentsListPage(), key: 'm-payments'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const PaymentsListPage(), key: 'm-payments'),
         routes: [
           GoRoute(
             path: 'new',
             pageBuilder: (_, s) {
               final endorse = s.uri.queryParameters['endorse'];
-              return fadePage(s, PaymentFormPage(endorseCheckId: endorse), key: 'payment-new-${endorse ?? ''}');
+              return fadePage(s, PaymentFormPage(endorseCheckId: endorse),
+                  key: 'payment-new-${endorse ?? ''}');
             },
           ),
           // Kasalar: tahsilat listesinin ALTINDA -> geri liste'ye doner.
           GoRoute(
             path: 'cash-accounts',
-            pageBuilder: (_, s) => fadePage(s, const CashAccountsPage(), key: 'cash-accounts'),
+            pageBuilder: (_, s) =>
+                fadePage(s, const CashAccountsPage(), key: 'cash-accounts'),
             routes: [
               // Hesap detayi: hareketler, komisyon ozeti, hesaba aktarim.
               GoRoute(
                 path: ':id',
-                pageBuilder: (_, s) => fadePage(s, CashAccountDetailPage(id: s.pathParameters['id']!),
+                pageBuilder: (_, s) => fadePage(
+                    s, CashAccountDetailPage(id: s.pathParameters['id']!),
                     key: 'cash-account-${s.pathParameters['id']}'),
               ),
             ],
@@ -53,18 +59,21 @@ List<RouteBase> paymentRoutes() => [
           // Cek/senet portfoyu: tahsilat listesinin ALTINDA (':id'den once).
           GoRoute(
             path: 'checks',
-            pageBuilder: (_, s) => fadePage(s, const ChecksPage(), key: 'checks'),
+            pageBuilder: (_, s) =>
+                fadePage(s, const ChecksPage(), key: 'checks'),
             routes: [
               GoRoute(
                 path: ':id',
-                pageBuilder: (_, s) => fadePage(s, CheckDetailPage(id: s.pathParameters['id']!),
+                pageBuilder: (_, s) => fadePage(
+                    s, CheckDetailPage(id: s.pathParameters['id']!),
                     key: 'check-${s.pathParameters['id']}'),
               ),
             ],
           ),
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, PaymentDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, PaymentDetailPage(id: s.pathParameters['id']!),
                 key: 'payment-${s.pathParameters['id']}'),
           ),
         ],
@@ -77,7 +86,8 @@ extension PaymentNav on BuildContext {
   void goNewPayment() => go(PaymentRoutes.create);
   Future<bool?> pushNewPayment() => push<bool>(PaymentRoutes.create);
   void goCashAccounts() => go(PaymentRoutes.cashAccounts);
-  void goCashAccountDetail(String id) => go(PaymentRoutes.cashAccountDetail(id));
+  void goCashAccountDetail(String id) =>
+      go(PaymentRoutes.cashAccountDetail(id));
   void goChecks() => go(PaymentRoutes.checks);
   void goCheckDetail(String id) => go(PaymentRoutes.checkDetail(id));
   void goEndorseCheck(String checkId) => go(PaymentRoutes.endorse(checkId));

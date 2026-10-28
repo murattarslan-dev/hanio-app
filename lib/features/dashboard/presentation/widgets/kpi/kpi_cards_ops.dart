@@ -42,50 +42,74 @@ List<KpiDef> opsKpis() => [
             return kBigBody(c,
                 value: '${d.i('count')}',
                 color: d.i('count') > 0 ? p.danger : null,
-                caption: d.i('count') == 0 ? 'Tüm ürünler eşiğin üstünde' : 'ürün eşiğin altında');
+                caption: d.i('count') == 0
+                    ? 'Tüm ürünler eşiğin üstünde'
+                    : 'ürün eşiğin altında');
           }
-          return KpiFitList(empty: 'Eşiğin altında ürün yok', rowHeight: 36, children: [
-            for (final e in d.items())
-              KpiListRow(
-                avatar: false,
-                title: '${e['name'] ?? ''}',
-                subtitle: '${e['warehouse'] ?? ''}',
-                trailing: '${qty(e['quantity'])} / ${qty(e['min'])}',
-                trailingColor: p.danger,
-              ),
-          ]);
+          return KpiFitList(
+              empty: 'Eşiğin altında ürün yok',
+              rowHeight: 36,
+              children: [
+                for (final e in d.items())
+                  KpiListRow(
+                    avatar: false,
+                    title: '${e['name'] ?? ''}',
+                    subtitle: '${e['warehouse'] ?? ''}',
+                    trailing: '${qty(e['quantity'])} / ${qty(e['min'])}',
+                    trailingColor: p.danger,
+                  ),
+              ]);
         },
       ),
       KpiDef(
         id: 'stock.summary',
         module: KpiModule.stock,
         title: 'Stok özeti',
-        description: 'Toplam miktar, kalem sayısı, maliyet değeri ve en çok bulunanlar',
+        description:
+            'Toplam miktar, kalem sayısı, maliyet değeri ve en çok bulunanlar',
         icon: Icons.inventory_2_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.s, KpiSize.l],
         onTap: (c) => c.goWarehouses(),
         builder: (c, s, d) {
           if (s == KpiSize.s) {
-            return kBigBody(c, value: numShort(d.d('total_quantity')), caption: '${d.i('product_count')} kalem · ${moneyShort(d.d('value_try'))}');
+            return kBigBody(c,
+                value: numShort(d.d('total_quantity')),
+                caption:
+                    '${d.i('product_count')} kalem · ${moneyShort(d.d('value_try'))}');
           }
           final top = d.items('top');
-          final mx = top.map((e) => kd(e['quantity'])).fold<double>(0, (a, v) => v > a ? v : a);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            kMiniRow([
-              KpiMini(label: 'Miktar', value: numShort(d.d('total_quantity'))),
-              KpiMini(label: 'Kalem', value: '${d.i('product_count')}'),
-              KpiMini(label: 'Maliyet değeri', value: moneyShort(d.d('value_try')), color: c.palette.primary),
-            ]),
-            const SizedBox(height: 8),
-            Expanded(
-              child: KpiBarList(
-                dense: s != KpiSize.l,
-                max: s == KpiSize.l ? 3 : 2,
-                rows: [for (final e in top) ('${e['name']}', qty(e['quantity']), mx <= 0 ? 0 : kd(e['quantity']) / mx)],
-              ),
-            ),
-          ]);
+          final mx = top
+              .map((e) => kd(e['quantity']))
+              .fold<double>(0, (a, v) => v > a ? v : a);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                kMiniRow([
+                  KpiMini(
+                      label: 'Miktar', value: numShort(d.d('total_quantity'))),
+                  KpiMini(label: 'Kalem', value: '${d.i('product_count')}'),
+                  KpiMini(
+                      label: 'Maliyet değeri',
+                      value: moneyShort(d.d('value_try')),
+                      color: c.palette.primary),
+                ]),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: KpiBarList(
+                    dense: s != KpiSize.l,
+                    max: s == KpiSize.l ? 3 : 2,
+                    rows: [
+                      for (final e in top)
+                        (
+                          '${e['name']}',
+                          qty(e['quantity']),
+                          mx <= 0 ? 0 : kd(e['quantity']) / mx
+                        )
+                    ],
+                  ),
+                ),
+              ]);
         },
       ),
       KpiDef(
@@ -97,7 +121,8 @@ List<KpiDef> opsKpis() => [
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goWarehouses(),
-        builder: (c, s, d) => kRanked(s, d.items(), nameKey: 'name', valueKey: 'quantity', fmt: (v) => qty(v)),
+        builder: (c, s, d) => kRanked(s, d.items(),
+            nameKey: 'name', valueKey: 'quantity', fmt: (v) => qty(v)),
       ),
       KpiDef(
         id: 'stock.movements',
@@ -111,14 +136,27 @@ List<KpiDef> opsKpis() => [
           final p = c.palette;
           final inS = kdl(d['in']), outS = kdl(d['out']);
           double sum(List<double> l) => l.fold<double>(0, (a, b) => a + b);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Wrap(spacing: 12, children: [
-              Text('● Giriş ${numShort(sum(inS))}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.primary)),
-              Text('● Çıkış ${numShort(sum(outS))}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.accentInk)),
-            ]),
-            const SizedBox(height: 6),
-            Expanded(child: KpiLineChart(series: [(inS, p.primary), (outS, p.accent)], labels: ksl(d['labels']))),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(spacing: 12, children: [
+                  Text('● Giriş ${numShort(sum(inS))}',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: p.primary)),
+                  Text('● Çıkış ${numShort(sum(outS))}',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: p.accentInk)),
+                ]),
+                const SizedBox(height: 6),
+                Expanded(
+                    child: KpiLineChart(
+                        series: [(inS, p.primary), (outS, p.accent)],
+                        labels: ksl(d['labels']))),
+              ]);
         },
       ),
       KpiDef(
@@ -129,7 +167,8 @@ List<KpiDef> opsKpis() => [
         icon: Icons.widgets_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goBundles(),
-        builder: (c, s, d) => kRanked(s, d.items(), nameKey: 'name', valueKey: 'amount', fmt: moneyShort),
+        builder: (c, s, d) => kRanked(s, d.items(),
+            nameKey: 'name', valueKey: 'amount', fmt: moneyShort),
       ),
       // ------------------------------------------------------------ crm
       KpiDef(
@@ -145,13 +184,19 @@ List<KpiDef> opsKpis() => [
           final p = c.palette;
           final cu = d.i('customers'), su = d.i('suppliers'), le = d.i('leads');
           if (s == KpiSize.s) {
-            return kBigBody(c, value: '${cu + su + le}', caption: '$cu müşteri · $su tedarikçi · $le aday');
+            return kBigBody(c,
+                value: '${cu + su + le}',
+                caption: '$cu müşteri · $su tedarikçi · $le aday');
           }
-          return kDonutLegend(c, s, [
-            ('Müşteri', cu.toDouble(), '$cu', p.primary),
-            ('Tedarikçi', su.toDouble(), '$su', p.primaryVariant),
-            ('Aday', le.toDouble(), '$le', p.accent),
-          ], center: kCenter(c, '${cu + su + le}', 'toplam'));
+          return kDonutLegend(
+              c,
+              s,
+              [
+                ('Müşteri', cu.toDouble(), '$cu', p.primary),
+                ('Tedarikçi', su.toDouble(), '$su', p.primaryVariant),
+                ('Aday', le.toDouble(), '$le', p.accent),
+              ],
+              center: kCenter(c, '${cu + su + le}', 'toplam'));
         },
       ),
       KpiDef(
@@ -174,13 +219,19 @@ List<KpiDef> opsKpis() => [
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goLeads(),
         builder: (c, s, d) {
-          final steps = s == KpiSize.l ? _leadStatus : _leadStatus.where((e) => e.$1 != 'contacted').toList();
+          final steps = s == KpiSize.l
+              ? _leadStatus
+              : _leadStatus.where((e) => e.$1 != 'contacted').toList();
           return Column(children: [
-            Expanded(child: KpiFunnel(dense: s != KpiSize.l, steps: [for (final e in steps) (e.$2, d.i(e.$1))])),
+            Expanded(
+                child: KpiFunnel(
+                    dense: s != KpiSize.l,
+                    steps: [for (final e in steps) (e.$2, d.i(e.$1))])),
             if (d.i('lost') > 0)
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text('${d.i('lost')} aday kaybedildi', style: TextStyle(fontSize: 11, color: c.palette.ink3)),
+                child: Text('${d.i('lost')} aday kaybedildi',
+                    style: TextStyle(fontSize: 11, color: c.palette.ink3)),
               ),
           ]);
         },
@@ -198,10 +249,19 @@ List<KpiDef> opsKpis() => [
           final items = d.items();
           if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde aday yok');
           final total = items.fold<int>(0, (a, e) => a + ki(e['count']));
-          return kDonutLegend(c, s, [
-            for (var i = 0; i < items.length && i < 5; i++)
-              ('${items[i]['source']}', kd(items[i]['count']), '${ki(items[i]['count'])}', p.chartSeries[i % p.chartSeries.length]),
-          ], center: kCenter(c, '$total', 'aday'));
+          return kDonutLegend(
+              c,
+              s,
+              [
+                for (var i = 0; i < items.length && i < 5; i++)
+                  (
+                    '${items[i]['source']}',
+                    kd(items[i]['count']),
+                    '${ki(items[i]['count'])}',
+                    p.chartSeries[i % p.chartSeries.length]
+                  ),
+              ],
+              center: kCenter(c, '$total', 'aday'));
         },
       ),
       KpiDef(
@@ -215,24 +275,33 @@ List<KpiDef> opsKpis() => [
         onTap: (c) => c.goPartners(),
         builder: (c, s, d) {
           if (s == KpiSize.s) {
-            return kBigBody(c, value: '${d.i('count')}', caption: '${d.i('days')} gündür sipariş yok');
+            return kBigBody(c,
+                value: '${d.i('count')}',
+                caption: '${d.i('days')} gündür sipariş yok');
           }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${d.i('count')} müşteri ${d.i('days')}+ gündür sipariş vermedi',
-                style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
-            const SizedBox(height: 4),
-            Expanded(
-              child: KpiFitList(empty: 'Uyuyan müşteri yok', rowHeight: 38, children: [
-                for (final e in d.items())
-                  KpiListRow(
-                    title: '${e['name'] ?? ''}',
-                    subtitle: 'Son sipariş ${shortDate(e['last_order_date'])}',
-                    trailing: '${daysSince(e['last_order_date'])} gün',
-                    trailingColor: c.palette.accentInk,
-                  ),
-              ]),
-            ),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                    '${d.i('count')} müşteri ${d.i('days')}+ gündür sipariş vermedi',
+                    style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+                const SizedBox(height: 4),
+                Expanded(
+                  child: KpiFitList(
+                      empty: 'Uyuyan müşteri yok',
+                      rowHeight: 38,
+                      children: [
+                        for (final e in d.items())
+                          KpiListRow(
+                            title: '${e['name'] ?? ''}',
+                            subtitle:
+                                'Son sipariş ${shortDate(e['last_order_date'])}',
+                            trailing: '${daysSince(e['last_order_date'])} gün',
+                            trailingColor: c.palette.accentInk,
+                          ),
+                      ]),
+                ),
+              ]);
         },
       ),
       // ------------------------------------------------------------ saha
@@ -245,7 +314,9 @@ List<KpiDef> opsKpis() => [
         sizes: const [KpiSize.s, KpiSize.w],
         onTap: (c) => c.goVisits(),
         builder: (c, s, d) => kStatBody(c, s, d,
-            fmt: (v) => '${v.round()}', extra: d.i('open') > 0 ? '${d.i('open')} ziyaret şu an açık' : null),
+            fmt: (v) => '${v.round()}',
+            extra:
+                d.i('open') > 0 ? '${d.i('open')} ziyaret şu an açık' : null),
       ),
       KpiDef(
         id: 'field.heatmap',
@@ -267,7 +338,8 @@ List<KpiDef> opsKpis() => [
         icon: Icons.badge_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goVisits(),
-        builder: (c, s, d) => kRanked(s, d.items(), nameKey: 'name', valueKey: 'count', fmt: (v) => '${v.round()}'),
+        builder: (c, s, d) => kRanked(s, d.items(),
+            nameKey: 'name', valueKey: 'count', fmt: (v) => '${v.round()}'),
       ),
       KpiDef(
         id: 'field.survey',
@@ -279,15 +351,25 @@ List<KpiDef> opsKpis() => [
         onTap: (c) => c.goSurveyQuestions(),
         builder: (c, s, d) {
           final items = d.items();
-          if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde anket cevabı yok');
+          if (items.isEmpty) {
+            return const KpiEmpty(text: 'Bu dönemde anket cevabı yok');
+          }
           return KpiBarList(
             dense: s != KpiSize.l,
             max: s == KpiSize.l ? 5 : 3,
             rows: [
               for (final e in items)
                 e['type'] == 'boolean'
-                    ? ('${e['question']}', '${pct(kd(e['avg']))} evet', kd(e['avg']))
-                    : ('${e['question']}', '${kd(e['avg']).toStringAsFixed(1).replaceAll('.', ',')} / 5', kd(e['avg']) / 5),
+                    ? (
+                        '${e['question']}',
+                        '${pct(kd(e['avg']))} evet',
+                        kd(e['avg'])
+                      )
+                    : (
+                        '${e['question']}',
+                        '${kd(e['avg']).toStringAsFixed(1).replaceAll('.', ',')} / 5',
+                        kd(e['avg']) / 5
+                      ),
             ],
           );
         },
@@ -304,25 +386,47 @@ List<KpiDef> opsKpis() => [
         onTap: (c) => c.goTasks(),
         builder: (c, s, d) {
           final p = c.palette;
-          final todo = d.i('todo'), prog = d.i('in_progress'), done = d.i('done');
+          final todo = d.i('todo'),
+              prog = d.i('in_progress'),
+              done = d.i('done');
           final total = todo + prog + done;
           final f = total == 0 ? 0.0 : done / total;
           final ring = KpiRing(
             fraction: f,
             color: p.primary,
             stroke: 9,
-            center: Text(pct(f), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: p.onSurface)),
+            center: Text(pct(f),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: p.onSurface)),
           );
-          if (s == KpiSize.s) return kRingSmall(c, ring, '$done / $total tamamlandı');
+          if (s == KpiSize.s) {
+            return kRingSmall(c, ring, '$done / $total tamamlandı');
+          }
           return Row(children: [
             ring,
             const SizedBox(width: 16),
             Expanded(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                KpiLegendRow(color: p.ink3, label: 'Yapılacak', value: '$todo', dense: true),
-                KpiLegendRow(color: p.accent, label: 'Devam ediyor', value: '$prog', dense: true),
-                KpiLegendRow(color: p.primary, label: 'Tamamlandı', value: '$done', dense: true),
-              ]),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    KpiLegendRow(
+                        color: p.ink3,
+                        label: 'Yapılacak',
+                        value: '$todo',
+                        dense: true),
+                    KpiLegendRow(
+                        color: p.accent,
+                        label: 'Devam ediyor',
+                        value: '$prog',
+                        dense: true),
+                    KpiLegendRow(
+                        color: p.primary,
+                        label: 'Tamamlandı',
+                        value: '$done',
+                        dense: true),
+                  ]),
             ),
           ]);
         },
@@ -345,11 +449,15 @@ List<KpiDef> opsKpis() => [
                 title: '${t['title'] ?? ''}',
                 subtitle: t['due_date'] == null
                     ? 'Vadesiz'
-                    : (daysSince(t['due_date']) > 0 ? 'Gecikti · ${shortDate(t['due_date'])}' : shortDate(t['due_date'])),
+                    : (daysSince(t['due_date']) > 0
+                        ? 'Gecikti · ${shortDate(t['due_date'])}'
+                        : shortDate(t['due_date'])),
                 badge: switch ('${t['priority']}') {
-                  'high' => KpiPill(text: 'Yüksek', fg: p.danger, bg: p.dangerBg),
+                  'high' =>
+                    KpiPill(text: 'Yüksek', fg: p.danger, bg: p.dangerBg),
                   'low' => KpiPill(text: 'Düşük', fg: p.ink2, bg: p.surfaceAlt),
-                  _ => KpiPill(text: 'Orta', fg: p.primaryInk, bg: p.primaryTint),
+                  _ =>
+                    KpiPill(text: 'Orta', fg: p.primaryInk, bg: p.primaryTint),
                 },
               ),
           ]);
@@ -367,7 +475,9 @@ List<KpiDef> opsKpis() => [
         builder: (c, s, d) => kBigBody(c,
             value: '${d.i('count')}',
             color: d.i('count') > 0 ? c.palette.danger : null,
-            caption: d.i('count') == 0 ? 'Gecikmiş görev yok' : '${d.i('high')} tanesi yüksek öncelikli'),
+            caption: d.i('count') == 0
+                ? 'Gecikmiş görev yok'
+                : '${d.i('high')} tanesi yüksek öncelikli'),
       ),
       KpiDef(
         id: 'tasks.completed',
@@ -377,6 +487,7 @@ List<KpiDef> opsKpis() => [
         icon: Icons.task_alt,
         sizes: const [KpiSize.s, KpiSize.w],
         onTap: (c) => c.goTasks(),
-        builder: (c, s, d) => kStatBody(c, s, d, fmt: (v) => '${v.round()}', color: c.palette.primary),
+        builder: (c, s, d) => kStatBody(c, s, d,
+            fmt: (v) => '${v.round()}', color: c.palette.primary),
       ),
     ];

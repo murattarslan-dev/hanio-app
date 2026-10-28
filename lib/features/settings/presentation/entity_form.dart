@@ -6,7 +6,11 @@ import '../data/settings_repository.dart';
 
 class FieldSpec {
   const FieldSpec(this.key, this.label,
-      {this.multiline = false, this.date = false, this.options, this.keyboard, this.required = false});
+      {this.multiline = false,
+      this.date = false,
+      this.options,
+      this.keyboard,
+      this.required = false});
   final String key;
   final String label;
   final bool multiline;
@@ -57,10 +61,12 @@ class _EntityFormState extends State<EntityForm> {
     for (final f in widget.fields) {
       final v = widget.initial[f.key];
       if (f.options != null) {
-        _selects[f.key] = (f.options!.contains(v?.toString())) ? v.toString() : null;
+        _selects[f.key] =
+            (f.options!.contains(v?.toString())) ? v.toString() : null;
       } else {
         final s = v?.toString() ?? '';
-        _controllers[f.key] = TextEditingController(text: f.date && s.length >= 10 ? s.substring(0, 10) : s);
+        _controllers[f.key] = TextEditingController(
+            text: f.date && s.length >= 10 ? s.substring(0, 10) : s);
       }
     }
     if (widget.imageKey.isNotEmpty) {
@@ -77,14 +83,18 @@ class _EntityFormState extends State<EntityForm> {
   }
 
   Future<void> _pickImage() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+    final file = await ImagePicker()
+        .pickImage(source: ImageSource.gallery, imageQuality: 82);
     if (file == null) return;
     setState(() => _uploading = true);
     try {
       final url = await widget.repo.uploadImage(file, widget.imageFolder);
       if (mounted) setState(() => _imageUrl = url);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -147,7 +157,10 @@ class _EntityFormState extends State<EntityForm> {
             child: FilledButton(
               onPressed: _saving ? null : _submit,
               child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2))
                   : const Text('Kaydet'),
             ),
           ),
@@ -180,10 +193,17 @@ class _EntityFormState extends State<EntityForm> {
           child: _uploading
               ? const Center(child: CircularProgressIndicator())
               : (url.isEmpty
-                  ? Icon(widget.circleImage ? Icons.person_outline : Icons.business_outlined,
-                      size: 40, color: scheme.primary)
-                  : Image.network(url, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(Icons.broken_image_outlined, color: scheme.primary))),
+                  ? Icon(
+                      widget.circleImage
+                          ? Icons.person_outline
+                          : Icons.business_outlined,
+                      size: 40,
+                      color: scheme.primary)
+                  : Image.network(url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(
+                          Icons.broken_image_outlined,
+                          color: scheme.primary))),
         ),
         TextButton.icon(
           onPressed: _uploading ? null : _pickImage,
@@ -199,8 +219,11 @@ class _EntityFormState extends State<EntityForm> {
     if (f.options != null) {
       return DropdownButtonFormField<String>(
         initialValue: _selects[f.key],
-        decoration: InputDecoration(labelText: f.label, border: const OutlineInputBorder()),
-        items: [for (final o in f.options!) DropdownMenuItem(value: o, child: Text(o))],
+        decoration: InputDecoration(
+            labelText: f.label, border: const OutlineInputBorder()),
+        items: [
+          for (final o in f.options!) DropdownMenuItem(value: o, child: Text(o))
+        ],
         onChanged: (v) => setState(() => _selects[f.key] = v),
       );
     }
@@ -209,7 +232,9 @@ class _EntityFormState extends State<EntityForm> {
         controller: _controllers[f.key],
         readOnly: true,
         decoration: InputDecoration(
-            labelText: f.label, border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18)),
+            labelText: f.label,
+            border: const OutlineInputBorder(),
+            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18)),
         onTap: () => _pickDate(f),
       );
     }
@@ -217,8 +242,10 @@ class _EntityFormState extends State<EntityForm> {
       controller: _controllers[f.key],
       keyboardType: f.multiline ? TextInputType.multiline : f.keyboard,
       maxLines: f.multiline ? 3 : 1,
-      decoration: InputDecoration(labelText: f.label, border: const OutlineInputBorder()),
-      validator: (v) => (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+      decoration: InputDecoration(
+          labelText: f.label, border: const OutlineInputBorder()),
+      validator: (v) =>
+          (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
     );
   }
 }

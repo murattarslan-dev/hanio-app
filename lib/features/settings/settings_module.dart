@@ -19,7 +19,8 @@ class SettingsRoutes {
 List<RouteBase> settingsRoutes() => [
       GoRoute(
         path: 'settings',
-        pageBuilder: (_, s) => fadePage(s, const SettingsPage(), key: 'settings'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const SettingsPage(), key: 'settings'),
       ),
       GoRoute(
         path: 'team',
@@ -31,7 +32,8 @@ List<RouteBase> settingsRoutes() => [
       ),
       GoRoute(
         path: 'privacy-notice',
-        pageBuilder: (_, s) => fadePage(s, const PrivacyNoticePage(), key: 'privacy-notice'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const PrivacyNoticePage(), key: 'privacy-notice'),
       ),
     ];
 

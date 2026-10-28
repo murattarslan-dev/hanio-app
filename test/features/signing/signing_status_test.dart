@@ -3,11 +3,16 @@ import 'package:hanio_app/features/signing/logic/signing_status.dart';
 
 void main() {
   test('durum etiketleri yonteme gore', () {
-    expect(signatureStatusLabel({'status': 'pending', 'method': 'link'}), 'Müşteriye gönderildi');
-    expect(signatureStatusLabel({'status': 'pending', 'method': 'pdf'}), 'Islak imza bekleniyor');
-    expect(signatureStatusLabel({'status': 'signed', 'method': 'pdf'}), 'İmzalı belge yüklendi');
-    expect(signatureStatusLabel({'status': 'signed', 'method': 'link'}), 'İmzalandı');
-    expect(signatureStatusLabel({'status': 'declined', 'method': 'link'}), 'Reddedildi');
+    expect(signatureStatusLabel({'status': 'pending', 'method': 'link'}),
+        'Müşteriye gönderildi');
+    expect(signatureStatusLabel({'status': 'pending', 'method': 'pdf'}),
+        'Islak imza bekleniyor');
+    expect(signatureStatusLabel({'status': 'signed', 'method': 'pdf'}),
+        'İmzalı belge yüklendi');
+    expect(signatureStatusLabel({'status': 'signed', 'method': 'link'}),
+        'İmzalandı');
+    expect(signatureStatusLabel({'status': 'declined', 'method': 'link'}),
+        'Reddedildi');
   });
 
   test('gosterilecek talep: acik ya da imzali olan onde', () {
@@ -17,10 +22,12 @@ void main() {
       {'id': '1', 'status': 'declined'},
     ];
     expect(currentSignatureRequest(rows)?['id'], '2');
-    expect(currentSignatureRequest([
-      {'id': '9', 'status': 'declined'},
-      {'id': '8', 'status': 'cancelled'},
-    ])?['id'], '9');
+    expect(
+        currentSignatureRequest([
+          {'id': '9', 'status': 'declined'},
+          {'id': '8', 'status': 'cancelled'},
+        ])?['id'],
+        '9');
     expect(currentSignatureRequest(const []), isNull);
   });
 

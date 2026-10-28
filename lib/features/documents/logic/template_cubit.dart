@@ -47,7 +47,8 @@ class TemplateState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [loading, saving, error, tpl, company, dirty, savedAt];
+  List<Object?> get props =>
+      [loading, saving, error, tpl, company, dirty, savedAt];
 }
 
 class TemplateCubit extends Cubit<TemplateState> {

@@ -6,7 +6,8 @@ import 'presentation/public_sign_page.dart';
 
 // Teklif imza sureci. Siparisler modulu onay panelini ve durum kartini bu
 // yuzeyden kullanir; modulun ic dosyalarini DOGRUDAN import etmez.
-export 'presentation/approval_sheet.dart' show showApprovalSheet, signingRevision;
+export 'presentation/approval_sheet.dart'
+    show showApprovalSheet, signingRevision;
 export 'presentation/signature_status_card.dart' show SignatureStatusCard;
 
 /// Imza modulunun disa actigi TEK yuzey.
@@ -31,12 +32,14 @@ class SigningRoutes {
 List<RouteBase> signingRoutes() => [
       GoRoute(
         path: '/imza/:token',
-        pageBuilder: (_, s) => fadePage(s, PublicSignPage(token: s.pathParameters['token']!),
+        pageBuilder: (_, s) => fadePage(
+            s, PublicSignPage(token: s.pathParameters['token']!),
             key: 'imza-${s.pathParameters['token']}'),
       ),
       GoRoute(
         path: '/kvkk/:companyId',
-        pageBuilder: (_, s) => fadePage(s, PublicPrivacyNoticePage(companyId: s.pathParameters['companyId']!),
+        pageBuilder: (_, s) => fadePage(s,
+            PublicPrivacyNoticePage(companyId: s.pathParameters['companyId']!),
             key: 'kvkk-${s.pathParameters['companyId']}'),
       ),
     ];

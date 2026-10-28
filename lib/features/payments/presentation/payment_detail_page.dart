@@ -36,30 +36,43 @@ class _DetailView extends StatelessWidget {
       builder: (context, state) {
         final p = context.palette;
         final body = switch (state.status) {
-          PaymentDetailStatus.loading => const Center(child: CircularProgressIndicator()),
+          PaymentDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
           PaymentDetailStatus.error => Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.error_outline, color: p.danger, size: 40),
                   const SizedBox(height: 10),
-                  Text(state.error ?? 'Hata', style: TextStyle(color: p.ink2, fontWeight: FontWeight.w600)),
+                  Text(state.error ?? 'Hata',
+                      style: TextStyle(
+                          color: p.ink2, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
           PaymentDetailStatus.loaded => _content(context, state),
         };
-        final out = state.status == PaymentDetailStatus.loaded && (state.payment['direction'] ?? '') == 'out';
+        final out = state.status == PaymentDetailStatus.loaded &&
+            (state.payment['direction'] ?? '') == 'out';
         final title = out ? 'Ödeme' : 'Tahsilat';
         if (isWide(context)) {
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: Icon(Icons.arrow_back, color: p.onSurface), onPressed: () => context.goPayments()),
+                IconButton(
+                    icon: Icon(Icons.arrow_back, color: p.onSurface),
+                    onPressed: () => context.goPayments()),
                 const SizedBox(width: 6),
-                Text(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: p.onSurface)),
+                Text(title,
+                    style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: p.onSurface)),
               ]),
             ),
             Expanded(child: body),
@@ -82,10 +95,14 @@ class _DetailView extends StatelessWidget {
     final dirColor = out ? p.danger : p.primary;
     final dirTint = out ? p.dangerBg : p.primaryTint;
     final dirInk = out ? p.danger : p.primaryInk;
-    final fx = (pay['fx_rate_to_try'] is num) ? (pay['fx_rate_to_try'] as num).toDouble() : 1.0;
-    final amount = (pay['amount'] is num) ? (pay['amount'] as num).toDouble() : 0.0;
+    final fx = (pay['fx_rate_to_try'] is num)
+        ? (pay['fx_rate_to_try'] as num).toDouble()
+        : 1.0;
+    final amount =
+        (pay['amount'] is num) ? (pay['amount'] as num).toDouble() : 0.0;
     final allocs = (pay['allocations'] as List?) ?? const [];
-    final method = paymentMethodLabels[(pay['method'] ?? '').toString()] ?? (pay['method'] ?? '').toString();
+    final method = paymentMethodLabels[(pay['method'] ?? '').toString()] ??
+        (pay['method'] ?? '').toString();
 
     // Bakiye/tutar özet kartı (kasa detay tasarımının merkez bloğu).
     final summaryCard = Container(
@@ -103,20 +120,29 @@ class _DetailView extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(color: dirTint, borderRadius: BorderRadius.circular(16)),
-            child: Icon(out ? Icons.arrow_upward : Icons.arrow_downward, color: dirInk, size: 26),
+            decoration: BoxDecoration(
+                color: dirTint, borderRadius: BorderRadius.circular(16)),
+            child: Icon(out ? Icons.arrow_upward : Icons.arrow_downward,
+                color: dirInk, size: 26),
           ),
           const SizedBox(height: 12),
           Text(
             out ? 'Ödeme (çıkış)' : 'Tahsilat (giriş)',
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface),
+            style: TextStyle(
+                fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface),
           ),
           const SizedBox(height: 16),
-          Text('Tutar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),
+          Text('Tutar',
+              style: TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),
           const SizedBox(height: 2),
           Text(
             money(pay['amount'], currency: cur),
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: dirColor),
+            style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: dirColor),
           ),
           if (cur != 'TRY' && fx > 0) ...[
             const SizedBox(height: 6),
@@ -126,8 +152,11 @@ class _DetailView extends StatelessWidget {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-            child: Text(method, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
+            decoration: BoxDecoration(
+                color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+            child: Text(method,
+                style: TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
           ),
         ],
       ),
@@ -176,11 +205,13 @@ class _DetailView extends StatelessWidget {
     ];
     final notesCard = notes.isEmpty
         ? null
-        : _sectionCard(context, out ? 'Verilen çek/senet (${notes.length})' : 'Alınan çek/senet', [
+        : _sectionCard(context,
+            out ? 'Verilen çek/senet (${notes.length})' : 'Alınan çek/senet', [
             for (final c in notes)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: CheckListTile(check: c, onTap: () => context.goCheckDetail('${c['id']}')),
+                child: CheckListTile(
+                    check: c, onTap: () => context.goCheckDetail('${c['id']}')),
               ),
           ]);
 
@@ -244,12 +275,14 @@ class _DetailView extends StatelessWidget {
 
   List<Widget> _infoRows(BuildContext context, List<(String, dynamic)> rows) {
     final p = context.palette;
-    final visible = rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
+    final visible =
+        rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
     if (visible.isEmpty) {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text('Bilgi yok.', style: TextStyle(fontSize: 13.5, color: p.ink3)),
+          child: Text('Bilgi yok.',
+              style: TextStyle(fontSize: 13.5, color: p.ink3)),
         ),
       ];
     }
@@ -265,12 +298,19 @@ class _DetailView extends StatelessWidget {
             children: [
               SizedBox(
                 width: 110,
-                child: Text(visible[i].$1, style: TextStyle(fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+                child: Text(visible[i].$1,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: p.ink3,
+                        fontWeight: FontWeight.w600)),
               ),
               Expanded(
                 child: Text(
                   visible[i].$2.toString(),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface),
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: p.onSurface),
                 ),
               ),
             ],
@@ -290,20 +330,31 @@ class _DetailView extends StatelessWidget {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
-      decoration: showDivider ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line))) : null,
+      decoration: showDivider
+          ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
+          : null,
       child: Row(
         children: [
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(
+                color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, size: 16, color: p.primaryInk),
           ),
           const SizedBox(width: 11),
           Expanded(
-            child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: p.onSurface)),
           ),
-          Text(amount, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: amountColor)),
+          Text(amount,
+              style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: amountColor)),
         ],
       ),
     );

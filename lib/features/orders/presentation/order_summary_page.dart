@@ -64,7 +64,8 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
     final isPurchase = (widget.order['direction'] ?? '') == 'purchase';
     return Scaffold(
       appBar: AppBar(
-        title: Text(doc?.kind.screenTitle ?? (isDraft ? 'Teklif' : (isPurchase ? 'Alış Özeti' : 'Satış Özeti'))),
+        title: Text(doc?.kind.screenTitle ??
+            (isDraft ? 'Teklif' : (isPurchase ? 'Alış Özeti' : 'Satış Özeti'))),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).maybePop(),

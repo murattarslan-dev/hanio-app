@@ -10,7 +10,11 @@ import 'mock_warehouse_repository.dart';
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
 Map<String, dynamic> _stock(String id, String name, num qty,
-        {num min = 0, num reserved = 0, String? sku, String? category, String? brand}) =>
+        {num min = 0,
+        num reserved = 0,
+        String? sku,
+        String? category,
+        String? brand}) =>
     {
       'product_id': id,
       'product_name': name,
@@ -24,7 +28,8 @@ Map<String, dynamic> _stock(String id, String name, num qty,
       'min_stock_level': min,
     };
 
-Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(MaterialApp(
+Future<void> _pump(WidgetTester tester, Widget child) =>
+    tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
       home: Scaffold(body: SingleChildScrollView(child: child)),
     ));
@@ -61,7 +66,8 @@ void main() {
     });
 
     test('hareketler alinamazsa detay yine acilir', () async {
-      final repo = MockWarehouseRepository(stockList: [_stock('p1', 'Karo', 5)])..failOn.add('movements');
+      final repo = MockWarehouseRepository(stockList: [_stock('p1', 'Karo', 5)])
+        ..failOn.add('movements');
       final cubit = WarehouseDetailCubit(repo, 'w1');
       await _settle();
 
@@ -92,14 +98,27 @@ void main() {
       expect(movementSign({'type': 'in'}, 'w1'), '+');
       expect(movementSign({'type': 'out'}, 'w1'), '-');
       expect(movementSign({'type': 'adjustment'}, 'w1'), '=');
-      expect(movementSign({'type': 'transfer', 'from_warehouse_id': 'w1', 'to_warehouse_id': 'w2'}, 'w1'), '-');
-      expect(movementSign({'type': 'transfer', 'from_warehouse_id': 'w2', 'to_warehouse_id': 'w1'}, 'w1'), '+');
+      expect(
+          movementSign({
+            'type': 'transfer',
+            'from_warehouse_id': 'w1',
+            'to_warehouse_id': 'w2'
+          }, 'w1'),
+          '-');
+      expect(
+          movementSign({
+            'type': 'transfer',
+            'from_warehouse_id': 'w2',
+            'to_warehouse_id': 'w1'
+          }, 'w1'),
+          '+');
     });
   });
 
   group('WarehouseStocksCard', () {
     final stocks = [
-      _stock('p1', 'Seramik Karo', 52, sku: 'KR-1', category: 'Seramik', brand: 'Ege'),
+      _stock('p1', 'Seramik Karo', 52,
+          sku: 'KR-1', category: 'Seramik', brand: 'Ege'),
       _stock('p2', 'Derz Dolgu', 4, min: 10, category: 'Kimyasal'),
       _stock('p3', 'Silikon', 30, reserved: 5),
       _stock('p4', 'Fayans', 8),
@@ -107,7 +126,8 @@ void main() {
       _stock('p6', 'Yapistirici', 7),
     ];
 
-    testWidgets('urun bilgileri, kritik stok ve rezerve gosterilir', (tester) async {
+    testWidgets('urun bilgileri, kritik stok ve rezerve gosterilir',
+        (tester) async {
       await _pump(tester, WarehouseStocksCard(stocks: stocks));
 
       expect(find.text('Seramik Karo'), findsOneWidget);
@@ -131,7 +151,8 @@ void main() {
       expect(find.text('Aramaya uyan ürün yok'), findsOneWidget);
     });
 
-    testWidgets('kritik stok cipi yalniz kritik urunleri gosterir', (tester) async {
+    testWidgets('kritik stok cipi yalniz kritik urunleri gosterir',
+        (tester) async {
       await _pump(tester, WarehouseStocksCard(stocks: stocks));
 
       await tester.tap(find.text('Kritik stok (1)'));
@@ -148,7 +169,8 @@ void main() {
   });
 
   group('WarehouseMovementsCard', () {
-    testWidgets('hareketler isaretli miktar ve urun adiyla listelenir', (tester) async {
+    testWidgets('hareketler isaretli miktar ve urun adiyla listelenir',
+        (tester) async {
       var seeAll = 0;
       await _pump(
         tester,
@@ -157,8 +179,19 @@ void main() {
           names: const {'p1': 'Karo'},
           onSeeAll: () => seeAll++,
           movements: const [
-            {'type': 'in', 'product_id': 'p1', 'quantity': 12, 'occurred_at': '2026-10-03T10:00:00Z'},
-            {'type': 'transfer', 'product_id': 'p1', 'quantity': 4, 'from_warehouse_id': 'w1', 'to_warehouse_id': 'w2'},
+            {
+              'type': 'in',
+              'product_id': 'p1',
+              'quantity': 12,
+              'occurred_at': '2026-10-03T10:00:00Z'
+            },
+            {
+              'type': 'transfer',
+              'product_id': 'p1',
+              'quantity': 4,
+              'from_warehouse_id': 'w1',
+              'to_warehouse_id': 'w2'
+            },
           ],
         ),
       );

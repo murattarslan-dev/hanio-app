@@ -12,7 +12,8 @@ class _MockProductRepository implements ProductRepository {
   final bool failStocks;
 
   @override
-  Future<Map<String, dynamic>> detail(String id) async => {'id': id, 'name': 'Karo'};
+  Future<Map<String, dynamic>> detail(String id) async =>
+      {'id': id, 'name': 'Karo'};
 
   @override
   Future<List<Map<String, dynamic>>> stocks(String id) async {
@@ -21,10 +22,12 @@ class _MockProductRepository implements ProductRepository {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('mock: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('mock: ${invocation.memberName}');
 }
 
-Map<String, dynamic> _row(String id, String name, num q, {num reserved = 0}) => {
+Map<String, dynamic> _row(String id, String name, num q, {num reserved = 0}) =>
+    {
       'warehouse_id': id,
       'warehouse_name': name,
       'quantity': q,
@@ -32,7 +35,8 @@ Map<String, dynamic> _row(String id, String name, num q, {num reserved = 0}) => 
       'available_quantity': q - reserved,
     };
 
-Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(MaterialApp(
+Future<void> _pump(WidgetTester tester, Widget child) =>
+    tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
       home: Scaffold(body: child),
     ));
@@ -40,7 +44,8 @@ Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(Mater
 void main() {
   group('ProductDetailCubit', () {
     test('urunle birlikte depo stoklari yuklenir', () async {
-      final cubit = ProductDetailCubit(_MockProductRepository(stockList: [_row('w1', 'Merkez', 5)]), 'p1');
+      final cubit = ProductDetailCubit(
+          _MockProductRepository(stockList: [_row('w1', 'Merkez', 5)]), 'p1');
       await Future<void>.delayed(Duration.zero);
 
       expect(cubit.state.status, ProductDetailStatus.loaded);
@@ -49,7 +54,8 @@ void main() {
     });
 
     test('depo stoklari alinamazsa urun yine acilir', () async {
-      final cubit = ProductDetailCubit(_MockProductRepository(failStocks: true), 'p1');
+      final cubit =
+          ProductDetailCubit(_MockProductRepository(failStocks: true), 'p1');
       await Future<void>.delayed(Duration.zero);
 
       expect(cubit.state.status, ProductDetailStatus.loaded);
@@ -59,10 +65,15 @@ void main() {
   });
 
   group('ProductStocksTable', () {
-    testWidgets('depo satirlari ve toplam; rezerve yoksa rezerve sutunlari gizli', (tester) async {
+    testWidgets(
+        'depo satirlari ve toplam; rezerve yoksa rezerve sutunlari gizli',
+        (tester) async {
       await _pump(
         tester,
-        ProductStocksTable(unit: 'adet', stocks: [_row('w1', 'Merkez Depo', 52), _row('w2', 'Anadolu Şube', 23)]),
+        ProductStocksTable(unit: 'adet', stocks: [
+          _row('w1', 'Merkez Depo', 52),
+          _row('w2', 'Anadolu Şube', 23)
+        ]),
       );
 
       expect(find.text('Merkez Depo'), findsOneWidget);
@@ -73,10 +84,15 @@ void main() {
       expect(find.text('REZERVE'), findsNothing);
     });
 
-    testWidgets('rezerve varsa rezerve ve kullanilabilir sutunlari ve toplamlari', (tester) async {
+    testWidgets(
+        'rezerve varsa rezerve ve kullanilabilir sutunlari ve toplamlari',
+        (tester) async {
       await _pump(
         tester,
-        ProductStocksTable(stocks: [_row('w1', 'Merkez', 10, reserved: 4), _row('w2', 'Sube', 6)]),
+        ProductStocksTable(stocks: [
+          _row('w1', 'Merkez', 10, reserved: 4),
+          _row('w2', 'Sube', 6)
+        ]),
       );
 
       expect(find.text('REZERVE'), findsOneWidget);
@@ -88,7 +104,9 @@ void main() {
     testWidgets('min seviyenin altindaki depoda uyari ikonu', (tester) async {
       await _pump(
         tester,
-        ProductStocksTable(minLevel: 10, stocks: [_row('w1', 'Merkez', 52), _row('w2', 'Sube', 3)]),
+        ProductStocksTable(
+            minLevel: 10,
+            stocks: [_row('w1', 'Merkez', 52), _row('w2', 'Sube', 3)]),
       );
 
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);

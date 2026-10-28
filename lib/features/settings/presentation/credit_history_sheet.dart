@@ -89,9 +89,14 @@ class _CreditHistoryState extends State<_CreditHistory> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Teklif hakları', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+          Text('Teklif hakları',
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
           const SizedBox(height: 4),
-          Text('Kalan: ${widget.balance} teklif · her yeni satış teklifi 1 hak kullanır',
+          Text(
+              'Kalan: ${widget.balance} teklif · her yeni satış teklifi 1 hak kullanır',
               style: TextStyle(fontSize: 12.5, color: p.ink3)),
         ]),
       ),
@@ -101,16 +106,19 @@ class _CreditHistoryState extends State<_CreditHistory> {
             ? Center(
                 child: _loading
                     ? const CircularProgressIndicator()
-                    : Text(_error ?? 'Henüz hareket yok', style: TextStyle(color: p.ink3)),
+                    : Text(_error ?? 'Henüz hareket yok',
+                        style: TextStyle(color: p.ink3)),
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
-                  for (var i = 0; i < _items.length; i++) _row(_items[i], last: i == _items.length - 1 && !hasMore),
+                  for (var i = 0; i < _items.length; i++)
+                    _row(_items[i], last: i == _items.length - 1 && !hasMore),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(_error!, style: TextStyle(color: p.danger, fontSize: 12.5)),
+                      child: Text(_error!,
+                          style: TextStyle(color: p.danger, fontSize: 12.5)),
                     ),
                   if (hasMore)
                     Padding(
@@ -118,7 +126,9 @@ class _CreditHistoryState extends State<_CreditHistory> {
                       child: Center(
                         child: _loading
                             ? const CircularProgressIndicator()
-                            : TextButton(onPressed: _loadMore, child: const Text('Daha fazla göster')),
+                            : TextButton(
+                                onPressed: _loadMore,
+                                child: const Text('Daha fazla göster')),
                       ),
                     ),
                 ],
@@ -131,10 +141,13 @@ class _CreditHistoryState extends State<_CreditHistory> {
     final p = context.palette;
     final delta = (m['delta'] as num?)?.toInt() ?? 0;
     final usage = m['kind'] == 'usage';
-    final (bg, fg) = delta > 0 ? (p.primaryTint, p.primaryInk) : (p.accentBg, p.accentInk);
+    final (bg, fg) =
+        delta > 0 ? (p.primaryTint, p.primaryInk) : (p.accentBg, p.accentInk);
     final at = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
-    final when = at == null ? '' : '${two(at.day)}.${two(at.month)}.${at.year} ${two(at.hour)}:${two(at.minute)}';
+    final when = at == null
+        ? ''
+        : '${two(at.day)}.${two(at.month)}.${at.year} ${two(at.hour)}:${two(at.minute)}';
     final note = (m['note'] ?? '').toString();
     final sub = [
       if (usage) creditKindLabel('usage'),
@@ -145,28 +158,43 @@ class _CreditHistoryState extends State<_CreditHistory> {
 
     final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
-      decoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      decoration: last
+          ? null
+          : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
       child: Row(children: [
         Container(
           width: 34,
           height: 34,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-          child: Icon(usage ? Icons.request_quote_outlined : Icons.add_card_outlined, size: 16, color: fg),
+          decoration:
+              BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+          child: Icon(
+              usage ? Icons.request_quote_outlined : Icons.add_card_outlined,
+              size: 16,
+              color: fg),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(creditEntryTitle(m),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: p.onSurface)),
             const SizedBox(height: 2),
-            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: p.ink3)),
           ]),
         ),
         const SizedBox(width: 10),
-        Text(creditDeltaText(delta), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(creditDeltaText(delta),
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
         if (orderId != null) ...[
           const SizedBox(width: 4),
           Icon(Icons.chevron_right, size: 18, color: p.ink3),

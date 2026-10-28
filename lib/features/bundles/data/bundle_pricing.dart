@@ -120,12 +120,20 @@ List<({double unitPrice, double discount})> allocateBundle(
   if (listTotal > 0 && target <= listTotal) {
     final ratio = target / listTotal;
     for (final l in lines) {
-      out.add((unitPrice: l.unitPrice, discount: _r2(l.qty * l.unitPrice * (1 - ratio))));
+      out.add((
+        unitPrice: l.unitPrice,
+        discount: _r2(l.qty * l.unitPrice * (1 - ratio))
+      ));
     }
   } else {
     for (final l in lines) {
-      final w = listTotal > 0 ? l.qty * l.unitPrice / listTotal : (qtyTotal > 0 ? l.qty / qtyTotal : 0.0);
-      out.add((unitPrice: l.qty > 0 ? _r4(target * w / l.qty) : l.unitPrice, discount: 0));
+      final w = listTotal > 0
+          ? l.qty * l.unitPrice / listTotal
+          : (qtyTotal > 0 ? l.qty / qtyTotal : 0.0);
+      out.add((
+        unitPrice: l.qty > 0 ? _r4(target * w / l.qty) : l.unitPrice,
+        discount: 0
+      ));
     }
   }
 
@@ -139,7 +147,10 @@ List<({double unitPrice, double discount})> allocateBundle(
   }
   final diff = sum - target;
   if (diff.abs() >= 0.00005) {
-    out[big] = (unitPrice: out[big].unitPrice, discount: _r4(out[big].discount + diff));
+    out[big] = (
+      unitPrice: out[big].unitPrice,
+      discount: _r4(out[big].discount + diff)
+    );
   }
   return out;
 }

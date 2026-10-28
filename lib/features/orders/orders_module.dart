@@ -18,21 +18,25 @@ class OrderRoutes {
 List<RouteBase> orderRoutes() => [
       GoRoute(
         path: 'm/orders',
-        pageBuilder: (_, s) => fadePage(s, const OrdersListPage(), key: 'm-orders'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const OrdersListPage(), key: 'm-orders'),
         routes: [
           GoRoute(
             path: 'new',
-            pageBuilder: (_, s) => fadePage(s, const OrderFormPage(), key: 'order-new'),
+            pageBuilder: (_, s) =>
+                fadePage(s, const OrderFormPage(), key: 'order-new'),
           ),
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, OrderDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, OrderDetailPage(id: s.pathParameters['id']!),
                 key: 'order-${s.pathParameters['id']}'),
             routes: [
               // Kaydedilmis taslak teklifi duzenleme.
               GoRoute(
                 path: 'edit',
-                pageBuilder: (_, s) => fadePage(s, OrderFormPage(id: s.pathParameters['id']!),
+                pageBuilder: (_, s) => fadePage(
+                    s, OrderFormPage(id: s.pathParameters['id']!),
                     key: 'order-edit-${s.pathParameters['id']}'),
               ),
             ],

@@ -20,11 +20,19 @@ class ReturnDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ReturnDetailCubit(repository ?? ReturnRepository(), id)..load(),
+      create: (_) =>
+          ReturnDetailCubit(repository ?? ReturnRepository(), id)..load(),
       child: Scaffold(
-        body: BlocBuilder<ReturnDetailCubit, ReturnDetailState>(builder: (context, s) {
-          if (s.loading) return const Center(child: CircularProgressIndicator());
-          if (s.item == null) return HanioError(message: s.error, onRetry: context.read<ReturnDetailCubit>().load);
+        body: BlocBuilder<ReturnDetailCubit, ReturnDetailState>(
+            builder: (context, s) {
+          if (s.loading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (s.item == null) {
+            return HanioError(
+                message: s.error,
+                onRetry: context.read<ReturnDetailCubit>().load);
+          }
           return _content(context, s);
         }),
       ),
@@ -36,7 +44,10 @@ class ReturnDetailPage extends StatelessWidget {
     final r = s.item!;
     final kind = (r['kind'] ?? '').toString();
     final cur = (r['currency'] ?? '').toString();
-    final items = [for (final e in (r['items'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
+    final items = [
+      for (final e in (r['items'] as List? ?? const []))
+        Map<String, dynamic>.from(e as Map)
+    ];
     final ins = items.where((e) => e['direction'] != 'out').toList();
     final outs = items.where((e) => e['direction'] == 'out').toList();
     final net = (r['net_amount'] as num?)?.toDouble() ?? 0;
@@ -58,37 +69,51 @@ class ReturnDetailPage extends StatelessWidget {
               HanioAvatar('',
                   icon: kind == 'exchange'
                       ? Icons.swap_horiz
-                      : (purchase ? Icons.north_east : Icons.assignment_return_outlined),
+                      : (purchase
+                          ? Icons.north_east
+                          : Icons.assignment_return_outlined),
                   size: 48),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${r['code'] ?? ''}',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
-                  const SizedBox(height: 2),
-                  Text(
-                    [s.customerName, (r['return_date'] ?? '').toString().split('T').first]
-                        .where((e) => e.isNotEmpty)
-                        .join(' · '),
-                    style: TextStyle(fontSize: 12.5, color: p.ink3),
-                  ),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${r['code'] ?? ''}',
+                          style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: p.onSurface)),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          s.customerName,
+                          (r['return_date'] ?? '').toString().split('T').first
+                        ].where((e) => e.isNotEmpty).join(' · '),
+                        style: TextStyle(fontSize: 12.5, color: p.ink3),
+                      ),
+                    ]),
               ),
               cancelled
                   ? const HanioChip('İptal edildi', tone: HanioTone.danger)
                   : HanioChip(returnLabel(r),
-                      tone: kind == 'exchange' ? HanioTone.amber : (purchase ? HanioTone.neutral : HanioTone.teal)),
+                      tone: kind == 'exchange'
+                          ? HanioTone.amber
+                          : (purchase ? HanioTone.neutral : HanioTone.teal)),
             ]),
           ),
           if (cancelled)
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                  color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
               child: Text(
                 'Bu kayıt ${(r['cancelled_at'] ?? '').toString().split('T').first} tarihinde iptal edildi. '
                 'Stok, cari, sipariş ve kasa etkileri ters kayıtla geri alındı.'
                 '${'${r['cancel_reason'] ?? ''}'.isNotEmpty ? ' Neden: ${r['cancel_reason']}' : ''}',
-                style: TextStyle(fontSize: 12.5, color: p.danger, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                    fontSize: 12.5,
+                    color: p.danger,
+                    fontWeight: FontWeight.w700),
               ),
             ),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -96,7 +121,8 @@ class ReturnDetailPage extends StatelessWidget {
               HanioButton(purchase ? 'Tedarikçi' : 'Müşteri',
                   icon: Icons.person_outline,
                   tone: HanioTone.neutral,
-                  onPressed: () => context.goPartnerDetail('${r['customer_id']}')),
+                  onPressed: () =>
+                      context.goPartnerDetail('${r['customer_id']}')),
             if (orderId != null)
               HanioButton('Sipariş',
                   icon: Icons.receipt_long_outlined,
@@ -107,53 +133,80 @@ class ReturnDetailPage extends StatelessWidget {
             HanioSectionCard(
               label: kind == 'exchange'
                   ? 'Müşteriden alınan'
-                  : (purchase ? 'Tedarikçiye iade edilen' : 'İade edilen ürünler'),
-              child: Column(children: [for (final it in ins) _line(context, it, cur)]),
+                  : (purchase
+                      ? 'Tedarikçiye iade edilen'
+                      : 'İade edilen ürünler'),
+              child: Column(
+                  children: [for (final it in ins) _line(context, it, cur)]),
             ),
           if (outs.isNotEmpty)
             HanioSectionCard(
               label: 'Müşteriye verilen',
-              child: Column(children: [for (final it in outs) _line(context, it, cur)]),
+              child: Column(
+                  children: [for (final it in outs) _line(context, it, cur)]),
             ),
           HanioSectionCard(
             label: 'Tutarlar',
             child: Column(children: [
-              summaryRow(context, kind == 'exchange' ? 'Alınan ürünler' : 'İade tutarı',
+              summaryRow(
+                  context,
+                  kind == 'exchange' ? 'Alınan ürünler' : 'İade tutarı',
                   money(r['returned_total'], currency: cur)),
-              if (kind == 'exchange') summaryRow(context, 'Verilen ürünler', money(r['given_total'], currency: cur)),
+              if (kind == 'exchange')
+                summaryRow(context, 'Verilen ürünler',
+                    money(r['given_total'], currency: cur)),
               summaryRow(
                 context,
-                purchase ? 'Tedarikçiden alacak' : (net > 0 ? 'Müşteri öder' : 'Müşteriye iade'),
+                purchase
+                    ? 'Tedarikçiden alacak'
+                    : (net > 0 ? 'Müşteri öder' : 'Müşteriye iade'),
                 money(net.abs(), currency: cur),
                 strong: true,
                 color: toUs ? p.accentInk : p.primaryInk,
               ),
               const Divider(),
               if (credit > 0)
-                summaryRow(context, purchase ? 'Sipariş borcumuzdan düşülen' : 'Siparişin borcundan düşülen',
+                summaryRow(
+                    context,
+                    purchase
+                        ? 'Sipariş borcumuzdan düşülen'
+                        : 'Siparişin borcundan düşülen',
                     money(credit, currency: cur)),
               if (settle > 0)
                 summaryRow(
-                    context, toUs ? 'Kasaya tahsil edilen' : 'Kasadan iade edilen', money(settle, currency: cur)),
+                    context,
+                    toUs ? 'Kasaya tahsil edilen' : 'Kasadan iade edilen',
+                    money(settle, currency: cur)),
               if (carryOver > 0.005)
                 summaryRow(
                     context,
-                    purchase ? 'Carida alacağımız kalan' : (net > 0 ? 'Cariye borç yazılan' : 'Carida alacak kalan'),
+                    purchase
+                        ? 'Carida alacağımız kalan'
+                        : (net > 0
+                            ? 'Cariye borç yazılan'
+                            : 'Carida alacak kalan'),
                     money(carryOver, currency: cur)),
-              if (s.warehouseName.isNotEmpty) summaryRow(context, 'Depo', s.warehouseName),
+              if (s.warehouseName.isNotEmpty)
+                summaryRow(context, 'Depo', s.warehouseName),
             ]),
           ),
-          if ((r['reason'] ?? '').toString().isNotEmpty || (r['note'] ?? '').toString().isNotEmpty)
+          if ((r['reason'] ?? '').toString().isNotEmpty ||
+              (r['note'] ?? '').toString().isNotEmpty)
             HanioSectionCard(
               label: 'Not',
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if ((r['reason'] ?? '').toString().isNotEmpty)
-                  Text('Neden: ${r['reason']}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-                if ((r['note'] ?? '').toString().isNotEmpty)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text('${r['note']}', style: TextStyle(color: p.ink2))),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if ((r['reason'] ?? '').toString().isNotEmpty)
+                      Text('Neden: ${r['reason']}',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, color: p.onSurface)),
+                    if ((r['note'] ?? '').toString().isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('${r['note']}',
+                              style: TextStyle(color: p.ink2))),
+                  ]),
             ),
           if (!cancelled)
             OutlinedButton.icon(
@@ -174,34 +227,44 @@ class ReturnDetailPage extends StatelessWidget {
 
   Future<void> _cancel(BuildContext context) async {
     // null = vazgecildi; aksi halde (bos olabilen) iptal nedeni.
-    final reason = await showDialog<String>(context: context, builder: (_) => const _CancelDialog());
+    final reason = await showDialog<String>(
+        context: context, builder: (_) => const _CancelDialog());
     if (reason == null || !context.mounted) return;
     final err = await context.read<ReturnDetailCubit>().cancel(reason);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Kayıt iptal edildi')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(err ?? 'Kayıt iptal edildi')));
   }
 
   Widget _line(BuildContext context, Map<String, dynamic> it, String cur) {
     final p = context.palette;
     final serials = [
       for (final s in (it['serials'] as List? ?? const []))
-        (s['serial_no'] ?? (s['lot_no'] != null ? 'Lot ${s['lot_no']}' : '')).toString(),
+        (s['serial_no'] ?? (s['lot_no'] != null ? 'Lot ${s['lot_no']}' : ''))
+            .toString(),
     ].where((e) => e.isNotEmpty).toList();
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+      decoration:
+          BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
       child: Row(children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${it['name_snapshot'] ?? 'Ürün'}', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${it['name_snapshot'] ?? 'Ürün'}',
+                style:
+                    TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
             Text(
               '${qty(it['quantity'])} × ${money(it['unit_price'], currency: cur)} + %${qty(it['tax_rate'])} KDV',
               style: TextStyle(fontSize: 12, color: p.ink3),
             ),
-            if (serials.isNotEmpty) Text(serials.join(', '), style: TextStyle(fontSize: 12, color: p.ink2)),
+            if (serials.isNotEmpty)
+              Text(serials.join(', '),
+                  style: TextStyle(fontSize: 12, color: p.ink2)),
           ]),
         ),
-        Text(money(it['line_total'], currency: cur), style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(money(it['line_total'], currency: cur),
+            style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
       ]),
     );
   }
@@ -230,21 +293,29 @@ class _CancelDialogState extends State<_CancelDialog> {
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text(
-                'Stok, cari, sipariş borcu ve kasa hareketleri ters kayıtla geri alınır. Bu işlem geri alınamaz.'),
-            const SizedBox(height: 12),
-            TextField(
-              key: const ValueKey('cancel-reason'),
-              controller: _reasonC,
-              decoration: const InputDecoration(hintText: 'İptal nedeni (opsiyonel)', isDense: true),
-            ),
-          ]),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                    'Stok, cari, sipariş borcu ve kasa hareketleri ters kayıtla geri alınır. Bu işlem geri alınamaz.'),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('cancel-reason'),
+                  controller: _reasonC,
+                  decoration: const InputDecoration(
+                      hintText: 'İptal nedeni (opsiyonel)', isDense: true),
+                ),
+              ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        FilledButton(onPressed: () => Navigator.pop(context, _reasonC.text.trim()), child: const Text('İptal et')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç')),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _reasonC.text.trim()),
+            child: const Text('İptal et')),
       ],
     );
   }

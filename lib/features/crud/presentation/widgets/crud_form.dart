@@ -53,11 +53,17 @@ Future<void> openCrudForm(
         final h = size.height * 0.86;
         return Dialog(
           clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           child: SizedBox(
             width: w,
             height: h,
-            child: CrudFormView(config: config, initial: initial, onSave: onSave, onDelete: onDelete, showHeader: true),
+            child: CrudFormView(
+                config: config,
+                initial: initial,
+                onSave: onSave,
+                onDelete: onDelete,
+                showHeader: true),
           ),
         );
       },
@@ -71,10 +77,19 @@ Future<void> openCrudForm(
         appBar: AppBar(
           backgroundColor: ctx.palette.primary,
           foregroundColor: Colors.white,
-          titleTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 19, letterSpacing: -0.3),
+          titleTextStyle: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 19,
+              letterSpacing: -0.3),
           title: Text(_titleFor(config, initial)),
         ),
-        body: CrudFormView(config: config, initial: initial, onSave: onSave, onDelete: onDelete, showHeader: false),
+        body: CrudFormView(
+            config: config,
+            initial: initial,
+            onSave: onSave,
+            onDelete: onDelete,
+            showHeader: false),
       ),
     ),
   );
@@ -124,7 +139,9 @@ class _CrudFormViewState extends State<CrudFormView> {
       final v = widget.initial?[f.key];
       switch (f.type) {
         case FieldType.select:
-          _selects[f.key] = (f.options?.contains(v?.toString()) ?? false) ? v.toString() : null;
+          _selects[f.key] = (f.options?.contains(v?.toString()) ?? false)
+              ? v.toString()
+              : null;
         case FieldType.toggle:
           _toggles[f.key] = (v ?? f.defaultBool) == true;
         case FieldType.location:
@@ -134,11 +151,13 @@ class _CrudFormViewState extends State<CrudFormView> {
           _dateTimes[f.key] = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
         case FieldType.date:
           final s = v?.toString() ?? '';
-          _controllers[f.key] = TextEditingController(text: s.length >= 10 ? s.substring(0, 10) : '');
+          _controllers[f.key] = TextEditingController(
+              text: s.length >= 10 ? s.substring(0, 10) : '');
         case FieldType.number:
           _controllers[f.key] = TextEditingController(text: numToInput(v));
         default:
-          _controllers[f.key] = TextEditingController(text: v?.toString() ?? '');
+          _controllers[f.key] =
+              TextEditingController(text: v?.toString() ?? '');
       }
     }
   }
@@ -179,21 +198,29 @@ class _CrudFormViewState extends State<CrudFormView> {
           if (widget.showHeader)
             Container(
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+              decoration: BoxDecoration(
+                  border:
+                      Border(bottom: BorderSide(color: scheme.outlineVariant))),
               child: Row(children: [
-                Expanded(child: Text(_titleFor(widget.config, widget.initial), style: Theme.of(context).textTheme.titleLarge)),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+                Expanded(
+                    child: Text(_titleFor(widget.config, widget.initial),
+                        style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop()),
               ]),
             ),
           Expanded(
             child: ListView(
               // Mobilde alttaki yüzen hub'ı geçmesi için ekstra boşluk.
-              padding: EdgeInsets.fromLTRB(16, 16, 16, widget.showHeader ? 24 : 120),
+              padding:
+                  EdgeInsets.fromLTRB(16, 16, 16, widget.showHeader ? 24 : 120),
               children: [
-                for (final g in groups) Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _sectionCard(single ? null : g.key, g.value),
-                ),
+                for (final g in groups)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: _sectionCard(single ? null : g.key, g.value),
+                  ),
                 // Mobilde aksiyonlar inline (sabit footer yerine — hub çakışmasın).
                 if (!widget.showHeader) _inlineActions(context),
               ],
@@ -214,13 +241,18 @@ class _CrudFormViewState extends State<CrudFormView> {
           label: const Text('Sil', style: TextStyle(color: _red)),
         ),
       const Spacer(),
-      TextButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
+      TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Vazgeç')),
       if (widget.config.canWrite) ...[
         const SizedBox(width: 8),
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
-              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ],
@@ -239,9 +271,18 @@ class _CrudFormViewState extends State<CrudFormView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (title != null) ...[
           Row(children: [
-            Container(width: 3, height: 14, decoration: BoxDecoration(color: _brand, borderRadius: BorderRadius.circular(2))),
+            Container(
+                width: 3,
+                height: 14,
+                decoration: BoxDecoration(
+                    color: _brand, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 8),
-            Text(title.toUpperCase(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: .4, color: scheme.outline)),
+            Text(title.toUpperCase(),
+                style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .4,
+                    color: scheme.outline)),
           ]),
           const SizedBox(height: 14),
         ],
@@ -255,7 +296,10 @@ class _CrudFormViewState extends State<CrudFormView> {
     final rows = <Widget>[];
     for (var i = 0; i < fields.length; i++) {
       final f = fields[i];
-      final pairable = wide && f.half && f.type != FieldType.location && f.type != FieldType.multiline;
+      final pairable = wide &&
+          f.half &&
+          f.type != FieldType.location &&
+          f.type != FieldType.multiline;
       if (pairable && i + 1 < fields.length && fields[i + 1].half) {
         final next = fields[i + 1];
         rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -300,7 +344,10 @@ class _CrudFormViewState extends State<CrudFormView> {
               FilledButton(
                 onPressed: _submitting ? null : _submit,
                 child: _submitting
-                    ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Kaydet'),
               ),
             ],
@@ -321,8 +368,10 @@ class _CrudFormViewState extends State<CrudFormView> {
             for (final o in f.options ?? const [])
               DropdownMenuItem(value: o, child: Text(f.optionLabels?[o] ?? o)),
           ],
-          onChanged: _readOnly ? null : (v) => setState(() => _selects[f.key] = v),
-          validator: (v) => (f.required && (v == null || v.isEmpty)) ? 'Zorunlu' : null,
+          onChanged:
+              _readOnly ? null : (v) => setState(() => _selects[f.key] = v),
+          validator: (v) =>
+              (f.required && (v == null || v.isEmpty)) ? 'Zorunlu' : null,
         );
       case FieldType.toggle:
         final scheme = Theme.of(context).colorScheme;
@@ -332,11 +381,14 @@ class _CrudFormViewState extends State<CrudFormView> {
             border: Border.all(color: scheme.outlineVariant),
           ),
           child: SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             title: Text(f.label, style: const TextStyle(fontSize: 14)),
             value: _toggles[f.key] ?? false,
-            onChanged: _readOnly ? null : (v) => setState(() => _toggles[f.key] = v),
+            onChanged:
+                _readOnly ? null : (v) => setState(() => _toggles[f.key] = v),
           ),
         );
       case FieldType.location:
@@ -359,13 +411,16 @@ class _CrudFormViewState extends State<CrudFormView> {
             suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
           ),
           onTap: _readOnly ? null : () => _pickDate(f),
-          validator: (v) => (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+          validator: (v) => (f.required && (v == null || v.trim().isEmpty))
+              ? 'Zorunlu'
+              : null,
         );
       case FieldType.dateTime:
         final v = _dateTimes[f.key];
         return FormField<DateTime>(
           initialValue: v,
-          validator: (_) => (f.required && _dateTimes[f.key] == null) ? 'Zorunlu' : null,
+          validator: (_) =>
+              (f.required && _dateTimes[f.key] == null) ? 'Zorunlu' : null,
           builder: (state) => InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: _readOnly ? null : () => _pickDateTime(f),
@@ -378,7 +433,8 @@ class _CrudFormViewState extends State<CrudFormView> {
                     ? IconButton(
                         tooltip: 'Temizle',
                         icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => setState(() => _dateTimes[f.key] = null),
+                        onPressed: () =>
+                            setState(() => _dateTimes[f.key] = null),
                       )
                     : const Icon(Icons.event_outlined, size: 18),
               ),
@@ -391,16 +447,20 @@ class _CrudFormViewState extends State<CrudFormView> {
           controller: _controllers[f.key],
           readOnly: _readOnly,
           keyboardType: switch (f.type) {
-            FieldType.number => const TextInputType.numberWithOptions(decimal: true),
+            FieldType.number =>
+              const TextInputType.numberWithOptions(decimal: true),
             FieldType.email => TextInputType.emailAddress,
             FieldType.phone => TextInputType.phone,
             FieldType.multiline => TextInputType.multiline,
             _ => TextInputType.text,
           },
-          inputFormatters: f.type == FieldType.number ? [ThousandsInputFormatter()] : null,
+          inputFormatters:
+              f.type == FieldType.number ? [ThousandsInputFormatter()] : null,
           maxLines: f.type == FieldType.multiline ? 4 : 1,
           decoration: InputDecoration(labelText: f.label),
-          validator: (v) => (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+          validator: (v) => (f.required && (v == null || v.trim().isEmpty))
+              ? 'Zorunlu'
+              : null,
         );
     }
   }
@@ -426,7 +486,9 @@ class _CrudFormViewState extends State<CrudFormView> {
   /// "14.10.2026 15:30"; saat 00:00 ise yalniz gun.
   static String _dateTimeText(DateTime d) {
     final day = '${_two(d.day)}.${_two(d.month)}.${d.year}';
-    return d.hour == 0 && d.minute == 0 ? day : '$day ${_two(d.hour)}:${_two(d.minute)}';
+    return d.hour == 0 && d.minute == 0
+        ? day
+        : '$day ${_two(d.hour)}:${_two(d.minute)}';
   }
 
   /// Once gun, ardindan saat. Saat secimi vazgecilirse gun saatsiz (00:00) kalir.
@@ -439,18 +501,22 @@ class _CrudFormViewState extends State<CrudFormView> {
       lastDate: DateTime(2100),
     );
     if (day == null || !mounted) return;
-    final hasTime = current != null && (current.hour != 0 || current.minute != 0);
+    final hasTime =
+        current != null && (current.hour != 0 || current.minute != 0);
     final time = await showTimePicker(
       context: context,
-      initialTime: hasTime ? TimeOfDay.fromDateTime(current) : const TimeOfDay(hour: 9, minute: 0),
+      initialTime: hasTime
+          ? TimeOfDay.fromDateTime(current)
+          : const TimeOfDay(hour: 9, minute: 0),
       helpText: 'Saat (isteğe bağlı)',
       cancelText: 'Saatsiz',
-      builder: (ctx, child) =>
-          MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!),
+      builder: (ctx, child) => MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+          child: child!),
     );
     if (!mounted) return;
-    setState(() => _dateTimes[f.key] =
-        DateTime(day.year, day.month, day.day, time?.hour ?? 0, time?.minute ?? 0));
+    setState(() => _dateTimes[f.key] = DateTime(
+        day.year, day.month, day.day, time?.hour ?? 0, time?.minute ?? 0));
   }
 
   Map<String, dynamic> _collect() {
@@ -505,8 +571,13 @@ class _CrudFormViewState extends State<CrudFormView> {
         title: const Text('Silinsin mi?'),
         content: const Text('Bu kayıt kalıcı olarak silinecek.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: _red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _red),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );

@@ -43,7 +43,8 @@ class DashboardSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 ListTile(
-                  leading: Icon(Icons.dashboard_outlined, color: scheme.primary),
+                  leading:
+                      Icon(Icons.dashboard_outlined, color: scheme.primary),
                   title: const Text('Genel Bakış'),
                   selected: true,
                   selectedTileColor: scheme.primary.withValues(alpha: 0.08),
@@ -55,7 +56,8 @@ class DashboardSidebar extends StatelessWidget {
                     title: Text(m.title),
                     onTap: () => ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(content: Text('${m.title} yakinda'))),
+                      ..showSnackBar(
+                          SnackBar(content: Text('${m.title} yakinda'))),
                   ),
               ],
             ),

@@ -47,7 +47,8 @@ class TaskListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, filter, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, filter, page, pageSize, total, error];
 }
 
 class TaskListCubit extends Cubit<TaskListState> {
@@ -60,10 +61,13 @@ class TaskListCubit extends Cubit<TaskListState> {
   Future<void> load() async {
     emit(state.copyWith(status: TaskListStatus.loading));
     try {
-      final r = await _repo.list(status: state.filter, page: state.page, limit: state.pageSize);
-      emit(state.copyWith(status: TaskListStatus.loaded, items: r.items, total: r.total));
+      final r = await _repo.list(
+          status: state.filter, page: state.page, limit: state.pageSize);
+      emit(state.copyWith(
+          status: TaskListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
-      emit(state.copyWith(status: TaskListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: TaskListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

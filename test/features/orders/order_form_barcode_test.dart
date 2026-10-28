@@ -39,19 +39,24 @@ class _FakeProductsApi implements HttpClientAdapter {
   final requests = <Map<String, dynamic>>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? _, Future<void>? __) async {
+  Future<ResponseBody> fetch(
+      RequestOptions o, Stream<Uint8List>? _, Future<void>? __) async {
     requests.add(Map.of(o.queryParameters));
     var items = products;
     final bc = o.queryParameters['barcode'];
     final q = o.queryParameters['q'];
     if (bc != null) {
-      items = [for (final p in products) if (sameBarcode(p['barcode'], '$bc')) p];
+      items = [
+        for (final p in products)
+          if (sameBarcode(p['barcode'], '$bc')) p
+      ];
     } else if (q != null) {
       final nq = normalizeBarcode('$q');
       items = [
         for (final p in products)
           if ('${p['name']}'.toLowerCase().contains('$q'.toLowerCase()) ||
-              (nq.isNotEmpty && normalizeBarcode('${p['barcode'] ?? ''}').contains(nq)))
+              (nq.isNotEmpty &&
+                  normalizeBarcode('${p['barcode'] ?? ''}').contains(nq)))
             p,
       ];
     }
@@ -76,7 +81,8 @@ Future<void> _pumpForm(WidgetTester tester, MockOrderRepository repo) async {
   final router = GoRouter(initialLocation: '/form', routes: [
     GoRoute(path: '/form', builder: (_, __) => OrderFormPage(repository: repo)),
   ]);
-  await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -87,9 +93,15 @@ void main() {
   tearDown(() => debugBarcodeScanner = null);
 
   group('Teklif formu: "Barkod ile ekle"', () {
-    for (final (label, code) in [('ham DataMatrix', _raw), ('insan okunur', _hri), ('on ekli', ']d2$_raw')]) {
-      testWidgets('GS1 kod ($label) form listesindeki urunu bulur', (tester) async {
-        final repo = MockOrderRepository(products: [...MockOrderRepository.defaultProducts, _implant]);
+    for (final (label, code) in [
+      ('ham DataMatrix', _raw),
+      ('insan okunur', _hri),
+      ('on ekli', ']d2$_raw')
+    ]) {
+      testWidgets('GS1 kod ($label) form listesindeki urunu bulur',
+          (tester) async {
+        final repo = MockOrderRepository(
+            products: [...MockOrderRepository.defaultProducts, _implant]);
         debugBarcodeScanner = (_) async => code;
         await _pumpForm(tester, repo);
         expect(_rowWith('s-Clean'), findsNothing);
@@ -103,7 +115,8 @@ void main() {
       });
     }
 
-    testWidgets('listede olmayan urun sunucudan barkodla bulunur', (tester) async {
+    testWidgets('listede olmayan urun sunucudan barkodla bulunur',
+        (tester) async {
       final repo = MockOrderRepository()..barcodeProducts = [_implant];
       debugBarcodeScanner = (_) async => _raw;
       await _pumpForm(tester, repo);
@@ -126,7 +139,8 @@ void main() {
       await tester.tap(find.byTooltip('Barkod ile ekle'));
       await tester.pumpAndSettle();
 
-      final qty = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == 'Miktar');
+      final qty = find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.hintText == 'Miktar');
       expect(tester.widget<TextField>(qty.first).controller!.text, '2');
     });
 
@@ -150,14 +164,16 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       if (sl.isRegistered<DioClient>()) sl.unregister<DioClient>();
       final client = DioClient(TokenStorage(secureEnabled: false));
-      api = _FakeProductsApi([...MockOrderRepository.defaultProducts, _implant]);
+      api =
+          _FakeProductsApi([...MockOrderRepository.defaultProducts, _implant]);
       client.dio.httpClientAdapter = api;
       sl.registerSingleton<DioClient>(client);
     });
 
     tearDown(() => sl.unregister<DioClient>());
 
-    testWidgets('okutulan DataMatrix urunu secer ve teklife ekler', (tester) async {
+    testWidgets('okutulan DataMatrix urunu secer ve teklife ekler',
+        (tester) async {
       final repo = MockOrderRepository();
       debugBarcodeScanner = (_) async => _raw;
       await _pumpForm(tester, repo);
@@ -177,13 +193,16 @@ void main() {
       expect(_rowWith('s-Clean'), findsWidgets);
     });
 
-    testWidgets('etiketteki uzun kod arama kutusuna yazilinca da bulunur', (tester) async {
+    testWidgets('etiketteki uzun kod arama kutusuna yazilinca da bulunur',
+        (tester) async {
       final repo = MockOrderRepository();
       await _pumpForm(tester, repo);
 
       await tester.tap(find.text('Ürün ekle'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Ürün adı, stok kodu veya barkod'), _hri);
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Ürün adı, stok kodu veya barkod'),
+          _hri);
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 

@@ -25,8 +25,10 @@ String moneyShort(num? v, {String symbol = '₺'}) {
 }
 
 /// Para birimi koduna gore kisa tutar (TRY -> ₺).
-String moneyShortCur(num? v, String? currency) =>
-    moneyShort(v, symbol: currency == null || currency.isEmpty || currency == 'TRY' ? '₺' : currency);
+String moneyShortCur(num? v, String? currency) => moneyShort(v,
+    symbol: currency == null || currency.isEmpty || currency == 'TRY'
+        ? '₺'
+        : currency);
 
 /// Kisa sayi: 12.400 -> "12,4 B", 980 -> "980".
 String numShort(num? v) {
@@ -34,7 +36,20 @@ String numShort(num? v) {
   return s.trimRight();
 }
 
-const _shortMonthsTr = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const _shortMonthsTr = [
+  'Oca',
+  'Şub',
+  'Mar',
+  'Nis',
+  'May',
+  'Haz',
+  'Tem',
+  'Ağu',
+  'Eyl',
+  'Eki',
+  'Kas',
+  'Ara'
+];
 
 /// ISO tarih -> "15 Eki" (yerel saat). Gecersizse bos.
 String shortDate(Object? iso) {
@@ -48,7 +63,9 @@ int daysSince(Object? iso, {DateTime? now}) {
   final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
   if (d == null) return 0;
   final n = now ?? DateTime.now();
-  return DateTime(n.year, n.month, n.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+  return DateTime(n.year, n.month, n.day)
+      .difference(DateTime(d.year, d.month, d.day))
+      .inDays;
 }
 
 /// Onceki doneme gore yuzde degisim. Onceki 0 ise (karsilastirma anlamsiz) null.
@@ -87,7 +104,8 @@ List<double> cumulative(List<double> v) {
 
 /// Turkce buyuk harf: "ziyaret" -> "ZİYARET", "kısmi" -> "KISMİ"
 /// (Dart'in toUpperCase'i i -> I yapar).
-String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+String trUpper(String s) =>
+    s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
 
 /// En cok satanlar notu: "12 satış · 2 iade" (iade yoksa yalniz satis).
 String soldReturnedNote(num sold, num returned) {

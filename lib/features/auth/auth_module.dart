@@ -19,23 +19,33 @@ class AuthRoutes {
 
 /// Kabuk disindaki ust-seviye auth rotalari.
 List<RouteBase> authRoutes() => [
-      GoRoute(path: AuthRoutes.splash, pageBuilder: (_, s) => fadePage(s, const SplashPage())),
-      GoRoute(path: AuthRoutes.login, pageBuilder: (_, s) => fadePage(s, const LoginPage())),
-      GoRoute(path: AuthRoutes.register, pageBuilder: (_, s) => fadePage(s, const RegisterPage())),
+      GoRoute(
+          path: AuthRoutes.splash,
+          pageBuilder: (_, s) => fadePage(s, const SplashPage())),
+      GoRoute(
+          path: AuthRoutes.login,
+          pageBuilder: (_, s) => fadePage(s, const LoginPage())),
+      GoRoute(
+          path: AuthRoutes.register,
+          pageBuilder: (_, s) => fadePage(s, const RegisterPage())),
       GoRoute(
         path: AuthRoutes.otp,
-        pageBuilder: (_, s) => fadePage(s, OtpPage(email: (s.extra as String?) ?? '')),
+        pageBuilder: (_, s) =>
+            fadePage(s, OtpPage(email: (s.extra as String?) ?? '')),
       ),
     ];
 
-String _withFrom(String path, String? from) =>
-    from == null ? path : Uri(path: path, queryParameters: {'from': from}).toString();
+String _withFrom(String path, String? from) => from == null
+    ? path
+    : Uri(path: path, queryParameters: {'from': from}).toString();
 
 extension AuthNav on BuildContext {
   /// Giris sonrasi donulecek hedef (`?from=`); auth sayfalari arasinda tasinir.
   String? get resumeFrom => GoRouterState.of(this).uri.queryParameters['from'];
 
   void goLogin() => go(AuthRoutes.login);
-  void pushRegister({String? from}) => push(_withFrom(AuthRoutes.register, from));
-  void goOtp(String email, {String? from}) => go(_withFrom(AuthRoutes.otp, from), extra: email);
+  void pushRegister({String? from}) =>
+      push(_withFrom(AuthRoutes.register, from));
+  void goOtp(String email, {String? from}) =>
+      go(_withFrom(AuthRoutes.otp, from), extra: email);
 }

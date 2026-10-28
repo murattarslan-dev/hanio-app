@@ -32,7 +32,8 @@ class KpiData {
   dynamic operator [](String k) => raw?[k];
   double d(String k) => kd(raw?[k]);
   int i(String k) => ki(raw?[k]);
-  Map<String, dynamic> m(String k) => raw?[k] is Map ? Map<String, dynamic>.from(raw![k] as Map) : const {};
+  Map<String, dynamic> m(String k) =>
+      raw?[k] is Map ? Map<String, dynamic>.from(raw![k] as Map) : const {};
   List<Map<String, dynamic>> items([String k = 'items']) => kml(raw?[k]);
 
   /// Stat sekli: {value, prev, series:{labels, values}}
@@ -40,7 +41,8 @@ class KpiData {
   List<String> get seriesLabels => ksl(m('series')['labels']);
 }
 
-typedef KpiBuilder = Widget Function(BuildContext context, KpiSize size, KpiData data);
+typedef KpiBuilder = Widget Function(
+    BuildContext context, KpiSize size, KpiData data);
 
 /// Katalogdaki tek kart tanimi. [id] API'deki metrik anahtariyla aynidir.
 class KpiDef {
@@ -73,7 +75,12 @@ class KpiDef {
 
 /// Karti kabuguyla birlikte cizer (yukleniyor / hata durumlari dahil).
 class KpiCardView extends StatelessWidget {
-  const KpiCardView({super.key, required this.def, required this.size, required this.data, this.interactive = true});
+  const KpiCardView(
+      {super.key,
+      required this.def,
+      required this.size,
+      required this.data,
+      this.interactive = true});
   final KpiDef def;
   final KpiSize size;
   final KpiData data;
@@ -84,7 +91,11 @@ class KpiCardView extends StatelessWidget {
     final Widget body;
     if (data.raw == null) {
       body = data.loading
-          ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+          ? const Center(
+              child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2)))
           : const KpiEmpty(text: '—');
     } else if (data.failed) {
       body = const KpiEmpty(text: 'Hesaplanamadı');
@@ -96,7 +107,8 @@ class KpiCardView extends StatelessWidget {
       icon: def.icon,
       snapshot: def.snapshot,
       compact: size == KpiSize.s,
-      onTap: interactive && def.onTap != null ? () => def.onTap!(context) : null,
+      onTap:
+          interactive && def.onTap != null ? () => def.onTap!(context) : null,
       child: body,
     );
   }

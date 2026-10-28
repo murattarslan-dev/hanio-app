@@ -46,7 +46,8 @@ class WarehouseListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, filter, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, filter, page, pageSize, total, error];
 }
 
 class WarehouseListCubit extends Cubit<WarehouseListState> {
@@ -59,10 +60,13 @@ class WarehouseListCubit extends Cubit<WarehouseListState> {
   Future<void> load() async {
     emit(state.copyWith(status: WarehouseListStatus.loading));
     try {
-      final r = await _repo.list(type: state.filter, page: state.page, limit: state.pageSize);
-      emit(state.copyWith(status: WarehouseListStatus.loaded, items: r.items, total: r.total));
+      final r = await _repo.list(
+          type: state.filter, page: state.page, limit: state.pageSize);
+      emit(state.copyWith(
+          status: WarehouseListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
-      emit(state.copyWith(status: WarehouseListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: WarehouseListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

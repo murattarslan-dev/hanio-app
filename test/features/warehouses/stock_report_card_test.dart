@@ -8,7 +8,8 @@ import 'package:hanio_app/features/warehouses/presentation/widgets/stock_report_
 
 import 'mock_warehouse_repository.dart';
 
-Future<WarehouseReportCubit> _pump(WidgetTester tester, MockWarehouseRepository repo) async {
+Future<WarehouseReportCubit> _pump(
+    WidgetTester tester, MockWarehouseRepository repo) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -27,14 +28,20 @@ Future<WarehouseReportCubit> _pump(WidgetTester tester, MockWarehouseRepository 
 }
 
 void main() {
-  testWidgets('grafik, lejant (ad + guncel miktar) ve varsayilan bilgi notu', (tester) async {
-    await _pump(tester, MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(7)}));
+  testWidgets('grafik, lejant (ad + guncel miktar) ve varsayilan bilgi notu',
+      (tester) async {
+    await _pump(
+        tester,
+        MockWarehouseRepository(
+            histories: {StockGroup.product: sampleHistory(7)}));
 
     expect(find.byType(StockLineChart), findsOneWidget);
     expect(find.text('Seri 0'), findsOneWidget);
     expect(find.text('70'), findsOneWidget);
     expect(find.text('Seri 5'), findsNothing); // ilk 5 disinda
-    expect(find.textContaining('En yüksek stoklu 5 ürün gösteriliyor · toplam 7'), findsOneWidget);
+    expect(
+        find.textContaining('En yüksek stoklu 5 ürün gösteriliyor · toplam 7'),
+        findsOneWidget);
   });
 
   testWidgets('Kategori cipi kategori gruplamasini yukler', (tester) async {
@@ -51,7 +58,10 @@ void main() {
   });
 
   testWidgets('filtre penceresinde secim yapilip uygulanir', (tester) async {
-    final cubit = await _pump(tester, MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(6)}));
+    final cubit = await _pump(
+        tester,
+        MockWarehouseRepository(
+            histories: {StockGroup.product: sampleHistory(6)}));
 
     await tester.tap(find.text('Filtrele'));
     await tester.pumpAndSettle();

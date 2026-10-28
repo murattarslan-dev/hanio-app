@@ -103,7 +103,8 @@ class _RegisterFormState extends State<RegisterForm> {
                     : () => context.read<LoginCubit>().register(
                           companyName: _company.text.trim(),
                           ownerName:
-                              '${_first.text.trim()} ${_last.text.trim()}'.trim(),
+                              '${_first.text.trim()} ${_last.text.trim()}'
+                                  .trim(),
                           email: _email.text.trim(),
                         ),
                 child: Container(

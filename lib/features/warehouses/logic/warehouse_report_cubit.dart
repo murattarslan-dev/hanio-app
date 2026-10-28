@@ -73,11 +73,13 @@ class WarehouseReportState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, group, range, history, selected, slots, error];
+  List<Object?> get props =>
+      [status, group, range, history, selected, slots, error];
 }
 
 class WarehouseReportCubit extends Cubit<WarehouseReportState> {
-  WarehouseReportCubit(this._repo, this.id) : super(const WarehouseReportState()) {
+  WarehouseReportCubit(this._repo, this.id)
+      : super(const WarehouseReportState()) {
     load();
   }
 
@@ -90,18 +92,25 @@ class WarehouseReportCubit extends Cubit<WarehouseReportState> {
     final group = state.group, range = state.range;
     try {
       final h = await _repo.stockHistory(id, group: group, range: range);
-      if (isClosed || group != state.group || range != state.range) return; // eski yanit
+      if (isClosed || group != state.group || range != state.range) {
+        return; // eski yanit
+      }
       emit(state.copyWith(status: WarehouseReportStatus.loaded, history: h));
     } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(status: WarehouseReportStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: WarehouseReportStatus.error, error: apiErrorMessage(e)));
     }
   }
 
   /// Gruplama degisince secim sifirlanir (anahtarlar farkli turden).
   void setGroup(StockGroup g) {
     if (g == state.group) return;
-    emit(state.copyWith(group: g, history: StockHistory.empty, selected: () => null, slots: const {}));
+    emit(state.copyWith(
+        group: g,
+        history: StockHistory.empty,
+        selected: () => null,
+        slots: const {}));
     load();
   }
 
@@ -114,7 +123,9 @@ class WarehouseReportCubit extends Cubit<WarehouseReportState> {
   /// Secili serileri ayarlar; bos ya da null -> varsayilan. En fazla
   /// [kMaxReportSeries] seri tutulur.
   void setSelected(Set<String>? keys) {
-    final v = (keys == null || keys.isEmpty) ? null : keys.take(kMaxReportSeries).toSet();
+    final v = (keys == null || keys.isEmpty)
+        ? null
+        : keys.take(kMaxReportSeries).toSet();
     if (v == null) {
       emit(state.copyWith(selected: () => null, slots: const {}));
       return;
@@ -123,7 +134,10 @@ class WarehouseReportCubit extends Cubit<WarehouseReportState> {
     final prev = state.selected == null
         ? {for (final s in state.visible) s.key: state.colorIndexOf(s.key)}
         : state.slots;
-    final slots = {for (final k in v) if (prev.containsKey(k)) k: prev[k]!};
+    final slots = {
+      for (final k in v)
+        if (prev.containsKey(k)) k: prev[k]!
+    };
     for (final k in v) {
       if (slots.containsKey(k)) continue;
       var free = 0;

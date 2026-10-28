@@ -43,7 +43,8 @@ class LocationPickerField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.place_outlined, color: has ? scheme.primary : scheme.outline, size: 20),
+          Icon(Icons.place_outlined,
+              color: has ? scheme.primary : scheme.outline, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -66,7 +67,9 @@ class LocationPickerField extends StatelessWidget {
                       context,
                       initial: has ? LatLng(lat!, lng!) : null,
                     );
-                    if (picked != null) onChanged(picked.latitude, picked.longitude);
+                    if (picked != null) {
+                      onChanged(picked.latitude, picked.longitude);
+                    }
                   }
                 : null,
             icon: const Icon(Icons.map_outlined, size: 18),
@@ -80,7 +83,8 @@ class LocationPickerField extends StatelessWidget {
 
 /// Detay ekranlarinda konum onizlemesi (kucuk, etkilesimsiz harita).
 class LocationPreview extends StatelessWidget {
-  const LocationPreview({super.key, required this.lat, required this.lng, this.height = 160});
+  const LocationPreview(
+      {super.key, required this.lat, required this.lng, this.height = 160});
 
   final double lat;
   final double lng;
@@ -97,16 +101,20 @@ class LocationPreview extends StatelessWidget {
           options: MapOptions(
             initialCenter: point,
             initialZoom: 15,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+            interactionOptions:
+                const InteractionOptions(flags: InteractiveFlag.none),
           ),
           children: [
-            TileLayer(urlTemplate: _tileUrl, userAgentPackageName: 'com.murattarslan.hanio'),
+            TileLayer(
+                urlTemplate: _tileUrl,
+                userAgentPackageName: 'com.murattarslan.hanio'),
             MarkerLayer(markers: [
               Marker(
                 point: point,
                 width: 40,
                 height: 40,
-                child: const Icon(Icons.location_on, color: Color(0xFFDC2626), size: 36),
+                child: const Icon(Icons.location_on,
+                    color: Color(0xFFDC2626), size: 36),
               ),
             ]),
           ],
@@ -149,7 +157,8 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
       }
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
         _snack('Konum izni verilmedi');
         return;
       }
@@ -196,7 +205,8 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                   ),
                   children: [
                     TileLayer(
-                        urlTemplate: _tileUrl, userAgentPackageName: 'com.murattarslan.hanio'),
+                        urlTemplate: _tileUrl,
+                        userAgentPackageName: 'com.murattarslan.hanio'),
                     MarkerLayer(markers: [
                       Marker(
                         point: _selected,
@@ -216,7 +226,9 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                     onPressed: _locating ? null : _useMyLocation,
                     child: _locating
                         ? const SizedBox(
-                            height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.my_location),
                   ),
                 ),
@@ -228,7 +240,8 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                 Expanded(
                   child: Text(
                     '${_selected.latitude.toStringAsFixed(5)}, ${_selected.longitude.toStringAsFixed(5)}',
-                    style: TextStyle(color: Theme.of(context).colorScheme.outline),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.outline),
                   ),
                 ),
                 FilledButton.icon(

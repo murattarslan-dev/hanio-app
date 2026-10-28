@@ -15,7 +15,8 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 /// stack'te canli kaldigi icin BlocProvider yeniden calismiyor ve liste bayat
 /// kaliyordu.
 void main() {
-  GoRouter buildRouter(FutureOr<void> Function(BuildContext) onReappear) => GoRouter(
+  GoRouter buildRouter(FutureOr<void> Function(BuildContext) onReappear) =>
+      GoRouter(
         initialLocation: '/home/list',
         routes: [
           ShellRoute(
@@ -24,7 +25,8 @@ void main() {
             routes: [
               GoRoute(
                 path: '/home',
-                pageBuilder: (_, s) => fadePage(s, const Scaffold(body: Text('home'))),
+                pageBuilder: (_, s) =>
+                    fadePage(s, const Scaffold(body: Text('home'))),
                 routes: [
                   GoRoute(
                     path: 'list',
@@ -39,7 +41,9 @@ void main() {
                     routes: [
                       GoRoute(
                         path: 'detail',
-                        pageBuilder: (_, s) => fadePage(s, const Scaffold(body: Text('detail')), key: 'detail'),
+                        pageBuilder: (_, s) => fadePage(
+                            s, const Scaffold(body: Text('detail')),
+                            key: 'detail'),
                       ),
                     ],
                   ),
@@ -50,14 +54,17 @@ void main() {
         ],
       );
 
-  testWidgets('liste, detaydan context.go ile donunce yenilenir; push aninda yenilenmez', (tester) async {
+  testWidgets(
+      'liste, detaydan context.go ile donunce yenilenir; push aninda yenilenmez',
+      (tester) async {
     var reappearCount = 0;
     final router = buildRouter((_) => reappearCount++);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     expect(find.text('list'), findsOneWidget);
-    expect(reappearCount, 0, reason: 'ilk gosterimde onReappear tetiklenmemeli');
+    expect(reappearCount, 0,
+        reason: 'ilk gosterimde onReappear tetiklenmemeli');
 
     router.go('/home/list/detail');
     await tester.pumpAndSettle();
@@ -71,7 +78,9 @@ void main() {
         reason: 'context.go ile listeye donulunce liste yenilenmeli');
   });
 
-  testWidgets('liste, detaydan context.pop (appbar/donanim geri) ile donunce yenilenir', (tester) async {
+  testWidgets(
+      'liste, detaydan context.pop (appbar/donanim geri) ile donunce yenilenir',
+      (tester) async {
     var reappearCount = 0;
     final router = buildRouter((_) => reappearCount++);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -88,11 +97,14 @@ void main() {
         reason: 'pop ile geri donunce liste yenilenmeli');
   });
 
-  testWidgets('onReappear Future donerken ilerleme cubugu gorunur, bitince kaybolur', (tester) async {
+  testWidgets(
+      'onReappear Future donerken ilerleme cubugu gorunur, bitince kaybolur',
+      (tester) async {
     final completer = Completer<void>();
     final router = buildRouter((_) => completer.future);
     // _TopRefreshBar palette (accent) kullaniyor -> tema sart.
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router, theme: AppTheme.light()));
+    await tester.pumpWidget(
+        MaterialApp.router(routerConfig: router, theme: AppTheme.light()));
     await tester.pumpAndSettle();
 
     // Baslangicta yenileme yok -> cubuk yok.
@@ -100,7 +112,8 @@ void main() {
 
     router.go('/home/list/detail');
     await tester.pumpAndSettle();
-    router.go('/home/list'); // geri don -> onReappear tetiklenir, Future bekliyor
+    router
+        .go('/home/list'); // geri don -> onReappear tetiklenir, Future bekliyor
     await tester.pump();
 
     // Future daha tamamlanmadi -> ilerleme cubugu GORUNUR.

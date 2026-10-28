@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
-import '../../features/dashboard/presentation/widgets/profile_menu.dart' show initialsOf;
+import '../../features/dashboard/presentation/widgets/profile_menu.dart'
+    show initialsOf;
 import '../responsive/responsive_layout.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hanio_logo.dart';
@@ -14,7 +15,8 @@ import 'shell_actions.dart';
 import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
-import '../../features/notifications/logic/notification_labels.dart' show unreadBadgeText;
+import '../../features/notifications/logic/notification_labels.dart'
+    show unreadBadgeText;
 import '../../features/notifications/logic/unread_badge_cubit.dart';
 import '../../features/notifications/notifications_module.dart';
 import '../../features/orders/orders_module.dart';
@@ -50,7 +52,8 @@ class AppShell extends StatelessWidget {
 // ======================= Shell appbar (mobil, tek dis appbar) =======================
 /// home -> logo + "Hanio" (geri yok). Diger ekranlar -> geri + baslik.
 /// Geri: mumkunse stack pop, degilse /home.
-PreferredSizeWidget _shellAppBar(BuildContext context, String location, {List<Widget> actions = const []}) {
+PreferredSizeWidget _shellAppBar(BuildContext context, String location,
+    {List<Widget> actions = const []}) {
   final palette = context.palette;
   // Appbar + status bar teal. Home header (dashboard _TopBar) ile birebir ayni
   // renk: palette.primary. Boylece home'da appbar ile teal band arasinda dikis
@@ -147,10 +150,15 @@ String _shellTitleFor(String loc) {
   if (loc.startsWith('/home/notifications/')) return 'Günlük Rapor';
   if (loc.startsWith('/home/m/payments/cash-accounts/')) return 'Hesap Detayı';
   if (loc.startsWith('/home/m/payments/checks')) {
-    return loc == '/home/m/payments/checks' ? 'Çek/Senet Portföyü' : 'Çek/Senet';
+    return loc == '/home/m/payments/checks'
+        ? 'Çek/Senet Portföyü'
+        : 'Çek/Senet';
   }
   if (loc.startsWith('/home/m/')) {
-    final parts = loc.split('/').where((s) => s.isNotEmpty).toList(); // [home, m, <key>, ...]
+    final parts = loc
+        .split('/')
+        .where((s) => s.isNotEmpty)
+        .toList(); // [home, m, <key>, ...]
     final key = parts.length > 2 ? parts[2] : '';
     final base = moduleByKey(key)?.title ?? key;
     if (parts.length <= 3) return base;
@@ -193,7 +201,8 @@ class _MobileShellState extends State<_MobileShell> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
       builder: (sheetCtx) => ClipRRect(
         // Yuvarlak ust koseleri kendimiz kirpiyoruz ki doku tasmasin/koseler
         // kaybolmasin. Handle da icerikte (dokunun ustunde).
@@ -229,12 +238,16 @@ class _MobileShellState extends State<_MobileShell> {
     final mq = MediaQuery.of(context);
     final showHub = shellShowsHub(widget.location) && mq.viewInsets.bottom == 0;
     final inset = showHub
-        ? HubInset.hubHeight + HubInset.hubBottom + HubInset.gap + mq.viewPadding.bottom
+        ? HubInset.hubHeight +
+            HubInset.hubBottom +
+            HubInset.gap +
+            mq.viewPadding.bottom
         : 0.0;
     return ListenableBuilder(
       listenable: _actions,
       builder: (context, _) => Scaffold(
-        appBar: _shellAppBar(context, widget.location, actions: _actions.actionsFor(widget.location)),
+        appBar: _shellAppBar(context, widget.location,
+            actions: _actions.actionsFor(widget.location)),
         body: Stack(children: [
           Positioned.fill(
             child: ShellActionsScope(
@@ -244,7 +257,9 @@ class _MobileShellState extends State<_MobileShell> {
           ),
           if (showHub)
             Positioned(
-              left: 0, right: 0, bottom: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
               child: SafeArea(
                 top: false,
                 child: Padding(
@@ -276,7 +291,11 @@ class _MobileShellState extends State<_MobileShell> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.home_outlined, color: Colors.white, size: 18),
                 SizedBox(width: 9),
-                Text('Anasayfa', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14.5)),
+                Text('Anasayfa',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5)),
               ]),
             ),
           ),
@@ -286,7 +305,11 @@ class _MobileShellState extends State<_MobileShell> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => _openMenu(context),
-              child: const SizedBox(width: 44, height: 44, child: Icon(Icons.grid_view_rounded, color: Colors.white, size: 20)),
+              child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(Icons.grid_view_rounded,
+                      color: Colors.white, size: 20)),
             ),
           ),
         ]),
@@ -320,7 +343,12 @@ class _MenuSheet extends StatelessWidget {
 
     Widget sectionLabel(String t) => Padding(
           padding: const EdgeInsets.only(bottom: 11),
-          child: Text(t.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: scheme.outline)),
+          child: Text(t.toUpperCase(),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                  color: scheme.outline)),
         );
 
     final mods = <(IconData, String, String)>[
@@ -331,65 +359,92 @@ class _MenuSheet extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // suruklenebilir tutamac (dokunun ustunde)
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 5,
-                      margin: const EdgeInsets.only(top: 8, bottom: 14),
-                      decoration: BoxDecoration(
-                        color: scheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  // profil
-                  Material(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => onGo(SettingsRoutes.settings),
-                      child: Padding(
-                        padding: const EdgeInsets.all(13),
-                        child: Row(children: [
-                          CircleAvatar(radius: 23, backgroundColor: p.primary, child: Text(initialsOf(user?.name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                          const SizedBox(width: 13),
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(user?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-                            Text('Rol: ${user?.role ?? '-'}', style: TextStyle(fontSize: 12.5, color: scheme.outline)),
-                          ])),
-                          Icon(Icons.chevron_right, color: scheme.outline),
-                        ]),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  sectionLabel('Hızlı işlemler'),
-                  GridView.count(
-                    crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 3.6,
-                    children: [
-                      for (final q in _quick)
-                        _tileBtn(context, () => onGo(q.$3), chip(q.$1), q.$2),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  sectionLabel('Modüller'),
-                  GridView.count(
-                    crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.95,
-                    children: [
-                      for (final m in mods)
-                        _modBtn(context, () => onGo(m.$3), chip(m.$1), m.$2),
-                    ],
-                  ),
-      ]),
+      child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // suruklenebilir tutamac (dokunun ustunde)
+            Center(
+              child: Container(
+                width: 42,
+                height: 5,
+                margin: const EdgeInsets.only(top: 8, bottom: 14),
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            // profil
+            Material(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onGo(SettingsRoutes.settings),
+                child: Padding(
+                  padding: const EdgeInsets.all(13),
+                  child: Row(children: [
+                    CircleAvatar(
+                        radius: 23,
+                        backgroundColor: p.primary,
+                        child: Text(initialsOf(user?.name),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800))),
+                    const SizedBox(width: 13),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(user?.name ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, fontSize: 15.5)),
+                          Text('Rol: ${user?.role ?? '-'}',
+                              style: TextStyle(
+                                  fontSize: 12.5, color: scheme.outline)),
+                        ])),
+                    Icon(Icons.chevron_right, color: scheme.outline),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            sectionLabel('Hızlı işlemler'),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 3.6,
+              children: [
+                for (final q in _quick)
+                  _tileBtn(context, () => onGo(q.$3), chip(q.$1), q.$2),
+              ],
+            ),
+            const SizedBox(height: 20),
+            sectionLabel('Modüller'),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.95,
+              children: [
+                for (final m in mods)
+                  _modBtn(context, () => onGo(m.$3), chip(m.$1), m.$2),
+              ],
+            ),
+          ]),
     );
   }
 
-  Widget _tileBtn(BuildContext context, VoidCallback onTap, Widget chip, String label) {
+  Widget _tileBtn(
+      BuildContext context, VoidCallback onTap, Widget chip, String label) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.surfaceContainerHighest,
@@ -402,14 +457,20 @@ class _MenuSheet extends StatelessWidget {
           child: Row(children: [
             chip,
             const SizedBox(width: 10),
-            Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            Expanded(
+                child: Text(label,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis)),
           ]),
         ),
       ),
     );
   }
 
-  Widget _modBtn(BuildContext context, VoidCallback onTap, Widget chip, String label) {
+  Widget _modBtn(
+      BuildContext context, VoidCallback onTap, Widget chip, String label) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.surfaceContainerHighest,
@@ -422,13 +483,17 @@ class _MenuSheet extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             chip,
             const SizedBox(height: 8),
-            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+            Text(label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 11.5, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
     );
   }
-
 }
 
 // ======================= WIDE: üst teal band =======================
@@ -457,7 +522,8 @@ class _TopBand extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(right: 3),
         child: Material(
-          color: sel ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
+          color:
+              sel ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -465,9 +531,15 @@ class _TopBand extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 17, color: Colors.white.withValues(alpha: sel ? 1 : 0.82)),
+                Icon(icon,
+                    size: 17,
+                    color: Colors.white.withValues(alpha: sel ? 1 : 0.82)),
                 const SizedBox(width: 7),
-                Text(label, style: TextStyle(color: Colors.white.withValues(alpha: sel ? 1 : 0.82), fontWeight: FontWeight.w700, fontSize: 13.5)),
+                Text(label,
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: sel ? 1 : 0.82),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5)),
               ]),
             ),
           ),
@@ -483,7 +555,10 @@ class _TopBand extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: onTap,
-              child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white, size: 18)),
+              child: SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Icon(icon, color: Colors.white, size: 18)),
             ),
           ),
         );
@@ -493,22 +568,34 @@ class _TopBand extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
       child: Row(children: [
         Container(
-          width: 38, height: 38,
-          decoration: BoxDecoration(color: const Color(0xFF0C3A30), borderRadius: BorderRadius.circular(12)),
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+              color: const Color(0xFF0C3A30),
+              borderRadius: BorderRadius.circular(12)),
           alignment: Alignment.center,
           child: const HanioLogo(size: 22, color: Color(0xFF57C79A)),
         ),
         const SizedBox(width: 11),
-        const Text('Hanio', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+        const Text('Hanio',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3)),
         const SizedBox(width: 16),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(children: [for (final it in items) navBtn(it.$1, it.$2, it.$3)]),
+            child: Row(children: [
+              for (final it in items) navBtn(it.$1, it.$2, it.$3)
+            ]),
           ),
         ),
         iconBtn(Icons.search, () {}),
-        _BellBadge(child: iconBtn(Icons.notifications_outlined, () => context.goNotifications())),
+        _BellBadge(
+            child: iconBtn(
+                Icons.notifications_outlined, () => context.goNotifications())),
         Container(
           margin: const EdgeInsets.only(left: 8),
           child: Material(
@@ -518,8 +605,14 @@ class _TopBand extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: () => context.goSettings(),
               child: SizedBox(
-                width: 42, height: 42,
-                child: Center(child: Text(initialsOf(user?.name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+                width: 42,
+                height: 42,
+                child: Center(
+                    child: Text(initialsOf(user?.name),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14))),
               ),
             ),
           ),

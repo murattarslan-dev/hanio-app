@@ -6,7 +6,8 @@ import '../network/file_links.dart';
 /// once kisa omurlu link alinir; herkese acik URL dogrudan yuklenir.
 /// Yukleme hatasinda link onbellekten dusurulur, bir sonraki build yeniler.
 class PrivateImage extends StatelessWidget {
-  const PrivateImage(this.url, {super.key, this.width, this.height, this.fit, this.errorBuilder});
+  const PrivateImage(this.url,
+      {super.key, this.width, this.height, this.fit, this.errorBuilder});
 
   final String url;
   final double? width;
@@ -21,7 +22,8 @@ class PrivateImage extends StatelessWidget {
         fit: fit,
         errorBuilder: (ctx, err, st) {
           FileLinks.instance.invalidate(url);
-          return errorBuilder?.call(ctx, err, st) ?? SizedBox(width: width, height: height);
+          return errorBuilder?.call(ctx, err, st) ??
+              SizedBox(width: width, height: height);
         },
       );
 
@@ -32,13 +34,18 @@ class PrivateImage extends StatelessWidget {
       future: FileLinks.instance.resolve(url),
       builder: (ctx, snap) {
         if (snap.hasError) {
-          return errorBuilder?.call(ctx, snap.error!, snap.stackTrace) ?? SizedBox(width: width, height: height);
+          return errorBuilder?.call(ctx, snap.error!, snap.stackTrace) ??
+              SizedBox(width: width, height: height);
         }
         if (!snap.hasData) {
           return SizedBox(
             width: width,
             height: height,
-            child: const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+            child: const Center(
+                child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))),
           );
         }
         return _img(snap.data!);

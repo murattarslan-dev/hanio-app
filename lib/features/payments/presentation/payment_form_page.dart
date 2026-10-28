@@ -28,7 +28,8 @@ class _Alloc {
   final Map<String, dynamic> inst;
   final TextEditingController amountC = TextEditingController();
   _Alloc(this.inst);
-  double get remaining => (inst['remaining'] is num) ? (inst['remaining'] as num).toDouble() : 0;
+  double get remaining =>
+      (inst['remaining'] is num) ? (inst['remaining'] as num).toDouble() : 0;
   double get amount => double.tryParse(unformatInput(amountC.text)) ?? 0;
   void dispose() => amountC.dispose();
 }
@@ -155,11 +156,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   double get _amount => _endorseMode
-      ? _picked.fold(0.0, (s, c) => s + ((c['amount'] as num?)?.toDouble() ?? 0))
+      ? _picked.fold(
+          0.0, (s, c) => s + ((c['amount'] as num?)?.toDouble() ?? 0))
       : double.tryParse(unformatInput(_amountC.text)) ?? 0;
 
   /// Ciroda para birimi senetlerden gelir.
-  String get _cur => _endorseMode && _picked.isNotEmpty ? (_picked.first['currency'] ?? 'TRY').toString() : _currency;
+  String get _cur => _endorseMode && _picked.isNotEmpty
+      ? (_picked.first['currency'] ?? 'TRY').toString()
+      : _currency;
 
   /// Yon/yontem degisince: ciro modunda portfoydeki uygun senetleri getir.
   Future<void> _setMode({String? direction, String? method}) async {
@@ -178,7 +182,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!mounted) return;
       setState(() {
         _endorsable = list;
-        _selectedNotes.removeWhere((id) => !list.any((c) => '${c['id']}' == id));
+        _selectedNotes
+            .removeWhere((id) => !list.any((c) => '${c['id']}' == id));
         _loadingNotes = false;
       });
     } catch (e) {
@@ -187,6 +192,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       _snack(apiErrorMessage(e));
     }
   }
+
   double get _allocated => _allocs.fold(0, (s, a) => s + a.amount);
 
   Future<void> _onCustomer(String? id) async {
@@ -250,17 +256,27 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     }
   }
 
-  String _iso(DateTime d) => '${d.toIso8601String().split('T').first}T00:00:00Z';
+  String _iso(DateTime d) =>
+      '${d.toIso8601String().split('T').first}T00:00:00Z';
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack(_direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç');
+    if (_customerId == null) {
+      return _snack(_direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç');
+    }
     final noteName = _method == 'check' ? 'çek' : 'senet';
-    if (_endorseMode && _picked.isEmpty) return _snack('Portföyden verilecek $noteName seç');
+    if (_endorseMode && _picked.isEmpty) {
+      return _snack('Portföyden verilecek $noteName seç');
+    }
     if (_amount <= 0) return _snack('Tutar gir');
-    if (!_endorseMode && _currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
-    if (_isNote && !_endorseMode && _checkDue == null) return _snack('Vade tarihi seç');
+    if (!_endorseMode && _currency != 'TRY' && _fxRate <= 0) {
+      return _snack('Kur girin');
+    }
+    if (_isNote && !_endorseMode && _checkDue == null) {
+      return _snack('Vade tarihi seç');
+    }
     if (_allocated - _amount > 0.05) {
-      return _snack('Dagitim (${money(_allocated)}) tutardan (${money(_amount)}) fazla olamaz');
+      return _snack(
+          'Dagitim (${money(_allocated)}) tutardan (${money(_amount)}) fazla olamaz');
     }
     final allocations = [
       for (final a in _allocs)
@@ -282,10 +298,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (allocations.isNotEmpty) 'allocations': allocations,
       if (_isNote && !_endorseMode)
         'check': {
-          if (_checkNoC.text.trim().isNotEmpty) 'check_no': _checkNoC.text.trim(),
-          if (_method == 'check' && _bankC.text.trim().isNotEmpty) 'bank_name': _bankC.text.trim(),
-          if (_drawerC.text.trim().isNotEmpty) 'drawer_name': _drawerC.text.trim(),
-          if (_method == 'promissory_note' && _guarantorC.text.trim().isNotEmpty)
+          if (_checkNoC.text.trim().isNotEmpty)
+            'check_no': _checkNoC.text.trim(),
+          if (_method == 'check' && _bankC.text.trim().isNotEmpty)
+            'bank_name': _bankC.text.trim(),
+          if (_drawerC.text.trim().isNotEmpty)
+            'drawer_name': _drawerC.text.trim(),
+          if (_method == 'promissory_note' &&
+              _guarantorC.text.trim().isNotEmpty)
             'guarantor_name': _guarantorC.text.trim(),
           if (_checkDue != null) 'due_date': _iso(_checkDue!),
           'amount': _amount,
@@ -336,7 +356,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       ),
       child: Row(children: [
         Text(_direction == 'out' ? 'Yeni ödeme' : 'Yeni tahsilat',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: TextStyle(
+                fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
         const Spacer(),
         IconButton(
           icon: Icon(Icons.close, color: p.ink2),
@@ -361,7 +382,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   Widget _fieldLabel(String t) {
     final p = context.palette;
     return Text(t,
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2));
+        style: TextStyle(
+            fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2));
   }
 
   Widget _labeled(String label, Widget child) => Column(
@@ -383,9 +405,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       hintStyle: TextStyle(color: p.ink3),
       contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: p.line2)),
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: p.line2)),
       enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(11), borderSide: BorderSide(color: p.line2)),
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide(color: p.line2)),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(11),
           borderSide: BorderSide(color: p.primary, width: 1.5)),
@@ -461,7 +485,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           border: Border.all(color: p.line2),
         ),
         child: Row(children: [
-          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: p.onSurface))),
+          Expanded(
+              child: Text(text,
+                  style: TextStyle(fontSize: 14, color: p.onSurface))),
           Icon(Icons.calendar_today_outlined, size: 18, color: p.ink3),
         ]),
       ),
@@ -473,13 +499,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     return HanioBottomBar(
       child: Row(children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Dağıtılan: ${money(_allocated, currency: _cur)}',
                 style: TextStyle(color: p.ink3, fontSize: 12)),
             const SizedBox(height: 2),
             Text(money(_amount, currency: _cur),
                 style: TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w800, color: p.primaryInk)),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.primaryInk)),
           ]),
         ),
         const SizedBox(width: 12),
@@ -491,8 +520,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             backgroundColor: p.surfaceAlt,
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle:
+                const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
           ),
           child: const Text('İptal'),
         ),
@@ -501,7 +532,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           onPressed: _submitting ? null : _submit,
           child: _submitting
               ? const SizedBox(
-                  height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ]),
@@ -541,7 +574,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             decoration: _dec(hint: 'Seçin…'),
             items: [
               for (final e in _partners.entries)
-                DropdownMenuItem(value: e.key, child: Text(e.value.isEmpty ? e.key : e.value)),
+                DropdownMenuItem(
+                    value: e.key,
+                    child: Text(e.value.isEmpty ? e.key : e.value)),
             ],
             onChanged: _onCustomer,
           ),
@@ -550,23 +585,30 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
         // Tutar (ciroda secilen senetlerin toplami)
         if (_endorseMode)
-          _labeled('Tutar', _readOnlyBox(money(_amount, currency: _cur), 'Seçilen ${_method == 'check' ? 'çeklerin' : 'senetlerin'} toplamı'))
+          _labeled(
+              'Tutar',
+              _readOnlyBox(money(_amount, currency: _cur),
+                  'Seçilen ${_method == 'check' ? 'çeklerin' : 'senetlerin'} toplamı'))
         else
           _labeled('Tutar', _numField(_amountC, 'Tutar')),
         const SizedBox(height: 12),
 
         // Doviz cipleri
-        if (!_endorseMode) _labeled(
-          'Döviz',
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in const ['TRY', 'USD', 'EUR'])
-                _pill(label: c, selected: _currency == c, onTap: () => _onCurrency(c)),
-            ],
+        if (!_endorseMode)
+          _labeled(
+            'Döviz',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in const ['TRY', 'USD', 'EUR'])
+                  _pill(
+                      label: c,
+                      selected: _currency == c,
+                      onTap: () => _onCurrency(c)),
+              ],
+            ),
           ),
-        ),
         if (!_endorseMode && _currency != 'TRY') ...[
           const SizedBox(height: 12),
           _labeled('Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
@@ -602,45 +644,51 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               ? 'Seçilen ${_method == 'check' ? 'çekler' : 'senetler'} Çek/Senet Portföyü hesabından çıkar, tedarikçinin borcundan düşülür.'
               : '${_method == 'check' ? 'Çek' : 'Senet'} Çek/Senet Portföyü hesabına girer; vadesinden önce tedarikçiye verilebilir.')
         else
-        _labeled(
-          'Kasa/Hesap',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: _accountId,
-                isExpanded: true,
-                decoration: _dec(hint: 'Seçilmedi'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Seçilmedi')),
-                  for (final a in _accounts)
-                    DropdownMenuItem(
-                        value: a['id'].toString(), child: Text((a['name'] ?? '').toString())),
-                ],
-                onChanged: (v) => setState(() => _accountId = v),
-              ),
-              if (_accounts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text('Kasa yok — üst menüden ekleyebilirsin',
-                      style: TextStyle(fontSize: 12, color: p.ink3)),
+          _labeled(
+            'Kasa/Hesap',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: _accountId,
+                  isExpanded: true,
+                  decoration: _dec(hint: 'Seçilmedi'),
+                  items: [
+                    const DropdownMenuItem(
+                        value: null, child: Text('Seçilmedi')),
+                    for (final a in _accounts)
+                      DropdownMenuItem(
+                          value: a['id'].toString(),
+                          child: Text((a['name'] ?? '').toString())),
+                  ],
+                  onChanged: (v) => setState(() => _accountId = v),
                 ),
-            ],
+                if (_accounts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('Kasa yok — üst menüden ekleyebilirsin',
+                        style: TextStyle(fontSize: 12, color: p.ink3)),
+                  ),
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 12),
 
         // Tarih
-        _labeled('Tarih',
-            _dateField(_receivedAt.toIso8601String().split('T').first, () => _pickDate(false))),
+        _labeled(
+            'Tarih',
+            _dateField(_receivedAt.toIso8601String().split('T').first,
+                () => _pickDate(false))),
         const SizedBox(height: 12),
 
         // Referans
-        _labeled('Referans no', TextField(controller: _refC, decoration: _dec())),
+        _labeled(
+            'Referans no', TextField(controller: _refC, decoration: _dec())),
         const SizedBox(height: 12),
 
         // Not
-        _labeled('Not', TextField(controller: _noteC, maxLines: 3, decoration: _dec())),
+        _labeled('Not',
+            TextField(controller: _noteC, maxLines: 3, decoration: _dec())),
 
         // Cek/Senet: tahsilatta bilgiler + belgeler, odemede portfoyden secim
         if (_isNote && !_endorseMode) ..._noteFields(),
@@ -661,7 +709,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         if (_customerId == null)
           _hintBox('Önce müşteri seç.')
         else if (_loadingInst)
-          const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator())
+          const Padding(
+              padding: EdgeInsets.all(8), child: LinearProgressIndicator())
         else if (_allocs.isEmpty)
           _hintBox('Açık taksit yok.')
         else
@@ -676,26 +725,37 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       const SizedBox(height: 20),
       _sectionLabel(senet ? 'Senet' : 'Çek'),
       const SizedBox(height: 10),
-      _labeled(senet ? 'Senet no' : 'Çek no', TextField(controller: _checkNoC, decoration: _dec())),
+      _labeled(senet ? 'Senet no' : 'Çek no',
+          TextField(controller: _checkNoC, decoration: _dec())),
       const SizedBox(height: 12),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (senet)
-          Expanded(child: _labeled('Borçlu', TextField(controller: _drawerC, decoration: _dec())))
+          Expanded(
+              child: _labeled('Borçlu',
+                  TextField(controller: _drawerC, decoration: _dec())))
         else ...[
-          Expanded(child: _labeled('Banka', TextField(controller: _bankC, decoration: _dec()))),
+          Expanded(
+              child: _labeled(
+                  'Banka', TextField(controller: _bankC, decoration: _dec()))),
           const SizedBox(width: 10),
-          Expanded(child: _labeled('Keşideci', TextField(controller: _drawerC, decoration: _dec()))),
+          Expanded(
+              child: _labeled('Keşideci',
+                  TextField(controller: _drawerC, decoration: _dec()))),
         ],
         if (senet) ...[
           const SizedBox(width: 10),
-          Expanded(child: _labeled('Kefil (opsiyonel)', TextField(controller: _guarantorC, decoration: _dec()))),
+          Expanded(
+              child: _labeled('Kefil (opsiyonel)',
+                  TextField(controller: _guarantorC, decoration: _dec()))),
         ],
       ]),
       const SizedBox(height: 12),
       _labeled(
         'Vade',
         _dateField(
-          _checkDue == null ? 'Seçilmedi' : _checkDue!.toIso8601String().split('T').first,
+          _checkDue == null
+              ? 'Seçilmedi'
+              : _checkDue!.toIso8601String().split('T').first,
           () => _pickDate(true),
         ),
       ),
@@ -720,11 +780,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       Row(children: [
         Expanded(child: _sectionLabel('Portföyden ver')),
         if (_selectedNotes.isNotEmpty)
-          Text('${_selectedNotes.length} seçili', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
+          Text('${_selectedNotes.length} seçili',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.primaryInk)),
       ]),
       const SizedBox(height: 8),
       if (_loadingNotes)
-        const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator())
+        const Padding(
+            padding: EdgeInsets.all(8), child: LinearProgressIndicator())
       else if (_endorsable.isEmpty)
         _hintBox('Portföyde vadesi gelmemiş $noun yok.')
       else
@@ -745,7 +810,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() => on ? _selectedNotes.remove(id) : _selectedNotes.add(id)),
+        onTap: () => setState(
+            () => on ? _selectedNotes.remove(id) : _selectedNotes.add(id)),
         child: Container(
           padding: const EdgeInsets.fromLTRB(6, 10, 14, 10),
           decoration: BoxDecoration(
@@ -756,23 +822,38 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           child: Row(children: [
             Checkbox(
               value: on,
-              onChanged: (v) => setState(() => v == true ? _selectedNotes.add(id) : _selectedNotes.remove(id)),
+              onChanged: (v) => setState(() => v == true
+                  ? _selectedNotes.add(id)
+                  : _selectedNotes.remove(id)),
             ),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(no.isEmpty ? (from.isEmpty ? 'Senet' : from) : no,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
-                const SizedBox(height: 2),
-                Text(
-                  [if (no.isNotEmpty && from.isNotEmpty) from, 'Vade $due${days == null ? '' : ' · ${dueText(days)}'}', if (files > 0) '$files belge']
-                      .join(' · '),
-                  style: TextStyle(fontSize: 12, color: p.ink3),
-                ),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(no.isEmpty ? (from.isEmpty ? 'Senet' : from) : no,
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: p.onSurface)),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (no.isNotEmpty && from.isNotEmpty) from,
+                        'Vade $due${days == null ? '' : ' · ${dueText(days)}'}',
+                        if (files > 0) '$files belge'
+                      ].join(' · '),
+                      style: TextStyle(fontSize: 12, color: p.ink3),
+                    ),
+                  ]),
             ),
             const SizedBox(width: 8),
-            Text(money(c['amount'], currency: (c['currency'] ?? 'TRY').toString()),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+            Text(
+                money(c['amount'],
+                    currency: (c['currency'] ?? 'TRY').toString()),
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
           ]),
         ),
       ),
@@ -790,7 +871,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(value,
+            style: TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
         Text(hint, style: TextStyle(fontSize: 11.5, color: p.ink3)),
       ]),
     );
@@ -801,11 +884,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+          color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(Icons.info_outline, size: 18, color: p.primaryInk),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
+        Expanded(
+            child: Text(text,
+                style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
       ]),
     );
   }
@@ -820,7 +906,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Text(text,
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: p.ink3)),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: p.ink3)),
     );
   }
 
@@ -846,11 +933,17 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       ),
       child: Row(children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${code.isEmpty ? 'Sipariş' : code}  ·  ${a.inst['seq'] ?? ''}. taksit',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                '${code.isEmpty ? 'Sipariş' : code}  ·  ${a.inst['seq'] ?? ''}. taksit',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
             const SizedBox(height: 3),
-            Text('Vade: $due  ·  Kalan: ${money(a.remaining, currency: _currency)}',
+            Text(
+                'Vade: $due  ·  Kalan: ${money(a.remaining, currency: _currency)}',
                 style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),

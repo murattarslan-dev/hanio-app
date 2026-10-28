@@ -41,7 +41,9 @@ class _ContractsPageState extends State<ContractsPage> {
   }
 
   Future<void> _open([String? id]) async {
-    final changed = await (id == null ? context.pushNewContract() : context.pushContract(id));
+    final changed = await (id == null
+        ? context.pushNewContract()
+        : context.pushContract(id));
     if (changed == true) _load();
   }
 
@@ -55,7 +57,8 @@ class _ContractsPageState extends State<ContractsPage> {
         child: FloatingActionButton.extended(
           onPressed: () => _open(),
           icon: const Icon(Icons.add),
-          label: const Text('Yeni sözleşme', style: TextStyle(fontWeight: FontWeight.w800)),
+          label: const Text('Yeni sözleşme',
+              style: TextStyle(fontWeight: FontWeight.w800)),
         ),
       ),
       body: RefreshIndicator(
@@ -73,13 +76,18 @@ class _ContractsPageState extends State<ContractsPage> {
                 ),
                 const SizedBox(height: 14),
                 if (_loading && _items.isEmpty)
-                  const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+                  const Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(child: CircularProgressIndicator()))
                 else if (_error != null)
                   Text(_error!, style: TextStyle(color: p.danger))
                 else if (_items.isEmpty)
                   _empty(p)
                 else
-                  for (final t in _items) ...[_tile(p, t), const SizedBox(height: 10)],
+                  for (final t in _items) ...[
+                    _tile(p, t),
+                    const SizedBox(height: 10)
+                  ],
               ],
             ),
           ),
@@ -98,10 +106,14 @@ class _ContractsPageState extends State<ContractsPage> {
         child: Column(children: [
           Icon(Icons.description_outlined, size: 34, color: p.ink3),
           const SizedBox(height: 10),
-          Text('Henüz sözleşme yok', style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+          Text('Henüz sözleşme yok',
+              style:
+                  TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
           const SizedBox(height: 4),
-          Text('Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          Text(
+              'Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: p.ink3)),
         ]),
       );
 
@@ -125,31 +137,49 @@ class _ContractsPageState extends State<ContractsPage> {
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
-              child: Icon(Icons.description_outlined, size: 20, color: p.primaryInk),
+              decoration: BoxDecoration(
+                  color: p.primaryTint,
+                  borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.description_outlined,
+                  size: 20, color: p.primaryInk),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(
-                    child: Text((t['name'] ?? '').toString(),
-                        maxLines: 1,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Flexible(
+                        child: Text((t['name'] ?? '').toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: p.onSurface)),
+                      ),
+                      if (!active) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                              color: p.surfaceAlt,
+                              borderRadius: BorderRadius.circular(999)),
+                          child: Text('Pasif',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: p.ink3)),
+                        ),
+                      ],
+                    ]),
+                    const SizedBox(height: 3),
+                    Text(body,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
-                  ),
-                  if (!active) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-                      child: Text('Pasif', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3)),
-                    ),
-                  ],
-                ]),
-                const SizedBox(height: 3),
-                Text(body, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.ink3)),
-              ]),
+                        style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  ]),
             ),
             Icon(Icons.chevron_right, color: p.ink3),
           ]),

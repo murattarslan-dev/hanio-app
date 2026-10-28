@@ -18,21 +18,37 @@ class AuthBrandPanel extends StatelessWidget {
         children: [
           Row(children: [
             Container(
-              width: 44, height: 44,
-              decoration: BoxDecoration(color: const Color(0xFF0C3A30), borderRadius: BorderRadius.circular(14)),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                  color: const Color(0xFF0C3A30),
+                  borderRadius: BorderRadius.circular(14)),
               alignment: Alignment.center,
               child: const HanioLogo(size: 28, color: Color(0xFF57C79A)),
             ),
             const SizedBox(width: 12),
-            const Text('Hanio', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            const Text('Hanio',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5)),
           ]),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Sahanın nabzı,\ntek ekranda.',
-                style: TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -1)),
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 38,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                    letterSpacing: -1)),
             const SizedBox(height: 18),
             Text(
               'Partner, ürün, sipariş ve tahsilatı; saha ekiplerin için sıcak ve sade bir CRM-ERP deneyiminde topladık.',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 16, height: 1.6),
+              style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 16,
+                  height: 1.6),
             ),
           ]),
           Row(children: [
@@ -45,8 +61,15 @@ class AuthBrandPanel extends StatelessWidget {
     );
   }
 
-  Widget _stat(String value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 13)),
+  Widget _stat(String value, String label) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.w800)),
+        Text(label,
+            style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.72), fontSize: 13)),
       ]);
 }

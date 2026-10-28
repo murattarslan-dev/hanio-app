@@ -56,7 +56,10 @@ const onboardingSlides = <OnboardingSlide>[
         'Siparişi oluştur, teslim et, tahsilatı işle. Her siparişte fatura, ödenen ve ödenecek tutar anlık görünür; kasalar ve banka hesapları tek yerden izlenir.',
     bullets: [
       (Icons.local_shipping_outlined, 'Kısmi teslimat ve geçmişe dönük tarih'),
-      (Icons.account_balance_wallet_outlined, 'Nakit, havale, çek ile tahsilat'),
+      (
+        Icons.account_balance_wallet_outlined,
+        'Nakit, havale, çek ile tahsilat'
+      ),
       (Icons.warning_amber_rounded, 'Gecikmiş ödemeler otomatik işaretlenir'),
     ],
     webImage: 'assets/onboarding/orders_web.png',

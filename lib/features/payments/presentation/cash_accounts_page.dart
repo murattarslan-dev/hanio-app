@@ -54,7 +54,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
   }
 
   Future<void> _openCreate() async {
-    final ok = await showDialog<bool>(context: context, builder: (_) => _AccountForm(repo: _repo));
+    final ok = await showDialog<bool>(
+        context: context, builder: (_) => _AccountForm(repo: _repo));
     if (ok == true) _load();
   }
 
@@ -68,7 +69,10 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
   }
 
   String _totalCurrency() {
-    final set = _items.map((a) => (a['currency'] ?? '').toString()).where((c) => c.isNotEmpty).toSet();
+    final set = _items
+        .map((a) => (a['currency'] ?? '').toString())
+        .where((c) => c.isNotEmpty)
+        .toSet();
     return set.length == 1 ? set.first : 'TRY';
   }
 
@@ -77,8 +81,10 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
     final p = context.palette;
     return Scaffold(
       // Mobilde "Ekle" kabuk appbar'inda; geniste (appbar yok) FAB.
-      floatingActionButton:
-          isWide(context) ? FloatingActionButton(onPressed: _openCreate, child: const Icon(Icons.add)) : null,
+      floatingActionButton: isWide(context)
+          ? FloatingActionButton(
+              onPressed: _openCreate, child: const Icon(Icons.add))
+          : null,
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: _openCreate)],
         // Hesap detayindan (aktarim sonrasi) donunce bakiyeler tazelensin.
@@ -119,7 +125,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.account_balance_wallet_outlined, size: 15, color: Colors.white),
+              const Icon(Icons.account_balance_wallet_outlined,
+                  size: 15, color: Colors.white),
               const SizedBox(width: 7),
               Text(
                 'Toplam Bakiye',
@@ -145,7 +152,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
           Text(
             '${_items.length} kasa · vadesiz ${money(_totalBalance(liquid: true))} · '
             'vadeli ${money(_totalBalance(liquid: false))}',
-            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.78)),
+            style: TextStyle(
+                fontSize: 12, color: Colors.white.withValues(alpha: 0.78)),
           ),
         ],
       ),
@@ -201,11 +209,15 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        _chip(p, typeLabel, bg: p.primaryTint, fg: p.primaryInk),
+                        _chip(p, typeLabel,
+                            bg: p.primaryTint, fg: p.primaryInk),
                         isLiquid
-                            ? _chip(p, 'Vadesiz', bg: p.accentBg, fg: p.accentInk)
+                            ? _chip(p, 'Vadesiz',
+                                bg: p.accentBg, fg: p.accentInk)
                             : _chip(p, 'Vadeli', bg: p.surfaceAlt, fg: p.ink2),
-                        if (rate > 0) _chip(p, 'Komisyon %${rateText(rate)}', bg: p.dangerBg, fg: p.danger),
+                        if (rate > 0)
+                          _chip(p, 'Komisyon %${rateText(rate)}',
+                              bg: p.dangerBg, fg: p.danger),
                       ],
                     ),
                   ],
@@ -216,7 +228,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    money(a['balance'], currency: (a['currency'] ?? '').toString()),
+                    money(a['balance'],
+                        currency: (a['currency'] ?? '').toString()),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -236,7 +249,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
     );
   }
 
-  Widget _chip(AppPalette p, String text, {required Color bg, required Color fg}) {
+  Widget _chip(AppPalette p, String text,
+      {required Color bg, required Color fg}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
@@ -264,12 +278,16 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 34, color: p.ink3),
+              Icon(Icons.account_balance_wallet_outlined,
+                  size: 34, color: p.ink3),
               const SizedBox(height: 12),
               Text(
                 'Kasa yok',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface),
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface),
               ),
               const SizedBox(height: 4),
               Text(
@@ -278,7 +296,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                 style: TextStyle(fontSize: 13, color: p.ink3),
               ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _openCreate, child: const Text('Kasa ekle')),
+              FilledButton(
+                  onPressed: _openCreate, child: const Text('Kasa ekle')),
             ],
           ),
         ),
@@ -336,12 +355,14 @@ class _AccountFormState extends State<_AccountForm> {
 
   Future<void> _submit() async {
     if (_name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ad gir')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Ad gir')));
       return;
     }
     final rate = parseNum(_rate.text) ?? 0;
     if (rate < 0 || rate >= 100) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Oran 0 ile 100 arasında olmalı')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Oran 0 ile 100 arasında olmalı')));
       return;
     }
     setState(() => _submitting = true);
@@ -358,7 +379,8 @@ class _AccountFormState extends State<_AccountForm> {
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
       }
     }
   }
@@ -370,7 +392,9 @@ class _AccountFormState extends State<_AccountForm> {
       content: SizedBox(
         width: 360,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Ad')),
+          TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Ad')),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -378,12 +402,14 @@ class _AccountFormState extends State<_AccountForm> {
                 initialValue: _type,
                 decoration: const InputDecoration(labelText: 'Tip'),
                 items: [
-                  for (final e in accountTypeLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  for (final e in accountTypeLabels.entries)
+                    DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
                 // Kredi karti tahsilati vadeye kadar harcanamaz: varsayilan vadeli.
                 onChanged: (v) => setState(() {
                   _type = v ?? 'cash';
-                  _liquid = _type != 'credit_card' && _type != 'check_portfolio';
+                  _liquid =
+                      _type != 'credit_card' && _type != 'check_portfolio';
                 }),
               ),
             ),
@@ -415,24 +441,32 @@ class _AccountFormState extends State<_AccountForm> {
               decoration: const InputDecoration(
                 labelText: 'Vade',
                 suffixText: 'gün',
-                helperText: 'Tahsilat kaç gün sonra çekilebilir (örn. POS için 30)',
+                helperText:
+                    'Tahsilat kaç gün sonra çekilebilir (örn. POS için 30)',
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _rate,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Komisyon oranı', suffixText: '%'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                  labelText: 'Komisyon oranı', suffixText: '%'),
             ),
           ],
         ]),
       ),
       actions: [
-        TextButton(onPressed: _submitting ? null : () => Navigator.pop(context), child: const Text('Iptal')),
+        TextButton(
+            onPressed: _submitting ? null : () => Navigator.pop(context),
+            child: const Text('Iptal')),
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ],

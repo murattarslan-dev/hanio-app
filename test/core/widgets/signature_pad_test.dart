@@ -26,14 +26,18 @@ void main() {
 
     // Alanin ust kismindan asagi dogru hizli bir cizgi.
     final pad = tester.getRect(find.byType(SignaturePad));
-    await tester.flingFrom(pad.topCenter + const Offset(0, 20), const Offset(0, 140), 1500);
+    await tester.flingFrom(
+        pad.topCenter + const Offset(0, 20), const Offset(0, 140), 1500);
     await tester.pumpAndSettle();
 
-    expect(find.byType(SignaturePad), findsOneWidget, reason: 'sayfa kapanmamali');
-    expect(find.text('Buraya imzalayın'), findsNothing, reason: 'cizgi kaydedilmeli');
+    expect(find.byType(SignaturePad), findsOneWidget,
+        reason: 'sayfa kapanmamali');
+    expect(find.text('Buraya imzalayın'), findsNothing,
+        reason: 'cizgi kaydedilmeli');
   });
 
-  testWidgets('kaydirilabilir sayfada dikey cizim listeyi kaydirmaz', (tester) async {
+  testWidgets('kaydirilabilir sayfada dikey cizim listeyi kaydirmaz',
+      (tester) async {
     final pad = SignaturePadController();
     final scroll = ScrollController();
     await tester.pumpWidget(MaterialApp(
@@ -48,7 +52,8 @@ void main() {
     ));
 
     final rect = tester.getRect(find.byType(SignaturePad));
-    await tester.dragFrom(rect.topCenter + const Offset(0, 20), const Offset(0, 120));
+    await tester.dragFrom(
+        rect.topCenter + const Offset(0, 20), const Offset(0, 120));
     await tester.pumpAndSettle();
 
     expect(scroll.offset, 0, reason: 'liste kaymamali');

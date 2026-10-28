@@ -9,12 +9,15 @@ class EntitlementRepository {
   final Dio _dio = sl<DioClient>().dio;
 
   List<Map<String, dynamic>> _list(Response resp) =>
-      ((resp.data['data'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      ((resp.data['data'] as List?) ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
 
   /// Musterinin haklari: [{key, kind, category?, product?, name, unit, total,
   /// delivered, remaining, lines:[...], delivered_products:[...]}].
   /// [includeCompleted]: tamamen teslim edilmis haklar da gelsin.
-  Future<List<Map<String, dynamic>>> list(String customerId, {bool includeCompleted = false}) async {
+  Future<List<Map<String, dynamic>>> list(String customerId,
+      {bool includeCompleted = false}) async {
     final resp = await _dio.get('/entitlements', queryParameters: {
       'customer_id': customerId,
       if (includeCompleted) 'include_completed': 'true',
@@ -41,7 +44,10 @@ class EntitlementRepository {
       if (productId != null) 'product_id': productId,
     });
     final items = _list(resp);
-    return (items: items, total: (resp.data['meta']?['total'] as num?)?.toInt() ?? items.length);
+    return (
+      items: items,
+      total: (resp.data['meta']?['total'] as num?)?.toInt() ?? items.length
+    );
   }
 
   /// Seri/lot sorgusu: [q] seri ya da lot no icinde arar. [utsStatus]:
@@ -61,7 +67,10 @@ class EntitlementRepository {
       if (utsStatus != null) 'uts_status': utsStatus,
     });
     final items = _list(resp);
-    return (items: items, total: (resp.data['meta']?['total'] as num?)?.toInt() ?? items.length);
+    return (
+      items: items,
+      total: (resp.data['meta']?['total'] as num?)?.toInt() ?? items.length
+    );
   }
 
   Future<void> setUts(List<String> ids, String status) async =>
@@ -69,7 +78,8 @@ class EntitlementRepository {
 
   /// Kategorideki aktif urunler (kategori hakkindan urun secmek icin).
   Future<List<Map<String, dynamic>>> categoryProducts(String category) async {
-    final resp = await _dio.get('/products', queryParameters: {'category': category, 'limit': 200});
+    final resp = await _dio.get('/products',
+        queryParameters: {'category': category, 'limit': 200});
     return [
       for (final p in _list(resp))
         if (p['is_active'] != false) p,
@@ -84,12 +94,15 @@ class EntitlementRepository {
   /// Depolar: id -> ad.
   Future<Map<String, String>> warehouses() async {
     final resp = await _dio.get('/warehouses', queryParameters: {'limit': 200});
-    return {for (final w in _list(resp)) '${w['id']}': (w['name'] ?? '').toString()};
+    return {
+      for (final w in _list(resp)) '${w['id']}': (w['name'] ?? '').toString()
+    };
   }
 
   /// Musterinin yetkili kisileri (teslim alan hekim secimi).
   Future<List<Map<String, dynamic>>> contacts(String customerId) async {
-    final resp = await _dio.get('/contacts', queryParameters: {'customer_id': customerId, 'limit': 200});
+    final resp = await _dio.get('/contacts',
+        queryParameters: {'customer_id': customerId, 'limit': 200});
     return _list(resp);
   }
 }

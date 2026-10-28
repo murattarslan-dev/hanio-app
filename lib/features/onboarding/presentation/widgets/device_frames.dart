@@ -36,21 +36,32 @@ class BrowserFrame extends StatelessWidget {
                 height: 18,
                 alignment: Alignment.centerLeft,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(6)),
-                child: Text('hanio.app', style: TextStyle(fontSize: 10.5, color: p.ink3, fontWeight: FontWeight.w600)),
+                decoration: BoxDecoration(
+                    color: p.surface, borderRadius: BorderRadius.circular(6)),
+                child: Text('hanio.app',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        color: p.ink3,
+                        fontWeight: FontWeight.w600)),
               ),
             ),
           ]),
         ),
         AspectRatio(
           aspectRatio: 1280 / 800,
-          child: Image.asset(image, fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium),
+          child: Image.asset(image,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              filterQuality: FilterQuality.medium),
         ),
       ]),
     );
   }
 
-  Widget _dot(Color c) => Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle));
+  Widget _dot(Color c) => Container(
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(color: c, shape: BoxShape.circle));
 }
 
 /// Ekran goruntusunu telefon govdesi gibi cerceveler (dar duzen).
@@ -74,7 +85,10 @@ class PhoneFrame extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          child: Image.asset(image, fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium),
+          child: Image.asset(image,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              filterQuality: FilterQuality.medium),
         ),
       ),
     );

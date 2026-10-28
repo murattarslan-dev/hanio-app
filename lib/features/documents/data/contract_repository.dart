@@ -9,7 +9,8 @@ class ContractRepository {
   final Dio _dio = sl<DioClient>().dio;
 
   Future<List<Map<String, dynamic>>> list({bool activeOnly = false}) async {
-    final resp = await _dio.get('/contract-templates', queryParameters: {if (activeOnly) 'active': 1});
+    final resp = await _dio.get('/contract-templates',
+        queryParameters: {if (activeOnly) 'active': 1});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -26,7 +27,11 @@ class ContractRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  Future<Map<String, dynamic>> save({String? id, required String name, required String body, required bool active}) async {
+  Future<Map<String, dynamic>> save(
+      {String? id,
+      required String name,
+      required String body,
+      required bool active}) async {
     final data = {'name': name, 'body': body, 'is_active': active};
     final resp = id == null
         ? await _dio.post('/contract-templates', data: data)

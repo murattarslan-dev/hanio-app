@@ -23,9 +23,12 @@ class OrderRepository {
       'page': page,
       'limit': limit,
       if (status != null && status.isNotEmpty) 'status': status,
-      if (paymentStatus != null && paymentStatus.isNotEmpty) 'payment_status': paymentStatus,
-      if (deliveryStatus != null && deliveryStatus.isNotEmpty) 'delivery_status': deliveryStatus,
-      if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
+      if (paymentStatus != null && paymentStatus.isNotEmpty)
+        'payment_status': paymentStatus,
+      if (deliveryStatus != null && deliveryStatus.isNotEmpty)
+        'delivery_status': deliveryStatus,
+      if (customerId != null && customerId.isNotEmpty)
+        'customer_id': customerId,
       if (dateFrom != null && dateFrom.isNotEmpty) 'date_from': dateFrom,
       if (dateTo != null && dateTo.isNotEmpty) 'date_to': dateTo,
       if (minTotal != null) 'min_total': minTotal,
@@ -33,7 +36,10 @@ class OrderRepository {
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -47,7 +53,8 @@ class OrderRepository {
   }
 
   /// Kaydedilmis TASLAK teklifi tamamen yeniden yazar (PUT; durum degismez).
-  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> update(
+      String id, Map<String, dynamic> body) async {
     final resp = await _dio.put('/orders/$id', data: body);
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
@@ -59,7 +66,8 @@ class OrderRepository {
   /// urunlu kalemlerde depodan stok cikisi yapar.
   /// [deliveredAt]: teslimatin gercekte oldugu tarih (gecmise donuk olabilir).
   /// Bos birakilirsa sunucu "simdi" kabul eder.
-  Future<void> deliver(String id, List<Map<String, dynamic>> lines, {DateTime? deliveredAt, String? contactId}) async =>
+  Future<void> deliver(String id, List<Map<String, dynamic>> lines,
+          {DateTime? deliveredAt, String? contactId}) async =>
       _dio.post('/orders/$id/deliver', data: {
         if (contactId != null) 'contact_id': contactId,
         'lines': lines,
@@ -70,28 +78,36 @@ class OrderRepository {
   Future<Map<String, String>> warehouseNames() async {
     final resp = await _dio.get('/warehouses', queryParameters: {'limit': 100});
     final data = (resp.data['data'] as List?) ?? const [];
-    return {for (final e in data) (e['id'] ?? '').toString(): (e['name'] ?? '').toString()};
+    return {
+      for (final e in data)
+        (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
+    };
   }
 
   /// Musteri secimi/gosterimi: id -> ad.
   Future<Map<String, String>> partnerNames() async {
     final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
     final data = (resp.data['data'] as List?) ?? const [];
-    return {for (final e in data) (e['id'] ?? '').toString(): (e['name'] ?? '').toString()};
+    return {
+      for (final e in data)
+        (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
+    };
   }
 
   /// Partner tam kayitlari: satis/alis yonune gore (is_customer/is_supplier)
   /// filtreleme icin ham kayitlar.
   /// Teklif/siparis secicisi: yalniz aktif partnerler (pasifler listelenmez).
   Future<List<Map<String, dynamic>>> partnersFull() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100, 'active': true});
+    final resp = await _dio
+        .get('/customers', queryParameters: {'limit': 100, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   /// Yetkili kisi (baglanti) secimi: secili partnerin kisileri.
   Future<List<Map<String, dynamic>>> contacts(String customerId) async {
-    final resp = await _dio.get('/contacts', queryParameters: {'customer_id': customerId});
+    final resp = await _dio
+        .get('/contacts', queryParameters: {'customer_id': customerId});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -99,7 +115,8 @@ class OrderRepository {
   /// Urun kalemleri icin: fiyat/kdv otomatik doldurma.
   /// Yalniz aktif urunler (pasif urun teklifte secilemez).
   Future<List<Map<String, dynamic>>> products() async {
-    final resp = await _dio.get('/products', queryParameters: {'limit': 200, 'active': true});
+    final resp = await _dio
+        .get('/products', queryParameters: {'limit': 200, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -112,7 +129,8 @@ class OrderRepository {
 
   /// Kategorideki aktif urunler: kategori kaleminin teslimatinda secilir.
   Future<List<Map<String, dynamic>>> categoryProducts(String category) async {
-    final resp = await _dio.get('/products', queryParameters: {'category': category, 'limit': 200});
+    final resp = await _dio.get('/products',
+        queryParameters: {'category': category, 'limit': 200});
     final data = (resp.data['data'] as List?) ?? const [];
     return [
       for (final e in data)
@@ -123,10 +141,16 @@ class OrderRepository {
   /// Barkoda uyan urun (sunucuda `barcode=` ile arar; 200'luk liste sinirina
   /// takilmaz). Bosluk/tire ve bastaki sifir farki yok sayilir (sameBarcode).
   Future<Map<String, dynamic>?> productByBarcode(String code) async {
-    final resp = await _dio.get('/products', queryParameters: {'barcode': productBarcodeOf(code), 'limit': 20, 'active': true});
+    final resp = await _dio.get('/products', queryParameters: {
+      'barcode': productBarcodeOf(code),
+      'limit': 20,
+      'active': true
+    });
     final data = (resp.data['data'] as List?) ?? const [];
     for (final e in data) {
-      if (sameBarcode((e as Map)['barcode'], code)) return Map<String, dynamic>.from(e);
+      if (sameBarcode((e as Map)['barcode'], code)) {
+        return Map<String, dynamic>.from(e);
+      }
     }
     return null;
   }

@@ -54,13 +54,17 @@ class NotificationItem extends Equatable {
       targetType: str(j['target_type']),
       targetId: str(j['target_id']),
       readAt: DateTime.tryParse(str(j['read_at']) ?? '')?.toLocal(),
-      createdAt: DateTime.tryParse(str(j['created_at']) ?? '')?.toLocal() ?? DateTime.now(),
-      data: j['data'] is Map ? Map<String, dynamic>.from(j['data'] as Map) : const {},
+      createdAt: DateTime.tryParse(str(j['created_at']) ?? '')?.toLocal() ??
+          DateTime.now(),
+      data: j['data'] is Map
+          ? Map<String, dynamic>.from(j['data'] as Map)
+          : const {},
     );
   }
 
   @override
-  List<Object?> get props => [id, kind, title, body, targetType, targetId, readAt, createdAt];
+  List<Object?> get props =>
+      [id, kind, title, body, targetType, targetId, readAt, createdAt];
 }
 
 /// Tur bazli push tercihi (GET/PUT /notifications/prefs).
@@ -70,8 +74,8 @@ class NotificationPref extends Equatable {
   final String kind;
   final bool pushEnabled;
 
-  factory NotificationPref.fromJson(Map<String, dynamic> j) =>
-      NotificationPref(kind: '${j['kind'] ?? ''}', pushEnabled: j['push_enabled'] != false);
+  factory NotificationPref.fromJson(Map<String, dynamic> j) => NotificationPref(
+      kind: '${j['kind'] ?? ''}', pushEnabled: j['push_enabled'] != false);
 
   Map<String, dynamic> toJson() => {'kind': kind, 'push_enabled': pushEnabled};
 

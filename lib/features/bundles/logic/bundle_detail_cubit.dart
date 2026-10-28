@@ -46,7 +46,10 @@ class BundleDetailCubit extends Cubit<BundleDetailState> {
         fx: res[1] as FxTable,
       ));
     } catch (e) {
-      if (!isClosed) emit(BundleDetailState(status: BundleDetailStatus.error, error: apiErrorMessage(e)));
+      if (!isClosed) {
+        emit(BundleDetailState(
+            status: BundleDetailStatus.error, error: apiErrorMessage(e)));
+      }
     }
   }
 

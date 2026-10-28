@@ -15,7 +15,20 @@ const checkStatusLabels = {
 
 const checkKindLabels = {'check': 'Çek', 'promissory_note': 'Senet'};
 
-const _months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const _months = [
+  'Oca',
+  'Şub',
+  'Mar',
+  'Nis',
+  'May',
+  'Haz',
+  'Tem',
+  'Ağu',
+  'Eyl',
+  'Eki',
+  'Kas',
+  'Ara'
+];
 
 /// API tarihini "10 Ara 2026" bicimine cevirir; bos/gecersizse ''.
 String checkDate(Object? iso) {
@@ -24,7 +37,11 @@ String checkDate(Object? iso) {
 }
 
 /// Vadeye kalan gun metni (portfoydekiler icin).
-String dueText(int days) => days < 0 ? 'vadesi ${-days} gün geçti' : days == 0 ? 'vadesi bugün' : '$days gün kaldı';
+String dueText(int days) => days < 0
+    ? 'vadesi ${-days} gün geçti'
+    : days == 0
+        ? 'vadesi bugün'
+        : '$days gün kaldı';
 
 enum ChecksStatus { loading, loaded, error }
 
@@ -60,10 +77,17 @@ class ChecksState extends Equatable {
 
   /// Portfoyde olup vadesi 7 gun icinde gelecek ya da gelmis olanlar.
   int get dueSoon => items
-      .where((c) => c['status'] == 'in_portfolio' && ((c['days_to_due'] as num?)?.toInt() ?? 99) <= 7)
+      .where((c) =>
+          c['status'] == 'in_portfolio' &&
+          ((c['days_to_due'] as num?)?.toInt() ?? 99) <= 7)
       .length;
 
-  ChecksState copyWith({ChecksStatus? status, List<Map<String, dynamic>>? items, String? filter, String? kind, String? error}) =>
+  ChecksState copyWith(
+          {ChecksStatus? status,
+          List<Map<String, dynamic>>? items,
+          String? filter,
+          String? kind,
+          String? error}) =>
       ChecksState(
         status: status ?? this.status,
         items: items ?? this.items,
@@ -92,7 +116,8 @@ class ChecksCubit extends Cubit<ChecksState> {
       emit(state.copyWith(status: ChecksStatus.loaded, items: items));
     } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(status: ChecksStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: ChecksStatus.error, error: apiErrorMessage(e)));
     }
   }
 
@@ -131,7 +156,8 @@ class CheckDetailState extends Equatable {
   bool get canEndorse => check['can_endorse'] == true;
 
   @override
-  List<Object?> get props => [status, check, attachments, payment, endorsedPayment, error];
+  List<Object?> get props =>
+      [status, check, attachments, payment, endorsedPayment, error];
 }
 
 class CheckDetailCubit extends Cubit<CheckDetailState> {
@@ -142,7 +168,8 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
   final PaymentRepository _repo;
   final String id;
 
-  Map<String, dynamic>? _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : null;
+  Map<String, dynamic>? _map(Object? v) =>
+      v is Map ? Map<String, dynamic>.from(v) : null;
 
   Future<void> load() async {
     try {
@@ -151,13 +178,17 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
       emit(CheckDetailState(
         status: CheckDetailStatus.loaded,
         check: _map(d['check']) ?? const {},
-        attachments: [for (final a in (d['attachments'] as List?) ?? const []) Map<String, dynamic>.from(a as Map)],
+        attachments: [
+          for (final a in (d['attachments'] as List?) ?? const [])
+            Map<String, dynamic>.from(a as Map)
+        ],
         payment: _map(d['payment']),
         endorsedPayment: _map(d['endorsed_payment']),
       ));
     } catch (e) {
       if (isClosed) return;
-      emit(CheckDetailState(status: CheckDetailStatus.error, error: apiErrorMessage(e)));
+      emit(CheckDetailState(
+          status: CheckDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
 
@@ -181,7 +212,8 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
       emit(CheckDetailState(
         status: state.status,
         check: state.check,
-        attachments: state.attachments.where((a) => a['id'] != att['id']).toList(),
+        attachments:
+            state.attachments.where((a) => a['id'] != att['id']).toList(),
         payment: state.payment,
         endorsedPayment: state.endorsedPayment,
       ));

@@ -16,13 +16,17 @@ class VisitRepository {
     final resp = await _dio.get('/visits', queryParameters: {
       'page': page,
       'limit': limit,
-      if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
+      if (customerId != null && customerId.isNotEmpty)
+        'customer_id': customerId,
       if (type != null && type.isNotEmpty) 'type': type,
       if (open) 'open': 1,
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(), total: total);
+    return (
+      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      total: total
+    );
   }
 
   Future<Map<String, dynamic>> detail(String id) async {
@@ -30,7 +34,8 @@ class VisitRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  Future<void> create(Map<String, dynamic> body) async => _dio.post('/visits', data: body);
+  Future<void> create(Map<String, dynamic> body) async =>
+      _dio.post('/visits', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/visits/$id', data: body);
   Future<void> delete(String id) async => _dio.delete('/visits/$id');
@@ -43,7 +48,8 @@ class VisitRepository {
     final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
     final data = (resp.data['data'] as List?) ?? const [];
     return {
-      for (final e in data) (e['id'] ?? '').toString(): (e['name'] ?? '').toString(),
+      for (final e in data)
+        (e['id'] ?? '').toString(): (e['name'] ?? '').toString(),
     };
   }
 }

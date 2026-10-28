@@ -63,16 +63,30 @@ class ReturnListCubit extends Cubit<ReturnListState> {
     try {
       final f = state.filter;
       final res = await _repo.list(
-        kind: switch (f) { 'return' || 'purchase' => 'return', 'exchange' => 'exchange', _ => '' },
-        direction: switch (f) { 'return' || 'exchange' => 'sale', 'purchase' => 'purchase', _ => '' },
+        kind: switch (f) {
+          'return' || 'purchase' => 'return',
+          'exchange' => 'exchange',
+          _ => ''
+        },
+        direction: switch (f) {
+          'return' || 'exchange' => 'sale',
+          'purchase' => 'purchase',
+          _ => ''
+        },
         status: f == 'cancelled' ? 'cancelled' : (f.isEmpty ? '' : 'active'),
         page: p,
         limit: state.pageSize,
       );
-      final names = state.names.isEmpty ? await _repo.partnerNames() : state.names;
-      emit(state.copyWith(status: ReturnListStatus.loaded, items: res.items, total: res.total, names: names));
+      final names =
+          state.names.isEmpty ? await _repo.partnerNames() : state.names;
+      emit(state.copyWith(
+          status: ReturnListStatus.loaded,
+          items: res.items,
+          total: res.total,
+          names: names));
     } catch (e) {
-      emit(state.copyWith(status: ReturnListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: ReturnListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

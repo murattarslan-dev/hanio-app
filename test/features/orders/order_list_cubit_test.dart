@@ -25,7 +25,8 @@ void main() {
     });
 
     test('copyWith verilmeyen alanlari korur, null verilen alani temizler', () {
-      const f = OrderFilter(customerId: 'c1', minTotal: 5, dateFrom: '2026-01-01');
+      const f =
+          OrderFilter(customerId: 'c1', minTotal: 5, dateFrom: '2026-01-01');
       final kept = f.copyWith(status: 'confirmed');
       expect(kept.customerId, 'c1');
       expect(kept.minTotal, 5);
@@ -38,8 +39,12 @@ void main() {
     });
 
     test('ayni degerli filtreler esittir (Equatable)', () {
-      expect(const OrderFilter(status: 'draft', minTotal: 1), const OrderFilter(status: 'draft', minTotal: 1));
-      expect(const OrderFilter(status: 'draft') == const OrderFilter(status: 'paid'), isFalse);
+      expect(const OrderFilter(status: 'draft', minTotal: 1),
+          const OrderFilter(status: 'draft', minTotal: 1));
+      expect(
+          const OrderFilter(status: 'draft') ==
+              const OrderFilter(status: 'paid'),
+          isFalse);
     });
   });
 
@@ -90,8 +95,11 @@ void main() {
       await cubit.close();
     });
 
-    test('musteri adlari bir kez alinir, yeniden yuklemede tekrar istenmez', () async {
-      final repo = MockOrderRepository(orders: [{'id': 'o1'}]);
+    test('musteri adlari bir kez alinir, yeniden yuklemede tekrar istenmez',
+        () async {
+      final repo = MockOrderRepository(orders: [
+        {'id': 'o1'}
+      ]);
       final cubit = OrderListCubit(repo);
       await _settle();
       await cubit.load();
@@ -101,7 +109,9 @@ void main() {
       await cubit.close();
     });
 
-    test('applyFilter tum filtre alanlarini repository\'ye iletir ve sayfayi 1\'e alir', () async {
+    test(
+        'applyFilter tum filtre alanlarini repository\'ye iletir ve sayfayi 1\'e alir',
+        () async {
       final repo = MockOrderRepository(total: 100);
       final cubit = OrderListCubit(repo);
       await _settle();
@@ -122,11 +132,23 @@ void main() {
       await _settle();
 
       expect(cubit.state.page, 1);
-      expect(repo.calls['list'], ['draft', 'unpaid', 'pending', 'c1', '2026-01-01', '2026-02-01', 10.0, 500.0, 1, 20]);
+      expect(repo.calls['list'], [
+        'draft',
+        'unpaid',
+        'pending',
+        'c1',
+        '2026-01-01',
+        '2026-02-01',
+        10.0,
+        500.0,
+        1,
+        20
+      ]);
       await cubit.close();
     });
 
-    test('setStatus ve setPayment filtreyi gunceller, digerlerini korur', () async {
+    test('setStatus ve setPayment filtreyi gunceller, digerlerini korur',
+        () async {
       final repo = MockOrderRepository();
       final cubit = OrderListCubit(repo);
       await _settle();

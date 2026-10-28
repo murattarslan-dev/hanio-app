@@ -34,22 +34,40 @@ List<KpiDef> salesKpis() => [
           // Kovalar donem ici birikimli cizilir: egri donem toplamina ulasir.
           final rev = cumulative(kdl(d['revenue']));
           final col = cumulative(kdl(d['collected']));
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (s == KpiSize.l) ...[
-              kMiniRow([
-                KpiMini(label: 'Ciro', value: moneyShort(rev.isEmpty ? 0 : rev.last), color: p.primary),
-                KpiMini(label: 'Tahsilat', value: moneyShort(col.isEmpty ? 0 : col.last), color: p.accentInk),
-              ]),
-              const SizedBox(height: 10),
-            ] else
-              Wrap(spacing: 10, children: [
-                Text('● Ciro', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.primary)),
-                Text('● Tahsilat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.accentInk)),
-              ]),
-            Expanded(
-              child: KpiLineChart(series: [(rev, p.primary), (col, p.accent)], labels: ksl(d['labels'])),
-            ),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (s == KpiSize.l) ...[
+                  kMiniRow([
+                    KpiMini(
+                        label: 'Ciro',
+                        value: moneyShort(rev.isEmpty ? 0 : rev.last),
+                        color: p.primary),
+                    KpiMini(
+                        label: 'Tahsilat',
+                        value: moneyShort(col.isEmpty ? 0 : col.last),
+                        color: p.accentInk),
+                  ]),
+                  const SizedBox(height: 10),
+                ] else
+                  Wrap(spacing: 10, children: [
+                    Text('● Ciro',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: p.primary)),
+                    Text('● Tahsilat',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: p.accentInk)),
+                  ]),
+                Expanded(
+                  child: KpiLineChart(
+                      series: [(rev, p.primary), (col, p.accent)],
+                      labels: ksl(d['labels'])),
+                ),
+              ]);
         },
       ),
       KpiDef(
@@ -68,16 +86,33 @@ List<KpiDef> salesKpis() => [
             ('Ödenmedi', d.m('unpaid'), p.danger),
           ];
           if (s == KpiSize.l) {
-            return kDonutLegend(c, s, [
-              for (final r in rows) (r.$1, kd(r.$2['amount']), '${ki(r.$2['count'])} · ${moneyShort(kd(r.$2['amount']))}', r.$3),
-            ], center: kCenter(c, '${rows.fold<int>(0, (a, r) => a + ki(r.$2['count']))}', 'sipariş'));
+            return kDonutLegend(
+                c,
+                s,
+                [
+                  for (final r in rows)
+                    (
+                      r.$1,
+                      kd(r.$2['amount']),
+                      '${ki(r.$2['count'])} · ${moneyShort(kd(r.$2['amount']))}',
+                      r.$3
+                    ),
+                ],
+                center: kCenter(
+                    c,
+                    '${rows.fold<int>(0, (a, r) => a + ki(r.$2['count']))}',
+                    'sipariş'));
           }
           return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            KpiStackBar(parts: [for (final r in rows) (kd(r.$2['amount']), r.$3)]),
+            KpiStackBar(
+                parts: [for (final r in rows) (kd(r.$2['amount']), r.$3)]),
             const SizedBox(height: 8),
             for (final r in rows)
               KpiLegendRow(
-                  dense: true, color: r.$3, label: '${r.$1} (${ki(r.$2['count'])})', value: moneyShort(kd(r.$2['amount']))),
+                  dense: true,
+                  color: r.$3,
+                  label: '${r.$1} (${ki(r.$2['count'])})',
+                  value: moneyShort(kd(r.$2['amount']))),
           ]);
         },
       ),
@@ -90,7 +125,9 @@ List<KpiDef> salesKpis() => [
         snapshot: true,
         sizes: const [KpiSize.s],
         onTap: (c) => c.goOrders(),
-        builder: (c, s, d) => kBigBody(c, value: '${d.i('count')}', caption: '${moneyShort(d.d('amount'))} tutarında teklif'),
+        builder: (c, s, d) => kBigBody(c,
+            value: '${d.i('count')}',
+            caption: '${moneyShort(d.d('amount'))} tutarında teklif'),
       ),
       KpiDef(
         id: 'sales.conversion',
@@ -106,18 +143,31 @@ List<KpiDef> salesKpis() => [
             fraction: d.d('rate'),
             color: p.primary,
             stroke: 9,
-            center: Text(pct(d.d('rate')), style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface, fontSize: 18)),
+            center: Text(pct(d.d('rate')),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface,
+                    fontSize: 18)),
           );
-          if (s == KpiSize.s) return kRingSmall(c, ring, '${d.i('confirmed')} / ${d.i('created')} onaylandı');
+          if (s == KpiSize.s) {
+            return kRingSmall(
+                c, ring, '${d.i('confirmed')} / ${d.i('created')} onaylandı');
+          }
           return Row(children: [
             ring,
             const SizedBox(width: 16),
             Expanded(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                KpiMini(label: 'Açılan teklif', value: '${d.i('created')}'),
-                const SizedBox(height: 8),
-                KpiMini(label: 'Siparişe dönen', value: '${d.i('confirmed')}', color: p.primary),
-              ]),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KpiMini(label: 'Açılan teklif', value: '${d.i('created')}'),
+                    const SizedBox(height: 8),
+                    KpiMini(
+                        label: 'Siparişe dönen',
+                        value: '${d.i('confirmed')}',
+                        color: p.primary),
+                  ]),
             ),
           ]);
         },
@@ -130,31 +180,51 @@ List<KpiDef> salesKpis() => [
         icon: Icons.calculate_outlined,
         sizes: const [KpiSize.s],
         onTap: (c) => c.goOrders(),
-        builder: (c, s, d) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          KpiValue(value: moneyShort(d.d('value')), delta: pctDelta(d.d('value'), d.d('prev')), size: 24),
-          const SizedBox(height: 6),
-          Text('${d.i('count')} sipariş · ${periodLabel(d.period).toLowerCase()}',
-              style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
-        ]),
+        builder: (c, s, d) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              KpiValue(
+                  value: moneyShort(d.d('value')),
+                  delta: pctDelta(d.d('value'), d.d('prev')),
+                  size: 24),
+              const SizedBox(height: 6),
+              Text(
+                  '${d.i('count')} sipariş · ${periodLabel(d.period).toLowerCase()}',
+                  style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+            ]),
       ),
       KpiDef(
         id: 'sales.top_products',
         module: KpiModule.sales,
         title: 'En çok satanlar',
-        description: 'Dönemde en yüksek satış tutarına ulaşan ürünler; satılan ve geri alınan adet',
+        description:
+            'Dönemde en yüksek satış tutarına ulaşan ürünler; satılan ve geri alınan adet',
         icon: Icons.local_fire_department_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         builder: (c, s, d) {
           final items = d.items();
-          if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde kayıt yok');
-          final mx = items.map((e) => kd(e['amount'])).fold<double>(0, (a, b) => a > b ? a : b);
+          if (items.isEmpty) {
+            return const KpiEmpty(text: 'Bu dönemde kayıt yok');
+          }
+          final mx = items
+              .map((e) => kd(e['amount']))
+              .fold<double>(0, (a, b) => a > b ? a : b);
           return KpiBarList(
             dense: s != KpiSize.l,
             max: s == KpiSize.l ? 6 : 3,
             rows: [
-              for (final e in items) ('${e['name'] ?? '—'}', moneyShort(kd(e['amount'])), mx <= 0 ? 0 : kd(e['amount']) / mx),
+              for (final e in items)
+                (
+                  '${e['name'] ?? '—'}',
+                  moneyShort(kd(e['amount'])),
+                  mx <= 0 ? 0 : kd(e['amount']) / mx
+                ),
             ],
-            notes: [for (final e in items) soldReturnedNote(kd(e['quantity']), kd(e['returned']))],
+            notes: [
+              for (final e in items)
+                soldReturnedNote(kd(e['quantity']), kd(e['returned']))
+            ],
           );
         },
       ),
@@ -165,7 +235,8 @@ List<KpiDef> salesKpis() => [
         description: 'Dönemde en çok satış yapılan müşteriler',
         icon: Icons.emoji_events_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
-        builder: (c, s, d) => kRanked(s, d.items(), nameKey: 'name', valueKey: 'amount', fmt: moneyShort),
+        builder: (c, s, d) => kRanked(s, d.items(),
+            nameKey: 'name', valueKey: 'amount', fmt: moneyShort),
       ),
       KpiDef(
         id: 'sales.delivery_status',
@@ -177,12 +248,18 @@ List<KpiDef> salesKpis() => [
         onTap: (c) => c.goOrders(),
         builder: (c, s, d) {
           final p = c.palette;
-          final pend = d.i('pending'), part = d.i('partial'), done = d.i('delivered');
-          return kDonutLegend(c, s, [
-            ('Bekliyor', pend.toDouble(), '$pend', p.accent),
-            ('Kısmi', part.toDouble(), '$part', p.primaryVariant),
-            ('Teslim edildi', done.toDouble(), '$done', p.primary),
-          ], center: kCenter(c, '${pend + part}', 'bekleyen'));
+          final pend = d.i('pending'),
+              part = d.i('partial'),
+              done = d.i('delivered');
+          return kDonutLegend(
+              c,
+              s,
+              [
+                ('Bekliyor', pend.toDouble(), '$pend', p.accent),
+                ('Kısmi', part.toDouble(), '$part', p.primaryVariant),
+                ('Teslim edildi', done.toDouble(), '$done', p.primary),
+              ],
+              center: kCenter(c, '${pend + part}', 'bekleyen'));
         },
       ),
       KpiDef(
@@ -201,16 +278,22 @@ List<KpiDef> salesKpis() => [
               KpiListRow(
                 title: '${o['customer_name'] ?? o['code'] ?? 'Sipariş'}',
                 subtitle: '${o['code'] ?? ''} · ${shortDate(o['order_date'])}',
-                trailing: moneyShortCur(kd(o['grand_total']), '${o['currency'] ?? ''}'),
+                trailing: moneyShortCur(
+                    kd(o['grand_total']), '${o['currency'] ?? ''}'),
                 badge: o['status'] == 'draft'
                     ? KpiPill(text: 'Teklif', fg: p.ink2, bg: p.surfaceAlt)
                     : o['status'] == 'cancelled'
-                    ? KpiPill(text: 'İptal', fg: p.ink3, bg: p.surfaceAlt)
-                    : switch ('${o['payment_status']}') {
-                        'paid' => KpiPill(text: 'Ödendi', fg: p.primaryInk, bg: p.primaryTint),
-                        'partial' => KpiPill(text: 'Kısmi', fg: p.accentInk, bg: p.accentBg),
-                        _ => KpiPill(text: 'Ödenmedi', fg: p.danger, bg: p.dangerBg),
-                      },
+                        ? KpiPill(text: 'İptal', fg: p.ink3, bg: p.surfaceAlt)
+                        : switch ('${o['payment_status']}') {
+                            'paid' => KpiPill(
+                                text: 'Ödendi',
+                                fg: p.primaryInk,
+                                bg: p.primaryTint),
+                            'partial' => KpiPill(
+                                text: 'Kısmi', fg: p.accentInk, bg: p.accentBg),
+                            _ => KpiPill(
+                                text: 'Ödenmedi', fg: p.danger, bg: p.dangerBg),
+                          },
               ),
           ]);
         },
@@ -227,13 +310,16 @@ List<KpiDef> salesKpis() => [
         onTap: (c) => c.goOrders(),
         builder: (c, s, d) => kBigBody(c,
             value: '${d.i('count')}',
-            caption: d.i('viewed') > 0 ? '${d.i('viewed')} tanesi müşteri tarafından açıldı' : 'imza talebi bekliyor'),
+            caption: d.i('viewed') > 0
+                ? '${d.i('viewed')} tanesi müşteri tarafından açıldı'
+                : 'imza talebi bekliyor'),
       ),
       KpiDef(
         id: 'signing.funnel',
         module: KpiModule.signing,
         title: 'İmza hunisi',
-        description: 'Gönderilen imza taleplerinin görüntülenme ve imzalanma oranı',
+        description:
+            'Gönderilen imza taleplerinin görüntülenme ve imzalanma oranı',
         icon: Icons.filter_alt_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         builder: (c, s, d) => Column(children: [
@@ -247,7 +333,8 @@ List<KpiDef> salesKpis() => [
           if (d.i('declined') > 0)
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('${d.i('declined')} talep reddedildi', style: TextStyle(fontSize: 11, color: c.palette.danger)),
+              child: Text('${d.i('declined')} talep reddedildi',
+                  style: TextStyle(fontSize: 11, color: c.palette.danger)),
             ),
         ]),
       ),
@@ -266,7 +353,8 @@ List<KpiDef> salesKpis() => [
           return kBigBody(c,
               value: '$bal',
               color: bal < 20 ? p.danger : null,
-              caption: '${periodLabel(d.period)} ${d.i('used')} hak kullanıldı');
+              caption:
+                  '${periodLabel(d.period)} ${d.i('used')} hak kullanıldı');
         },
       ),
     ];

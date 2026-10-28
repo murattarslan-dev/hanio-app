@@ -16,21 +16,63 @@ void main() {
     expect(orderNoPaymentNote('delivered'), isNull);
   });
 
-  test('iade alinabilir: onayli siparis ve teslim edilip geri alinmamis kalem', () {
-    Map<String, dynamic> o(String st, List<Map<String, dynamic>> items, {String dir = 'sale'}) =>
+  test('iade alinabilir: onayli siparis ve teslim edilip geri alinmamis kalem',
+      () {
+    Map<String, dynamic> o(String st, List<Map<String, dynamic>> items,
+            {String dir = 'sale'}) =>
         {'status': st, 'direction': dir, 'items': items};
-    expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 2, 'returned_quantity': 1}])), isTrue);
-    expect(orderCanReturn(o('delivered', [{'delivered_quantity': 2, 'returned_quantity': 2}])), isFalse);
-    expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 0}])), isFalse);
-    expect(orderCanReturn(o('draft', [{'delivered_quantity': 2}])), isFalse);
-    expect(orderCanReturn(o('cancelled', [{'delivered_quantity': 2}])), isFalse);
+    expect(
+        orderCanReturn(o('confirmed', [
+          {'delivered_quantity': 2, 'returned_quantity': 1}
+        ])),
+        isTrue);
+    expect(
+        orderCanReturn(o('delivered', [
+          {'delivered_quantity': 2, 'returned_quantity': 2}
+        ])),
+        isFalse);
+    expect(
+        orderCanReturn(o('confirmed', [
+          {'delivered_quantity': 0}
+        ])),
+        isFalse);
+    expect(
+        orderCanReturn(o('draft', [
+          {'delivered_quantity': 2}
+        ])),
+        isFalse);
+    expect(
+        orderCanReturn(o('cancelled', [
+          {'delivered_quantity': 2}
+        ])),
+        isFalse);
     // Alis siparisi de (tedarikciye) iade edilebilir.
-    expect(orderCanReturn(o('confirmed', [{'delivered_quantity': 2}], dir: 'purchase')), isTrue);
+    expect(
+        orderCanReturn(o(
+            'confirmed',
+            [
+              {'delivered_quantity': 2}
+            ],
+            dir: 'purchase')),
+        isTrue);
   });
 
   test('iade kaydi olan siparis', () {
     expect(orderHasReturns({'returned_amount': 10}), isTrue);
-    expect(orderHasReturns({'items': [{'returned_quantity': 1}]}), isTrue);
-    expect(orderHasReturns({'returned_amount': 0, 'items': [{'returned_quantity': 0}]}), isFalse);
+    expect(
+        orderHasReturns({
+          'items': [
+            {'returned_quantity': 1}
+          ]
+        }),
+        isTrue);
+    expect(
+        orderHasReturns({
+          'returned_amount': 0,
+          'items': [
+            {'returned_quantity': 0}
+          ]
+        }),
+        isFalse);
   });
 }

@@ -50,13 +50,17 @@ String maskEmail(String email) {
 }
 
 /// Imza kaydi sayfasinin satirlari (yalniz uzaktan imzali belgede).
-List<MapEntry<String, String>> signatureAuditRows(Map<String, dynamic> r, {String contractName = ''}) {
+List<MapEntry<String, String>> signatureAuditRows(Map<String, dynamic> r,
+    {String contractName = ''}) {
   String s(Object? v) => (v ?? '').toString().trim();
-  String who(String name, String title) => title.isEmpty ? name : '$name ($title)';
+  String who(String name, String title) =>
+      title.isEmpty ? name : '$name ($title)';
   final rows = <MapEntry<String, String>>[
-    MapEntry('Belge', contractName.isEmpty ? 'Teklif' : 'Teklif + $contractName'),
+    MapEntry(
+        'Belge', contractName.isEmpty ? 'Teklif' : 'Teklif + $contractName'),
     MapEntry('Belge parmak izi (SHA-256)', s(r['document_hash'])),
-    MapEntry('Gönderen (firma adına)', '${who(s(r['sender_name']), s(r['sender_title']))} · ${s(r['sender_email'])}'),
+    MapEntry('Gönderen (firma adına)',
+        '${who(s(r['sender_name']), s(r['sender_title']))} · ${s(r['sender_email'])}'),
     MapEntry('Gönderim zamanı', trDateTime(r['sent_at'])),
     MapEntry('Alıcı e-posta', s(r['recipient_email'])),
     MapEntry('İlk görüntülenme', trDateTime(r['viewed_at'])),
@@ -66,7 +70,10 @@ List<MapEntry<String, String>> signatureAuditRows(Map<String, dynamic> r, {Strin
     MapEntry('Cihaz / tarayıcı', s(r['signer_user_agent'])),
     const MapEntry('Onaylar',
         'Teklifi ve sözleşmeyi okuduğunu ve kabul ettiğini; KVKK aydınlatma metnini okuduğunu onayladı.'),
-    const MapEntry('Yöntem', 'Basit elektronik imza (e-posta ile iletilen kişiye özel bağlantı) · hanio.app'),
+    const MapEntry('Yöntem',
+        'Basit elektronik imza (e-posta ile iletilen kişiye özel bağlantı) · hanio.app'),
   ];
-  return rows.where((e) => e.value.trim().isNotEmpty && e.value.trim() != '·').toList();
+  return rows
+      .where((e) => e.value.trim().isNotEmpty && e.value.trim() != '·')
+      .toList();
 }

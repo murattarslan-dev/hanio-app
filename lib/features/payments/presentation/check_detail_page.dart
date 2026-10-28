@@ -37,12 +37,15 @@ class _View extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CheckDetailCubit, CheckDetailState>(builder: (context, s) {
+    return BlocBuilder<CheckDetailCubit, CheckDetailState>(
+        builder: (context, s) {
       return Scaffold(
         body: switch (s.status) {
-          CheckDetailStatus.loading => const Center(child: CircularProgressIndicator()),
-          CheckDetailStatus.error =>
-            HanioError(message: s.error, onRetry: () => context.read<CheckDetailCubit>().load()),
+          CheckDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
+          CheckDetailStatus.error => HanioError(
+              message: s.error,
+              onRetry: () => context.read<CheckDetailCubit>().load()),
           CheckDetailStatus.loaded => _content(context, s),
         },
       );
@@ -66,8 +69,14 @@ class _View extends StatelessWidget {
       if (senet) (Icons.shield_outlined, 'Kefil', str('guarantor_name')),
       if (!senet) (Icons.account_balance_outlined, 'Banka', str('bank_name')),
       (Icons.event_outlined, 'Vade', due),
-      if (status == 'endorsed') (Icons.north_east, 'Verildiği tedarikçi', str('endorsed_to_name')),
-      if (status == 'endorsed') (Icons.event_available_outlined, 'Ciro tarihi', checkDate(c['endorsed_at'])),
+      if (status == 'endorsed')
+        (Icons.north_east, 'Verildiği tedarikçi', str('endorsed_to_name')),
+      if (status == 'endorsed')
+        (
+          Icons.event_available_outlined,
+          'Ciro tarihi',
+          checkDate(c['endorsed_at'])
+        ),
     ].where((r) => r.$3.isNotEmpty).toList();
 
     return HanioBody(children: [
@@ -78,32 +87,51 @@ class _View extends StatelessWidget {
               width: 48,
               height: 48,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: senet ? p.accentBg : p.primaryTint, borderRadius: BorderRadius.circular(14)),
-              child: Icon(senet ? Icons.description_outlined : Icons.receipt_outlined,
+              decoration: BoxDecoration(
+                  color: senet ? p.accentBg : p.primaryTint,
+                  borderRadius: BorderRadius.circular(14)),
+              child: Icon(
+                  senet ? Icons.description_outlined : Icons.receipt_outlined,
                   color: senet ? p.accentInk : p.primaryInk),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
-                const SizedBox(height: 4),
-                HanioChip(checkStatusLabels[status] ?? status,
-                    tone: status == 'in_portfolio' ? HanioTone.teal : HanioTone.neutral),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        '${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: p.onSurface)),
+                    const SizedBox(height: 4),
+                    HanioChip(checkStatusLabels[status] ?? status,
+                        tone: status == 'in_portfolio'
+                            ? HanioTone.teal
+                            : HanioTone.neutral),
+                  ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(money(c['amount'], currency: cur),
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
+                  style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface)),
               if (status == 'in_portfolio' && days != null)
                 Text(dueText(days),
-                    style: TextStyle(fontSize: 12, color: days <= 7 ? p.accentInk : p.ink3, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: days <= 7 ? p.accentInk : p.ink3,
+                        fontWeight: FontWeight.w700)),
             ]),
           ]),
           if (s.canEndorse) ...[
             const SizedBox(height: 14),
             HanioButton('Tedarikçiye ver',
-                icon: Icons.north_east, expand: true, onPressed: () => context.goEndorseCheck(id)),
+                icon: Icons.north_east,
+                expand: true,
+                onPressed: () => context.goEndorseCheck(id)),
           ],
         ]),
       ),
@@ -111,7 +139,11 @@ class _View extends StatelessWidget {
         label: 'Bilgiler',
         child: Column(children: [
           for (var i = 0; i < rows.length; i++)
-            HanioInfoRow(icon: rows[i].$1, label: rows[i].$2, value: rows[i].$3, divider: i != rows.length - 1),
+            HanioInfoRow(
+                icon: rows[i].$1,
+                label: rows[i].$2,
+                value: rows[i].$3,
+                divider: i != rows.length - 1),
         ]),
       ),
       HanioSectionCard(
@@ -127,9 +159,11 @@ class _View extends StatelessWidget {
         HanioSectionCard(
           label: 'Hareketler',
           child: Column(children: [
-            if (s.payment != null) _payRow(context, s.payment!, 'Tahsil edildi', Icons.south_west),
+            if (s.payment != null)
+              _payRow(context, s.payment!, 'Tahsil edildi', Icons.south_west),
             if (s.endorsedPayment != null)
-              _payRow(context, s.endorsedPayment!, 'Tedarikçiye verildi', Icons.north_east),
+              _payRow(context, s.endorsedPayment!, 'Tedarikçiye verildi',
+                  Icons.north_east),
           ]),
         ),
     ]);
@@ -141,8 +175,12 @@ class _View extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Belge silinsin mi?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );
@@ -153,7 +191,8 @@ class _View extends StatelessWidget {
     }
   }
 
-  Widget _payRow(BuildContext context, Map<String, dynamic> pay, String label, IconData icon) {
+  Widget _payRow(BuildContext context, Map<String, dynamic> pay, String label,
+      IconData icon) {
     final p = context.palette;
     final date = checkDate(pay['received_at']);
     return InkWell(
@@ -163,7 +202,12 @@ class _View extends StatelessWidget {
         child: Row(children: [
           Icon(icon, size: 18, color: p.ink2),
           const SizedBox(width: 10),
-          Expanded(child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface))),
+          Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: p.onSurface))),
           Text(date, style: TextStyle(fontSize: 12.5, color: p.ink3)),
           const SizedBox(width: 6),
           Icon(Icons.chevron_right, size: 18, color: p.ink3),

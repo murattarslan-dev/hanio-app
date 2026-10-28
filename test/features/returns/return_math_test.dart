@@ -16,7 +16,8 @@ void main() {
     expect(t.returned, 150);
     expect(t.given, 200);
     expect(t.net, 50);
-    expect(returnTotals(const [ReturnLineValue(out: false, total: 99.99)]).net, -99.99);
+    expect(returnTotals(const [ReturnLineValue(out: false, total: 99.99)]).net,
+        -99.99);
   });
 
   test('iade once acik borctan duser, nakit kalanla sinirli', () {

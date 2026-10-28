@@ -117,7 +117,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ],
     shadowMd: [
       BoxShadow(color: Color(0x12322A18), blurRadius: 14, offset: Offset(0, 6)),
-      BoxShadow(color: Color(0x1F322A18), blurRadius: 50, offset: Offset(0, 22)),
+      BoxShadow(
+          color: Color(0x1F322A18), blurRadius: 50, offset: Offset(0, 22)),
     ],
   );
 
@@ -159,7 +160,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ],
     shadowMd: [
       BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
-      BoxShadow(color: Color(0x8C000000), blurRadius: 50, offset: Offset(0, 22)),
+      BoxShadow(
+          color: Color(0x8C000000), blurRadius: 50, offset: Offset(0, 22)),
     ],
   );
 
@@ -245,7 +247,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
       bar2: Color.lerp(bar2, other.bar2, t)!,
       chartSeries: [
         for (var i = 0; i < chartSeries.length; i++)
-          Color.lerp(chartSeries[i], i < other.chartSeries.length ? other.chartSeries[i] : chartSeries[i], t)!,
+          Color.lerp(
+              chartSeries[i],
+              i < other.chartSeries.length
+                  ? other.chartSeries[i]
+                  : chartSeries[i],
+              t)!,
       ],
       shadowSm: t < .5 ? shadowSm : other.shadowSm,
       shadowMd: t < .5 ? shadowMd : other.shadowMd,
@@ -304,7 +311,8 @@ class AppTheme {
 
   static ThemeData _build(ColorScheme scheme,
       {required Color background, required AppPalette palette}) {
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: scheme.brightness);
+    final base = ThemeData(
+        useMaterial3: true, colorScheme: scheme, brightness: scheme.brightness);
     final text = GoogleFonts.figtreeTextTheme(base.textTheme).apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
@@ -315,8 +323,10 @@ class AppTheme {
       scaffoldBackgroundColor: Colors.transparent,
       extensions: [palette],
       textTheme: text.copyWith(
-        headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+        headlineMedium: text.headlineMedium
+            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+        titleLarge: text.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
         titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
       ),
@@ -325,17 +335,29 @@ class AppTheme {
         foregroundColor: scheme.onSurface,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.figtree(color: scheme.onSurface, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+        titleTextStyle: GoogleFonts.figtree(
+            color: scheme.onSurface,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
+      dividerTheme:
+          DividerThemeData(color: scheme.outlineVariant, thickness: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerHighest,
         hintStyle: TextStyle(color: scheme.outline),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outlineVariant)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outlineVariant)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.primary, width: 1.5)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: scheme.outlineVariant)),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: scheme.outlineVariant)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: scheme.primary, width: 1.5)),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: scheme.surfaceContainerHighest,
@@ -348,8 +370,10 @@ class AppTheme {
           foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, 50),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          textStyle: GoogleFonts.figtree(fontSize: 15, fontWeight: FontWeight.w800),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle:
+              GoogleFonts.figtree(fontSize: 15, fontWeight: FontWeight.w800),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -357,14 +381,17 @@ class AppTheme {
           foregroundColor: scheme.onSurfaceVariant,
           minimumSize: const Size(0, 46),
           side: BorderSide(color: scheme.outlineVariant),
-          textStyle: GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+          textStyle:
+              GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w700),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
-          textStyle: GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle:
+              GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
     );

@@ -15,11 +15,13 @@ class WarehouseRoutes {
 List<RouteBase> warehouseRoutes() => [
       GoRoute(
         path: 'm/warehouses',
-        pageBuilder: (_, s) => fadePage(s, const WarehousesListPage(), key: 'm-warehouses'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const WarehousesListPage(), key: 'm-warehouses'),
         routes: [
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, WarehouseDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, WarehouseDetailPage(id: s.pathParameters['id']!),
                 key: 'warehouse-${s.pathParameters['id']}'),
           ),
         ],

@@ -20,7 +20,8 @@ class SigningRepository {
     return Uri.encodeComponent(token);
   }
 
-  Map<String, dynamic> _data(Response r) => Map<String, dynamic>.from(r.data['data'] as Map);
+  Map<String, dynamic> _data(Response r) =>
+      Map<String, dynamic>.from(r.data['data'] as Map);
 
   // ---- firma ----
   Future<List<Map<String, dynamic>>> requests(String orderId) async {
@@ -35,22 +36,26 @@ class SigningRepository {
       _data(await _dio.post('/orders/$orderId/signature-requests', data: {
         'method': method,
         if (email != null) 'recipient_email': email,
-        if (name != null && name.trim().isNotEmpty) 'recipient_name': name.trim(),
+        if (name != null && name.trim().isNotEmpty)
+          'recipient_name': name.trim(),
       }));
 
   Future<Map<String, dynamic>> cancel(String orderId, String requestId) async =>
-      _data(await _dio.post('/orders/$orderId/signature-requests/$requestId/cancel'));
+      _data(await _dio
+          .post('/orders/$orderId/signature-requests/$requestId/cancel'));
 
   /// Islak imzali belgeyi yukler ve teklifi onaylatir.
-  Future<Map<String, dynamic>> uploadSigned(
-      String orderId, String requestId, Uint8List bytes, String name, String mime) async {
+  Future<Map<String, dynamic>> uploadSigned(String orderId, String requestId,
+      Uint8List bytes, String name, String mime) async {
     final form = FormData.fromMap({
-      'file': MultipartFile.fromBytes(bytes, filename: name, contentType: DioMediaType.parse(mime)),
+      'file': MultipartFile.fromBytes(bytes,
+          filename: name, contentType: DioMediaType.parse(mime)),
       'folder': 'signed',
     });
     final up = await _dio.post('/uploads', data: form);
     final url = (up.data['data']?['url'] ?? '').toString();
-    return _data(await _dio.post('/orders/$orderId/signature-requests/$requestId/complete',
+    return _data(await _dio.post(
+        '/orders/$orderId/signature-requests/$requestId/complete',
         data: {'file_url': url, 'file_name': name}));
   }
 
@@ -60,16 +65,20 @@ class SigningRepository {
     return resp.data['data']?['signature'] as String?;
   }
 
-  Future<void> saveMySignature(String png) async => _dio.put('/auth/me/signature', data: {'signature': png});
+  Future<void> saveMySignature(String png) async =>
+      _dio.put('/auth/me/signature', data: {'signature': png});
 
-  Future<Map<String, dynamic>> customer(String id) async => _data(await _dio.get('/customers/$id'));
+  Future<Map<String, dynamic>> customer(String id) async =>
+      _data(await _dio.get('/customers/$id'));
 
   // ---- musteri (oturumsuz) ----
   Future<Map<String, dynamic>> publicGet(String token) async =>
       _data(await _public.get('/public/sign/${_token(token)}'));
 
   Future<Map<String, dynamic>> publicSign(String token,
-          {required String name, String title = '', required String signature}) async =>
+          {required String name,
+          String title = '',
+          required String signature}) async =>
       _data(await _public.post('/public/sign/${_token(token)}/sign', data: {
         'signer_name': name,
         'signer_title': title,
@@ -88,6 +97,8 @@ class SigningRepository {
     return _data(await _public.get('/public/privacy-notice/$companyId'));
   }
 
-  Future<Map<String, dynamic>> publicDecline(String token, String reason) async =>
-      _data(await _public.post('/public/sign/${_token(token)}/decline', data: {'reason': reason}));
+  Future<Map<String, dynamic>> publicDecline(
+          String token, String reason) async =>
+      _data(await _public.post('/public/sign/${_token(token)}/decline',
+          data: {'reason': reason}));
 }

@@ -32,7 +32,8 @@ class PartnerListState extends Equatable {
   final Set<String> overdueIds;
   final String q;
 
-  bool isOverdue(Map<String, dynamic> m) => overdueIds.contains((m['id'] ?? '').toString());
+  bool isOverdue(Map<String, dynamic> m) =>
+      overdueIds.contains((m['id'] ?? '').toString());
   final int page;
   final int pageSize;
   final int total;
@@ -65,7 +66,18 @@ class PartnerListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, filter, counts, overdueIds, q, page, pageSize, total, error];
+  List<Object?> get props => [
+        status,
+        items,
+        filter,
+        counts,
+        overdueIds,
+        q,
+        page,
+        pageSize,
+        total,
+        error
+      ];
 }
 
 class PartnerListCubit extends Cubit<PartnerListState> {
@@ -88,7 +100,8 @@ class PartnerListCubit extends Cubit<PartnerListState> {
       try {
         overdue = await _repo.overduePartnerIds();
       } catch (e) {
-        emit(state.copyWith(status: PartnerListStatus.error, error: apiErrorMessage(e)));
+        emit(state.copyWith(
+            status: PartnerListStatus.error, error: apiErrorMessage(e)));
         return;
       }
     }
@@ -102,9 +115,13 @@ class PartnerListCubit extends Cubit<PartnerListState> {
         overdueIds: overdue,
       );
       emit(state.copyWith(
-          status: PartnerListStatus.loaded, items: r.items, total: r.total, overdueIds: overdue));
+          status: PartnerListStatus.loaded,
+          items: r.items,
+          total: r.total,
+          overdueIds: overdue));
     } catch (e) {
-      emit(state.copyWith(status: PartnerListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: PartnerListStatus.error, error: apiErrorMessage(e)));
       return;
     }
 

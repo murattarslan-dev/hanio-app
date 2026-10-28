@@ -38,15 +38,18 @@ List<RouteBase> documentRoutes() => [
       // Sozlesme sablonlari: liste -> yeni / duzenle.
       GoRoute(
         path: 'contracts',
-        pageBuilder: (_, s) => fadePage(s, const ContractsPage(), key: 'contracts'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const ContractsPage(), key: 'contracts'),
         routes: [
           GoRoute(
             path: 'new',
-            pageBuilder: (_, s) => fadePage(s, const ContractEditorPage(), key: 'contract-new'),
+            pageBuilder: (_, s) =>
+                fadePage(s, const ContractEditorPage(), key: 'contract-new'),
           ),
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, ContractEditorPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, ContractEditorPage(id: s.pathParameters['id']!),
                 key: 'contract-${s.pathParameters['id']}'),
           ),
         ],
@@ -57,5 +60,6 @@ extension DocumentNav on BuildContext {
   void goDocumentTemplate() => go(DocumentRoutes.template);
   void goContracts() => go(DocumentRoutes.contracts);
   Future<bool?> pushNewContract() => push<bool>(DocumentRoutes.newContract);
-  Future<bool?> pushContract(String id) => push<bool>(DocumentRoutes.contract(id));
+  Future<bool?> pushContract(String id) =>
+      push<bool>(DocumentRoutes.contract(id));
 }

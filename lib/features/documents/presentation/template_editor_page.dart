@@ -159,8 +159,12 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         content: const Text(
             'Şablon ayarların silinir ve belgeler gömülü standart tasarımla üretilir.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Dön')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Dön')),
         ],
       ),
     );
@@ -185,7 +189,9 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(
-                  value: 'edit', label: Text('Düzen'), icon: Icon(Icons.tune, size: 18)),
+                  value: 'edit',
+                  label: Text('Düzen'),
+                  icon: Icon(Icons.tune, size: 18)),
               ButtonSegment(
                   value: 'preview',
                   label: Text('Önizleme'),
@@ -210,7 +216,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         child: SegmentedButton<DocKind>(
           showSelectedIcon: false,
           segments: DocKind.values
-              .map((k) => ButtonSegment<DocKind>(value: k, label: Text(k.screenTitle)))
+              .map((k) =>
+                  ButtonSegment<DocKind>(value: k, label: Text(k.screenTitle)))
               .toList(),
           selected: {_previewKind},
           onSelectionChanged: (v) => setState(() => _previewKind = v.first),
@@ -255,7 +262,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       child: Row(children: [
         Icon(Icons.error_outline, color: p.danger, size: 20),
         const SizedBox(width: 10),
-        Expanded(child: Text(msg, style: TextStyle(color: p.danger, fontSize: 13))),
+        Expanded(
+            child: Text(msg, style: TextStyle(color: p.danger, fontSize: 13))),
       ]),
     );
   }
@@ -268,7 +276,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         HanioField(
           label: 'Marka rengi',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -289,7 +298,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
                 onChanged: (v) {
                   final normalized = v.startsWith('#') ? v : '#$v';
                   if (hexToArgb(normalized) == null) return;
-                  _debounced(() => _cubit.update(tpl.copyWith(accentHex: normalized)));
+                  _debounced(
+                      () => _cubit.update(tpl.copyWith(accentHex: normalized)));
                 },
               ),
             ),
@@ -303,10 +313,12 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
             child: SegmentedButton<PaperSize>(
               showSelectedIcon: false,
               segments: PaperSize.values
-                  .map((e) => ButtonSegment<PaperSize>(value: e, label: Text(e.label)))
+                  .map((e) =>
+                      ButtonSegment<PaperSize>(value: e, label: Text(e.label)))
                   .toList(),
               selected: {tpl.paper},
-              onSelectionChanged: (v) => _cubit.update(tpl.copyWith(paper: v.first)),
+              onSelectionChanged: (v) =>
+                  _cubit.update(tpl.copyWith(paper: v.first)),
             ),
           ),
         ),
@@ -337,7 +349,9 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
               ? Border.all(color: context.palette.onSurface, width: 2.5)
               : Border.all(color: context.palette.line),
         ),
-        child: selected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+        child: selected
+            ? const Icon(Icons.check, size: 16, color: Colors.white)
+            : null,
       ),
     );
   }
@@ -392,7 +406,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
             child: SegmentedButton<LogoPos>(
               showSelectedIcon: false,
               segments: LogoPos.values
-                  .map((e) => ButtonSegment<LogoPos>(value: e, label: Text(e.label)))
+                  .map((e) =>
+                      ButtonSegment<LogoPos>(value: e, label: Text(e.label)))
                   .toList(),
               selected: {h.logo},
               onSelectionChanged: (v) => set(h.copyWith(logo: v.first)),
@@ -400,12 +415,16 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           ),
         ),
         const SizedBox(height: 6),
-        _switch('Ticari unvan', h.showLegalName, (v) => set(h.copyWith(showLegalName: v))),
-        _switch('Vergi dairesi / no', h.showTaxInfo, (v) => set(h.copyWith(showTaxInfo: v))),
+        _switch('Ticari unvan', h.showLegalName,
+            (v) => set(h.copyWith(showLegalName: v))),
+        _switch('Vergi dairesi / no', h.showTaxInfo,
+            (v) => set(h.copyWith(showTaxInfo: v))),
         _switch('Adres', h.showAddress, (v) => set(h.copyWith(showAddress: v))),
-        _switch('Telefon / e-posta', h.showContact, (v) => set(h.copyWith(showContact: v))),
+        _switch('Telefon / e-posta', h.showContact,
+            (v) => set(h.copyWith(showContact: v))),
         _switch('Belge no', h.showCode, (v) => set(h.copyWith(showCode: v))),
-        _switch('Tarih', h.showDate, (v) => set(h.copyWith(showDate: v)), last: true),
+        _switch('Tarih', h.showDate, (v) => set(h.copyWith(showDate: v)),
+            last: true),
       ]),
     );
   }
@@ -441,19 +460,26 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Column(children: [
-            _iconBtn(Icons.keyboard_arrow_up, index == 0
-                ? null
-                : () => _cubit.update(tpl.movedSection(index, index - 1))),
-            _iconBtn(Icons.keyboard_arrow_down, last
-                ? null
-                : () => _cubit.update(tpl.movedSection(index, index + 1))),
+            _iconBtn(
+                Icons.keyboard_arrow_up,
+                index == 0
+                    ? null
+                    : () => _cubit.update(tpl.movedSection(index, index - 1))),
+            _iconBtn(
+                Icons.keyboard_arrow_down,
+                last
+                    ? null
+                    : () => _cubit.update(tpl.movedSection(index, index + 1))),
           ]),
           const SizedBox(width: 8),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(SectionKeys.labels[sec.key] ?? sec.key,
                   style: TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: p.onSurface)),
               const SizedBox(height: 2),
               Text(SectionKeys.hints[sec.key] ?? '',
                   style: TextStyle(fontSize: 12, color: p.ink3)),
@@ -461,7 +487,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           ),
           Switch(
             value: sec.visible,
-            onChanged: (v) => _cubit.update(tpl.withSection(sec.copyWith(visible: v))),
+            onChanged: (v) =>
+                _cubit.update(tpl.withSection(sec.copyWith(visible: v))),
           ),
         ]),
         if (sec.visible && sec.key == SectionKeys.items) _itemColumns(tpl, sec),
@@ -502,8 +529,9 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
                 } else {
                   next.add(c);
                 }
-                next.sort((a, b) =>
-                    ItemColumns.all.indexOf(a).compareTo(ItemColumns.all.indexOf(b)));
+                next.sort((a, b) => ItemColumns.all
+                    .indexOf(a)
+                    .compareTo(ItemColumns.all.indexOf(b)));
                 _cubit.update(tpl.withSection(sec.copyWith(columns: next)));
               },
             ),
@@ -533,15 +561,17 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
                   } else {
                     next.add(r);
                   }
-                  next.sort((a, b) =>
-                      TotalRows.all.indexOf(a).compareTo(TotalRows.all.indexOf(b)));
+                  next.sort((a, b) => TotalRows.all
+                      .indexOf(a)
+                      .compareTo(TotalRows.all.indexOf(b)));
                   _cubit.update(tpl.withSection(sec.copyWith(rows: next)));
                 },
               ),
           ],
         ),
         const SizedBox(height: 6),
-        Text('“TRY karşılığı” yalnızca yabancı para birimli belgelerde basılır.',
+        Text(
+            '“TRY karşılığı” yalnızca yabancı para birimli belgelerde basılır.',
             style: TextStyle(fontSize: 11.5, color: p.ink3)),
       ]),
     );
@@ -556,11 +586,12 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         maxLines: 6,
         decoration: const InputDecoration(
           isDense: true,
-          hintText: 'Örn. Teklifimiz 15 gün geçerlidir. Fiyatlara KDV dahil değildir.',
+          hintText:
+              'Örn. Teklifimiz 15 gün geçerlidir. Fiyatlara KDV dahil değildir.',
           border: OutlineInputBorder(),
         ),
-        onChanged: (v) =>
-            _debounced(() => _cubit.update(tpl.withSection(sec.copyWith(text: v)))),
+        onChanged: (v) => _debounced(
+            () => _cubit.update(tpl.withSection(sec.copyWith(text: v)))),
       ),
     );
   }
@@ -587,8 +618,11 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           ),
         ),
         const SizedBox(height: 6),
-        _switch('Sayfa numarası', f.showPageNumbers,
-            (v) => _cubit.update(tpl.copyWith(footer: f.copyWith(showPageNumbers: v))),
+        _switch(
+            'Sayfa numarası',
+            f.showPageNumbers,
+            (v) => _cubit
+                .update(tpl.copyWith(footer: f.copyWith(showPageNumbers: v))),
             last: true),
       ]),
     );
@@ -606,7 +640,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       ),
       child: Row(children: [
         Expanded(
-          child: Text(label, style: TextStyle(fontSize: 14, color: p.onSurface)),
+          child:
+              Text(label, style: TextStyle(fontSize: 14, color: p.onSurface)),
         ),
         Switch(value: value, onChanged: onChanged),
       ]),
@@ -636,7 +671,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
               size: 14, color: fg),
           const SizedBox(width: 5),
           Text(label,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+              style: TextStyle(
+                  fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
         ]),
       ),
     );

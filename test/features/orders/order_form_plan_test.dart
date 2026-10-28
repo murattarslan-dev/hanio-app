@@ -14,10 +14,26 @@ Map<String, dynamic> _draft({List<Map<String, dynamic>>? installments}) => {
       'order_date': '2026-10-03T00:00:00Z',
       'currency': 'TRY',
       'items': [
-        {'product_id': 'p1', 'name_snapshot': 'Seramik Karo', 'quantity': 10, 'unit_price': 100,
-          'discount': 0, 'tax_rate': 20, 'line_total': 1000, 'sort_order': 0},
-        {'product_id': 'p2', 'name_snapshot': 'Derz Dolgu', 'quantity': 4, 'unit_price': 250,
-          'discount': 0, 'tax_rate': 20, 'line_total': 1000, 'sort_order': 1},
+        {
+          'product_id': 'p1',
+          'name_snapshot': 'Seramik Karo',
+          'quantity': 10,
+          'unit_price': 100,
+          'discount': 0,
+          'tax_rate': 20,
+          'line_total': 1000,
+          'sort_order': 0
+        },
+        {
+          'product_id': 'p2',
+          'name_snapshot': 'Derz Dolgu',
+          'quantity': 4,
+          'unit_price': 250,
+          'discount': 0,
+          'tax_rate': 20,
+          'line_total': 1000,
+          'sort_order': 1
+        },
       ],
       if (installments != null) 'installments': installments,
     };
@@ -27,14 +43,21 @@ Future<void> _pump(WidgetTester tester, MockOrderRepository repo) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final router = GoRouter(initialLocation: '/form', routes: [
-    GoRoute(path: '/form', builder: (_, __) => OrderFormPage(id: 'o1', repository: repo)),
+    GoRoute(
+        path: '/form',
+        builder: (_, __) => OrderFormPage(id: 'o1', repository: repo)),
     GoRoute(
       path: '/home/m/orders',
       builder: (_, __) => const Text('LISTE'),
-      routes: [GoRoute(path: ':id', builder: (_, s) => Text('DETAY ${s.pathParameters['id']}'))],
+      routes: [
+        GoRoute(
+            path: ':id',
+            builder: (_, s) => Text('DETAY ${s.pathParameters['id']}'))
+      ],
     ),
   ]);
-  await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -44,7 +67,8 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _save(WidgetTester tester) => _tap(tester, find.text('Kaydet').last);
+Future<void> _save(WidgetTester tester) =>
+    _tap(tester, find.text('Kaydet').last);
 
 List<Map<String, dynamic>> _sentPlan(MockOrderRepository repo) {
   final body = repo.calls['update']!.last as Map<String, dynamic>;
@@ -52,15 +76,19 @@ List<Map<String, dynamic>> _sentPlan(MockOrderRepository repo) {
 }
 
 /// Takvimdeki taksit tutari alanlari (TRY sonekli).
-Finder _amountFields() => find.byWidgetPredicate((w) => w is TextField && w.decoration?.suffixText == 'TRY');
+Finder _amountFields() => find.byWidgetPredicate(
+    (w) => w is TextField && w.decoration?.suffixText == 'TRY');
 
 void main() {
-  testWidgets('tek cekim: tek taksit, vade siparis gunu (+1 ay degil), kayitta gonderilir', (tester) async {
+  testWidgets(
+      'tek cekim: tek taksit, vade siparis gunu (+1 ay degil), kayitta gonderilir',
+      (tester) async {
     final repo = MockOrderRepository(order: _draft());
     await _pump(tester, repo);
 
     expect(find.text('Ödeme tarihi'), findsOneWidget);
-    expect(find.text('03 Eki 2026'), findsNWidgets(3)); // siparis tarihi + odeme tarihi + takvim satiri
+    expect(find.text('03 Eki 2026'),
+        findsNWidgets(3)); // siparis tarihi + odeme tarihi + takvim satiri
     expect(find.text('03 Kas 2026'), findsNothing);
 
     await _save(tester);
@@ -83,7 +111,8 @@ void main() {
     expect(_sentPlan(repo).single['due_date'], '2026-10-20T00:00:00Z');
   });
 
-  testWidgets('vadeli: ilk odeme gunu secilir, sonrakiler her ay o gun', (tester) async {
+  testWidgets('vadeli: ilk odeme gunu secilir, sonrakiler her ay o gun',
+      (tester) async {
     final repo = MockOrderRepository(order: _draft());
     await _pump(tester, repo);
     await _tap(tester, find.text('Vadeli'));
@@ -102,11 +131,16 @@ void main() {
 
     await _save(tester);
     final plan = _sentPlan(repo);
-    expect(plan.map((e) => e['due_date']), ['2026-11-15T00:00:00Z', '2026-12-15T00:00:00Z', '2027-01-15T00:00:00Z']);
+    expect(plan.map((e) => e['due_date']), [
+      '2026-11-15T00:00:00Z',
+      '2026-12-15T00:00:00Z',
+      '2027-01-15T00:00:00Z'
+    ]);
     expect(plan.map((e) => e['amount']), [800.0, 800.0, 800.0]);
   });
 
-  testWidgets('vadeli: bir tutar elle girilince digerleri kalani paylasir', (tester) async {
+  testWidgets('vadeli: bir tutar elle girilince digerleri kalani paylasir',
+      (tester) async {
     final repo = MockOrderRepository(order: _draft());
     await _pump(tester, repo);
     await _tap(tester, find.text('Vadeli'));
@@ -117,8 +151,10 @@ void main() {
     expect(_sentPlan(repo).map((e) => e['amount']), [1000.0, 700.0, 700.0]);
   });
 
-  testWidgets('kayitli ozel takvim (tarih + tutar) aynen geri yuklenir', (tester) async {
-    final repo = MockOrderRepository(order: _draft(installments: [
+  testWidgets('kayitli ozel takvim (tarih + tutar) aynen geri yuklenir',
+      (tester) async {
+    final repo = MockOrderRepository(
+        order: _draft(installments: [
       {'seq': 1, 'due_date': '2026-10-15T00:00:00Z', 'amount': 1500},
       {'seq': 2, 'due_date': '2026-11-28T00:00:00Z', 'amount': 900},
     ]));
@@ -136,8 +172,10 @@ void main() {
     ]);
   });
 
-  testWidgets('esit bolunmus kayitli takvim yeni toplama gore yeniden bolunur', (tester) async {
-    final repo = MockOrderRepository(order: _draft(installments: [
+  testWidgets('esit bolunmus kayitli takvim yeni toplama gore yeniden bolunur',
+      (tester) async {
+    final repo = MockOrderRepository(
+        order: _draft(installments: [
       {'seq': 1, 'due_date': '2026-11-03T00:00:00Z', 'amount': 1000},
       {'seq': 2, 'due_date': '2026-12-03T00:00:00Z', 'amount': 1000},
     ]));
@@ -146,9 +184,11 @@ void main() {
     expect(_sentPlan(repo).map((e) => e['amount']), [1200.0, 1200.0]);
   });
 
-  testWidgets('elle tutarlar toplami tutmazsa kaydedilmez; Esitle ile duzelir', (tester) async {
+  testWidgets('elle tutarlar toplami tutmazsa kaydedilmez; Esitle ile duzelir',
+      (tester) async {
     // Kayitta ozel (esit olmayan) tutarlar 2000; urunler sonradan 2400 olmus.
-    final repo = MockOrderRepository(order: _draft(installments: [
+    final repo = MockOrderRepository(
+        order: _draft(installments: [
       {'seq': 1, 'due_date': '2026-11-03T00:00:00Z', 'amount': 1500},
       {'seq': 2, 'due_date': '2026-12-03T00:00:00Z', 'amount': 500},
     ]));
@@ -159,7 +199,8 @@ void main() {
     expect(inline, findsOneWidget);
     await _save(tester);
     expect(repo.countOf('update'), 0);
-    expect(find.text('Taksitlerin toplamı genel toplama eşit olmalı'), findsOneWidget);
+    expect(find.text('Taksitlerin toplamı genel toplama eşit olmalı'),
+        findsOneWidget);
 
     await _tap(tester, find.text('Eşitle'));
     expect(inline, findsNothing);
@@ -167,7 +208,8 @@ void main() {
     expect(_sentPlan(repo).map((e) => e['amount']), [1200.0, 1200.0]);
   });
 
-  testWidgets('taksit sayisi degisince elle girilenler sifirlanir', (tester) async {
+  testWidgets('taksit sayisi degisince elle girilenler sifirlanir',
+      (tester) async {
     final repo = MockOrderRepository(order: _draft());
     await _pump(tester, repo);
     await _tap(tester, find.text('Vadeli'));

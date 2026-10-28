@@ -49,7 +49,8 @@ class FileLinks {
 /// Link onbellegi: sure dolmadan [safety] kadar once gecersiz sayar ki
 /// uzun yuklemelerde link ortada bitmesin.
 class FileLinkCache {
-  FileLinkCache({DateTime Function()? now, this.safety = const Duration(seconds: 60)})
+  FileLinkCache(
+      {DateTime Function()? now, this.safety = const Duration(seconds: 60)})
       : _now = now ?? DateTime.now;
 
   final DateTime Function() _now;

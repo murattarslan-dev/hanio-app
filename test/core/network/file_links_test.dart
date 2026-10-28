@@ -3,8 +3,12 @@ import 'package:hanio_app/core/network/file_links.dart';
 
 void main() {
   test('isPrivate yalniz API /files tabanini ozel sayar', () {
-    expect(FileLinks.isPrivate('https://api.hanio.app/api/v1/files/checks/c/x.jpg'), isTrue);
-    expect(FileLinks.isPrivate('https://files.hanio.app/products/x.jpg'), isFalse);
+    expect(
+        FileLinks.isPrivate(
+            'https://api.hanio.app/api/v1/files/checks/c/x.jpg'),
+        isTrue);
+    expect(
+        FileLinks.isPrivate('https://files.hanio.app/products/x.jpg'), isFalse);
     expect(FileLinks.isPrivate(''), isFalse);
   });
 

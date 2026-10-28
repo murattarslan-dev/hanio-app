@@ -14,7 +14,8 @@ double vatExclusive(double incl, double ratePct) {
 }
 
 /// KDV haric tutardan KDV dahil tutar (kurusa yuvarli; gosterim icin).
-double vatInclusive(double excl, double ratePct) => ((excl * (1 + ratePct / 100)) * 100).roundToDouble() / 100;
+double vatInclusive(double excl, double ratePct) =>
+    ((excl * (1 + ratePct / 100)) * 100).roundToDouble() / 100;
 
 /// "KDV hariç | KDV dahil" secici. Mod degisince [onChanged] cagrilir; girilen
 /// tutari yeni moda cevirmek cagiranin isidir (ayni fiyati korumak icin).
@@ -66,7 +67,8 @@ class VatHint extends StatelessWidget {
     return Text(text,
         style: TextStyle(
             fontSize: 11.5,
-            fontWeight: mode == VatMode.incl ? FontWeight.w700 : FontWeight.w500,
+            fontWeight:
+                mode == VatMode.incl ? FontWeight.w700 : FontWeight.w500,
             color: mode == VatMode.incl ? p.primaryInk : p.ink3));
   }
 }

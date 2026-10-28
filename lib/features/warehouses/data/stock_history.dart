@@ -27,7 +27,11 @@ enum StockRange {
 }
 
 class StockSeries {
-  const StockSeries({required this.key, required this.label, required this.values, required this.current});
+  const StockSeries(
+      {required this.key,
+      required this.label,
+      required this.values,
+      required this.current});
 
   /// Urun id'si, kategori ya da marka adi ("" = kategorisiz/markasiz).
   final String key;
@@ -38,13 +42,16 @@ class StockSeries {
   factory StockSeries.fromJson(Map<String, dynamic> j) => StockSeries(
         key: (j['key'] ?? '').toString(),
         label: (j['label'] ?? '').toString(),
-        values: [for (final v in (j['values'] as List?) ?? const []) parseNum(v) ?? 0],
+        values: [
+          for (final v in (j['values'] as List?) ?? const []) parseNum(v) ?? 0
+        ],
         current: parseNum(j['current']) ?? 0,
       );
 }
 
 class StockHistory {
-  const StockHistory({required this.interval, required this.dates, required this.series});
+  const StockHistory(
+      {required this.interval, required this.dates, required this.series});
 
   /// day | week | month
   final String interval;
@@ -68,7 +75,20 @@ class StockHistory {
       );
 }
 
-const _months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const _months = [
+  'Oca',
+  'Şub',
+  'Mar',
+  'Nis',
+  'May',
+  'Haz',
+  'Tem',
+  'Ağu',
+  'Eyl',
+  'Eki',
+  'Kas',
+  'Ara'
+];
 
 /// Eksen/ipucu etiketi: aylik dilimde "Eki 26", digerlerinde "11 Eki".
 String stockDateLabel(DateTime d, String interval) => interval == 'month'

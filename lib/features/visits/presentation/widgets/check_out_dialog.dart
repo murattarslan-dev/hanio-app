@@ -59,10 +59,13 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Iptal')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Iptal')),
         FilledButton(
           onPressed: () => Navigator.pop(context, {
-            if (_outcome.text.trim().isNotEmpty) 'outcome': _outcome.text.trim(),
+            if (_outcome.text.trim().isNotEmpty)
+              'outcome': _outcome.text.trim(),
             if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
             if (_lat != null) 'check_out_lat': _lat,
             if (_lng != null) 'check_out_lng': _lng,

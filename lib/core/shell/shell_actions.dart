@@ -9,7 +9,8 @@ import 'package:go_router/go_router.dart';
 /// Konuma gore tutulur: nested rotada liste ekrani detay acikken de agacta
 /// kalir; eylemleri detayin appbar'inda gorunmesin diye konum eslesmesi sart.
 class ShellActions extends ChangeNotifier {
-  final Map<String, ({Object owner, List<Widget> Function() build})> _byPath = {};
+  final Map<String, ({Object owner, List<Widget> Function() build})> _byPath =
+      {};
 
   bool _pending = false;
   bool _disposed = false;
@@ -49,7 +50,8 @@ class ShellActions extends ChangeNotifier {
 /// Kabugun sagladigi [ShellActions]. Ekranlar yalniz kayit yapar; degisimi
 /// kabuk dinler (ekranlarin yeniden cizilmesine gerek yok).
 class ShellActionsScope extends InheritedWidget {
-  const ShellActionsScope({super.key, required this.actions, required super.child});
+  const ShellActionsScope(
+      {super.key, required this.actions, required super.child});
 
   final ShellActions actions;
 
@@ -57,13 +59,15 @@ class ShellActionsScope extends InheritedWidget {
       context.getInheritedWidgetOfExactType<ShellActionsScope>()?.actions;
 
   @override
-  bool updateShouldNotify(ShellActionsScope oldWidget) => oldWidget.actions != actions;
+  bool updateShouldNotify(ShellActionsScope oldWidget) =>
+      oldWidget.actions != actions;
 }
 
 /// [child] ekraninin konumu icin kabuk appbar'ina [actions] ekler.
 /// Kabuk disinda (test, genis ekran) yalniz [child] cizilir.
 class ShellAppBarActions extends StatefulWidget {
-  const ShellAppBarActions({super.key, required this.actions, required this.child});
+  const ShellAppBarActions(
+      {super.key, required this.actions, required this.child});
 
   final List<Widget> Function() actions;
   final Widget child;
@@ -112,7 +116,11 @@ class _ShellAppBarActionsState extends State<ShellAppBarActions> {
 
 /// Liste ekranlarinin standart "Ekle" eylemi (eski FAB).
 class ShellAddAction extends StatelessWidget {
-  const ShellAddAction({super.key, required this.onPressed, this.tooltip = 'Ekle', this.icon = Icons.add});
+  const ShellAddAction(
+      {super.key,
+      required this.onPressed,
+      this.tooltip = 'Ekle',
+      this.icon = Icons.add});
 
   final VoidCallback onPressed;
   final String tooltip;

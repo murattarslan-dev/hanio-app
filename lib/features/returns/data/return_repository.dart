@@ -4,8 +4,9 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/barcode.dart';
 
-List<Map<String, dynamic>> _list(dynamic data) =>
-    ((data as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+List<Map<String, dynamic>> _list(dynamic data) => ((data as List?) ?? const [])
+    .map((e) => Map<String, dynamic>.from(e as Map))
+    .toList();
 
 /// Iade/degisim kayitlari (API: /returns) ve formlarin ihtiyac duydugu
 /// secim listeleri (musteri, siparis, depo, kasa, urun).
@@ -48,14 +49,15 @@ class ReturnRepository {
 
   /// Iade/degisimi iptal eder (API tum etkileri ters kayitla geri alir).
   Future<Map<String, dynamic>> cancel(String id, {String? reason}) async {
-    final resp =
-        await _dio.post('/returns/$id/cancel', data: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+    final resp = await _dio.post('/returns/$id/cancel',
+        data: {if (reason != null && reason.isNotEmpty) 'reason': reason});
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
   /// {order: {id, code, currency, warehouse_id, open_amount, ...}, items: [...]}
   Future<Map<String, dynamic>> returnable(String orderId) async {
-    final resp = await _dio.get('/returns/returnable', queryParameters: {'order_id': orderId});
+    final resp = await _dio
+        .get('/returns/returnable', queryParameters: {'order_id': orderId});
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
@@ -74,14 +76,19 @@ class ReturnRepository {
   }
 
   /// Urunu iceren, teslimati acik siparisler (barkoddan teslimat).
-  Future<List<Map<String, dynamic>>> openDeliveryOrders(String productId) async {
-    final resp =
-        await _dio.get('/orders', queryParameters: {'product_id': productId, 'open_delivery': true, 'limit': 50});
+  Future<List<Map<String, dynamic>>> openDeliveryOrders(
+      String productId) async {
+    final resp = await _dio.get('/orders', queryParameters: {
+      'product_id': productId,
+      'open_delivery': true,
+      'limit': 50
+    });
     return _list(resp.data['data']);
   }
 
   /// Aktif partner arama (ada gore, sunucuda). [role]: customer | supplier.
-  Future<List<Map<String, dynamic>>> searchPartners({String q = '', String role = 'customer'}) async {
+  Future<List<Map<String, dynamic>>> searchPartners(
+      {String q = '', String role = 'customer'}) async {
     final resp = await _dio.get('/customers', queryParameters: {
       'limit': 50,
       'active': true,
@@ -99,12 +106,18 @@ class ReturnRepository {
 
   Future<Map<String, String>> partnerNames() async {
     final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
-    return {for (final e in _list(resp.data['data'])) '${e['id']}': '${e['name'] ?? ''}'};
+    return {
+      for (final e in _list(resp.data['data']))
+        '${e['id']}': '${e['name'] ?? ''}'
+    };
   }
 
   Future<Map<String, String>> warehouseNames() async {
     final resp = await _dio.get('/warehouses', queryParameters: {'limit': 100});
-    return {for (final e in _list(resp.data['data'])) '${e['id']}': '${e['name'] ?? ''}'};
+    return {
+      for (final e in _list(resp.data['data']))
+        '${e['id']}': '${e['name'] ?? ''}'
+    };
   }
 
   /// Nakit iade/tahsilat icin kasalar (cek portfoyu haric, aktif).
@@ -122,9 +135,13 @@ class ReturnRepository {
   }
 
   /// Okutulan koda uyan aktif (active: false ise pasif) urun; bicim farklari yok sayilir.
-  Future<Map<String, dynamic>?> productByBarcode(String code, {bool active = true}) async {
-    final resp =
-        await _dio.get('/products', queryParameters: {'barcode': productBarcodeOf(code), 'limit': 20, 'active': active});
+  Future<Map<String, dynamic>?> productByBarcode(String code,
+      {bool active = true}) async {
+    final resp = await _dio.get('/products', queryParameters: {
+      'barcode': productBarcodeOf(code),
+      'limit': 20,
+      'active': active
+    });
     for (final e in _list(resp.data['data'])) {
       if (sameBarcode(e['barcode'], code)) return e;
     }
@@ -141,7 +158,8 @@ class ReturnRepository {
   Future<Map<String, double>> latestRates() async {
     final resp = await _dio.get('/exchange-rates/latest');
     return {
-      for (final e in _list(resp.data['data'])) '${e['currency'] ?? ''}': (e['rate'] as num?)?.toDouble() ?? 0,
+      for (final e in _list(resp.data['data']))
+        '${e['currency'] ?? ''}': (e['rate'] as num?)?.toDouble() ?? 0,
     };
   }
 }

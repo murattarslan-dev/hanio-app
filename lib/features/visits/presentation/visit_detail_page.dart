@@ -58,8 +58,13 @@ class _DetailView extends StatelessWidget {
         title: const Text('Silinsin mi?'),
         content: const Text('Bu ziyaret kalıcı olarak silinecek.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: p.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );
@@ -75,7 +80,8 @@ class _DetailView extends StatelessWidget {
   }
 
   Future<void> _checkOut(BuildContext context) async {
-    final body = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => const CheckOutDialog());
+    final body = await showDialog<Map<String, dynamic>>(
+        context: context, builder: (_) => const CheckOutDialog());
     if (body == null || !context.mounted) return;
     final err = await context.read<VisitDetailCubit>().checkOut(body);
     if (err != null && context.mounted) {
@@ -91,24 +97,39 @@ class _DetailView extends StatelessWidget {
         final loaded = state.status == VisitDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context, state.visit)),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
+                IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _edit(context, state.visit)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _delete(context)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
-          VisitDetailStatus.loading => const Center(child: CircularProgressIndicator()),
-          VisitDetailStatus.error => Center(child: Text(state.error ?? 'Hata', style: TextStyle(color: p.danger))),
+          VisitDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
+          VisitDetailStatus.error => Center(
+              child: Text(state.error ?? 'Hata',
+                  style: TextStyle(color: p.danger))),
           VisitDetailStatus.loaded => _content(context, state),
         };
         if (isWide(context)) {
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goVisits()),
+                IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.goVisits()),
                 const SizedBox(width: 6),
-                Text('Ziyaret', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+                Text('Ziyaret',
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: p.onSurface)),
                 const Spacer(),
                 ...actions,
               ]),
@@ -117,7 +138,10 @@ class _DetailView extends StatelessWidget {
           ]);
         }
         return Scaffold(
-          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
+          body: Column(children: [
+            PageActionBar(actions: actions),
+            Expanded(child: body)
+          ]),
         );
       },
     );
@@ -134,7 +158,8 @@ class _DetailView extends StatelessWidget {
     final v = state.visit;
     final open = (v['check_out_at'] ?? '').toString().isEmpty;
     final cust = state.names[(v['customer_id'] ?? '').toString()] ?? '';
-    final typeLabel = _typeLabels[(v['type'] ?? '').toString()] ?? (v['type'] ?? '').toString();
+    final typeLabel = _typeLabels[(v['type'] ?? '').toString()] ??
+        (v['type'] ?? '').toString();
     final subtitleParts = [
       if (typeLabel.toString().isNotEmpty) typeLabel.toString(),
       if (_dt(v['check_in_at']).isNotEmpty) _dt(v['check_in_at']),
@@ -157,17 +182,23 @@ class _DetailView extends StatelessWidget {
         Container(
           width: 48,
           height: 48,
-          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(14)),
-          child: Icon(Icons.location_on_outlined, color: p.primaryInk, size: 23),
+          decoration: BoxDecoration(
+              color: p.primaryTint, borderRadius: BorderRadius.circular(14)),
+          child:
+              Icon(Icons.location_on_outlined, color: p.primaryInk, size: 23),
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               cust.isEmpty ? 'Ziyaret' : cust,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface),
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface),
             ),
             if (subtitleParts.isNotEmpty) ...[
               const SizedBox(height: 3),
@@ -197,14 +228,24 @@ class _DetailView extends StatelessWidget {
     ]);
     final notesCard = (v['notes'] ?? '').toString().isEmpty
         ? null
-        : _card(context, title: 'Not', child: Text(v['notes'].toString(), style: TextStyle(height: 1.5, fontSize: 14, color: p.onSurface)));
-    final surveyCard = _card(context, title: 'Anket Soruları', child: VisitSurveySection(visitId: id, editable: open));
+        : _card(context,
+            title: 'Not',
+            child: Text(v['notes'].toString(),
+                style:
+                    TextStyle(height: 1.5, fontSize: 14, color: p.onSurface)));
+    final surveyCard = _card(context,
+        title: 'Anket Soruları',
+        child: VisitSurveySection(visitId: id, editable: open));
     final locCards = <Widget>[];
     if (ciLat != null && ciLng != null) {
-      locCards.add(_card(context, title: 'Giriş konumu', child: LocationPreview(lat: ciLat, lng: ciLng, height: 140)));
+      locCards.add(_card(context,
+          title: 'Giriş konumu',
+          child: LocationPreview(lat: ciLat, lng: ciLng, height: 140)));
     }
     if (coLat != null && coLng != null) {
-      locCards.add(_card(context, title: 'Çıkış konumu', child: LocationPreview(lat: coLat, lng: coLng, height: 140)));
+      locCards.add(_card(context,
+          title: 'Çıkış konumu',
+          child: LocationPreview(lat: coLat, lng: coLng, height: 140)));
     }
 
     // Durum / eylem blogu: acikken cikis, kapaliyken tamamlandi bandi.
@@ -214,12 +255,14 @@ class _DetailView extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () => _checkOut(context),
               icon: const Icon(Icons.logout, size: 18),
-              label: const Text('Çıkış yap', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              label: const Text('Çıkış yap',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               style: FilledButton.styleFrom(
                 backgroundColor: p.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
             ),
           )
@@ -234,17 +277,28 @@ class _DetailView extends StatelessWidget {
               Icon(Icons.check_circle_outline, color: p.primaryInk, size: 20),
               const SizedBox(width: 11),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Ziyaret tamamlandı', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.primaryInk)),
-                  const SizedBox(height: 2),
-                  Text('Yanıtlar kilitlendi.', style: TextStyle(fontSize: 12, color: p.ink3)),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Ziyaret tamamlandı',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: p.primaryInk)),
+                      const SizedBox(height: 2),
+                      Text('Yanıtlar kilitlendi.',
+                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                    ]),
               ),
             ]),
           );
 
-    final mainCol = <Widget>[if (infoCard is! SizedBox) ...[infoCard, const SizedBox(height: 12)]];
-    if (notesCard != null) mainCol.addAll([notesCard, const SizedBox(height: 12)]);
+    final mainCol = <Widget>[
+      if (infoCard is! SizedBox) ...[infoCard, const SizedBox(height: 12)]
+    ];
+    if (notesCard != null) {
+      mainCol.addAll([notesCard, const SizedBox(height: 12)]);
+    }
     mainCol.add(surveyCard);
     for (final lc in locCards) {
       mainCol.addAll([const SizedBox(height: 12), lc]);
@@ -266,12 +320,16 @@ class _DetailView extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
       children: [
-        Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: children))),
+        Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: Column(children: children))),
       ],
     );
   }
 
-  Widget _card(BuildContext context, {required String title, required Widget child}) {
+  Widget _card(BuildContext context,
+      {required String title, required Widget child}) {
     final p = context.palette;
     return Container(
       width: double.infinity,
@@ -285,7 +343,11 @@ class _DetailView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           title.toUpperCase(),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3),
+          style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+              color: p.ink3),
         ),
         const SizedBox(height: 12),
         child,
@@ -293,26 +355,42 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  Widget _infoCard(BuildContext context, String title, List<(String, dynamic)> rows) {
+  Widget _infoCard(
+      BuildContext context, String title, List<(String, dynamic)> rows) {
     final p = context.palette;
-    final visible = rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
+    final visible =
+        rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
     if (visible.isEmpty) return const SizedBox.shrink();
-    return _card(context, title: title, child: Column(children: [
-      for (var i = 0; i < visible.length; i++)
-        Padding(
-          padding: EdgeInsets.only(top: i == 0 ? 0 : 7, bottom: 7),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 120, child: Text(visible[i].$1, style: TextStyle(color: p.ink3, fontSize: 13))),
-            Expanded(child: Text(visible[i].$2.toString(), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: p.onSurface))),
-          ]),
-        ),
-    ]));
+    return _card(context,
+        title: title,
+        child: Column(children: [
+          for (var i = 0; i < visible.length; i++)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 7, bottom: 7),
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                    width: 120,
+                    child: Text(visible[i].$1,
+                        style: TextStyle(color: p.ink3, fontSize: 13))),
+                Expanded(
+                    child: Text(visible[i].$2.toString(),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: p.onSurface))),
+              ]),
+            ),
+        ]));
   }
 
   Widget _chip(BuildContext context, String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
       );
 
   double? _d(dynamic v) {

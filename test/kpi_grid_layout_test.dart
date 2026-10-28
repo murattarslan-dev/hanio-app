@@ -8,7 +8,9 @@ import 'package:hanio_app/core/widgets/hanio_ui.dart';
 /// "BoxConstraints forces an infinite height" atmadan render olmali. (Row'un
 /// CrossAxisAlignment.stretch'i, IntrinsicHeight ile sinirlandirildi.)
 void main() {
-  testWidgets('HanioKpiGrid sinirsiz-yukseklik ListView icinde hatasiz render olur', (tester) async {
+  testWidgets(
+      'HanioKpiGrid sinirsiz-yukseklik ListView icinde hatasiz render olur',
+      (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
       home: Scaffold(
@@ -26,7 +28,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull, reason: 'infinite height / layout hatasi olmamali');
+    expect(tester.takeException(), isNull,
+        reason: 'infinite height / layout hatasi olmamali');
     expect(find.text('Net Bakiye'), findsOneWidget);
     expect(find.text('Vade'), findsOneWidget);
   });

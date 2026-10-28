@@ -44,7 +44,9 @@ ThemeData _theme(bool dark) {
   final base = ThemeData(
     useMaterial3: true,
     brightness: dark ? Brightness.dark : Brightness.light,
-    colorScheme: ColorScheme.fromSeed(seedColor: pal.primary, brightness: dark ? Brightness.dark : Brightness.light),
+    colorScheme: ColorScheme.fromSeed(
+        seedColor: pal.primary,
+        brightness: dark ? Brightness.dark : Brightness.light),
     scaffoldBackgroundColor: pal.background,
   );
   return base.copyWith(
@@ -63,18 +65,24 @@ Future<void> _loadFonts() async {
   final fig = FontLoader('Figtree');
   for (final w in [400, 500, 600, 700, 800]) {
     final f = File('$_fontDir/Figtree-$w.ttf');
-    if (f.existsSync()) fig.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+    if (f.existsSync()) {
+      fig.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+    }
   }
   await fig.load();
   final dv = FontLoader('DejaVuSans');
   for (final f in ['DejaVuSans.ttf', 'DejaVuSans-Bold.ttf']) {
     final file = File('/usr/share/fonts/truetype/dejavu/$f');
-    if (file.existsSync()) dv.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
+    if (file.existsSync()) {
+      dv.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
+    }
   }
   await dv.load();
-  final icons = File('${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  final icons = File(
+      '${Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
   if (icons.existsSync()) {
-    final l = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.view(icons.readAsBytesSync().buffer)));
+    final l = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.view(icons.readAsBytesSync().buffer)));
     await l.load();
   }
 }
@@ -84,7 +92,11 @@ Widget _card(KpiDef def, KpiSize size, (double, double, double) cell) {
   return SizedBox(
     width: sz.width,
     height: sz.height,
-    child: KpiCardView(def: def, size: size, data: KpiData(kSampleMetrics[def.id], period: 'month'), interactive: false),
+    child: KpiCardView(
+        def: def,
+        size: size,
+        data: KpiData(kSampleMetrics[def.id], period: 'month'),
+        interactive: false),
   );
 }
 
@@ -96,16 +108,19 @@ void main() {
     expect(kKpiById.length, 40, reason: 'id tekil olmali');
     for (final d in kKpiCatalog) {
       expect(d.sizes, isNotEmpty, reason: d.id);
-      expect(kSampleMetrics.containsKey(d.id), isTrue, reason: 'ornek veri yok: ${d.id}');
+      expect(kSampleMetrics.containsKey(d.id), isTrue,
+          reason: 'ornek veri yok: ${d.id}');
     }
     for (final s in kDefaultKpiLayout) {
-      expect(kKpiSizes[s.id], contains(s.size), reason: 'varsayilan duzen: ${s.id}');
+      expect(kKpiSizes[s.id], contains(s.size),
+          reason: 'varsayilan duzen: ${s.id}');
     }
   });
 
   for (final dark in [false, true]) {
     for (final cell in [_mobile, _narrow, _web]) {
-      final label = '${dark ? 'koyu' : 'acik'} ${identical(cell, _mobile) ? 'mobil' : identical(cell, _narrow) ? 'dar mobil' : 'web'}';
+      final label =
+          '${dark ? 'koyu' : 'acik'} ${identical(cell, _mobile) ? 'mobil' : identical(cell, _narrow) ? 'dar mobil' : 'web'}';
       testWidgets('tum kartlar tasmadan cizilir ($label)', (tester) async {
         tester.view.physicalSize = const Size(1200, 900);
         tester.view.devicePixelRatio = 1;
@@ -128,7 +143,10 @@ void main() {
                 child: SizedBox(
                   width: _sizeOf(def.sizes.first, cell).width,
                   height: _sizeOf(def.sizes.first, cell).height,
-                  child: KpiCardView(def: def, size: def.sizes.first, data: const KpiData({}, period: 'today')),
+                  child: KpiCardView(
+                      def: def,
+                      size: def.sizes.first,
+                      data: const KpiData({}, period: 'today')),
                 ),
               ),
             ),
@@ -144,14 +162,17 @@ void main() {
   // API sozlesmesi: hanio-api'nin gercek GET /dashboard/metrics yaniti
   // (fixtures/metrics_month.json, tohum veriyle uretildi) tum kartlarda cizilir.
   testWidgets('gercek API yanitiyla tum kartlar cizilir', (tester) async {
-    final fx = jsonDecode(File('test/features/dashboard/fixtures/metrics_month.json').readAsStringSync()) as Map;
+    final fx = jsonDecode(
+        File('test/features/dashboard/fixtures/metrics_month.json')
+            .readAsStringSync()) as Map;
     final metrics = Map<String, dynamic>.from(fx['metrics'] as Map);
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final failures = <String>[];
     for (final def in kKpiCatalog) {
-      expect(metrics.containsKey(def.id), isTrue, reason: 'API yanitinda yok: ${def.id}');
+      expect(metrics.containsKey(def.id), isTrue,
+          reason: 'API yanitinda yok: ${def.id}');
       for (final size in def.sizes) {
         final sz = _sizeOf(size, _mobile);
         await tester.pumpWidget(MaterialApp(
@@ -164,7 +185,9 @@ void main() {
                 child: KpiCardView(
                   def: def,
                   size: size,
-                  data: KpiData(Map<String, dynamic>.from(metrics[def.id] as Map), period: 'month'),
+                  data: KpiData(
+                      Map<String, dynamic>.from(metrics[def.id] as Map),
+                      period: 'month'),
                 ),
               ),
             ),
@@ -200,23 +223,29 @@ void main() {
                   child: Container(
                     color: pal.background,
                     padding: const EdgeInsets.all(16),
-                    child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      for (final s in [KpiSize.s, KpiSize.w, KpiSize.l].where(def.sizes.contains)) ...[
-                        _card(def, s, _mobile),
-                        const SizedBox(width: 16),
-                      ],
-                    ]),
+                    child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final s in [KpiSize.s, KpiSize.w, KpiSize.l]
+                              .where(def.sizes.contains)) ...[
+                            _card(def, s, _mobile),
+                            const SizedBox(width: 16),
+                          ],
+                        ]),
                   ),
                 ),
               ),
             ),
           ));
           await tester.pump();
-          final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final boundary =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           await tester.runAsync(() async {
             final img = await boundary.toImage(pixelRatio: dpr);
             final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-            File('$_out/${dark ? 'dark' : 'light'}_${def.id}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+            File('$_out/${dark ? 'dark' : 'light'}_${def.id}.png')
+                .writeAsBytesSync(bytes!.buffer.asUint8List());
           });
         }
       });

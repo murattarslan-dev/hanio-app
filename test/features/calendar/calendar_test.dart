@@ -36,7 +36,8 @@ Map<String, dynamic> _ev(String date, String type, String title,
     };
 
 class _Repo implements CalendarRepository {
-  _Repo([List<Map<String, dynamic>>? events, this.overdue = const {}]) : events = events ?? _sample;
+  _Repo([List<Map<String, dynamic>>? events, this.overdue = const {}])
+      : events = events ?? _sample;
   final List<Map<String, dynamic>> events;
   final Map<String, dynamic> overdue;
   final calls = <(DateTime, DateTime)>[];
@@ -67,7 +68,8 @@ final _sample = [
   _ev('2026-10-15', 'receivable', 'Yildiz Yapi', amount: 12000),
   _ev('2026-10-15', 'pos', 'Akin Mobilya', amount: 15750, ref: 'cash_account'),
   _ev('2026-10-15', 'payable', 'Demir Hirdavat', amount: 7800),
-  _ev('2026-10-21', 'receivable', 'Ege Toptan', amount: 100, cur: 'USD', rate: 40),
+  _ev('2026-10-21', 'receivable', 'Ege Toptan',
+      amount: 100, cur: 'USD', rate: 40),
   _ev('2026-10-19', 'check', 'Yildiz Yapi', amount: 22500, ref: 'check'),
   _ev('2026-10-12', 'unknown_type', 'Yeni tur'),
 ];
@@ -105,7 +107,8 @@ void main() {
       await _settle();
       expect(c.state.status, CalendarStatus.loaded);
       expect(repo.calls.single, (DateTime(2026, 9, 28), DateTime(2026, 11, 1)));
-      expect(c.state.selectedEvents.map((e) => e.type), [CalendarEventType.visit, CalendarEventType.task]);
+      expect(c.state.selectedEvents.map((e) => e.type),
+          [CalendarEventType.visit, CalendarEventType.task]);
 
       await c.select(DateTime(2026, 10, 15));
       expect(c.state.selectedEvents, hasLength(3));
@@ -123,7 +126,8 @@ void main() {
     });
 
     test('31 Ocak -> Subat secili gun ayin son gunune kayar', () async {
-      final c = CalendarCubit(_Repo(const []), initialDay: DateTime(2026, 1, 31));
+      final c =
+          CalendarCubit(_Repo(const []), initialDay: DateTime(2026, 1, 31));
       await _settle();
       await c.shiftMonth(1);
       expect(c.state.selected, DateTime(2026, 2, 28));
@@ -148,32 +152,46 @@ void main() {
     });
   });
 
-  Future<GoRouter> pump(WidgetTester tester, Widget page, {Size size = const Size(412, 1600)}) async {
+  Future<GoRouter> pump(WidgetTester tester, Widget page,
+      {Size size = const Size(412, 1600)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(initialLocation: '/x', routes: [
       GoRoute(path: '/x', builder: (_, __) => page),
-      GoRoute(path: '/home/calendar', builder: (_, s) => Text('TAKVIM ${s.uri.queryParameters['d'] ?? ''}')),
+      GoRoute(
+          path: '/home/calendar',
+          builder: (_, s) =>
+              Text('TAKVIM ${s.uri.queryParameters['d'] ?? ''}')),
       GoRoute(
         path: '/home/m/orders/:id',
         builder: (_, s) => Text('SIPARIS ${s.pathParameters['id']}'),
       ),
     ]);
-    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+    await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
     await tester.pumpAndSettle();
     return router;
   }
 
-  testWidgets('takvim: gun detayi, toplamlar, gecikenler; olaya dokununca kayda gider', (tester) async {
-    await pump(tester,
-        CalendarPage(repository: _Repo(null, {'receivable': 12250, 'installments': 1, 'tasks': 1}), today: _today));
+  testWidgets(
+      'takvim: gun detayi, toplamlar, gecikenler; olaya dokununca kayda gider',
+      (tester) async {
+    await pump(
+        tester,
+        CalendarPage(
+            repository: _Repo(
+                null, {'receivable': 12250, 'installments': 1, 'tasks': 1}),
+            today: _today));
 
     expect(find.text('Ekim 2026'), findsOneWidget);
     expect(find.text('12 Ekim Pazartesi · Bugün'), findsOneWidget);
     expect(find.text('Akin Mobilya'), findsOneWidget);
     expect(find.text('Sürüyor'), findsOneWidget);
-    expect(find.textContaining('Gecikmiş: tahsil edilmemiş 12.250,00 TRY · 1 görev'), findsOneWidget);
+    expect(
+        find.textContaining(
+            'Gecikmiş: tahsil edilmemiş 12.250,00 TRY · 1 görev'),
+        findsOneWidget);
 
     await tester.tap(find.text('15'));
     await tester.pumpAndSettle();
@@ -188,18 +206,22 @@ void main() {
   });
 
   testWidgets('takvim dar ekranda ve genis ekranda tasmaz', (tester) async {
-    await pump(tester, CalendarPage(repository: _Repo(), today: _today), size: const Size(340, 1600));
+    await pump(tester, CalendarPage(repository: _Repo(), today: _today),
+        size: const Size(340, 1600));
     expect(tester.takeException(), isNull);
-    await pump(tester, CalendarPage(repository: _Repo(), today: _today), size: const Size(1280, 900));
+    await pump(tester, CalendarPage(repository: _Repo(), today: _today),
+        size: const Size(1280, 900));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('anasayfa karti: ListView icinde render olur, ozet ve gune git', (tester) async {
+  testWidgets('anasayfa karti: ListView icinde render olur, ozet ve gune git',
+      (tester) async {
     final router = await pump(
       tester,
       Scaffold(
         body: ListView(children: [
-          CalendarWeekCard(repository: _Repo(null, {'installments': 1}), today: _today),
+          CalendarWeekCard(
+              repository: _Repo(null, {'installments': 1}), today: _today),
         ]),
       ),
     );

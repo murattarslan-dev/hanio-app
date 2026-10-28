@@ -69,8 +69,13 @@ class _DetailView extends StatelessWidget {
         title: const Text('Silinsin mi?'),
         content: const Text('Bu depo kalıcı olarak silinecek.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: p.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );
@@ -86,7 +91,9 @@ class _DetailView extends StatelessWidget {
   }
 
   Future<void> _stockOp(BuildContext context, Map<String, String> names) async {
-    final ok = await showDialog<bool>(context: context, builder: (_) => StockOpDialog(warehouseId: id, names: names));
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => StockOpDialog(warehouseId: id, names: names));
     if (ok == true && context.mounted) {
       context.read<WarehouseDetailCubit>().load();
       context.read<WarehouseReportCubit>().load();
@@ -100,14 +107,23 @@ class _DetailView extends StatelessWidget {
         final loaded = state.status == WarehouseDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(tooltip: 'Hareketler', icon: const Icon(Icons.receipt_long_outlined), onPressed: () => context.goStockMovements(warehouseId: id)),
-                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context, state.warehouse)),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
+                IconButton(
+                    tooltip: 'Hareketler',
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    onPressed: () => context.goStockMovements(warehouseId: id)),
+                IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _edit(context, state.warehouse)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _delete(context)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
-          WarehouseDetailStatus.loading => const Center(child: CircularProgressIndicator()),
-          WarehouseDetailStatus.error => Center(child: Text(state.error ?? 'Hata')),
+          WarehouseDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
+          WarehouseDetailStatus.error =>
+            Center(child: Text(state.error ?? 'Hata')),
           WarehouseDetailStatus.loaded => _content(context, state),
         };
         if (isWide(context)) {
@@ -115,9 +131,13 @@ class _DetailView extends StatelessWidget {
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goWarehouses()),
+                IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.goWarehouses()),
                 const SizedBox(width: 6),
                 Text('Depo', style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
@@ -128,7 +148,10 @@ class _DetailView extends StatelessWidget {
           ]);
         }
         return Scaffold(
-          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
+          body: Column(children: [
+            PageActionBar(actions: actions),
+            Expanded(child: body)
+          ]),
         );
       },
     );
@@ -139,14 +162,18 @@ class _DetailView extends StatelessWidget {
     final w = state.warehouse;
     final type = (w['type'] ?? '').toString();
     final city = (w['city'] ?? '').toString();
-    final totalQty = state.stocks.fold<double>(0, (s, e) => s + (parseNum(e['quantity']) ?? 0));
+    final totalQty = state.stocks
+        .fold<double>(0, (s, e) => s + (parseNum(e['quantity']) ?? 0));
     final low = state.stocks.where(isLowStock).length;
 
     final head = _headerCard(context, w, type, city);
     final kpis = HanioKpiGrid(tiles: [
       HanioKpiTile(label: 'Ürün Çeşidi', value: '${state.stocks.length}'),
       HanioKpiTile(label: 'Toplam Miktar', value: qty(totalQty)),
-      HanioKpiTile(label: 'Kritik Stok', value: '$low', valueColor: low > 0 ? context.palette.danger : null),
+      HanioKpiTile(
+          label: 'Kritik Stok',
+          value: '$low',
+          valueColor: low > 0 ? context.palette.danger : null),
       HanioKpiTile(label: 'Bölge', value: city.isEmpty ? '—' : city),
     ]);
     final ops = _stockOpsCard(context, state);
@@ -175,34 +202,42 @@ class _DetailView extends StatelessWidget {
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1100),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                head,
-                const SizedBox(height: 16),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      report,
-                      const SizedBox(height: 16),
-                      stocks,
-                    ]),
-                  ),
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: 340,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      kpis,
-                      const SizedBox(height: 16),
-                      ops,
-                      const SizedBox(height: 16),
-                      moves,
-                      const SizedBox(height: 16),
-                      info,
-                      const SizedBox(height: 16),
-                      editBtn,
-                    ]),
-                  ),
-                ]),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    head,
+                    const SizedBox(height: 16),
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  report,
+                                  const SizedBox(height: 16),
+                                  stocks,
+                                ]),
+                          ),
+                          const SizedBox(width: 16),
+                          SizedBox(
+                            width: 340,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  kpis,
+                                  const SizedBox(height: 16),
+                                  ops,
+                                  const SizedBox(height: 16),
+                                  moves,
+                                  const SizedBox(height: 16),
+                                  info,
+                                  const SizedBox(height: 16),
+                                  editBtn,
+                                ]),
+                          ),
+                        ]),
+                  ]),
             ),
           ),
         ],
@@ -241,7 +276,8 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  Widget _headerCard(BuildContext context, Map<String, dynamic> w, String type, String city) {
+  Widget _headerCard(
+      BuildContext context, Map<String, dynamic> w, String type, String city) {
     final p = context.palette;
     return Container(
       decoration: _cardDeco(context),
@@ -251,23 +287,30 @@ class _DetailView extends StatelessWidget {
           width: 52,
           height: 52,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(15)),
+          decoration: BoxDecoration(
+              color: p.primaryTint, borderRadius: BorderRadius.circular(15)),
           child: Icon(warehouseIcon(type), color: p.primaryInk, size: 25),
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(
-              (w['name'] ?? '').toString(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface),
-            ),
-            if (city.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(city, style: TextStyle(fontSize: 13, color: p.ink3)),
-            ],
-          ]),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  (w['name'] ?? '').toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface),
+                ),
+                if (city.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(city, style: TextStyle(fontSize: 13, color: p.ink3)),
+                ],
+              ]),
         ),
         const SizedBox(width: 10),
         _chip(context, warehouseTypeLabels[type] ?? type),
@@ -279,8 +322,11 @@ class _DetailView extends StatelessWidget {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
+      decoration: BoxDecoration(
+          color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
     );
   }
 
@@ -290,7 +336,11 @@ class _DetailView extends StatelessWidget {
       decoration: _cardDeco(context),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Stok İşlemleri', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text('Stok İşlemleri',
+            style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: p.onSurface)),
         const SizedBox(height: 11),
         Row(children: [
           Expanded(
@@ -317,7 +367,11 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  Widget _opButton(BuildContext context, {required IconData icon, required String label, required bool primary, required VoidCallback onTap}) {
+  Widget _opButton(BuildContext context,
+      {required IconData icon,
+      required String label,
+      required bool primary,
+      required VoidCallback onTap}) {
     final p = context.palette;
     return Material(
       color: primary ? p.primary : p.accentBg,
@@ -329,18 +383,25 @@ class _DetailView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: primary
               ? null
-              : BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: p.accent)),
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: p.accent)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 16, color: primary ? Colors.white : p.accentInk),
             const SizedBox(width: 8),
-            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: primary ? Colors.white : p.accentInk)),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: primary ? Colors.white : p.accentInk)),
           ]),
         ),
       ),
     );
   }
 
-  Widget _infoCard(BuildContext context, Map<String, dynamic> w, String type, String city) {
+  Widget _infoCard(
+      BuildContext context, Map<String, dynamic> w, String type, String city) {
     final p = context.palette;
     final rows = <(String, String)>[
       ('Depo türü', warehouseTypeLabels[type] ?? type),
@@ -355,14 +416,19 @@ class _DetailView extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('DEPO BİLGİLERİ',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3)),
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+                color: p.ink3)),
         const SizedBox(height: 12),
         for (int i = 0; i < rows.length; i++)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 11),
             decoration: i == rows.length - 1
                 ? null
-                : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+                : BoxDecoration(
+                    border: Border(bottom: BorderSide(color: p.line))),
             child: Row(children: [
               Text(rows[i].$1, style: TextStyle(fontSize: 13.5, color: p.ink3)),
               const SizedBox(width: 12),
@@ -370,7 +436,10 @@ class _DetailView extends StatelessWidget {
                 child: Text(
                   rows[i].$2,
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface),
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: p.onSurface),
                 ),
               ),
             ]),

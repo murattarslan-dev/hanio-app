@@ -61,7 +61,8 @@ class CashAccountState extends Equatable {
   final double upcomingTotal;
   final String? error;
 
-  double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
+  double _num(Object? v) =>
+      v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 
   double get balance => _num(account['balance']);
   double get commissionRate => _num(account['commission_rate']);
@@ -75,7 +76,8 @@ class CashAccountState extends Equatable {
   bool get canTransfer => balance > 0 && account['type'] != 'check_portfolio';
 
   /// Vadeli hesap: girisler vadesi dolunca cekilir; vade takvimi gosterilir.
-  bool get isTerm => account['is_liquid'] != true && account['type'] != 'check_portfolio';
+  bool get isTerm =>
+      account['is_liquid'] != true && account['type'] != 'check_portfolio';
   int get maturityDays => _num(account['maturity_days']).toInt();
 
   CashAccountState copyWith({
@@ -108,8 +110,20 @@ class CashAccountState extends Equatable {
       );
 
   @override
-  List<Object?> get props =>
-      [status, account, summary, items, total, page, filter, txLoading, maturities, maturedTotal, upcomingTotal, error];
+  List<Object?> get props => [
+        status,
+        account,
+        summary,
+        items,
+        total,
+        page,
+        filter,
+        txLoading,
+        maturities,
+        maturedTotal,
+        upcomingTotal,
+        error
+      ];
 }
 
 /// Hesap detayi: bakiye + komisyon ozeti ve filtrelenebilir hareket listesi.
@@ -127,31 +141,40 @@ class CashAccountCubit extends Cubit<CashAccountState> {
     }
     try {
       final head = await _repo.cashAccount(id);
-      final tx =
-          await _repo.accountTransactions(id, type: state.filter, page: state.page, limit: CashAccountState.pageSize);
+      final tx = await _repo.accountTransactions(id,
+          type: state.filter,
+          page: state.page,
+          limit: CashAccountState.pageSize);
       final mat = await _repo.accountMaturities(id);
       if (isClosed) return;
       final totals = (mat['totals'] as Map?) ?? const {};
       emit(state.copyWith(
         status: CashAccountStatus.loaded,
-        account: Map<String, dynamic>.from((head['account'] as Map?) ?? const {}),
-        summary: Map<String, dynamic>.from((head['summary'] as Map?) ?? const {}),
+        account:
+            Map<String, dynamic>.from((head['account'] as Map?) ?? const {}),
+        summary:
+            Map<String, dynamic>.from((head['summary'] as Map?) ?? const {}),
         items: tx.items,
         total: tx.total,
-        maturities: [for (final m in (mat['items'] as List?) ?? const []) Map<String, dynamic>.from(m as Map)],
+        maturities: [
+          for (final m in (mat['items'] as List?) ?? const [])
+            Map<String, dynamic>.from(m as Map)
+        ],
         maturedTotal: (totals['matured'] as num?)?.toDouble() ?? 0,
         upcomingTotal: (totals['upcoming'] as num?)?.toDouble() ?? 0,
       ));
     } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(status: CashAccountStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: CashAccountStatus.error, error: apiErrorMessage(e)));
     }
   }
 
   Future<void> _loadTx({required String filter, required int page}) async {
     emit(state.copyWith(filter: filter, page: page, txLoading: true));
     try {
-      final tx = await _repo.accountTransactions(id, type: filter, page: page, limit: CashAccountState.pageSize);
+      final tx = await _repo.accountTransactions(id,
+          type: filter, page: page, limit: CashAccountState.pageSize);
       if (isClosed) return;
       emit(state.copyWith(items: tx.items, total: tx.total, txLoading: false));
     } catch (e) {

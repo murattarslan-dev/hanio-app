@@ -29,8 +29,10 @@ String? trackingOf(String raw) {
 /// sembol on eki (]d2) ve harf/rakam disi karakterler (bosluk, tire, GS)
 /// atilir, buyuk harfe cevrilir, GS1 kodunda yalniz GTIN alinir (parti/SKT
 /// eslesmeyi etkilemez), bastaki sifirlar atilir (UPC-A / EAN-13 / GTIN-14).
-String normalizeBarcode(String s) =>
-    productBarcodeOf(s).replaceAll(_nonAlnum, '').toUpperCase().replaceFirst(RegExp('^0+'), '');
+String normalizeBarcode(String s) => productBarcodeOf(s)
+    .replaceAll(_nonAlnum, '')
+    .toUpperCase()
+    .replaceFirst(RegExp('^0+'), '');
 
 /// Urunun barkodu okutulan kodla ayni mi (bos kod hicbir seyle eslesmez).
 bool sameBarcode(Object? productBarcode, String code) {
@@ -40,7 +42,8 @@ bool sameBarcode(Object? productBarcode, String code) {
 
 /// GS1 kodunun ayristirilmis alanlari (implant/ilac kutularindaki DataMatrix).
 class Gs1Data {
-  const Gs1Data({this.gtin, this.lot, this.serial, this.expiry, this.production});
+  const Gs1Data(
+      {this.gtin, this.lot, this.serial, this.expiry, this.production});
 
   final String? gtin; // (01)
   final String? lot; // (10) parti
@@ -50,9 +53,29 @@ class Gs1Data {
 }
 
 // Sabit uzunluklu AI'lar (deger uzunlugu). Digerleri GS'ye / sona kadar surer.
-const _fixedAi = {'00': 18, '01': 14, '02': 14, '11': 6, '12': 6, '13': 6, '15': 6, '16': 6, '17': 6, '20': 2};
+const _fixedAi = {
+  '00': 18,
+  '01': 14,
+  '02': 14,
+  '11': 6,
+  '12': 6,
+  '13': 6,
+  '15': 6,
+  '16': 6,
+  '17': 6,
+  '20': 2
+};
 // Desteklenen degisken uzunluklu AI'lar (en fazla uzunluk).
-const _variableAi = {'10': 20, '21': 20, '22': 20, '30': 8, '37': 8, '240': 30, '241': 30, '250': 30};
+const _variableAi = {
+  '10': 20,
+  '21': 20,
+  '22': 20,
+  '30': 8,
+  '37': 8,
+  '240': 30,
+  '241': 30,
+  '250': 30
+};
 
 /// GS1 tarih alani (YYMMDD). GG=00 ayin son gunu demektir. Gecersizse null.
 DateTime? _gs1Date(String v) {

@@ -43,7 +43,10 @@ class KpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final slots = [for (final s in layout) if (kKpiById.containsKey(s.id)) s];
+    final slots = [
+      for (final s in layout)
+        if (kKpiById.containsKey(s.id)) s
+    ];
     return LayoutBuilder(builder: (context, c) {
       final m = kpiGridMetrics(c.maxWidth);
       final cellW = (c.maxWidth - m.gap * (m.cols - 1)) / m.cols;
@@ -63,7 +66,12 @@ class KpiGrid extends StatelessWidget {
               top: p.row * (m.cellH + m.gap),
               width: p.width * cellW + (p.width - 1) * m.gap,
               height: p.height * m.cellH + (p.height - 1) * m.gap,
-              child: _cell(context, p.slot, slots.indexOf(p.slot), Size(p.width * cellW + (p.width - 1) * m.gap, p.height * m.cellH + (p.height - 1) * m.gap)),
+              child: _cell(
+                  context,
+                  p.slot,
+                  slots.indexOf(p.slot),
+                  Size(p.width * cellW + (p.width - 1) * m.gap,
+                      p.height * m.cellH + (p.height - 1) * m.gap)),
             ),
         ]),
       );
@@ -116,7 +124,8 @@ class _EditableCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final touch = Theme.of(context).platform == TargetPlatform.android || Theme.of(context).platform == TargetPlatform.iOS;
+    final touch = Theme.of(context).platform == TargetPlatform.android ||
+        Theme.of(context).platform == TargetPlatform.iOS;
     return DragTarget<int>(
       onWillAcceptWithDetails: (d) => d.data != index,
       onAcceptWithDetails: (d) => onMove?.call(d.data, index),
@@ -126,21 +135,36 @@ class _EditableCell extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: hover ? p.accent : p.primary.withValues(alpha: 0.55), width: 2),
+            border: Border.all(
+                color: hover ? p.accent : p.primary.withValues(alpha: 0.55),
+                width: 2),
           ),
           padding: const EdgeInsets.all(1),
           child: IgnorePointer(child: card),
         );
         final feedback = Material(
           color: Colors.transparent,
-          child: Opacity(opacity: 0.88, child: SizedBox(width: size.width, height: size.height, child: card)),
+          child: Opacity(
+              opacity: 0.88,
+              child: SizedBox(
+                  width: size.width, height: size.height, child: card)),
         );
         final dragChild = Opacity(opacity: 0.3, child: body);
         final draggable = touch
-            ? LongPressDraggable<int>(data: index, feedback: feedback, childWhenDragging: dragChild, child: body)
-            : Draggable<int>(data: index, feedback: feedback, childWhenDragging: dragChild, child: body);
+            ? LongPressDraggable<int>(
+                data: index,
+                feedback: feedback,
+                childWhenDragging: dragChild,
+                child: body)
+            : Draggable<int>(
+                data: index,
+                feedback: feedback,
+                childWhenDragging: dragChild,
+                child: body);
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: MouseRegion(cursor: SystemMouseCursors.grab, child: draggable)),
+          Positioned.fill(
+              child: MouseRegion(
+                  cursor: SystemMouseCursors.grab, child: draggable)),
           Positioned(
             top: -8,
             right: -8,
@@ -169,7 +193,11 @@ class _EditableCell extends StatelessWidget {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.tooltip, required this.bg, required this.onTap});
+  const _RoundButton(
+      {required this.icon,
+      required this.tooltip,
+      required this.bg,
+      required this.onTap});
   final IconData icon;
   final String tooltip;
   final Color bg;
@@ -185,7 +213,9 @@ class _RoundButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(icon, size: 15, color: context.palette.onPrimary)),
+            child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(icon, size: 15, color: context.palette.onPrimary)),
           ),
         ),
       );

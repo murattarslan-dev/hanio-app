@@ -59,7 +59,9 @@ class TokenStorage {
   }
 
   Future<String?> _read(String key) async {
-    if (!_useSecure) return (await SharedPreferences.getInstance()).getString(key);
+    if (!_useSecure) {
+      return (await SharedPreferences.getInstance()).getString(key);
+    }
     await _migrateFromPrefs();
     try {
       return await _secure.read(key: key);
@@ -88,7 +90,9 @@ class TokenStorage {
       final p = await SharedPreferences.getInstance();
       final access = p.getString(_kAccess);
       final refresh = p.getString(_kRefresh);
-      if (access != null && refresh != null && (await _secure.read(key: _kRefresh)) == null) {
+      if (access != null &&
+          refresh != null &&
+          (await _secure.read(key: _kRefresh)) == null) {
         await _secure.write(key: _kAccess, value: access);
         await _secure.write(key: _kRefresh, value: refresh);
       }

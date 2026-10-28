@@ -14,4 +14,6 @@ final List<KpiDef> kKpiCatalog = List.unmodifiable([
 final Map<String, KpiDef> kKpiById = {for (final d in kKpiCatalog) d.id: d};
 
 /// Duzen dogrulamasi icin: kart id -> desteklenen boyutlar.
-final Map<String, List<KpiSize>> kKpiSizes = {for (final d in kKpiCatalog) d.id: d.sizes};
+final Map<String, List<KpiSize>> kKpiSizes = {
+  for (final d in kKpiCatalog) d.id: d.sizes
+};

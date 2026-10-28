@@ -64,7 +64,8 @@ class CrudList extends StatelessWidget {
             if (state.items.isEmpty) {
               return Center(
                 child: Text('Kayit yok',
-                    style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.outline)),
               );
             }
             return RefreshIndicator(
@@ -84,8 +85,9 @@ class CrudList extends StatelessWidget {
                         ? Text(config.itemSubtitle!(item))
                         : null,
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        openItemForm(context, config, context.read<CrudCubit>(), item: item),
+                    onTap: () => openItemForm(
+                        context, config, context.read<CrudCubit>(),
+                        item: item),
                   );
                 },
               ),

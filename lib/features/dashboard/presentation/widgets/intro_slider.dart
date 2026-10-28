@@ -114,15 +114,19 @@ class _SlideCard extends StatelessWidget {
               children: [
                 Text(slide.title,
                     style: const TextStyle(
-                        color: Colors.white, fontSize: 19, fontWeight: FontWeight.w600)),
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 Text(slide.subtitle,
-                    style: const TextStyle(color: Color(0xFF9FE1CB), fontSize: 14, height: 1.35)),
+                    style: const TextStyle(
+                        color: Color(0xFF9FE1CB), fontSize: 14, height: 1.35)),
               ],
             ),
           ),
           const SizedBox(width: 12),
-          Icon(slide.icon, color: Colors.white.withValues(alpha: 0.9), size: 56),
+          Icon(slide.icon,
+              color: Colors.white.withValues(alpha: 0.9), size: 56),
         ],
       ),
     );

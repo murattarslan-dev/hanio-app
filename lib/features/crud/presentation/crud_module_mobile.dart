@@ -19,23 +19,25 @@ class CrudModuleMobile extends StatelessWidget {
       body: ShellAppBarActions(
         actions: () => [
           if (config.canWrite)
-            ShellAddAction(onPressed: () => openItemForm(context, config, context.read<CrudCubit>())),
+            ShellAddAction(
+                onPressed: () =>
+                    openItemForm(context, config, context.read<CrudCubit>())),
         ],
         child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: TextField(
-                  onSubmitted: (q) => context.read<CrudCubit>().load(q),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Ara',
-                    prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
-                  ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: TextField(
+                onSubmitted: (q) => context.read<CrudCubit>().load(q),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Ara',
+                  prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
                 ),
               ),
-              Expanded(child: _CrudCardList(config: config)),
-            ],
+            ),
+            Expanded(child: _CrudCardList(config: config)),
+          ],
         ),
       ),
     );
@@ -83,8 +85,8 @@ class _CrudCardList extends StatelessWidget {
               return Center(
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 28),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
                   decoration: BoxDecoration(
                     color: p.surface,
                     borderRadius: BorderRadius.circular(16),

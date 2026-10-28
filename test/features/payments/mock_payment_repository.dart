@@ -36,13 +36,16 @@ class MockPaymentRepository implements PaymentRepository {
   }
 
   @override
-  Future<Map<String, String>> partnerNames() => _run('partnerNames', [], () => partners);
+  Future<Map<String, String>> partnerNames() =>
+      _run('partnerNames', [], () => partners);
 
   @override
-  Future<List<Map<String, dynamic>>> cashAccounts() => _run('cashAccounts', [], () => accounts);
+  Future<List<Map<String, dynamic>>> cashAccounts() =>
+      _run('cashAccounts', [], () => accounts);
 
   @override
-  Future<Map<String, double>> latestRates() => _run('latestRates', [], () => {'USD': 40, 'EUR': 50});
+  Future<Map<String, double>> latestRates() =>
+      _run('latestRates', [], () => {'USD': 40, 'EUR': 50});
 
   @override
   Future<List<Map<String, dynamic>>> openInstallments(String customerId) =>
@@ -53,27 +56,46 @@ class MockPaymentRepository implements PaymentRepository {
       _run('create', [body], () => {'id': 'p-new', ...body});
 
   @override
-  Future<List<Map<String, dynamic>>> checks({String? status, String? kind, bool endorsable = false}) =>
+  Future<List<Map<String, dynamic>>> checks(
+          {String? status, String? kind, bool endorsable = false}) =>
       _run('checks', [status, kind, endorsable], () {
         return checkList.where((c) {
-          if (status != null && status.isNotEmpty && c['status'] != status) return false;
-          if (kind != null && kind.isNotEmpty && c['kind'] != kind) return false;
+          if (status != null && status.isNotEmpty && c['status'] != status) {
+            return false;
+          }
+          if (kind != null && kind.isNotEmpty && c['kind'] != kind) {
+            return false;
+          }
           if (endorsable && c['can_endorse'] != true) return false;
           return true;
         }).toList();
       });
 
   @override
-  Future<Map<String, dynamic>> checkDetail(String id) =>
-      _run('checkDetail', [id], () => details[id] ?? {'check': checkList.firstWhere((c) => c['id'] == id)});
+  Future<Map<String, dynamic>> checkDetail(String id) => _run(
+      'checkDetail',
+      [id],
+      () =>
+          details[id] ?? {'check': checkList.firstWhere((c) => c['id'] == id)});
 
   @override
-  Future<Map<String, dynamic>> uploadFile(Uint8List bytes, String name, String mime) => _run('uploadFile', [name, mime],
-      () => {'url': 'https://cdn/$name', 'file_name': name, 'mime_type': mime, 'size_bytes': bytes.length});
+  Future<Map<String, dynamic>> uploadFile(
+          Uint8List bytes, String name, String mime) =>
+      _run(
+          'uploadFile',
+          [name, mime],
+          () => {
+                'url': 'https://cdn/$name',
+                'file_name': name,
+                'mime_type': mime,
+                'size_bytes': bytes.length
+              });
 
   @override
-  Future<Map<String, dynamic>> addCheckAttachment(String checkId, Map<String, dynamic> file) =>
-      _run('addCheckAttachment', [checkId, file], () => {'id': 'a-${countOf('addCheckAttachment')}', ...file});
+  Future<Map<String, dynamic>> addCheckAttachment(
+          String checkId, Map<String, dynamic> file) =>
+      _run('addCheckAttachment', [checkId, file],
+          () => {'id': 'a-${countOf('addCheckAttachment')}', ...file});
 
   @override
   Future<void> deleteCheckAttachment(String checkId, String attachmentId) =>
@@ -89,7 +111,12 @@ class MockPaymentRepository implements PaymentRepository {
       'commission_rate': 5,
       'currency': 'TRY'
     },
-    'summary': {'total_in': 1000, 'commission_total': 0, 'commission_count': 0, 'transferred_out': 0},
+    'summary': {
+      'total_in': 1000,
+      'commission_total': 0,
+      'commission_count': 0,
+      'transferred_out': 0
+    },
   };
   List<Map<String, dynamic>> accountTx = [];
   Map<String, dynamic> maturities = {
@@ -98,22 +125,31 @@ class MockPaymentRepository implements PaymentRepository {
   };
 
   @override
-  Future<Map<String, dynamic>> accountMaturities(String id) => _run('accountMaturities', [id], () => maturities);
+  Future<Map<String, dynamic>> accountMaturities(String id) =>
+      _run('accountMaturities', [id], () => maturities);
 
   @override
-  Future<Map<String, dynamic>> cashAccount(String id) => _run('cashAccount', [id], () => accountHead);
+  Future<Map<String, dynamic>> cashAccount(String id) =>
+      _run('cashAccount', [id], () => accountHead);
 
   @override
-  Future<({List<Map<String, dynamic>> items, int total})> accountTransactions(String id,
-          {String? type, int page = 1, int limit = 20}) =>
+  Future<({List<Map<String, dynamic>> items, int total})> accountTransactions(
+          String id,
+          {String? type,
+          int page = 1,
+          int limit = 20}) =>
       _run('accountTransactions', [id, type, page], () {
-        final items = accountTx.where((t) => type == null || type.isEmpty || t['ref_type'] == type).toList();
+        final items = accountTx
+            .where((t) => type == null || type.isEmpty || t['ref_type'] == type)
+            .toList();
         return (items: items, total: items.length);
       });
 
   @override
-  Future<Map<String, dynamic>> updateCashAccount(String id, Map<String, dynamic> body) =>
-      _run('updateCashAccount', [id, body], () => {...accountHead['account'] as Map<String, dynamic>, ...body});
+  Future<Map<String, dynamic>> updateCashAccount(
+          String id, Map<String, dynamic> body) =>
+      _run('updateCashAccount', [id, body],
+          () => {...accountHead['account'] as Map<String, dynamic>, ...body});
 
   @override
   Future<Map<String, dynamic>> createTransfer(Map<String, dynamic> body) =>
@@ -123,7 +159,8 @@ class MockPaymentRepository implements PaymentRepository {
   Future<void> deleteTransfer(String id) => _run('deleteTransfer', [id], () {});
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('mock: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('mock: ${invocation.memberName}');
 }
 
 /// Portfoy satiri ornegi.

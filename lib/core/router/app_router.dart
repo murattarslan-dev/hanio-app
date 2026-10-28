@@ -40,10 +40,13 @@ const _authPages = {AuthRoutes.login, AuthRoutes.register, AuthRoutes.otp};
 /// oturum dogrulaninca oraya donulur. Yalnizca /home altindaki ic yollar
 /// hedef olabilir; gerisi (auth/onboarding, harici URL, bozuk deger) /home.
 String? _validResume(String? from) {
-  if (from == null || !from.startsWith('/') || from.startsWith('//')) return null;
+  if (from == null || !from.startsWith('/') || from.startsWith('//')) {
+    return null;
+  }
   final path = Uri.tryParse(from)?.path;
   if (path == null) return null;
-  final inShell = path == HomeRoutes.home || path.startsWith('${HomeRoutes.home}/');
+  final inShell =
+      path == HomeRoutes.home || path.startsWith('${HomeRoutes.home}/');
   return inShell ? from : null;
 }
 
@@ -53,25 +56,31 @@ String? _resumeTargetOf(Uri current) {
   final outside = current.path == AuthRoutes.splash ||
       current.path == OnboardingRoutes.main ||
       _authPages.contains(current.path);
-  return _validResume(outside ? current.queryParameters['from'] : current.toString());
+  return _validResume(
+      outside ? current.queryParameters['from'] : current.toString());
 }
 
-String _withFrom(String path, String? from) =>
-    from == null ? path : Uri(path: path, queryParameters: {'from': from}).toString();
+String _withFrom(String path, String? from) => from == null
+    ? path
+    : Uri(path: path, queryParameters: {'from': from}).toString();
 
 /// Oturum durumu bilinmiyorken gidilecek splash adresi.
-String splashLocationFor(Uri current) => _withFrom(AuthRoutes.splash, _resumeTargetOf(current));
+String splashLocationFor(Uri current) =>
+    _withFrom(AuthRoutes.splash, _resumeTargetOf(current));
 
 /// Oturum yokken gidilecek login adresi (hedef korunur).
-String loginLocationFor(Uri current) => _withFrom(AuthRoutes.login, _resumeTargetOf(current));
+String loginLocationFor(Uri current) =>
+    _withFrom(AuthRoutes.login, _resumeTargetOf(current));
 
 /// Oturum dogrulaninca (splash veya auth sayfasindan) donulecek adres.
-String resumeLocation(Uri current) => _resumeTargetOf(current) ?? HomeRoutes.home;
+String resumeLocation(Uri current) =>
+    _resumeTargetOf(current) ?? HomeRoutes.home;
 
 GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
   return GoRouter(
     initialLocation: AuthRoutes.splash,
-    refreshListenable: _GoRouterRefreshStream(authCubit.stream, onboardingCubit.stream),
+    refreshListenable:
+        _GoRouterRefreshStream(authCubit.stream, onboardingCubit.stream),
     redirect: (context, state) {
       final authStatus = authCubit.state.status;
       final onboardingState = onboardingCubit.state;
@@ -93,7 +102,9 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
       if (authStatus == AuthStatus.unauthenticated) {
         return _authPages.contains(loc) ? null : loginLocationFor(state.uri);
       }
-      if (loc == AuthRoutes.splash || _authPages.contains(loc)) return resumeLocation(state.uri);
+      if (loc == AuthRoutes.splash || _authPages.contains(loc)) {
+        return resumeLocation(state.uri);
+      }
       return null;
     },
     routes: [
@@ -134,10 +145,12 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
 }
 
 class _GoRouterRefreshStream extends ChangeNotifier {
-  _GoRouterRefreshStream(Stream<dynamic> authStream, Stream<dynamic> onboardingStream) {
+  _GoRouterRefreshStream(
+      Stream<dynamic> authStream, Stream<dynamic> onboardingStream) {
     notifyListeners();
     _authSub = authStream.asBroadcastStream().listen((_) => notifyListeners());
-    _onboardingSub = onboardingStream.asBroadcastStream().listen((_) => notifyListeners());
+    _onboardingSub =
+        onboardingStream.asBroadcastStream().listen((_) => notifyListeners());
   }
 
   late final StreamSubscription<dynamic> _authSub;

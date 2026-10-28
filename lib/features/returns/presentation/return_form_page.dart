@@ -19,7 +19,12 @@ import 'widgets/return_form_parts.dart';
 /// kismi tedarikci oderse kasaya tahsil edilir.
 class ReturnFormPage extends StatefulWidget {
   const ReturnFormPage(
-      {super.key, this.customerId, this.orderId, this.productId, this.direction = 'sale', this.repository});
+      {super.key,
+      this.customerId,
+      this.orderId,
+      this.productId,
+      this.direction = 'sale',
+      this.repository});
 
   /// sale (musteri iadesi) | purchase (tedarikciye alis iadesi).
   final String direction;
@@ -79,7 +84,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   Future<void> _load() async {
     try {
-      final res = await Future.wait([_repo.warehouseNames(), _repo.cashAccounts()]);
+      final res =
+          await Future.wait([_repo.warehouseNames(), _repo.cashAccounts()]);
       final cid = widget.customerId;
       String? name;
       if (cid != null) {
@@ -93,7 +99,9 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
         _accounts = res[1] as List<Map<String, dynamic>>;
         _loading = false;
       });
-      if (cid != null) await _onCustomer(cid, name: name, selectOrder: widget.orderId);
+      if (cid != null) {
+        await _onCustomer(cid, name: name, selectOrder: widget.orderId);
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -113,7 +121,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     _onCustomer(null);
   }
 
-  Future<void> _onCustomer(String? id, {String? name, String? selectOrder}) async {
+  Future<void> _onCustomer(String? id,
+      {String? name, String? selectOrder}) async {
     setState(() {
       _customerId = id;
       _customerName = name;
@@ -125,14 +134,18 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     });
     if (id == null) return;
     try {
-      final orders = await _repo.returnableOrders(id, productId: widget.productId, direction: _direction);
+      final orders = await _repo.returnableOrders(id,
+          productId: widget.productId, direction: _direction);
       if (!mounted || _customerId != id) return;
       setState(() {
         _orders = orders;
         _loadingOrders = false;
       });
-      final pick = selectOrder ?? (orders.length == 1 ? '${orders.first['id']}' : null);
-      if (pick != null && orders.any((o) => '${o['id']}' == pick)) await _onOrder(pick);
+      final pick =
+          selectOrder ?? (orders.length == 1 ? '${orders.first['id']}' : null);
+      if (pick != null && orders.any((o) => '${o['id']}' == pick)) {
+        await _onOrder(pick);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _loadingOrders = false);
@@ -198,11 +211,13 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
         for (final l in _lines)
           if (l.qty > 0) l
       ];
-  ReturnTotals get _totals => returnTotals([for (final l in _picked) ReturnLineValue(out: false, total: l.total)]);
+  ReturnTotals get _totals => returnTotals(
+      [for (final l in _picked) ReturnLineValue(out: false, total: l.total)]);
   double get _credit => orderCreditPreview(_totals.net, _open);
   double get _max => maxSettle(_totals.net, _credit);
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _submit() async {
     if (_customerId == null) return _snack('$_partnerLabel seçin');
@@ -211,13 +226,16 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     if (picked.isEmpty) return _snack('İade edilecek miktar girin');
     for (final l in picked) {
       if (l.error != null) return _snack('${l.name}: ${l.error}');
-      if (l.isCategory && l.productId == null) return _snack('${l.name}: iade edilen ürünü seçin');
+      if (l.isCategory && l.productId == null) {
+        return _snack('${l.name}: iade edilen ürünü seçin');
+      }
     }
     if (_warehouseId == null) return _snack('Depo seçin');
     if (_settle.enabled) {
       if (_settle.amount <= 0) return _snack('Tutar girin');
       if (_settle.amount > _max + 0.005) {
-        return _snack('Kasaya en fazla ${money(_max, currency: _currency)} işlenebilir');
+        return _snack(
+            'Kasaya en fazla ${money(_max, currency: _currency)} işlenebilir');
       }
       if (_settle.accountId == null) return _snack('Kasa seçin');
     }
@@ -252,13 +270,19 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_loadError != null) return Scaffold(body: HanioError(message: _loadError, onRetry: _retry));
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_loadError != null) {
+      return Scaffold(body: HanioError(message: _loadError, onRetry: _retry));
+    }
     return Scaffold(
       body: Column(children: [
         Expanded(
           child: Center(
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: _form(context)),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _form(context)),
           ),
         ),
         _footer(context),
@@ -276,167 +300,215 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   Widget _form(BuildContext context) {
     final p = context.palette;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
-      // Siparisten gelindiyse yon siparise gore sabittir.
-      if (widget.orderId == null) ...[
-        Row(children: [
-          Expanded(
-            child: choiceSegment(context, Icons.south_west, 'Satış iadesi', !_purchase, () => _setDirection('sale'),
-                key: const ValueKey('dir-sale')),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: choiceSegment(context, Icons.north_east, 'Alış iadesi', _purchase, () => _setDirection('purchase'),
-                key: const ValueKey('dir-purchase')),
-          ),
-        ]),
-        const SizedBox(height: 12),
-      ],
-      HanioSectionCard(
-        label: '$_partnerLabel ve sipariş',
-        child: Column(children: [
-          HanioField(
-            label: _partnerLabel,
-            child: PartnerPickerField(
-              key: const ValueKey('customer'),
-              name: _customerName,
-              title: '$_partnerLabel seç',
-              search: (q) => _repo.searchPartners(q: q, role: _purchase ? 'supplier' : 'customer'),
-              onPicked: (m) => _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
-            ),
-          ),
-          if (_customerId != null) ...[
-            const SizedBox(height: 12),
-            if (_loadingOrders)
-              const LinearProgressIndicator()
-            else if (_orders.isEmpty)
-              infoBox(
-                  context,
-                  _purchase
-                      ? 'Bu tedarikçiden teslim alınmış, iade edilebilir bir alış siparişi yok.'
-                      : widget.productId != null
-                          ? 'Bu müşteriye okutulan ürünün teslim edildiği, iade edilebilir bir sipariş yok.'
-                          : 'Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.')
-            else
-              HanioField(
-                label: 'Sipariş',
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey('order-$_customerId'),
-                  initialValue: _orderId,
-                  isExpanded: true,
-                  style: TextStyle(fontSize: 14, color: context.palette.onSurface),
-                  icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
-                  decoration: const InputDecoration(hintText: 'Seçin…', isDense: true),
-                  items: [
-                    for (final o in _orders)
-                      DropdownMenuItem(
-                        value: '${o['id']}',
-                        child: Text(
-                          '${(o['code'] ?? '').toString().isEmpty ? 'Sipariş' : o['code']} · '
-                          '${(o['order_date'] ?? '').toString().split('T').first} · '
-                          '${money(o['grand_total'], currency: (o['currency'] ?? '').toString())}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) => _onOrder(v),
-                ),
-              ),
-          ],
-        ]),
-      ),
-      if (_orderId != null) ...[
-        const SizedBox(height: 12),
-        HanioSectionCard(
-          label: _purchase ? 'Tedarikçiye iade edilen ürünler' : 'İade edilen ürünler',
-          child: _loadingItems
-              ? const LinearProgressIndicator()
-              : Column(children: [
-                  for (final l in _lines)
-                    OrderItemLineCard(line: l, currency: _currency, onChanged: () => setState(() {})),
-                  if (_lines.isNotEmpty && _lines.every((l) => l.returnable <= 0))
-                    infoBox(context, 'Bu siparişte iade edilebilecek teslim edilmiş ürün kalmamış.'),
-                ]),
-        ),
-        const SizedBox(height: 12),
-        HanioSectionCard(
-          label: 'Depo ve ayrıntı',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          // Siparisten gelindiyse yon siparise gore sabittir.
+          if (widget.orderId == null) ...[
             Row(children: [
               Expanded(
-                child: HanioField(
-                  label: _purchase ? 'Çıktığı depo' : 'Girdiği depo',
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _warehouseId,
-                    isExpanded: true,
-                    style: TextStyle(fontSize: 14, color: context.palette.onSurface),
-                    icon: Icon(Icons.expand_more, size: 20, color: context.palette.ink3),
-                    decoration: const InputDecoration(isDense: true),
-                    items: [
-                      for (final e in _warehouses.entries)
-                        DropdownMenuItem(
-                            value: e.key, child: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis))
-                    ],
-                    onChanged: (v) => setState(() => _warehouseId = v),
-                  ),
-                ),
+                child: choiceSegment(context, Icons.south_west, 'Satış iadesi',
+                    !_purchase, () => _setDirection('sale'),
+                    key: const ValueKey('dir-sale')),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: HanioField(
-                    label: 'Tarih', child: DateField(value: _date, onChanged: (d) => setState(() => _date = d))),
+                child: choiceSegment(context, Icons.north_east, 'Alış iadesi',
+                    _purchase, () => _setDirection('purchase'),
+                    key: const ValueKey('dir-purchase')),
               ),
             ]),
             const SizedBox(height: 12),
-            HanioField(
-              label: 'Neden',
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final r in returnReasons)
-                  choicePill(context, r, _reason == r, () => setState(() => _reason = _reason == r ? null : r)),
-              ]),
+          ],
+          HanioSectionCard(
+            label: '$_partnerLabel ve sipariş',
+            child: Column(children: [
+              HanioField(
+                label: _partnerLabel,
+                child: PartnerPickerField(
+                  key: const ValueKey('customer'),
+                  name: _customerName,
+                  title: '$_partnerLabel seç',
+                  search: (q) => _repo.searchPartners(
+                      q: q, role: _purchase ? 'supplier' : 'customer'),
+                  onPicked: (m) =>
+                      _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                ),
+              ),
+              if (_customerId != null) ...[
+                const SizedBox(height: 12),
+                if (_loadingOrders)
+                  const LinearProgressIndicator()
+                else if (_orders.isEmpty)
+                  infoBox(
+                      context,
+                      _purchase
+                          ? 'Bu tedarikçiden teslim alınmış, iade edilebilir bir alış siparişi yok.'
+                          : widget.productId != null
+                              ? 'Bu müşteriye okutulan ürünün teslim edildiği, iade edilebilir bir sipariş yok.'
+                              : 'Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.')
+                else
+                  HanioField(
+                    label: 'Sipariş',
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey('order-$_customerId'),
+                      initialValue: _orderId,
+                      isExpanded: true,
+                      style: TextStyle(
+                          fontSize: 14, color: context.palette.onSurface),
+                      icon: Icon(Icons.expand_more,
+                          size: 20, color: context.palette.ink3),
+                      decoration: const InputDecoration(
+                          hintText: 'Seçin…', isDense: true),
+                      items: [
+                        for (final o in _orders)
+                          DropdownMenuItem(
+                            value: '${o['id']}',
+                            child: Text(
+                              '${(o['code'] ?? '').toString().isEmpty ? 'Sipariş' : o['code']} · '
+                              '${(o['order_date'] ?? '').toString().split('T').first} · '
+                              '${money(o['grand_total'], currency: (o['currency'] ?? '').toString())}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => _onOrder(v),
+                    ),
+                  ),
+              ],
+            ]),
+          ),
+          if (_orderId != null) ...[
+            const SizedBox(height: 12),
+            HanioSectionCard(
+              label: _purchase
+                  ? 'Tedarikçiye iade edilen ürünler'
+                  : 'İade edilen ürünler',
+              child: _loadingItems
+                  ? const LinearProgressIndicator()
+                  : Column(children: [
+                      for (final l in _lines)
+                        OrderItemLineCard(
+                            line: l,
+                            currency: _currency,
+                            onChanged: () => setState(() {})),
+                      if (_lines.isNotEmpty &&
+                          _lines.every((l) => l.returnable <= 0))
+                        infoBox(context,
+                            'Bu siparişte iade edilebilecek teslim edilmiş ürün kalmamış.'),
+                    ]),
             ),
             const SizedBox(height: 12),
-            HanioField(
-              label: 'Not',
-              child: TextField(
-                  controller: _noteC,
-                  maxLines: 2,
-                  decoration: const InputDecoration(hintText: 'Opsiyonel', isDense: true)),
+            HanioSectionCard(
+              label: 'Depo ve ayrıntı',
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                        child: HanioField(
+                          label: _purchase ? 'Çıktığı depo' : 'Girdiği depo',
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _warehouseId,
+                            isExpanded: true,
+                            style: TextStyle(
+                                fontSize: 14, color: context.palette.onSurface),
+                            icon: Icon(Icons.expand_more,
+                                size: 20, color: context.palette.ink3),
+                            decoration: const InputDecoration(isDense: true),
+                            items: [
+                              for (final e in _warehouses.entries)
+                                DropdownMenuItem(
+                                    value: e.key,
+                                    child: Text(e.value,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis))
+                            ],
+                            onChanged: (v) => setState(() => _warehouseId = v),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: HanioField(
+                            label: 'Tarih',
+                            child: DateField(
+                                value: _date,
+                                onChanged: (d) => setState(() => _date = d))),
+                      ),
+                    ]),
+                    const SizedBox(height: 12),
+                    HanioField(
+                      label: 'Neden',
+                      child: Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final r in returnReasons)
+                          choicePill(
+                              context,
+                              r,
+                              _reason == r,
+                              () => setState(
+                                  () => _reason = _reason == r ? null : r)),
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    HanioField(
+                      label: 'Not',
+                      child: TextField(
+                          controller: _noteC,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                              hintText: 'Opsiyonel', isDense: true)),
+                    ),
+                  ]),
             ),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        HanioSectionCard(
-          label: 'Para iadesi',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            summaryRow(context, 'İade tutarı (KDV dahil)', money(_totals.returned, currency: _currency), strong: true),
-            summaryRow(context, _purchase ? 'Tedarikçiye borcumuzdan düşülecek' : 'Siparişin açık borcundan düşülecek',
-                money(_credit, currency: _currency),
-                color: p.primaryInk),
-            summaryRow(context, _purchase ? 'Kalan (tedarikçiden alınacak)' : 'Kalan (iade edilebilir)',
-                money(_max, currency: _currency)),
-            const SizedBox(height: 6),
-            if (_totals.returned > 0 && _max <= 0)
-              infoBox(
-                  context,
-                  _purchase
-                      ? 'Tutarın tamamı tedarikçiye olan sipariş borcundan düşülecek.'
-                      : 'Tutarın tamamı siparişin açık borcundan düşülecek; para iadesi gerekmez.')
-            else if (_max > 0)
-              SettleSection(
-                state: _settle,
-                accounts: _accounts,
-                max: _max,
-                incoming: _purchase,
-                currency: _currency,
-                title: _purchase ? 'Tedarikçiden para iadesini kasaya al' : null,
-                subtitle: _purchase ? 'Kapatılırsa tutar tedarikçinin carisinde alacağımız olarak kalır.' : null,
-                onChanged: () => setState(() {}),
-              ),
-          ]),
-        ),
-      ],
-    ]);
+            const SizedBox(height: 12),
+            HanioSectionCard(
+              label: 'Para iadesi',
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    summaryRow(context, 'İade tutarı (KDV dahil)',
+                        money(_totals.returned, currency: _currency),
+                        strong: true),
+                    summaryRow(
+                        context,
+                        _purchase
+                            ? 'Tedarikçiye borcumuzdan düşülecek'
+                            : 'Siparişin açık borcundan düşülecek',
+                        money(_credit, currency: _currency),
+                        color: p.primaryInk),
+                    summaryRow(
+                        context,
+                        _purchase
+                            ? 'Kalan (tedarikçiden alınacak)'
+                            : 'Kalan (iade edilebilir)',
+                        money(_max, currency: _currency)),
+                    const SizedBox(height: 6),
+                    if (_totals.returned > 0 && _max <= 0)
+                      infoBox(
+                          context,
+                          _purchase
+                              ? 'Tutarın tamamı tedarikçiye olan sipariş borcundan düşülecek.'
+                              : 'Tutarın tamamı siparişin açık borcundan düşülecek; para iadesi gerekmez.')
+                    else if (_max > 0)
+                      SettleSection(
+                        state: _settle,
+                        accounts: _accounts,
+                        max: _max,
+                        incoming: _purchase,
+                        currency: _currency,
+                        title: _purchase
+                            ? 'Tedarikçiden para iadesini kasaya al'
+                            : null,
+                        subtitle: _purchase
+                            ? 'Kapatılırsa tutar tedarikçinin carisinde alacağımız olarak kalır.'
+                            : null,
+                        onChanged: () => setState(() {}),
+                      ),
+                  ]),
+            ),
+          ],
+        ]);
   }
 
   Widget _footer(BuildContext context) {
@@ -444,20 +516,31 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     return HanioBottomBar(
       child: Row(children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('İade tutarı', style: TextStyle(color: p.ink3, fontSize: 12)),
-            const SizedBox(height: 2),
-            Text(money(_totals.returned, currency: _currency),
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.primaryInk)),
-          ]),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('İade tutarı',
+                    style: TextStyle(color: p.ink3, fontSize: 12)),
+                const SizedBox(height: 2),
+                Text(money(_totals.returned, currency: _currency),
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: p.primaryInk)),
+              ]),
         ),
-        OutlinedButton(onPressed: () => context.goReturns(), child: const Text('İptal')),
+        OutlinedButton(
+            onPressed: () => context.goReturns(), child: const Text('İptal')),
         const SizedBox(width: 8),
         FilledButton(
           key: const ValueKey('save-return'),
           onPressed: _submitting ? null : _submit,
           child: _submitting
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Kaydet'),
         ),
       ]),

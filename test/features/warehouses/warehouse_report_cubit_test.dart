@@ -9,18 +9,21 @@ Future<void> _settle() => Future<void>.delayed(Duration.zero);
 void main() {
   group('WarehouseReportCubit', () {
     test('acilista urun bazinda son 90 gunu yukler', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(3)});
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(3)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
 
       expect(cubit.state.status, WarehouseReportStatus.loaded);
-      expect(repo.calls['stockHistory'], ['w1', StockGroup.product, StockRange.d90]);
+      expect(repo.calls['stockHistory'],
+          ['w1', StockGroup.product, StockRange.d90]);
       expect(cubit.state.visible.map((s) => s.key), ['p0', 'p1', 'p2']);
       await cubit.close();
     });
 
     test('filtre yokken en yuksek stoklu 5 seri gosterilir', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(9)});
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(9)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
 
@@ -50,7 +53,8 @@ void main() {
     });
 
     test('ayni gruba/araliga gecis yeni istek atmaz', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(2)});
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(2)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
       cubit.setGroup(StockGroup.product);
@@ -62,7 +66,8 @@ void main() {
     });
 
     test('aralik degisince secim korunur, yeni aralik istenir', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(4)});
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(4)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
       cubit.setSelected({'p2'});
@@ -75,8 +80,10 @@ void main() {
       await cubit.close();
     });
 
-    test('filtrede kalan serilerin rengi degismez, yeni seri bos yuvayi alir', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(8)});
+    test('filtrede kalan serilerin rengi degismez, yeni seri bos yuvayi alir',
+        () async {
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(8)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
       // Varsayilan: p0..p4 -> 0..4
@@ -93,13 +100,15 @@ void main() {
     });
 
     test('en fazla 8 seri secilebilir; bos secim varsayilana doner', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(10)});
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(10)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
 
       cubit.setSelected({for (var i = 0; i < 10; i++) 'p$i'});
       expect(cubit.state.selected!.length, kMaxReportSeries);
-      expect(cubit.state.slots.values.toSet().length, kMaxReportSeries); // renkler tekil
+      expect(cubit.state.slots.values.toSet().length,
+          kMaxReportSeries); // renkler tekil
 
       cubit.setSelected({});
       expect(cubit.state.selected, isNull);
@@ -117,8 +126,10 @@ void main() {
       await cubit.close();
     });
 
-    test('yeniden yuklemede onceki veri korunur (loading + eski grafik)', () async {
-      final repo = MockWarehouseRepository(histories: {StockGroup.product: sampleHistory(2)});
+    test('yeniden yuklemede onceki veri korunur (loading + eski grafik)',
+        () async {
+      final repo = MockWarehouseRepository(
+          histories: {StockGroup.product: sampleHistory(2)});
       final cubit = WarehouseReportCubit(repo, 'w1');
       await _settle();
 
@@ -136,7 +147,12 @@ void main() {
         'interval': 'month',
         'dates': ['2026-09-01', '2026-10-01', 'bozuk'],
         'series': [
-          {'key': 'k', 'label': 'Seramik', 'values': [1, '2.5'], 'current': 2.5},
+          {
+            'key': 'k',
+            'label': 'Seramik',
+            'values': [1, '2.5'],
+            'current': 2.5
+          },
           'gecersiz',
         ],
       });

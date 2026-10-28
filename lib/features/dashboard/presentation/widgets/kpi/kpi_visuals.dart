@@ -8,12 +8,18 @@ import '../../../logic/kpi_layout.dart';
 
 /// KPI kartlarinin ortak yapi taslari. Renkler yalnizca context.palette'ten.
 
-double kd(dynamic v) => v is num ? v.toDouble() : (double.tryParse('${v ?? ''}') ?? 0);
+double kd(dynamic v) =>
+    v is num ? v.toDouble() : (double.tryParse('${v ?? ''}') ?? 0);
 int ki(dynamic v) => v is num ? v.toInt() : (int.tryParse('${v ?? ''}') ?? 0);
 List<double> kdl(dynamic v) => (v as List?)?.map(kd).toList() ?? const [];
-List<String> ksl(dynamic v) => (v as List?)?.map((e) => '$e').toList() ?? const [];
+List<String> ksl(dynamic v) =>
+    (v as List?)?.map((e) => '$e').toList() ?? const [];
 List<Map<String, dynamic>> kml(dynamic v) =>
-    (v as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? const [];
+    (v as List?)
+        ?.whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList() ??
+    const [];
 
 /// Kart govdesinin icerik boyutu (S kartlarda kucuk yazilar).
 bool kSmall(KpiSize s) => s == KpiSize.s;
@@ -65,7 +71,10 @@ class KpiFrame extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: compact ? 10.5 : 11, fontWeight: FontWeight.w800, letterSpacing: compact ? 0.2 : 0.5, color: p.ink3)),
+                    fontSize: compact ? 10.5 : 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: compact ? 0.2 : 0.5,
+                    color: p.ink3)),
           ),
           if (trailing != null) trailing!,
           if (snapshot) ...[
@@ -80,7 +89,8 @@ class KpiFrame extends StatelessWidget {
     if (onTap == null) return body;
     return Material(
       color: Colors.transparent,
-      child: InkWell(borderRadius: BorderRadius.circular(18), onTap: onTap, child: body),
+      child: InkWell(
+          borderRadius: BorderRadius.circular(18), onTap: onTap, child: body),
     );
   }
 }
@@ -96,8 +106,11 @@ class KpiSnapshotTag extends StatelessWidget {
       message: 'Dönem filtresinden etkilenmez, güncel durumu gösterir',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-        child: Text('Anlık', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: p.ink2)),
+        decoration: BoxDecoration(
+            color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+        child: Text('Anlık',
+            style: TextStyle(
+                fontSize: 9.5, fontWeight: FontWeight.w800, color: p.ink2)),
       ),
     );
   }
@@ -110,7 +123,9 @@ class KpiEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: context.palette.ink3)),
+        child: Text(text,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: context.palette.ink3)),
       );
 }
 
@@ -118,7 +133,13 @@ class KpiEmpty extends StatelessWidget {
 
 /// Buyuk deger + (yuzde degisim) + alt yazi.
 class KpiValue extends StatelessWidget {
-  const KpiValue({super.key, required this.value, this.delta, this.caption, this.size = 24, this.color});
+  const KpiValue(
+      {super.key,
+      required this.value,
+      this.delta,
+      this.caption,
+      this.size = 24,
+      this.color});
   final String value;
   final (String, bool)? delta;
   final String? caption;
@@ -128,26 +149,38 @@ class KpiValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(value,
-            maxLines: 1,
-            style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: color ?? p.onSurface)),
-      ),
-      if (delta != null || caption != null) ...[
-        const SizedBox(height: 3),
-        Row(children: [
-          if (delta != null) ...[KpiDeltaChip(delta: delta!), const SizedBox(width: 6)],
-          if (caption != null)
-            Flexible(
-              child: Text(caption!,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: p.ink3)),
-            ),
-        ]),
-      ],
-    ]);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value,
+                maxLines: 1,
+                style: TextStyle(
+                    fontSize: size,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: color ?? p.onSurface)),
+          ),
+          if (delta != null || caption != null) ...[
+            const SizedBox(height: 3),
+            Row(children: [
+              if (delta != null) ...[
+                KpiDeltaChip(delta: delta!),
+                const SizedBox(width: 6)
+              ],
+              if (caption != null)
+                Flexible(
+                  child: Text(caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: p.ink3)),
+                ),
+            ]),
+          ],
+        ]);
   }
 }
 
@@ -162,16 +195,22 @@ class KpiDeltaChip extends StatelessWidget {
     final good = delta.$2 == goodWhenUp;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-      decoration: BoxDecoration(color: good ? p.primaryTint : p.dangerBg, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+          color: good ? p.primaryTint : p.dangerBg,
+          borderRadius: BorderRadius.circular(999)),
       child: Text(delta.$1,
-          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: good ? p.primaryInk : p.danger)),
+          style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: good ? p.primaryInk : p.danger)),
     );
   }
 }
 
 /// Kucuk ikili: etiket ustte, deger altta (S kartlarda ikinci bilgi).
 class KpiMini extends StatelessWidget {
-  const KpiMini({super.key, required this.label, required this.value, this.color});
+  const KpiMini(
+      {super.key, required this.label, required this.value, this.color});
   final String label;
   final String value;
   final Color? color;
@@ -179,19 +218,33 @@ class KpiMini extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: p.ink3)),
-      Text(value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color ?? p.onSurface)),
-    ]);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, color: p.ink3)),
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: color ?? p.onSurface)),
+        ]);
   }
 }
 
 /// Renk noktasi + etiket + deger satiri.
 class KpiLegendRow extends StatelessWidget {
-  const KpiLegendRow({super.key, required this.color, required this.label, required this.value, this.dense = false});
+  const KpiLegendRow(
+      {super.key,
+      required this.color,
+      required this.label,
+      required this.value,
+      this.dense = false});
   final Color color;
   final String label;
   final String value;
@@ -204,12 +257,21 @@ class KpiLegendRow extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: dense ? 1.5 : 3),
       child: Row(children: [
-        Container(width: 9, height: 9, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+        Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+                color: color, borderRadius: BorderRadius.circular(3))),
         const SizedBox(width: 7),
         Expanded(
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: fs, color: p.ink2))),
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: fs, color: p.ink2))),
         const SizedBox(width: 6),
-        Text(value, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(value,
+            style: TextStyle(
+                fontSize: fs, fontWeight: FontWeight.w800, color: p.onSurface)),
       ]),
     );
   }
@@ -217,7 +279,8 @@ class KpiLegendRow extends StatelessWidget {
 
 /// Yazili kucuk rozet.
 class KpiPill extends StatelessWidget {
-  const KpiPill({super.key, required this.text, required this.fg, required this.bg});
+  const KpiPill(
+      {super.key, required this.text, required this.fg, required this.bg});
   final String text;
   final Color fg;
   final Color bg;
@@ -225,8 +288,11 @@ class KpiPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: fg)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 10, fontWeight: FontWeight.w800, color: fg)),
       );
 }
 
@@ -234,7 +300,12 @@ class KpiPill extends StatelessWidget {
 
 /// Dikey sutunlar (seri). Son sutun vurgulu. Etiketler seyreltilir.
 class KpiColumns extends StatelessWidget {
-  const KpiColumns({super.key, required this.values, this.labels = const [], this.showLabels = true, this.color});
+  const KpiColumns(
+      {super.key,
+      required this.values,
+      this.labels = const [],
+      this.showLabels = true,
+      this.color});
   final List<double> values;
   final List<String> labels;
   final bool showLabels;
@@ -256,12 +327,16 @@ class KpiColumns extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: gap / 2),
-              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              child:
+                  Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 Container(
                   height: mx <= 0 ? 3 : math.max(3, h * values[i] / mx),
                   decoration: BoxDecoration(
-                    color: i == n - 1 ? (color ?? p.accent) : (i >= n - 3 ? p.bar2 : p.bar),
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(n > 20 ? 2 : 4)),
+                    color: i == n - 1
+                        ? (color ?? p.accent)
+                        : (i >= n - 3 ? p.bar2 : p.bar),
+                    borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(n > 20 ? 2 : 4)),
                   ),
                 ),
                 if (showLabels)
@@ -274,7 +349,9 @@ class KpiColumns extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.visible,
                                 softWrap: false,
-                                style: TextStyle(fontSize: 9, color: i == n - 1 ? p.onSurface : p.ink3)),
+                                style: TextStyle(
+                                    fontSize: 9,
+                                    color: i == n - 1 ? p.onSurface : p.ink3)),
                           )
                         : null,
                   ),
@@ -288,7 +365,12 @@ class KpiColumns extends StatelessWidget {
 
 /// Yatay oranli bar listesi: ad + deger + bar.
 class KpiBarList extends StatelessWidget {
-  const KpiBarList({super.key, required this.rows, this.max = 5, this.dense = false, this.notes});
+  const KpiBarList(
+      {super.key,
+      required this.rows,
+      this.max = 5,
+      this.dense = false,
+      this.notes});
 
   /// (ad, deger metni, oran 0..1)
   final List<(String, String, double)> rows;
@@ -305,32 +387,51 @@ class KpiBarList extends StatelessWidget {
     final list = rows.take(max).toList();
     return Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
       for (var i = 0; i < list.length; i++)
-        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(text: list[i].$1, children: [
-                  if (notes != null && i < notes!.length && notes![i].isNotEmpty)
-                    TextSpan(text: '  ${notes![i]}', style: TextStyle(fontSize: dense ? 10.5 : 11.5, color: p.ink3)),
-                ]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: dense ? 11.5 : 12.5, color: p.ink2),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(list[i].$2,
-                style: TextStyle(fontSize: dense ? 11.5 : 12.5, fontWeight: FontWeight.w800, color: p.onSurface)),
-          ]),
-          const SizedBox(height: 3),
-          KpiTrackBar(fraction: list[i].$3, color: p.chartSeries[i % p.chartSeries.length], height: dense ? 5 : 7),
-        ]),
+        Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(text: list[i].$1, children: [
+                      if (notes != null &&
+                          i < notes!.length &&
+                          notes![i].isNotEmpty)
+                        TextSpan(
+                            text: '  ${notes![i]}',
+                            style: TextStyle(
+                                fontSize: dense ? 10.5 : 11.5, color: p.ink3)),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        TextStyle(fontSize: dense ? 11.5 : 12.5, color: p.ink2),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(list[i].$2,
+                    style: TextStyle(
+                        fontSize: dense ? 11.5 : 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: p.onSurface)),
+              ]),
+              const SizedBox(height: 3),
+              KpiTrackBar(
+                  fraction: list[i].$3,
+                  color: p.chartSeries[i % p.chartSeries.length],
+                  height: dense ? 5 : 7),
+            ]),
     ]);
   }
 }
 
 class KpiTrackBar extends StatelessWidget {
-  const KpiTrackBar({super.key, required this.fraction, required this.color, this.height = 7});
+  const KpiTrackBar(
+      {super.key,
+      required this.fraction,
+      required this.color,
+      this.height = 7});
   final double fraction;
   final Color color;
   final double height;
@@ -342,7 +443,8 @@ class KpiTrackBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       child: Stack(children: [
         Container(height: height, color: context.palette.surfaceAlt),
-        FractionallySizedBox(widthFactor: f, child: Container(height: height, color: color)),
+        FractionallySizedBox(
+            widthFactor: f, child: Container(height: height, color: color)),
       ]),
     );
   }
@@ -365,7 +467,10 @@ class KpiStackBar extends StatelessWidget {
             ? Container(color: context.palette.surfaceAlt)
             : Row(children: [
                 for (final e in parts)
-                  if (e.$1 > 0) Expanded(flex: math.max(1, (e.$1 / total * 1000).round()), child: Container(color: e.$2)),
+                  if (e.$1 > 0)
+                    Expanded(
+                        flex: math.max(1, (e.$1 / total * 1000).round()),
+                        child: Container(color: e.$2)),
               ]),
       ),
     );
@@ -390,7 +495,9 @@ class KpiFunnel extends StatelessWidget {
           SizedBox(
             width: dense ? 66 : 80,
             child: Text(steps[i].$1,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: dense ? 11 : 12, color: p.ink2)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: dense ? 11 : 12, color: p.ink2)),
           ),
           Expanded(
             child: LayoutBuilder(builder: (context, c) {
@@ -401,7 +508,8 @@ class KpiFunnel extends StatelessWidget {
                   width: math.max(4, c.maxWidth * f),
                   height: dense ? 12 : 15,
                   decoration: BoxDecoration(
-                    color: Color.lerp(p.primary, p.bar, i / math.max(1, steps.length - 1)),
+                    color: Color.lerp(
+                        p.primary, p.bar, i / math.max(1, steps.length - 1)),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -412,7 +520,10 @@ class KpiFunnel extends StatelessWidget {
             width: 34,
             child: Text('${steps[i].$2}',
                 textAlign: TextAlign.right,
-                style: TextStyle(fontSize: dense ? 11.5 : 12.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+                style: TextStyle(
+                    fontSize: dense ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
           ),
         ]),
     ]);
@@ -423,7 +534,8 @@ class KpiFunnel extends StatelessWidget {
 
 /// Halka grafik. segments: (deger, renk). Ortada istege bagli icerik.
 class KpiDonut extends StatelessWidget {
-  const KpiDonut({super.key, required this.segments, this.stroke = 14, this.center});
+  const KpiDonut(
+      {super.key, required this.segments, this.stroke = 14, this.center});
   final List<(double, Color)> segments;
   final double stroke;
   final Widget? center;
@@ -433,8 +545,14 @@ class KpiDonut extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 1,
       child: Stack(alignment: Alignment.center, children: [
-        Positioned.fill(child: CustomPaint(painter: _DonutPainter(segments, stroke, context.palette.surfaceAlt))),
-        if (center != null) Padding(padding: EdgeInsets.all(stroke + 2), child: FittedBox(child: center)),
+        Positioned.fill(
+            child: CustomPaint(
+                painter: _DonutPainter(
+                    segments, stroke, context.palette.surfaceAlt))),
+        if (center != null)
+          Padding(
+              padding: EdgeInsets.all(stroke + 2),
+              child: FittedBox(child: center)),
       ]),
     );
   }
@@ -451,7 +569,13 @@ class _DonutPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = (math.min(size.width, size.height) - stroke) / 2;
     final rect = Rect.fromCircle(center: c, radius: r);
-    canvas.drawCircle(c, r, Paint()..color = track..style = PaintingStyle.stroke..strokeWidth = stroke);
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..color = track
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke);
     final total = segs.fold<double>(0, (a, b) => a + math.max(0, b.$1));
     if (total <= 0) return;
     final n = segs.where((s) => s.$1 > 0).length;
@@ -465,19 +589,29 @@ class _DonutPainter extends CustomPainter {
         start + gap / 2,
         math.max(0.001, full - gap),
         false,
-        Paint()..color = s.$2..style = PaintingStyle.stroke..strokeWidth = stroke..strokeCap = StrokeCap.butt,
+        Paint()
+          ..color = s.$2
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.butt,
       );
       start += full;
     }
   }
 
   @override
-  bool shouldRepaint(_DonutPainter o) => o.segs != segs || o.track != track || o.stroke != stroke;
+  bool shouldRepaint(_DonutPainter o) =>
+      o.segs != segs || o.track != track || o.stroke != stroke;
 }
 
 /// Tek oranli ilerleme halkasi.
 class KpiRing extends StatelessWidget {
-  const KpiRing({super.key, required this.fraction, required this.color, this.stroke = 10, this.center});
+  const KpiRing(
+      {super.key,
+      required this.fraction,
+      required this.color,
+      this.stroke = 10,
+      this.center});
   final double fraction;
   final Color color;
   final double stroke;
@@ -488,7 +622,8 @@ class KpiRing extends StatelessWidget {
     final f = fraction.isNaN ? 0.0 : fraction.clamp(0.0, 1.0);
     return KpiDonut(
       stroke: stroke,
-      segments: f >= 1 ? [(1, color)] : [(f, color), (1 - f, Colors.transparent)],
+      segments:
+          f >= 1 ? [(1, color)] : [(f, color), (1 - f, Colors.transparent)],
       center: center,
     );
   }
@@ -498,7 +633,11 @@ class KpiRing extends StatelessWidget {
 
 /// Bir ya da iki serili cizgi + alan grafigi. Eksen etiketleri seyreltilir.
 class KpiLineChart extends StatelessWidget {
-  const KpiLineChart({super.key, required this.series, this.labels = const [], this.showLabels = true});
+  const KpiLineChart(
+      {super.key,
+      required this.series,
+      this.labels = const [],
+      this.showLabels = true});
 
   /// (degerler, renk). Ilki alanli cizilir.
   final List<(List<double>, Color)> series;
@@ -513,14 +652,18 @@ class KpiLineChart extends StatelessWidget {
     final n = labels.length;
     final every = n <= 8 ? 1 : (n / 6).ceil();
     return Column(children: [
-      Expanded(child: CustomPaint(size: Size.infinite, painter: _LinePainter(series, p.line))),
+      Expanded(
+          child: CustomPaint(
+              size: Size.infinite, painter: _LinePainter(series, p.line))),
       if (showLabels && n > 0) ...[
         const SizedBox(height: 4),
         Row(children: [
           for (var i = 0; i < n; i++)
             Expanded(
               child: Text(i % every == 0 || i == n - 1 ? labels[i] : '',
-                  textAlign: i == 0 ? TextAlign.left : (i == n - 1 ? TextAlign.right : TextAlign.center),
+                  textAlign: i == 0
+                      ? TextAlign.left
+                      : (i == n - 1 ? TextAlign.right : TextAlign.center),
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.visible,
@@ -539,7 +682,9 @@ class _LinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final gp = Paint()..color = grid..strokeWidth = 1;
+    final gp = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
     for (var i = 0; i <= 3; i++) {
       final y = size.height * i / 3;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gp);
@@ -579,7 +724,10 @@ class _LinePainter extends CustomPainter {
             ..shader = LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0.02)],
+              colors: [
+                color.withValues(alpha: 0.22),
+                color.withValues(alpha: 0.02)
+              ],
             ).createShader(Offset.zero & size),
         );
       }
@@ -605,7 +753,8 @@ class _LinePainter extends CustomPainter {
 
 /// Gun x saat yogunluk haritasi. cells[gun][saat] (gun 0=Pzt).
 class KpiHeatmap extends StatelessWidget {
-  const KpiHeatmap({super.key, required this.cells, this.fromHour = 8, this.toHour = 20});
+  const KpiHeatmap(
+      {super.key, required this.cells, this.fromHour = 8, this.toHour = 20});
   final List<List<double>> cells;
   final int fromHour;
   final int toHour; // dahil degil
@@ -627,7 +776,10 @@ class KpiHeatmap extends StatelessWidget {
       for (var d = 0; d < 7; d++)
         Expanded(
           child: Row(children: [
-            SizedBox(width: 28, child: Text(_days[d], style: TextStyle(fontSize: 9.5, color: p.ink3))),
+            SizedBox(
+                width: 28,
+                child: Text(_days[d],
+                    style: TextStyle(fontSize: 9.5, color: p.ink3))),
             for (final h in hours)
               Expanded(
                 child: Padding(
@@ -635,8 +787,12 @@ class KpiHeatmap extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: () {
-                        final v = d < cells.length && h < cells[d].length ? cells[d][h] : 0.0;
-                        return v <= 0 ? p.surfaceAlt : Color.lerp(p.bar, p.primary, v / mx)!;
+                        final v = d < cells.length && h < cells[d].length
+                            ? cells[d][h]
+                            : 0.0;
+                        return v <= 0
+                            ? p.surfaceAlt
+                            : Color.lerp(p.bar, p.primary, v / mx)!;
                       }(),
                       borderRadius: BorderRadius.circular(3),
                     ),
@@ -652,7 +808,8 @@ class KpiHeatmap extends StatelessWidget {
           for (final h in hours)
             Expanded(
               child: Text(h % 3 == 0 ? '$h' : '',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: p.ink3)),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 9, color: p.ink3)),
             ),
         ]),
       ),
@@ -688,36 +845,56 @@ class KpiListRow extends StatelessWidget {
     final p = context.palette;
     final initials = title.trim().isEmpty
         ? '?'
-        : title.trim().split(RegExp(r'\s+')).take(2).map((e) => e.characters.first).join().toUpperCase();
+        : title
+            .trim()
+            .split(RegExp(r'\s+'))
+            .take(2)
+            .map((e) => e.characters.first)
+            .join()
+            .toUpperCase();
     final ac = p.chartSeries[title.hashCode.abs() % p.chartSeries.length];
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(border: divider ? Border(bottom: BorderSide(color: p.line)) : null),
+      decoration: BoxDecoration(
+          border: divider ? Border(bottom: BorderSide(color: p.line)) : null),
       child: Row(children: [
         if (avatar) ...[
           CircleAvatar(
             radius: 13,
             backgroundColor: ac.withValues(alpha: 0.16),
-            child: Text(initials, style: TextStyle(color: ac, fontSize: 10, fontWeight: FontWeight.w800)),
+            child: Text(initials,
+                style: TextStyle(
+                    color: ac, fontSize: 10, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 9),
         ],
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.onSurface)),
-            if (subtitle != null && subtitle!.isNotEmpty)
-              Text(subtitle!,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: p.ink3)),
-          ]),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.onSurface)),
+                if (subtitle != null && subtitle!.isNotEmpty)
+                  Text(subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10.5, color: p.ink3)),
+              ]),
         ),
         if (badge != null) ...[const SizedBox(width: 6), badge!],
         if (trailing != null) ...[
           const SizedBox(width: 8),
           Text(trailing!,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: trailingColor ?? p.onSurface)),
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: trailingColor ?? p.onSurface)),
         ],
       ]),
     );
@@ -726,7 +903,11 @@ class KpiListRow extends StatelessWidget {
 
 /// Satirlari kartin yuksekligine sigacak kadar gosterir (tasmayi onler).
 class KpiFitList extends StatelessWidget {
-  const KpiFitList({super.key, required this.children, this.rowHeight = 41, this.empty = 'Kayıt yok'});
+  const KpiFitList(
+      {super.key,
+      required this.children,
+      this.rowHeight = 41,
+      this.empty = 'Kayıt yok'});
   final List<Widget> children;
   final double rowHeight;
   final String empty;
@@ -742,7 +923,9 @@ class KpiFitList extends StatelessWidget {
           alignment: Alignment.topCenter,
           minHeight: 0,
           maxHeight: double.infinity,
-          child: Column(mainAxisSize: MainAxisSize.min, children: children.take(n).toList()),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: children.take(n).toList()),
         ),
       );
     });
@@ -750,4 +933,5 @@ class KpiFitList extends StatelessWidget {
 }
 
 /// Donem metni: "Bu ay · geçen aya göre".
-String kCaption(String period) => '${periodLabel(period)} · ${periodCompareLabel(period)}';
+String kCaption(String period) =>
+    '${periodLabel(period)} · ${periodCompareLabel(period)}';

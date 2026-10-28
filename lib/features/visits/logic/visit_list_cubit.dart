@@ -50,7 +50,8 @@ class VisitListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, names, filter, page, pageSize, total, error];
+  List<Object?> get props =>
+      [status, items, names, filter, page, pageSize, total, error];
 }
 
 class VisitListCubit extends Cubit<VisitListState> {
@@ -76,9 +77,14 @@ class VisitListCubit extends Cubit<VisitListState> {
           names = await _repo.partnerNames();
         } catch (_) {}
       }
-      emit(state.copyWith(status: VisitListStatus.loaded, items: r.items, total: r.total, names: names));
+      emit(state.copyWith(
+          status: VisitListStatus.loaded,
+          items: r.items,
+          total: r.total,
+          names: names));
     } catch (e) {
-      emit(state.copyWith(status: VisitListStatus.error, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          status: VisitListStatus.error, error: apiErrorMessage(e)));
     }
   }
 

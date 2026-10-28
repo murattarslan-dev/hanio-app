@@ -41,22 +41,29 @@ class _View extends StatelessWidget {
 
   // ------------------------------------------------------------ aksiyonlar
   /// Partner silinmez: pasife alinir / yeniden aktiflesir (onay penceresiyle).
-  Future<void> _toggleActive(BuildContext context, Map<String, dynamic> partner) async {
+  Future<void> _toggleActive(
+      BuildContext context, Map<String, dynamic> partner) async {
     final p = context.palette;
     final cubit = context.read<PartnerDetailCubit>();
     final passive = isPassivePartner(partner);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(passive ? 'Partner aktifleştirilsin mi?' : 'Partner pasife alınsın mı?'),
+        title: Text(passive
+            ? 'Partner aktifleştirilsin mi?'
+            : 'Partner pasife alınsın mı?'),
         content: Text(passive
             ? 'Partner yeniden teklif ve sipariş oluştururken listelenir.'
             : 'Pasif partner yeni teklif ve sipariş oluştururken listelenmez. Geçmiş siparişleri, '
                 'cari hesabı ve teslimatları korunur; istediğinizde yeniden aktifleştirebilirsiniz.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
           FilledButton(
-            style: passive ? null : FilledButton.styleFrom(backgroundColor: p.danger),
+            style: passive
+                ? null
+                : FilledButton.styleFrom(backgroundColor: p.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
           ),
@@ -66,11 +73,13 @@ class _View extends StatelessWidget {
     if (ok != true || !context.mounted) return;
     final err = await cubit.setActive(passive);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? (passive ? 'Partner aktifleştirildi' : 'Partner pasife alındı'))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(err ??
+            (passive ? 'Partner aktifleştirildi' : 'Partner pasife alındı'))));
   }
 
-  Future<void> _editContact(BuildContext context, {Map<String, dynamic>? contact}) async {
+  Future<void> _editContact(BuildContext context,
+      {Map<String, dynamic>? contact}) async {
     final body = await showPartnerContactDialog(context, contact: contact);
     if (body == null || !context.mounted) return;
     final repo = PartnerRepository();
@@ -83,14 +92,16 @@ class _View extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
       }
       return;
     }
     if (context.mounted) context.read<PartnerDetailCubit>().load();
   }
 
-  Future<void> _deleteContact(BuildContext context, Map<String, dynamic> contact) async {
+  Future<void> _deleteContact(
+      BuildContext context, Map<String, dynamic> contact) async {
     final ok = await confirmDelete(
       context,
       title: 'Kişi silinsin mi?',
@@ -101,7 +112,8 @@ class _View extends StatelessWidget {
       await PartnerRepository().deleteContact(contact['id'].toString());
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
       }
       return;
     }
@@ -115,10 +127,13 @@ class _View extends StatelessWidget {
       builder: (context, state) {
         final wide = isWide(context);
         final body = switch (state.status) {
-          PartnerDetailStatus.loading => const Center(child: CircularProgressIndicator()),
+          PartnerDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
           PartnerDetailStatus.error => HanioError(
-              message: state.error, onRetry: () => context.read<PartnerDetailCubit>().load()),
-          PartnerDetailStatus.loaded => wide ? _web(context, state) : _mobile(context, state),
+              message: state.error,
+              onRetry: () => context.read<PartnerDetailCubit>().load()),
+          PartnerDetailStatus.loaded =>
+            wide ? _web(context, state) : _mobile(context, state),
         };
         if (wide) {
           return ListView(
@@ -138,7 +153,10 @@ class _View extends StatelessWidget {
   Widget _mobile(BuildContext context, PartnerDetailState s) {
     return HanioBody(children: [
       _HeaderCard(
-          id: id, partner: s.partner, overdue: s.insights.hasOverdue, onToggleActive: () => _toggleActive(context, s.partner)),
+          id: id,
+          partner: s.partner,
+          overdue: s.insights.hasOverdue,
+          onToggleActive: () => _toggleActive(context, s.partner)),
       _kpis(context, s, columns: 2),
       _InfoCard(partner: s.partner),
       _LocationCard(partner: s.partner),
@@ -162,7 +180,8 @@ class _View extends StatelessWidget {
   }
 
   /// Haklar karti yalniz musteri rolundeki partnerlerde (tedarikcide anlamsiz).
-  static bool _isCustomer(PartnerDetailState s) => s.partner['is_customer'] != false;
+  static bool _isCustomer(PartnerDetailState s) =>
+      s.partner['is_customer'] != false;
 
   Widget _web(BuildContext context, PartnerDetailState s) {
     final left = <Widget>[
@@ -217,15 +236,20 @@ class _View extends StatelessWidget {
         ],
       ]);
 
-  Widget _kpis(BuildContext context, PartnerDetailState s, {required int columns}) {
+  Widget _kpis(BuildContext context, PartnerDetailState s,
+      {required int columns}) {
     final p = context.palette;
     final net = PartnerNet.of(s.partner);
     final i = s.insights;
     return HanioKpiGrid(columns: columns, tiles: [
-      HanioKpiTile(label: 'Net Bakiye', value: net.text, valueColor: net.color(p)),
+      HanioKpiTile(
+          label: 'Net Bakiye', value: net.text, valueColor: net.color(p)),
       HanioKpiTile(label: '12 Ay Ciro', value: tlCompact(i.revenue12m)),
       HanioKpiTile(label: 'Sipariş Adedi', value: '${i.orderCount}'),
-      HanioKpiTile(label: 'Ort. Tahsilat', value: i.avgCollectionDays == null ? '—' : '${i.avgCollectionDays} gün'),
+      HanioKpiTile(
+          label: 'Ort. Tahsilat',
+          value:
+              i.avgCollectionDays == null ? '—' : '${i.avgCollectionDays} gün'),
     ]);
   }
 }
@@ -250,7 +274,8 @@ class _BackLink extends StatelessWidget {
             Icon(Icons.arrow_back, size: 17, color: p.ink2),
             const SizedBox(width: 7),
             Text('Partnerler',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.ink2)),
+                style: TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w700, color: p.ink2)),
           ]),
         ),
       ),
@@ -285,8 +310,11 @@ class _HeaderCard extends StatelessWidget {
     ];
 
     final edit = HanioButton('Düzenle',
-        icon: Icons.edit_outlined, expand: !wide, onPressed: () => context.goEditPartner(id));
-    final more = _MoreMenu(passive: isPassivePartner(partner), onToggleActive: onToggleActive);
+        icon: Icons.edit_outlined,
+        expand: !wide,
+        onPressed: () => context.goEditPartner(id));
+    final more = _MoreMenu(
+        passive: isPassivePartner(partner), onToggleActive: onToggleActive);
 
     if (wide) {
       return HanioCard(
@@ -295,17 +323,23 @@ class _HeaderCard extends StatelessWidget {
           HanioAvatar(name, size: 60),
           const SizedBox(width: 18),
           Flexible(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: p.onSurface)),
-              if (sub.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(sub, style: TextStyle(fontSize: 14, color: p.ink3)),
-              ],
-            ]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: p.onSurface)),
+                  if (sub.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(sub, style: TextStyle(fontSize: 14, color: p.ink3)),
+                  ],
+                ]),
           ),
           const SizedBox(width: 14),
           Wrap(spacing: 7, runSpacing: 6, children: chips),
@@ -324,14 +358,19 @@ class _HeaderCard extends StatelessWidget {
         const SizedBox(height: 10),
         Text(name,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: TextStyle(
+                fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
         if (sub.isNotEmpty) ...[
           const SizedBox(height: 2),
           Text(sub, style: TextStyle(fontSize: 13, color: p.ink3)),
         ],
         if (chips.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Wrap(spacing: 7, runSpacing: 6, alignment: WrapAlignment.center, children: chips),
+          Wrap(
+              spacing: 7,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              children: chips),
         ],
         const SizedBox(height: 14),
         Row(children: [
@@ -379,10 +418,13 @@ class _MoreMenu extends StatelessWidget {
           PopupMenuItem(
             value: 'toggle',
             child: Row(children: [
-              Icon(passive ? Icons.check_circle_outline : Icons.block, size: 18, color: passive ? p.primary : p.danger),
+              Icon(passive ? Icons.check_circle_outline : Icons.block,
+                  size: 18, color: passive ? p.primary : p.danger),
               const SizedBox(width: 10),
               Text(passive ? 'Aktifleştir' : 'Pasife al',
-                  style: TextStyle(color: passive ? p.primary : p.danger, fontWeight: FontWeight.w700)),
+                  style: TextStyle(
+                      color: passive ? p.primary : p.danger,
+                      fontWeight: FontWeight.w700)),
             ]),
           ),
         ],
@@ -425,7 +467,10 @@ class _ContactsCard extends StatelessWidget {
         PartnerSectionHeader(
           label: 'Bağlantılar',
           count: contacts.length,
-          trailing: PartnerTintButton(label: addLabel, icon: Icons.person_add_alt_1_outlined, onPressed: onAdd),
+          trailing: PartnerTintButton(
+              label: addLabel,
+              icon: Icons.person_add_alt_1_outlined,
+              onPressed: onAdd),
         ),
         if (contacts.isEmpty)
           Container(
@@ -443,7 +488,8 @@ class _ContactsCard extends StatelessWidget {
             ),
           )
         else
-          for (var i = 0; i < contacts.length; i++) _row(context, contacts[i], i != contacts.length - 1),
+          for (var i = 0; i < contacts.length; i++)
+            _row(context, contacts[i], i != contacts.length - 1),
       ]),
     );
   }
@@ -454,25 +500,35 @@ class _ContactsCard extends StatelessWidget {
     final email = (c['email'] ?? '').toString();
     final role = (c['title'] ?? '').toString();
     return Container(
-      decoration: divider ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line))) : null,
+      decoration: divider
+          ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
+          : null,
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(children: [
         Container(
           width: 36,
           height: 36,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(11)),
-          child: Icon(Icons.phone_in_talk_outlined, size: 16, color: p.primaryInk),
+          decoration: BoxDecoration(
+              color: p.primaryTint, borderRadius: BorderRadius.circular(11)),
+          child:
+              Icon(Icons.phone_in_talk_outlined, size: 16, color: p.primaryInk),
         ),
         const SizedBox(width: 11),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((c['name'] ?? '').toString(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: p.onSurface)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: p.onSurface)),
             Text(role.isEmpty ? 'İlgili kişi' : role,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: p.ink3)),
             if (phone.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(phone, style: TextStyle(fontSize: 12.5, color: p.ink2)),
@@ -480,14 +536,20 @@ class _ContactsCard extends StatelessWidget {
             if (email.isNotEmpty) ...[
               const SizedBox(height: 1),
               Text(email,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.ink3)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.ink3)),
             ],
           ]),
         ),
         const SizedBox(width: 8),
-        PartnerIconButton(icon: Icons.edit_outlined, onPressed: () => onEdit(c)),
+        PartnerIconButton(
+            icon: Icons.edit_outlined, onPressed: () => onEdit(c)),
         const SizedBox(width: 6),
-        PartnerIconButton(icon: Icons.delete_outline, danger: true, onPressed: () => onDelete(c)),
+        PartnerIconButton(
+            icon: Icons.delete_outline,
+            danger: true,
+            onPressed: () => onDelete(c)),
       ]),
     );
   }
@@ -510,7 +572,8 @@ class _PaymentsCard extends StatelessWidget {
         Row(children: [
           const HanioSectionLabel('Bize Ödemeler'),
           const Spacer(),
-          Text('Son ${payments.months.length} ay', style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text('Son ${payments.months.length} ay',
+              style: TextStyle(fontSize: 13, color: p.ink3)),
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -519,7 +582,10 @@ class _PaymentsCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: p.onSurface)),
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: p.onSurface)),
           ),
           const SizedBox(width: 12),
           Padding(
@@ -535,10 +601,12 @@ class _PaymentsCard extends StatelessWidget {
         if (entries.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Tahsilat kaydı yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
+            child: Text('Tahsilat kaydı yok.',
+                style: TextStyle(fontSize: 13, color: p.ink3)),
           )
         else
-          for (var i = 0; i < entries.length; i++) _entryRow(context, entries[i], i != entries.length - 1),
+          for (var i = 0; i < entries.length; i++)
+            _entryRow(context, entries[i], i != entries.length - 1),
       ]),
     );
   }
@@ -546,28 +614,48 @@ class _PaymentsCard extends StatelessWidget {
   Widget _entryRow(BuildContext context, PartnerPaymentEntry e, bool divider) {
     final p = context.palette;
     return Container(
-      decoration: divider ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line))) : null,
+      decoration: divider
+          ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
+          : null,
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(children: [
         Container(
           width: 34,
           height: 34,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(
+              color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
           child: Icon(Icons.south_west, size: 16, color: p.primaryInk),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(_date(e.date), style: TextStyle(fontSize: 13.5, color: p.ink2)),
+          child: Text(_date(e.date),
+              style: TextStyle(fontSize: 13.5, color: p.ink2)),
         ),
         Text(tl(e.amount),
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.primaryInk)),
+            style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: p.primaryInk)),
       ]),
     );
   }
 
   static String _date(DateTime d) {
-    const m = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const m = [
+      'Oca',
+      'Şub',
+      'Mar',
+      'Nis',
+      'May',
+      'Haz',
+      'Tem',
+      'Ağu',
+      'Eyl',
+      'Eki',
+      'Kas',
+      'Ara'
+    ];
     return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 }
@@ -583,10 +671,12 @@ class _TopProductsCard extends StatelessWidget {
     if (products.isEmpty) {
       return HanioSectionCard(
         label: 'En Çok Aldığı Ürünler',
-        child: Text('Henüz teslim edilmiş ürün yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text('Henüz teslim edilmiş ürün yok.',
+            style: TextStyle(fontSize: 13, color: p.ink3)),
       );
     }
-    final maxQ = products.map((e) => e.quantity).reduce((a, b) => a > b ? a : b);
+    final maxQ =
+        products.map((e) => e.quantity).reduce((a, b) => a > b ? a : b);
     return HanioSectionCard(
       label: 'En Çok Aldığı Ürünler',
       child: Column(children: [
@@ -623,17 +713,22 @@ class _RecentOrdersCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Text('Tümü',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.primary)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: p.primary)),
             ),
           ),
         ]),
         if (orders.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Sipariş kaydı yok.', style: TextStyle(fontSize: 13, color: p.ink3)),
+            child: Text('Sipariş kaydı yok.',
+                style: TextStyle(fontSize: 13, color: p.ink3)),
           )
         else
-          for (var i = 0; i < orders.length; i++) _row(context, orders[i], i != orders.length - 1),
+          for (var i = 0; i < orders.length; i++)
+            _row(context, orders[i], i != orders.length - 1),
       ]),
     );
   }
@@ -649,30 +744,41 @@ class _RecentOrdersCard extends StatelessWidget {
     return InkWell(
       onTap: o.id.isEmpty ? null : () => context.goOrderDetail(o.id),
       child: Container(
-        decoration: divider ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line))) : null,
+        decoration: divider
+            ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
+            : null,
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(children: [
           Container(
             width: 38,
             height: 38,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(
+                color: p.surfaceAlt, borderRadius: BorderRadius.circular(11)),
             child: Icon(Icons.receipt_long_outlined, size: 17, color: p.ink2),
           ),
           const SizedBox(width: 13),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: p.onSurface)),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                      color: p.onSurface)),
               if (o.subtitle.isNotEmpty)
-                Text(o.subtitle, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                Text(o.subtitle,
+                    style: TextStyle(fontSize: 12.5, color: p.ink3)),
             ]),
           ),
           const SizedBox(width: 8),
           Text(tl(o.amount),
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: p.onSurface)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  color: p.onSurface)),
           const SizedBox(width: 10),
           HanioChip(o.status, tone: tone),
         ]),
@@ -699,15 +805,24 @@ class _InfoCard extends StatelessWidget {
       (Icons.language, 'Web', (m['website'] ?? '').toString()),
       (Icons.map_outlined, 'Şehir / İlçe', cityDistrict),
       (Icons.calendar_today_outlined, 'Kuruluş', _date(m['birth_date'])),
-      (Icons.receipt_long_outlined, 'Vergi No', (m['tax_number'] ?? '').toString()),
-      (Icons.business_outlined, 'Vergi Dairesi', (m['tax_office'] ?? '').toString()),
+      (
+        Icons.receipt_long_outlined,
+        'Vergi No',
+        (m['tax_number'] ?? '').toString()
+      ),
+      (
+        Icons.business_outlined,
+        'Vergi Dairesi',
+        (m['tax_office'] ?? '').toString()
+      ),
     ].where((r) => r.$3.isNotEmpty).toList();
 
     final p = context.palette;
     return HanioSectionCard(
       label: 'İletişim & Bilgiler',
       child: rows.isEmpty
-          ? Text('İletişim bilgisi girilmemiş.', style: TextStyle(fontSize: 13, color: p.ink3))
+          ? Text('İletişim bilgisi girilmemiş.',
+              style: TextStyle(fontSize: 13, color: p.ink3))
           : Column(children: [
               for (var i = 0; i < rows.length; i++)
                 HanioInfoRow(
@@ -747,7 +862,8 @@ class _LocationCard extends StatelessWidget {
       return HanioSectionCard(
         label: 'Konum',
         child: Text(addr.isEmpty ? 'Konum işaretlenmemiş.' : addr,
-            style: TextStyle(fontSize: 13.5, color: addr.isEmpty ? p.ink3 : p.ink2)),
+            style: TextStyle(
+                fontSize: 13.5, color: addr.isEmpty ? p.ink3 : p.ink2)),
       );
     }
 
@@ -767,7 +883,10 @@ class _LocationCard extends StatelessWidget {
                 boxShadow: p.shadowSm,
               ),
               child: Text(addr,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.onSurface)),
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: p.onSurface)),
             ),
           ),
       ]),

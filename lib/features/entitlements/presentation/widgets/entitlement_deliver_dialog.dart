@@ -17,16 +17,19 @@ Future<bool?> showEntitlementDeliverDialog(
 }) =>
     showDialog<bool>(
       context: context,
-      builder: (_) => _EntitlementDeliverDialog(customerId: customerId, ent: entitlement),
+      builder: (_) =>
+          _EntitlementDeliverDialog(customerId: customerId, ent: entitlement),
     );
 
 class _EntitlementDeliverDialog extends StatefulWidget {
-  const _EntitlementDeliverDialog({required this.customerId, required this.ent});
+  const _EntitlementDeliverDialog(
+      {required this.customerId, required this.ent});
   final String customerId;
   final Map<String, dynamic> ent;
 
   @override
-  State<_EntitlementDeliverDialog> createState() => _EntitlementDeliverDialogState();
+  State<_EntitlementDeliverDialog> createState() =>
+      _EntitlementDeliverDialogState();
 }
 
 class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
@@ -78,7 +81,10 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
         if (_isCategory) _products = results[2] as List<Map<String, dynamic>>;
         _warehouseId = _warehouses.isNotEmpty ? _warehouses.keys.first : null;
         if (_contacts.length == 1) _contactId = '${_contacts.first['id']}';
-        if (!_isCategory) _serial.reset('${_product?['tracking'] ?? 'none'}', _qty, barcode: _product?['barcode']);
+        if (!_isCategory) {
+          _serial.reset('${_product?['tracking'] ?? 'none'}', _qty,
+              barcode: _product?['barcode']);
+        }
         _loading = false;
       });
     } catch (e) {
@@ -100,7 +106,8 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
 
   void _pickProduct(String? id) => setState(() {
         _productId = id;
-        _serial.reset('${_product?['tracking'] ?? 'none'}', _qty, barcode: _product?['barcode']);
+        _serial.reset('${_product?['tracking'] ?? 'none'}', _qty,
+            barcode: _product?['barcode']);
       });
 
   Future<void> _pickDate() async {
@@ -161,111 +168,152 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
     final p = context.palette;
     final unit = (widget.ent['unit'] ?? '').toString();
     return AlertDialog(
-      title: Text('Haktan teslim et', style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
+      title: Text('Haktan teslim et',
+          style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
       content: SizedBox(
         width: 440,
         child: _loading
-            ? const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
+            ? const SizedBox(
+                height: 120, child: Center(child: CircularProgressIndicator()))
             : SingleChildScrollView(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                  Text('${widget.ent['name']}',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
-                  Text('Kalan hak: ${qty(_remaining)} $unit',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
-                  const SizedBox(height: 12),
-                  if (_isCategory)
-                    DropdownButtonFormField<String>(
-                      initialValue: _productId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Verilecek ürün', isDense: true),
-                      items: [
-                        for (final pr in _products)
-                          DropdownMenuItem(
-                            value: '${pr['id']}',
-                            child: Text(
-                              [pr['name'], if ((pr['sku'] ?? '').toString().isNotEmpty) pr['sku']].join(' · '),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      onChanged: _pickProduct,
-                    ),
-                  if (_isCategory && _products.isEmpty)
-                    Text('Bu kategoride aktif ürün yok.', style: TextStyle(fontSize: 12, color: p.danger)),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    SizedBox(
-                      width: 110,
-                      child: TextField(
-                        controller: _qtyC,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [ThousandsInputFormatter()],
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(labelText: 'Miktar', isDense: true, suffixText: unit),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _warehouseId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Depo', isDense: true),
-                        items: [
-                          for (final e in _warehouses.entries)
-                            DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
-                        ],
-                        onChanged: (v) => setState(() => _warehouseId = v),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String?>(
-                    initialValue: _contactId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Teslim alan hekim / kişi', isDense: true),
-                    items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('Belirtilmedi')),
-                      for (final ct in _contacts)
-                        DropdownMenuItem<String?>(
-                          value: '${ct['id']}',
-                          child: Text(
-                            [ct['name'], if ((ct['title'] ?? '').toString().isNotEmpty) ct['title']].join(' · '),
-                            overflow: TextOverflow.ellipsis,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${widget.ent['name']}',
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: p.onSurface)),
+                      Text('Kalan hak: ${qty(_remaining)} $unit',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: p.primaryInk)),
+                      const SizedBox(height: 12),
+                      if (_isCategory)
+                        DropdownButtonFormField<String>(
+                          initialValue: _productId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                              labelText: 'Verilecek ürün', isDense: true),
+                          items: [
+                            for (final pr in _products)
+                              DropdownMenuItem(
+                                value: '${pr['id']}',
+                                child: Text(
+                                  [
+                                    pr['name'],
+                                    if ((pr['sku'] ?? '').toString().isNotEmpty)
+                                      pr['sku']
+                                  ].join(' · '),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: _pickProduct,
+                        ),
+                      if (_isCategory && _products.isEmpty)
+                        Text('Bu kategoride aktif ürün yok.',
+                            style: TextStyle(fontSize: 12, color: p.danger)),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        SizedBox(
+                          width: 110,
+                          child: TextField(
+                            controller: _qtyC,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            inputFormatters: [ThousandsInputFormatter()],
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                                labelText: 'Miktar',
+                                isDense: true,
+                                suffixText: unit),
                           ),
                         ),
-                    ],
-                    onChanged: (v) => setState(() => _contactId = v),
-                  ),
-                  const SizedBox(height: 10),
-                  InkWell(
-                    onTap: _pickDate,
-                    child: InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Teslim tarihi', isDense: true),
-                      child: Text(trDate(_at.toIso8601String())),
-                    ),
-                  ),
-                  if (_product != null) ...[
-                    const SizedBox(height: 4),
-                    SerialEntry(controller: _serial, quantity: _qty),
-                  ],
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _noteC,
-                    decoration: const InputDecoration(labelText: 'Not (opsiyonel)', isDense: true),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!, style: TextStyle(color: p.danger, fontWeight: FontWeight.w600)),
-                  ],
-                ]),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _warehouseId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                                labelText: 'Depo', isDense: true),
+                            items: [
+                              for (final e in _warehouses.entries)
+                                DropdownMenuItem(
+                                    value: e.key,
+                                    child: Text(e.value,
+                                        overflow: TextOverflow.ellipsis)),
+                            ],
+                            onChanged: (v) => setState(() => _warehouseId = v),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String?>(
+                        initialValue: _contactId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                            labelText: 'Teslim alan hekim / kişi',
+                            isDense: true),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                              value: null, child: Text('Belirtilmedi')),
+                          for (final ct in _contacts)
+                            DropdownMenuItem<String?>(
+                              value: '${ct['id']}',
+                              child: Text(
+                                [
+                                  ct['name'],
+                                  if ((ct['title'] ?? '').toString().isNotEmpty)
+                                    ct['title']
+                                ].join(' · '),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _contactId = v),
+                      ),
+                      const SizedBox(height: 10),
+                      InkWell(
+                        onTap: _pickDate,
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                              labelText: 'Teslim tarihi', isDense: true),
+                          child: Text(trDate(_at.toIso8601String())),
+                        ),
+                      ),
+                      if (_product != null) ...[
+                        const SizedBox(height: 4),
+                        SerialEntry(controller: _serial, quantity: _qty),
+                      ],
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _noteC,
+                        decoration: const InputDecoration(
+                            labelText: 'Not (opsiyonel)', isDense: true),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 10),
+                        Text(_error!,
+                            style: TextStyle(
+                                color: p.danger, fontWeight: FontWeight.w600)),
+                      ],
+                    ]),
               ),
       ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.pop(context), child: const Text('Vazgeç')),
+        TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: const Text('Vazgeç')),
         FilledButton(
           onPressed: _loading || _saving ? null : _submit,
           child: _saving
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Teslim et'),
         ),
       ],

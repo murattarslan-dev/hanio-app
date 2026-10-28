@@ -26,10 +26,8 @@ class LoginMobilePage extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text('Sirket verinle konusan asistan',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: Theme.of(context).colorScheme.outline)),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.outline)),
                   const SizedBox(height: 32),
                   const LoginForm(),
                 ],

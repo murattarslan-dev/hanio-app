@@ -21,20 +21,24 @@ class PartnerRoutes {
 List<RouteBase> partnerRoutes() => [
       GoRoute(
         path: 'm/customers',
-        pageBuilder: (_, s) => fadePage(s, const PartnersListPage(), key: 'm-customers'),
+        pageBuilder: (_, s) =>
+            fadePage(s, const PartnersListPage(), key: 'm-customers'),
         routes: [
           GoRoute(
             path: 'new',
-            pageBuilder: (_, s) => fadePage(s, const PartnerFormPage(), key: 'partner-new'),
+            pageBuilder: (_, s) =>
+                fadePage(s, const PartnerFormPage(), key: 'partner-new'),
           ),
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => fadePage(s, PartnerDetailPage(id: s.pathParameters['id']!),
+            pageBuilder: (_, s) => fadePage(
+                s, PartnerDetailPage(id: s.pathParameters['id']!),
                 key: 'partner-${s.pathParameters['id']}'),
             routes: [
               GoRoute(
                 path: 'edit',
-                pageBuilder: (_, s) => fadePage(s, PartnerFormPage(id: s.pathParameters['id']!),
+                pageBuilder: (_, s) => fadePage(
+                    s, PartnerFormPage(id: s.pathParameters['id']!),
                     key: 'partner-edit-${s.pathParameters['id']}'),
               ),
             ],

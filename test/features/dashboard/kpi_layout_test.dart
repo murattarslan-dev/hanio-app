@@ -17,7 +17,8 @@ void main() {
         KpiSlot('c', KpiSize.s),
         KpiSlot('d', KpiSize.l),
       ], 2);
-      expect([for (final x in p) (x.row, x.col)], [(0, 0), (1, 0), (1, 1), (2, 0)]);
+      expect([for (final x in p) (x.row, x.col)],
+          [(0, 0), (1, 0), (1, 1), (2, 0)]);
       expect(kpiGridRows(p), 4);
     });
 
@@ -80,7 +81,11 @@ void main() {
   });
 
   group('duzen islemleri', () {
-    const base = [KpiSlot('a', KpiSize.s), KpiSlot('b', KpiSize.w), KpiSlot('c', KpiSize.l)];
+    const base = [
+      KpiSlot('a', KpiSize.s),
+      KpiSlot('b', KpiSize.w),
+      KpiSlot('c', KpiSize.l)
+    ];
 
     test('tasima', () {
       expect(moveKpiSlot(base, 0, 2).map((e) => e.id), ['b', 'c', 'a']);
@@ -89,9 +94,11 @@ void main() {
     });
 
     test('boyut dongusu', () {
-      final out = cycleKpiSize(base, 'a', const [KpiSize.s, KpiSize.w, KpiSize.l]);
+      final out =
+          cycleKpiSize(base, 'a', const [KpiSize.s, KpiSize.w, KpiSize.l]);
       expect(out.first.size, KpiSize.w);
-      final back = cycleKpiSize([const KpiSlot('a', KpiSize.l)], 'a', const [KpiSize.s, KpiSize.w, KpiSize.l]);
+      final back = cycleKpiSize([const KpiSlot('a', KpiSize.l)], 'a',
+          const [KpiSize.s, KpiSize.w, KpiSize.l]);
       expect(back.first.size, KpiSize.s);
       expect(cycleKpiSize(base, 'c', const [KpiSize.l]), base);
     });
@@ -121,7 +128,8 @@ void main() {
     test('shortDate / daysSince', () {
       expect(shortDate('2026-10-15T00:00:00'), '15 Eki');
       expect(shortDate(null), '');
-      expect(daysSince('2026-08-16T10:00:00', now: DateTime(2026, 10, 15, 9)), 60);
+      expect(
+          daysSince('2026-08-16T10:00:00', now: DateTime(2026, 10, 15, 9)), 60);
       expect(daysSince('2026-10-20', now: DateTime(2026, 10, 15)), -5);
     });
 

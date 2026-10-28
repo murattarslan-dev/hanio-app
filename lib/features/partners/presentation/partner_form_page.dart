@@ -103,11 +103,20 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   // Tum metin alanlari tek haritada; anahtar = API alan adi.
   final _c = <String, TextEditingController>{};
   static const _textKeys = [
-    'name', 'yetkili',
-    'phone', 'email', 'whatsapp', 'website',
-    'city', 'district', 'address',
-    'tax_number', 'tax_office',
-    'credit_limit', 'payment_term_days', 'notes',
+    'name',
+    'yetkili',
+    'phone',
+    'email',
+    'whatsapp',
+    'website',
+    'city',
+    'district',
+    'address',
+    'tax_number',
+    'tax_office',
+    'credit_limit',
+    'payment_term_days',
+    'notes',
   ];
 
   final _contacts = <_ContactType>[];
@@ -153,7 +162,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       for (final k in _textKeys) {
         if (k == 'yetkili') continue;
         final v = m[k];
-        _c[k]!.text = (k == 'credit_limit') ? numToInput(v) : (v?.toString() ?? '');
+        _c[k]!.text =
+            (k == 'credit_limit') ? numToInput(v) : (v?.toString() ?? '');
       }
       _c['yetkili']!.text = [m['first_name'], m['last_name']]
           .where((e) => (e ?? '').toString().trim().isNotEmpty)
@@ -178,7 +188,9 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       if (_founded != null) _open.add(_Section.date);
       if (_lat != null && _lng != null) _open.add(_Section.location);
       if (_has(['tax_number', 'tax_office'])) _open.add(_Section.tax);
-      if (_has(['credit_limit', 'payment_term_days']) || _type != 'bireysel') _open.add(_Section.finance);
+      if (_has(['credit_limit', 'payment_term_days']) || _type != 'bireysel') {
+        _open.add(_Section.finance);
+      }
       if (_has(['notes'])) _open.add(_Section.note);
 
       setState(() => _loading = false);
@@ -190,13 +202,16 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     }
   }
 
-  bool _has(List<String> keys) => keys.any((k) => _c[k]!.text.trim().isNotEmpty);
+  bool _has(List<String> keys) =>
+      keys.any((k) => _c[k]!.text.trim().isNotEmpty);
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   // ------------------------------------------------------------- aksiyonlar
   Future<void> _pickAvatar() async {
-    final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+    final f = await ImagePicker()
+        .pickImage(source: ImageSource.gallery, imageQuality: 82);
     if (f == null) return;
     setState(() => _uploading = true);
     try {
@@ -230,7 +245,9 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     }
   }
 
-  void _close() => widget.id == null ? context.goPartners() : context.goPartnerDetail('${widget.id}');
+  void _close() => widget.id == null
+      ? context.goPartners()
+      : context.goPartnerDetail('${widget.id}');
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -253,19 +270,23 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       'is_supplier': _isSupplier,
       if ((_avatar ?? '').isNotEmpty) 'avatar_url': _avatar,
       // Kaldirilan iletisim satiri = alani temizle.
-      for (final t in _ContactType.values) t.field: _contacts.contains(t) ? txt(t.field) : '',
+      for (final t in _ContactType.values)
+        t.field: _contacts.contains(t) ? txt(t.field) : '',
       'city': open.contains(_Section.address) ? txt('city') : '',
       'district': open.contains(_Section.address) ? txt('district') : '',
       'address': open.contains(_Section.address) ? txt('address') : '',
-      'birth_date': open.contains(_Section.date) ? _founded?.toIso8601String() : null,
+      'birth_date':
+          open.contains(_Section.date) ? _founded?.toIso8601String() : null,
       'lat': open.contains(_Section.location) ? _lat : null,
       'lng': open.contains(_Section.location) ? _lng : null,
       'tax_number': open.contains(_Section.tax) ? txt('tax_number') : '',
       'tax_office': open.contains(_Section.tax) ? txt('tax_office') : '',
-      'credit_limit':
-          open.contains(_Section.finance) ? (double.tryParse(unformatInput(txt('credit_limit'))) ?? 0) : 0,
-      'payment_term_days':
-          open.contains(_Section.finance) ? (int.tryParse(txt('payment_term_days')) ?? 0) : 0,
+      'credit_limit': open.contains(_Section.finance)
+          ? (double.tryParse(unformatInput(txt('credit_limit'))) ?? 0)
+          : 0,
+      'payment_term_days': open.contains(_Section.finance)
+          ? (int.tryParse(txt('payment_term_days')) ?? 0)
+          : 0,
       'notes': open.contains(_Section.note) ? txt('notes') : '',
     };
 
@@ -313,40 +334,55 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             alignment: Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: InkWell(
-                    onTap: _close,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.arrow_back, size: 17, color: p.ink2),
-                        const SizedBox(width: 7),
-                        Text('Partnerler',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.ink2)),
-                      ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        onTap: _close,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 6),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.arrow_back, size: 17, color: p.ink2),
+                            const SizedBox(width: 7),
+                            Text('Partnerler',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.ink2)),
+                          ]),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(widget.id == null ? 'Yeni Partner' : 'Partneri Düzenle',
-                    style: TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: p.onSurface)),
-                const SizedBox(height: 20),
-                HanioCard(
-                  radius: 20,
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _blocks(gap: 22)),
-                ),
-                const SizedBox(height: 20),
-                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  HanioButton('Vazgeç', tone: HanioTone.neutral, onPressed: _saving ? null : _close),
-                  const SizedBox(width: 12),
-                  _saveButton(expand: false),
-                ]),
-              ]),
+                    const SizedBox(height: 10),
+                    Text(
+                        widget.id == null ? 'Yeni Partner' : 'Partneri Düzenle',
+                        style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: p.onSurface)),
+                    const SizedBox(height: 20),
+                    HanioCard(
+                      radius: 20,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 28, vertical: 26),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _blocks(gap: 22)),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      HanioButton('Vazgeç',
+                          tone: HanioTone.neutral,
+                          onPressed: _saving ? null : _close),
+                      const SizedBox(width: 12),
+                      _saveButton(expand: false),
+                    ]),
+                  ]),
             ),
           ),
         ],
@@ -366,7 +402,9 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           Row(children: [
             Expanded(
                 child: HanioButton('Vazgeç',
-                    tone: HanioTone.neutral, expand: true, onPressed: _saving ? null : _close)),
+                    tone: HanioTone.neutral,
+                    expand: true,
+                    onPressed: _saving ? null : _close)),
             const SizedBox(width: 10),
             Expanded(child: _saveButton(expand: true)),
           ]),
@@ -377,14 +415,20 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
 
   Widget _saveButton({required bool expand}) {
     final p = context.palette;
-    if (!_saving) return HanioButton('Kaydet', expand: expand, onPressed: _save);
+    if (!_saving) {
+      return HanioButton('Kaydet', expand: expand, onPressed: _save);
+    }
     return Container(
       height: 46,
       width: expand ? null : 120,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+          color: p.primary, borderRadius: BorderRadius.circular(12)),
       child: const SizedBox(
-          height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+          height: 20,
+          width: 20,
+          child:
+              CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
     );
   }
 
@@ -417,8 +461,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             label: 'Firma adı / ünvan',
             child: TextFormField(
               controller: _c['name'],
-              decoration: const InputDecoration(hintText: 'Örn. Yılmaz Gıda San. Tic. Ltd. Şti.'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Zorunlu' : null,
+              decoration: const InputDecoration(
+                  hintText: 'Örn. Yılmaz Gıda San. Tic. Ltd. Şti.'),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Zorunlu' : null,
             ),
           ),
           const SizedBox(height: 12),
@@ -451,15 +497,22 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         child: _uploading
             ? const Center(child: CircularProgressIndicator())
             : (url.isEmpty
-                ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.add_photo_alternate_outlined, size: 22, color: p.ink3),
-                    const SizedBox(height: 5),
-                    Text('Logo',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.ink3)),
-                  ])
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                        Icon(Icons.add_photo_alternate_outlined,
+                            size: 22, color: p.ink3),
+                        const SizedBox(height: 5),
+                        Text('Logo',
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: p.ink3)),
+                      ])
                 : Image.network(url,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Icon(Icons.business, color: p.primaryInk))),
+                    errorBuilder: (_, __, ___) =>
+                        Icon(Icons.business, color: p.primaryInk))),
       ),
     );
   }
@@ -487,7 +540,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       ];
       // Prototip: min-width 190 → daraldiginda alt alta.
       if (c.maxWidth < 400) {
-        return Column(children: [cards[0], const SizedBox(height: 12), cards[1]]);
+        return Column(
+            children: [cards[0], const SizedBox(height: 12), cards[1]]);
       }
       return Row(children: [
         Expanded(child: cards[0]),
@@ -506,7 +560,9 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     required ValueChanged<bool> onChanged,
   }) {
     final p = context.palette;
-    final (bg, fg) = tone == HanioTone.teal ? (p.primaryTint, p.primaryInk) : (p.accentBg, p.accentInk);
+    final (bg, fg) = tone == HanioTone.teal
+        ? (p.primaryTint, p.primaryInk)
+        : (p.accentBg, p.accentInk);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
       decoration: BoxDecoration(
@@ -518,13 +574,19 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           width: 38,
           height: 38,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+          decoration:
+              BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
           child: Icon(icon, size: 18, color: fg),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: p.onSurface)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    color: p.onSurface)),
             Text(subtitle, style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),
@@ -536,7 +598,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   // ------------------------------------------------------------ 3) iletisim
   Widget _contactSection() {
     final p = context.palette;
-    final free = _ContactType.values.where((t) => !_contacts.contains(t)).toList();
+    final free =
+        _ContactType.values.where((t) => !_contacts.contains(t)).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const HanioSectionLabel('İletişim'),
       const SizedBox(height: 12),
@@ -548,7 +611,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
               width: 40,
               height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(
+                  color: p.surfaceAlt, borderRadius: BorderRadius.circular(11)),
               child: Icon(t.icon, size: 18, color: p.ink2),
             ),
             const SizedBox(width: 10),
@@ -578,7 +642,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           child: PopupMenuButton<_ContactType>(
             tooltip: 'İletişim ekle',
             position: PopupMenuPosition.under,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             onSelected: (t) => setState(() => _contacts.add(t)),
             itemBuilder: (_) => [
               for (final t in free)
@@ -587,7 +652,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                   child: Row(children: [
                     Icon(t.icon, size: 17, color: p.ink2),
                     const SizedBox(width: 10),
-                    Text(t.label, style: TextStyle(fontSize: 14, color: p.onSurface)),
+                    Text(t.label,
+                        style: TextStyle(fontSize: 14, color: p.onSurface)),
                   ]),
                 ),
             ],
@@ -602,7 +668,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                 Icon(Icons.add, size: 16, color: p.primaryInk),
                 const SizedBox(width: 7),
                 Text('İletişim ekle',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.primaryInk)),
               ]),
             ),
           ),
@@ -626,7 +695,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(s.title,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: p.onSurface)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: p.onSurface)),
           ),
           IconButton(
             tooltip: 'Kaldır',
@@ -652,7 +724,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           const SizedBox(height: 12),
           HanioField(
             label: 'Açık adres',
-            child: _input('address', 'Mahalle, cadde, sokak, kapı no', lines: 3),
+            child:
+                _input('address', 'Mahalle, cadde, sokak, kapı no', lines: 3),
           ),
         ];
       case _Section.date:
@@ -662,8 +735,11 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       case _Section.tax:
         return [
           _two(
-            HanioField(label: 'Vergi no', child: _input('tax_number', '1234567890')),
-            HanioField(label: 'Vergi dairesi', child: _input('tax_office', 'Bornova V.D.')),
+            HanioField(
+                label: 'Vergi no', child: _input('tax_number', '1234567890')),
+            HanioField(
+                label: 'Vergi dairesi',
+                child: _input('tax_office', 'Bornova V.D.')),
           ),
         ];
       case _Section.finance:
@@ -672,12 +748,14 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             HanioField(
               label: 'Kredi limiti',
               child: _input('credit_limit', '0',
-                  keyboard: const TextInputType.numberWithOptions(decimal: true),
+                  keyboard:
+                      const TextInputType.numberWithOptions(decimal: true),
                   formatters: [ThousandsInputFormatter()]),
             ),
             HanioField(
               label: 'Vade (gün)',
-              child: _input('payment_term_days', '30', keyboard: TextInputType.number),
+              child: _input('payment_term_days', '30',
+                  keyboard: TextInputType.number),
             ),
           ),
           const SizedBox(height: 12),
@@ -695,7 +773,9 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         ];
       case _Section.note:
         return [
-          HanioField(label: 'Not', child: _input('notes', 'Bu partnerle ilgili notlar', lines: 3)),
+          HanioField(
+              label: 'Not',
+              child: _input('notes', 'Bu partnerle ilgili notlar', lines: 3)),
         ];
     }
   }
@@ -718,11 +798,13 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
 
   Widget _two(Widget a, Widget b) => LayoutBuilder(builder: (context, c) {
         if (c.maxWidth < 340) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            a,
-            const SizedBox(height: 12),
-            b,
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                a,
+                const SizedBox(height: 12),
+                b,
+              ]);
         }
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: a),
@@ -747,8 +829,12 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           border: Border.all(color: p.line2),
         ),
         child: Row(children: [
-          Text(t == null ? 'Tarih seç' : '${two(t.day)}.${two(t.month)}.${t.year}',
-              style: TextStyle(fontSize: 14, color: t == null ? p.ink3 : p.onSurface)),
+          Text(
+              t == null
+                  ? 'Tarih seç'
+                  : '${two(t.day)}.${two(t.month)}.${t.year}',
+              style: TextStyle(
+                  fontSize: 14, color: t == null ? p.ink3 : p.onSurface)),
           const Spacer(),
           Icon(Icons.calendar_month_outlined, size: 18, color: p.ink3),
         ]),
@@ -774,7 +860,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             Icon(Icons.place_outlined, size: 22, color: p.ink3),
             const SizedBox(height: 6),
             Text('Haritadan seç',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
+                style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
           ]),
         ),
       );
@@ -787,7 +874,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           child: Text('Pini değiştirmek için haritadan yeniden seç.',
               style: TextStyle(fontSize: 12, color: p.ink3)),
         ),
-        PartnerTintButton(label: 'Değiştir', icon: Icons.edit_location_alt_outlined, onPressed: _pickLocation),
+        PartnerTintButton(
+            label: 'Değiştir',
+            icon: Icons.edit_location_alt_outlined,
+            onPressed: _pickLocation),
       ]),
     ]);
   }
@@ -798,7 +888,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     final free = _Section.values.where((s) => !_open.contains(s)).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Daha fazla alan ekle',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3)),
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3)),
       const SizedBox(height: 9),
       Wrap(spacing: 9, runSpacing: 9, children: [
         for (final s in free)
@@ -816,7 +907,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                 Icon(s.icon, size: 16, color: p.ink2),
                 const SizedBox(width: 7),
                 Text(s.label,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: p.ink2)),
               ]),
             ),
           ),

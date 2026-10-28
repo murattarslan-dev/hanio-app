@@ -19,7 +19,8 @@ List<RouteBase> calendarRoutes() => [
         path: 'calendar',
         pageBuilder: (_, s) {
           final d = DateTime.tryParse(s.uri.queryParameters['d'] ?? '');
-          return fadePage(s, CalendarPage(initialDay: d), key: 'calendar-${s.uri.queryParameters['d'] ?? ''}');
+          return fadePage(s, CalendarPage(initialDay: d),
+              key: 'calendar-${s.uri.queryParameters['d'] ?? ''}');
         },
       ),
     ];

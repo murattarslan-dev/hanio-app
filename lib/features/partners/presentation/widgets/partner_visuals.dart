@@ -17,7 +17,9 @@ String tl(dynamic v) => '${qty((parseNum(v) ?? 0).round())} TRY';
 String tlCompact(dynamic v) {
   final d = parseNum(v) ?? 0;
   final a = d.abs();
-  if (a >= 1000000) return '${(d / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mn TRY';
+  if (a >= 1000000) {
+    return '${(d / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mn TRY';
+  }
   if (a >= 10000) return '${(d / 1000).round()} B TRY';
   return tl(d);
 }
@@ -52,26 +54,31 @@ class PartnerNet {
 /// Rol cipleri: Musteri (teal) / Tedarikci (amber).
 List<Widget> partnerRoleChips(Map<String, dynamic> m) => [
       if (m['is_customer'] == true) const HanioChip('Müşteri'),
-      if (m['is_supplier'] == true) const HanioChip('Tedarikçi', tone: HanioTone.amber),
-      if (isPassivePartner(m)) const HanioChip('Pasif', tone: HanioTone.neutral),
+      if (m['is_supplier'] == true)
+        const HanioChip('Tedarikçi', tone: HanioTone.amber),
+      if (isPassivePartner(m))
+        const HanioChip('Pasif', tone: HanioTone.neutral),
     ];
 
 /// Pasif partner: silinmez; teklif/siparis secicilerinde listelenmez.
-bool isPassivePartner(Map<String, dynamic> m) => (m['status'] ?? '') == 'passive';
+bool isPassivePartner(Map<String, dynamic> m) =>
+    (m['status'] ?? '') == 'passive';
 
 /// "Borçlu" kirmizi rozeti — YALNIZCA vadesi gecmis odemesi olan partnerlerde.
 class PartnerDebtorChip extends StatelessWidget {
   const PartnerDebtorChip({super.key});
 
   @override
-  Widget build(BuildContext context) => const HanioChip('Borçlu', tone: HanioTone.danger);
+  Widget build(BuildContext context) =>
+      const HanioChip('Borçlu', tone: HanioTone.danger);
 }
 
 // ---------------------------------------------------------------------------
 // Bolum basligi satiri: UPPERCASE etiket + sayac + aksiyon
 // ---------------------------------------------------------------------------
 class PartnerSectionHeader extends StatelessWidget {
-  const PartnerSectionHeader({super.key, required this.label, this.count, this.trailing});
+  const PartnerSectionHeader(
+      {super.key, required this.label, this.count, this.trailing});
 
   final String label;
   final int? count;
@@ -86,8 +93,11 @@ class PartnerSectionHeader extends StatelessWidget {
         const SizedBox(width: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-          decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-          child: Text('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
+          decoration: BoxDecoration(
+              color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+          child: Text('$count',
+              style: TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
         ),
       ],
       const Spacer(),
@@ -98,7 +108,8 @@ class PartnerSectionHeader extends StatelessWidget {
 
 /// Kucuk teal buton (prototip: tint zemin + teal kenarlik, "Kişi Ekle").
 class PartnerTintButton extends StatelessWidget {
-  const PartnerTintButton({super.key, required this.label, required this.icon, this.onPressed});
+  const PartnerTintButton(
+      {super.key, required this.label, required this.icon, this.onPressed});
 
   final String label;
   final IconData icon;
@@ -122,7 +133,11 @@ class PartnerTintButton extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 15, color: p.primaryInk),
             const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.primaryInk)),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.primaryInk)),
           ]),
         ),
       ),
@@ -132,7 +147,12 @@ class PartnerTintButton extends StatelessWidget {
 
 /// Kucuk kare ikon butonu (satir sonu duzenle/sil).
 class PartnerIconButton extends StatelessWidget {
-  const PartnerIconButton({super.key, required this.icon, this.onPressed, this.danger = false, this.size = 32});
+  const PartnerIconButton(
+      {super.key,
+      required this.icon,
+      this.onPressed,
+      this.danger = false,
+      this.size = 32});
 
   final IconData icon;
   final VoidCallback? onPressed;
@@ -195,10 +215,13 @@ class PartnerBarChart extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
               Container(
                 constraints: const BoxConstraints(maxWidth: 34),
-                height: (maxV <= 0 ? 0.0 : bars[i].value / maxV) * (barMax - minBar) + minBar,
+                height: (maxV <= 0 ? 0.0 : bars[i].value / maxV) *
+                        (barMax - minBar) +
+                    minBar,
                 decoration: BoxDecoration(
                   color: toneColor(bars[i].tone),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(7), bottom: Radius.circular(3)),
+                  borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(7), bottom: Radius.circular(3)),
                 ),
               ),
               const SizedBox(height: gap),
@@ -220,7 +243,12 @@ class PartnerBarChart extends StatelessWidget {
 
 /// "En Çok Aldığı Ürünler" ilerleme cubugu satiri.
 class PartnerProductBar extends StatelessWidget {
-  const PartnerProductBar({super.key, required this.name, required this.quantity, required this.ratio, this.top = false});
+  const PartnerProductBar(
+      {super.key,
+      required this.name,
+      required this.quantity,
+      required this.ratio,
+      this.top = false});
 
   final String name;
   final double quantity;
@@ -236,10 +264,14 @@ class PartnerProductBar extends StatelessWidget {
           child: Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.onSurface)),
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: p.onSurface)),
         ),
         const SizedBox(width: 10),
-        Text('${qty(quantity)} adet', style: TextStyle(fontSize: 13, color: p.ink3)),
+        Text('${qty(quantity)} adet',
+            style: TextStyle(fontSize: 13, color: p.ink3)),
       ]),
       const SizedBox(height: 7),
       ClipRRect(

@@ -57,8 +57,13 @@ class _DetailView extends StatelessWidget {
         title: const Text('Silinsin mi?'),
         content: const Text('Bu aday kalıcı olarak silinecek.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: p.danger), onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: p.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sil')),
         ],
       ),
     );
@@ -92,10 +97,16 @@ class _DetailView extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Kayıp nedeni'),
-        content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: 'Neden kaybedildi?')),
+        content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Neden kaybedildi?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Kaydet')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Kaydet')),
         ],
       ),
     );
@@ -106,10 +117,15 @@ class _DetailView extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Partnere çevir'),
-        content: const Text('Bu aday yeni bir partner (müşteri) olarak oluşturulacak ve durumu "Kazanıldı" yapılacak.'),
+        content: const Text(
+            'Bu aday yeni bir partner (müşteri) olarak oluşturulacak ve durumu "Kazanıldı" yapılacak.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Çevir')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Çevir')),
         ],
       ),
     );
@@ -117,9 +133,11 @@ class _DetailView extends StatelessWidget {
     final res = await context.read<LeadDetailCubit>().convert();
     if (!context.mounted) return;
     if (res.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.error!)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(res.error!)));
     } else if (res.partnerId != null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Partnere çevrildi')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Partnere çevrildi')));
       context.goPartnerDetail('${res.partnerId}');
     }
   }
@@ -132,24 +150,39 @@ class _DetailView extends StatelessWidget {
         final loaded = state.status == LeadDetailStatus.loaded;
         final actions = loaded
             ? [
-                IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context, state.lead)),
-                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(context)),
+                IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _edit(context, state.lead)),
+                IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _delete(context)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
-          LeadDetailStatus.loading => const Center(child: CircularProgressIndicator()),
-          LeadDetailStatus.error => Center(child: Text(state.error ?? 'Hata', style: TextStyle(color: p.danger))),
+          LeadDetailStatus.loading =>
+            const Center(child: CircularProgressIndicator()),
+          LeadDetailStatus.error => Center(
+              child: Text(state.error ?? 'Hata',
+                  style: TextStyle(color: p.danger))),
           LeadDetailStatus.loaded => _content(context, state.lead),
         };
         if (isWide(context)) {
           return Column(children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(color: p.surface, border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.goLeads()),
+                IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => context.goLeads()),
                 const SizedBox(width: 6),
-                Text('Aday', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+                Text('Aday',
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: p.onSurface)),
                 const Spacer(),
                 ...actions,
               ]),
@@ -158,7 +191,10 @@ class _DetailView extends StatelessWidget {
           ]);
         }
         return Scaffold(
-          body: Column(children: [PageActionBar(actions: actions), Expanded(child: body)]),
+          body: Column(children: [
+            PageActionBar(actions: actions),
+            Expanded(child: body)
+          ]),
         );
       },
     );
@@ -175,7 +211,12 @@ class _DetailView extends StatelessWidget {
     final kpi = _kpiRow(context, l);
     final stageCard = _stageCard(context, l, st);
     final contactCard = _infoCard(context, 'İletişim & Bilgiler', [
-      ('Ad Soyad', [l['first_name'], l['last_name']].where((e) => (e ?? '').toString().isNotEmpty).join(' ')),
+      (
+        'Ad Soyad',
+        [l['first_name'], l['last_name']]
+            .where((e) => (e ?? '').toString().isNotEmpty)
+            .join(' ')
+      ),
       ('Firma', l['company_name']),
       ('Telefon', l['phone']),
       ('Telefon 2', l['phone2']),
@@ -186,7 +227,10 @@ class _DetailView extends StatelessWidget {
       ('Kaynak', l['source']),
       ('Mecra', l['medium']),
       ('Kampanya', l['campaign']),
-      ('Tahmini kapanış', (l['expected_close_date'] ?? '').toString().split('T').first),
+      (
+        'Tahmini kapanış',
+        (l['expected_close_date'] ?? '').toString().split('T').first
+      ),
       if (st == 'lost') ('Kayıp nedeni', l['lost_reason']),
     ]);
     final addrCard = _infoCard(context, 'Adres', [
@@ -196,34 +240,57 @@ class _DetailView extends StatelessWidget {
     ]);
     final notesCard = (l['notes'] ?? '').toString().isEmpty
         ? null
-        : _sectionCard(context, 'Not', Text(l['notes'].toString(), style: TextStyle(height: 1.5, fontSize: 13.5, color: p.onSurface)));
+        : _sectionCard(
+            context,
+            'Not',
+            Text(l['notes'].toString(),
+                style: TextStyle(
+                    height: 1.5, fontSize: 13.5, color: p.onSurface)));
     final locCard = (lat != null && lng != null)
-        ? _sectionCard(context, 'Konum', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              decoration: BoxDecoration(
-                color: p.primaryTint,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: p.line2),
+        ? _sectionCard(
+            context,
+            'Konum',
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: p.primaryTint,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: p.line2),
+                ),
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Icon(Icons.location_on_outlined,
+                            size: 20, color: p.primaryInk),
+                        const SizedBox(width: 6),
+                        Text(
+                            '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.primaryInk)),
+                      ]),
+                      const SizedBox(height: 8),
+                      LocationPreview(lat: lat, lng: lng),
+                    ]),
               ),
-              padding: const EdgeInsets.all(10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(Icons.location_on_outlined, size: 20, color: p.primaryInk),
-                  const SizedBox(width: 6),
-                  Text('${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.primaryInk)),
-                ]),
-                const SizedBox(height: 8),
-                LocationPreview(lat: lat, lng: lng),
-              ]),
-            ),
-          ]))
+            ]))
         : null;
 
-    final mainCol = <Widget>[stageCard, const SizedBox(height: 12), contactCard, const SizedBox(height: 12), oppCard];
+    final mainCol = <Widget>[
+      stageCard,
+      const SizedBox(height: 12),
+      contactCard,
+      const SizedBox(height: 12),
+      oppCard
+    ];
     mainCol.addAll([const SizedBox(height: 12), addrCard]);
     if (locCard != null) mainCol.addAll([const SizedBox(height: 12), locCard]);
-    if (notesCard != null) mainCol.addAll([const SizedBox(height: 12), notesCard]);
+    if (notesCard != null) {
+      mainCol.addAll([const SizedBox(height: 12), notesCard]);
+    }
 
     final children = <Widget>[head];
     if (kpi != null) children.addAll([const SizedBox(height: 12), kpi]);
@@ -244,7 +311,12 @@ class _DetailView extends StatelessWidget {
 
     return ListView(
       padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
-      children: [Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: Column(children: children)))],
+      children: [
+        Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: Column(children: children)))
+      ],
     );
   }
 
@@ -253,7 +325,9 @@ class _DetailView extends StatelessWidget {
     final p = context.palette;
     final st = (l['status'] ?? '').toString();
     final name = (l['name'] ?? '').toString();
-    final subtitle = [l['first_name'], l['last_name']].where((e) => (e ?? '').toString().isNotEmpty).join(' ');
+    final subtitle = [l['first_name'], l['last_name']]
+        .where((e) => (e ?? '').toString().isNotEmpty)
+        .join(' ');
     return _bigCard(
       context,
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -266,22 +340,36 @@ class _DetailView extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: p.line2),
           ),
-          child: Text(_initials(name), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.ink2)),
+          child: Text(_initials(name),
+              style: TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w800, color: p.ink2)),
         ),
         const SizedBox(width: 14),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
             const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              _statusChip(context, st),
-              if (subtitle.isNotEmpty)
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.person_outline, size: 13, color: p.ink3),
-                  const SizedBox(width: 4),
-                  Text(subtitle, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _statusChip(context, st),
+                  if (subtitle.isNotEmpty)
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.person_outline, size: 13, color: p.ink3),
+                      const SizedBox(width: 4),
+                      Text(subtitle,
+                          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                    ]),
                 ]),
-            ]),
           ]),
         ),
       ]),
@@ -294,7 +382,13 @@ class _DetailView extends StatelessWidget {
     final hasProb = l['probability'] != null;
     if (!hasValue && !hasProb) return null;
     return Row(children: [
-      _kpi(context, 'Tahmini değer', hasValue ? money(l['estimated_value'], currency: (l['currency'] ?? '').toString()) : '—'),
+      _kpi(
+          context,
+          'Tahmini değer',
+          hasValue
+              ? money(l['estimated_value'],
+                  currency: (l['currency'] ?? '').toString())
+              : '—'),
       const SizedBox(width: 12),
       _kpi(context, 'Olasılık', '%${l['probability'] ?? 0}'),
     ]);
@@ -312,12 +406,19 @@ class _DetailView extends StatelessWidget {
           boxShadow: p.shadowSm,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: TextStyle(fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface, letterSpacing: -.4)),
+            child: Text(value,
+                style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface,
+                    letterSpacing: -.4)),
           ),
         ]),
       ),
@@ -334,20 +435,25 @@ class _DetailView extends StatelessWidget {
         _sectionLabel(context, 'Aşamayı güncelle'),
         const SizedBox(height: 11),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final e in leadStatusLabels.entries) _stageBtn(context, e.value, st == e.key, () => st == e.key ? null : _changeStatus(context, e.key)),
+          for (final e in leadStatusLabels.entries)
+            _stageBtn(context, e.value, st == e.key,
+                () => st == e.key ? null : _changeStatus(context, e.key)),
         ]),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
           child: converted.isNotEmpty
-              ? _secondaryButton(context, Icons.open_in_new, 'Partneri aç', () => context.goPartnerDetail(converted))
-              : _primaryButton(context, Icons.person_add_alt_1, 'Partner oluştur', () => _convert(context)),
+              ? _secondaryButton(context, Icons.open_in_new, 'Partneri aç',
+                  () => context.goPartnerDetail(converted))
+              : _primaryButton(context, Icons.person_add_alt_1,
+                  'Partner oluştur', () => _convert(context)),
         ),
       ]),
     );
   }
 
-  Widget _stageBtn(BuildContext context, String label, bool selected, VoidCallback onTap) {
+  Widget _stageBtn(
+      BuildContext context, String label, bool selected, VoidCallback onTap) {
     final p = context.palette;
     return GestureDetector(
       onTap: onTap,
@@ -358,47 +464,72 @@ class _DetailView extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: selected ? p.primary : p.line2),
         ),
-        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? Colors.white : p.ink2)),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: selected ? Colors.white : p.ink2)),
       ),
     );
   }
 
-  Widget _primaryButton(BuildContext context, IconData icon, String label, VoidCallback onTap) {
+  Widget _primaryButton(
+      BuildContext context, IconData icon, String label, VoidCallback onTap) {
     final p = context.palette;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(12)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 17, color: Colors.white),
-          const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
-        ]),
+        decoration: BoxDecoration(
+            color: p.primary, borderRadius: BorderRadius.circular(12)),
+        child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: Colors.white),
+              const SizedBox(width: 8),
+              Text(label,
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white)),
+            ]),
       ),
     );
   }
 
-  Widget _secondaryButton(BuildContext context, IconData icon, String label, VoidCallback onTap) {
+  Widget _secondaryButton(
+      BuildContext context, IconData icon, String label, VoidCallback onTap) {
     final p = context.palette;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.line2)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 17, color: p.ink2),
-          const SizedBox(width: 8),
-          Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.ink2)),
-        ]),
+        decoration: BoxDecoration(
+            color: p.surfaceAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.line2)),
+        child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: p.ink2),
+              const SizedBox(width: 8),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: p.ink2)),
+            ]),
       ),
     );
   }
 
   // ---- cards -----------------------------------------------------------------
-  Widget _bigCard(BuildContext context, {required Widget child, EdgeInsets? padding}) {
+  Widget _bigCard(BuildContext context,
+      {required Widget child, EdgeInsets? padding}) {
     final p = context.palette;
     return Container(
       width: double.infinity,
@@ -415,7 +546,12 @@ class _DetailView extends StatelessWidget {
 
   Widget _sectionLabel(BuildContext context, String t) {
     final p = context.palette;
-    return Text(t.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3));
+    return Text(t.toUpperCase(),
+        style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+            color: p.ink3));
   }
 
   Widget _sectionCard(BuildContext context, String title, Widget child) {
@@ -430,30 +566,42 @@ class _DetailView extends StatelessWidget {
     );
   }
 
-  Widget _infoCard(BuildContext context, String title, List<(String, dynamic)> rows) {
+  Widget _infoCard(
+      BuildContext context, String title, List<(String, dynamic)> rows) {
     final p = context.palette;
-    final visible = rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
+    final visible =
+        rows.where((r) => (r.$2 ?? '').toString().isNotEmpty).toList();
     if (visible.isEmpty) return const SizedBox.shrink();
-    return _sectionCard(context, title, Column(children: [
-      for (int i = 0; i < visible.length; i++)
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            border: i == visible.length - 1 ? null : Border(bottom: BorderSide(color: p.line)),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(visible[i].$1, style: TextStyle(color: p.ink3, fontSize: 13)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                visible[i].$2.toString(),
-                textAlign: TextAlign.right,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: p.onSurface),
+    return _sectionCard(
+        context,
+        title,
+        Column(children: [
+          for (int i = 0; i < visible.length; i++)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                border: i == visible.length - 1
+                    ? null
+                    : Border(bottom: BorderSide(color: p.line)),
               ),
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(visible[i].$1,
+                    style: TextStyle(color: p.ink3, fontSize: 13)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    visible[i].$2.toString(),
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: p.onSurface),
+                  ),
+                ),
+              ]),
             ),
-          ]),
-        ),
-    ]));
+        ]));
   }
 
   Widget _statusChip(BuildContext context, String st) {
@@ -462,19 +610,24 @@ class _DetailView extends StatelessWidget {
     if (label.isEmpty) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
+      decoration: BoxDecoration(
+          color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
     );
   }
 
   String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final parts =
+        name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) {
       final s = parts.first;
       return (s.length >= 2 ? s.substring(0, 2) : s).toUpperCase();
     }
-    return (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
+    return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
+        .toUpperCase();
   }
 
   double? _d(dynamic v) {

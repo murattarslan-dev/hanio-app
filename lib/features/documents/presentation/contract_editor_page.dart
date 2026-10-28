@@ -57,7 +57,8 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
     }
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   void _insert(String key) {
     final token = '{$key}';
@@ -76,7 +77,11 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
     if (_body.text.trim().isEmpty) return _snack('Sözleşme metni girin');
     setState(() => _saving = true);
     try {
-      await _repo.save(id: widget.id, name: _name.text.trim(), body: _body.text.trim(), active: _active);
+      await _repo.save(
+          id: widget.id,
+          name: _name.text.trim(),
+          body: _body.text.trim(),
+          active: _active);
       if (!mounted) return;
       _snack('Sözleşme kaydedildi');
       Navigator.of(context).pop(true);
@@ -89,8 +94,9 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
 
   InputDecoration _dec(String hint) {
     final p = context.palette;
-    OutlineInputBorder b(Color c) =>
-        OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
+    OutlineInputBorder b(Color c) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
       hintStyle: TextStyle(color: p.ink3, fontSize: 14),
@@ -106,7 +112,11 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    if (_loading) return const Scaffold(backgroundColor: Colors.transparent, body: Center(child: CircularProgressIndicator()));
+    if (_loading) {
+      return const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: CircularProgressIndicator()));
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Center(
@@ -117,11 +127,13 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
             children: [
               Text('SÖZLEŞME ADI', style: _cap(p)),
               const SizedBox(height: 6),
-              TextField(controller: _name, decoration: _dec('Örn. Satış Sözleşmesi')),
+              TextField(
+                  controller: _name, decoration: _dec('Örn. Satış Sözleşmesi')),
               const SizedBox(height: 18),
               Text('METİN', style: _cap(p)),
               const SizedBox(height: 4),
-              Text('Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.',
+              Text(
+                  'Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.',
                   style: TextStyle(fontSize: 12, color: p.ink3)),
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -131,7 +143,10 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                     backgroundColor: p.primaryTint,
                     side: BorderSide.none,
                     label: Text((f['label'] ?? f['key']).toString(),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.primaryInk)),
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: p.primaryInk)),
                     onPressed: () => _insert('${f['key']}'),
                   ),
               ]),
@@ -154,7 +169,9 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                 child: SwitchListTile(
                   value: _active,
                   onChanged: (v) => setState(() => _active = v),
-                  title: Text('Aktif', style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+                  title: Text('Aktif',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, color: p.onSurface)),
                   subtitle: Text('Pasif sözleşme yeni tekliflerde seçilemez',
                       style: TextStyle(fontSize: 12, color: p.ink3)),
                 ),
@@ -163,7 +180,8 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
                 icon: const Icon(Icons.check, size: 18),
-                label: const Text('Kaydet', style: TextStyle(fontWeight: FontWeight.w800)),
+                label: const Text('Kaydet',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),
@@ -172,6 +190,9 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
     );
   }
 
-  TextStyle _cap(AppPalette p) =>
-      TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: p.ink3);
+  TextStyle _cap(AppPalette p) => TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0.6,
+      color: p.ink3);
 }
