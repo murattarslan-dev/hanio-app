@@ -18,7 +18,8 @@ const _maxUploadBytes = 15 * 1024 * 1024;
 /// Teklif detayinda imza sureci: gonderildi/acildi/imzalandi/reddedildi,
 /// islak imzali belge yukleme, linki iptal, imzali PDF'i acma.
 class SignatureStatusCard extends StatefulWidget {
-  const SignatureStatusCard({super.key, required this.order, required this.onChanged, this.onResend});
+  const SignatureStatusCard(
+      {super.key, required this.order, required this.onChanged, this.onResend});
 
   final Map<String, dynamic> order;
 
@@ -64,7 +65,8 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     }
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _run(Future<void> Function() job) async {
     setState(() => _busy = true);
@@ -125,14 +127,17 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     String name = '';
     try {
       if (src == 'pdf') {
-        final r = await FilePicker.platform
-            .pickFiles(type: FileType.custom, allowedExtensions: const ['pdf'], withData: true);
+        final r = await FilePicker.pickFiles(
+            type: FileType.custom,
+            allowedExtensions: const ['pdf'],
+            withData: true);
         final f = r?.files.firstOrNull;
         bytes = f?.bytes;
         name = f?.name ?? '';
       } else {
-        final x = await ImagePicker()
-            .pickImage(source: src == 'camera' ? ImageSource.camera : ImageSource.gallery, imageQuality: 85);
+        final x = await ImagePicker().pickImage(
+            source: src == 'camera' ? ImageSource.camera : ImageSource.gallery,
+            imageQuality: 85);
         if (x != null) {
           bytes = await x.readAsBytes();
           name = x.name;
@@ -142,7 +147,9 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
       return _snack('Dosya seçilemedi');
     }
     if (bytes == null) return;
-    if (bytes.length > _maxUploadBytes) return _snack('Dosya en fazla 15 MB olabilir');
+    if (bytes.length > _maxUploadBytes) {
+      return _snack('Dosya en fazla 15 MB olabilir');
+    }
     final lower = name.toLowerCase();
     final mime = lower.endsWith('.pdf')
         ? 'application/pdf'
@@ -151,7 +158,8 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
             : 'image/jpeg';
     final data = bytes;
     await _run(() async {
-      await _repo.uploadSigned(_orderId, '${_req!['id']}', data, name.isEmpty ? 'imzali-belge.jpg' : name, mime);
+      await _repo.uploadSigned(_orderId, '${_req!['id']}', data,
+          name.isEmpty ? 'imzali-belge.jpg' : name, mime);
       _snack('İmzalı belge yüklendi, teklif onaylandı');
       await _load();
       widget.onChanged();
@@ -177,15 +185,19 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     final lines = <String>[
       if (link && (r['recipient_email'] ?? '').toString().isNotEmpty)
         '${(r['recipient_name'] ?? '').toString().isEmpty ? '' : '${r['recipient_name']} · '}${r['recipient_email']}',
-      if (link && r['sent_at'] != null) 'Gönderildi: ${trDateTime(r['sent_at'])}',
-      if (r['viewed_at'] != null && status != 'signed') 'Açıldı: ${trDateTime(r['viewed_at'])}',
+      if (link && r['sent_at'] != null)
+        'Gönderildi: ${trDateTime(r['sent_at'])}',
+      if (r['viewed_at'] != null && status != 'signed')
+        'Açıldı: ${trDateTime(r['viewed_at'])}',
       if (status == 'signed')
         link
             ? 'İmzalayan: ${r['signer_name'] ?? ''} · ${trDateTime(r['signed_at'])}'
             : 'Yüklendi: ${trDateTime(r['signed_at'])}${(r['file_name'] ?? '').toString().isEmpty ? '' : ' · ${r['file_name']}'}',
-      if (status == 'declined' && (r['decline_reason'] ?? '').toString().trim().isNotEmpty)
+      if (status == 'declined' &&
+          (r['decline_reason'] ?? '').toString().trim().isNotEmpty)
         'Gerekçe: ${r['decline_reason']}',
-      if (status == 'pending' && !link) 'İki tarafın imzaladığı belgeyi yükleyince teklif onaylanır.',
+      if (status == 'pending' && !link)
+        'İki tarafın imzaladığı belgeyi yükleyince teklif onaylanır.',
     ];
 
     final actions = <Widget>[
@@ -241,26 +253,41 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
             width: 34,
             height: 34,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(
+                color: bg, borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, size: 18, color: fg),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(link ? 'UZAKTAN İMZA' : 'ISLAK İMZA',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: .6, color: p.ink3)),
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .6,
+                      color: p.ink3)),
               Text(signatureStatusLabel(r),
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface)),
             ]),
           ),
-          if (_busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          if (_busy)
+            const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2)),
         ]),
         if (lines.isNotEmpty) ...[
           const SizedBox(height: 10),
           for (final l in lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: Text(l, style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+              child: Text(l,
+                  style:
+                      TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
             ),
         ],
         if (actions.isNotEmpty) ...[

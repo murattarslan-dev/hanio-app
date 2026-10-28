@@ -49,7 +49,8 @@ class PushService {
     try {
       await Firebase.initializeApp(options: options);
       FirebaseMessaging.onMessage.listen(_showForeground);
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => _opened.add(pushDataOf(m.data)));
+      FirebaseMessaging.onMessageOpenedApp
+          .listen((m) => _opened.add(pushDataOf(m.data)));
       _ready = true;
     } catch (e) {
       debugPrint('[push] Firebase baslatilamadi: $e');
@@ -78,9 +79,15 @@ class PushService {
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
       // Web: VAPID bossa SDK varsayilan FCM anahtarini kullanir.
       const vapid = FirebaseConfig.vapidKey;
+      // firebase_messaging 17 getToken/onTokenRefresh'i kullanimdan kaldirdi;
+      // onerilen register()/onRegistered FCM token'i degil Firebase Installation
+      // ID (FID) verir. API (POST /push/send) FCM v1'e `token` ile gonderdigi icin
+      // kayit token'i kullanilmaya devam eder. FID'e gecis API ile birlikte yapilir.
+      // ignore: deprecated_member_use
       final token = await messaging.getToken(
           vapidKey: kIsWeb && vapid.isNotEmpty ? vapid : null);
       if (token != null) await _register(token);
+      // ignore: deprecated_member_use
       _refreshSub ??= messaging.onTokenRefresh.listen(_register);
     } catch (e) {
       debugPrint('[push] token alinamadi: $e');
@@ -99,7 +106,8 @@ class PushService {
     final key = '$uid|$token';
     if (_registered == key) return;
     try {
-      await _client.dio.post('/push/tokens', data: pushTokenBody(token, pushPlatform()));
+      await _client.dio
+          .post('/push/tokens', data: pushTokenBody(token, pushPlatform()));
       _registered = key;
     } catch (e) {
       debugPrint('[push] token kaydedilemedi: $e');
@@ -111,13 +119,16 @@ class PushService {
     _foreground.add(data);
     final n = m.notification;
     if (n == null) return;
-    final text = [n.title, n.body].where((s) => s != null && s.isNotEmpty).join('\n');
+    final text =
+        [n.title, n.body].where((s) => s != null && s.isNotEmpty).join('\n');
     if (text.isEmpty) return;
     messengerKey.currentState?.showSnackBar(SnackBar(
       content: Text(text),
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
-      action: data.isEmpty ? null : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
+      action: data.isEmpty
+          ? null
+          : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
     ));
   }
 }

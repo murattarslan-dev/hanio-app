@@ -21,7 +21,8 @@ jdk 17
 
 ```bash
 flutter pub get
-flutter analyze                 # uyarısız olmalı
+flutter analyze                 # uyarısız olmalı (info dahil)
+dart format lib test            # biçim; --set-exit-if-changed ile 0 dönmeli
 flutter test                    # tüm testler geçmeli
 flutter build web --release --dart-define=API_BASE_URL=https://api.hanio.app/api/v1
 ```

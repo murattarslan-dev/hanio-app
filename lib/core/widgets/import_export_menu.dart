@@ -31,9 +31,14 @@ class ImportExportMenu extends StatelessWidget {
   Future<void> _download(BuildContext context, String path, String name) async {
     _snack(context, 'İndiriliyor…');
     try {
-      final resp = await _dio.get(path, options: Options(responseType: ResponseType.bytes));
+      final resp = await _dio.get(path,
+          options: Options(responseType: ResponseType.bytes));
       final bytes = Uint8List.fromList(List<int>.from(resp.data as List));
-      await FileSaver.instance.saveFile(name: name, bytes: bytes, ext: 'xlsx', mimeType: MimeType.other);
+      await FileSaver.instance.saveFile(
+          name: name,
+          bytes: bytes,
+          fileExtension: 'xlsx',
+          mimeType: MimeType.other);
       if (context.mounted) _snack(context, 'İndirildi: $name.xlsx');
     } catch (e) {
       if (context.mounted) _snack(context, apiErrorMessage(e));
@@ -41,7 +46,7 @@ class ImportExportMenu extends StatelessWidget {
   }
 
   Future<void> _import(BuildContext context) async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['xlsx'],
       withData: true,
@@ -77,7 +82,8 @@ class ImportExportMenu extends StatelessWidget {
       onSelected: (v) {
         switch (v) {
           case 'template':
-            _download(context, '$basePath/import-template', '${fileBase}_sablon');
+            _download(
+                context, '$basePath/import-template', '${fileBase}_sablon');
           case 'export':
             _download(context, '$basePath/export', fileBase);
           case 'import':
@@ -85,9 +91,27 @@ class ImportExportMenu extends StatelessWidget {
         }
       },
       itemBuilder: (_) => const [
-        PopupMenuItem(value: 'template', child: ListTile(leading: Icon(Icons.description_outlined), title: Text('Şablon indir'), dense: true, contentPadding: EdgeInsets.zero)),
-        PopupMenuItem(value: 'export', child: ListTile(leading: Icon(Icons.download_outlined), title: Text('Dışa aktar (Excel)'), dense: true, contentPadding: EdgeInsets.zero)),
-        PopupMenuItem(value: 'import', child: ListTile(leading: Icon(Icons.upload_file_outlined), title: Text('İçe aktar (Excel)'), dense: true, contentPadding: EdgeInsets.zero)),
+        PopupMenuItem(
+            value: 'template',
+            child: ListTile(
+                leading: Icon(Icons.description_outlined),
+                title: Text('Şablon indir'),
+                dense: true,
+                contentPadding: EdgeInsets.zero)),
+        PopupMenuItem(
+            value: 'export',
+            child: ListTile(
+                leading: Icon(Icons.download_outlined),
+                title: Text('Dışa aktar (Excel)'),
+                dense: true,
+                contentPadding: EdgeInsets.zero)),
+        PopupMenuItem(
+            value: 'import',
+            child: ListTile(
+                leading: Icon(Icons.upload_file_outlined),
+                title: Text('İçe aktar (Excel)'),
+                dense: true,
+                contentPadding: EdgeInsets.zero)),
       ],
     );
   }
