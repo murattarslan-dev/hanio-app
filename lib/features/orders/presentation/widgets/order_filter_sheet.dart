@@ -21,8 +21,12 @@ Future<OrderFilter?> showOrderFilter(
 }) {
   return showModalBottomSheet<OrderFilter>(
     context: context,
+    // Kok navigator: kabugun yuzen hub'inin USTUNDE acilsin (Uygula gorunsun).
+    useRootNavigator: true,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 640),
     builder: (_) => _OrderFilterSheet(
         current: current, search: search, customerName: customerName),
   );
