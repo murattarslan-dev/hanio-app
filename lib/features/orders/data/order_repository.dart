@@ -69,18 +69,34 @@ class OrderRepository {
   /// urunlu kalemlerde depodan stok cikisi yapar.
   /// [deliveredAt]: teslimatin gercekte oldugu tarih (gecmise donuk olabilir).
   /// Bos birakilirsa sunucu "simdi" kabul eder.
+  /// [allowExpired]: SKT'si gecmis partiden verilmesine kullanici onayi
+  /// (yoksa API 400 expired_lot doner).
   Future<void> deliver(String id, List<Map<String, dynamic>> lines,
-          {DateTime? deliveredAt, String? contactId}) async =>
+          {DateTime? deliveredAt,
+          String? contactId,
+          bool allowExpired = false}) async =>
       _dio.post('/orders/$id/deliver', data: {
         if (contactId != null) 'contact_id': contactId,
         'lines': lines,
         if (deliveredAt != null) 'delivered_at': deliveredAt.toIso8601String(),
+        if (allowExpired) 'allow_expired': true,
       });
 
-  /// Teslimat depo secimi icin (yalniz aktif depolar): id -> ad.
+  /// Depodaki partiler (FEFO), stoktaki seriler ve lotsuz bakiye.
+  Future<Map<String, dynamic>> stockLots(
+      String warehouseId, String productId) async {
+    final resp = await _dio.get('/stock/lots', queryParameters: {
+      'warehouse_id': warehouseId,
+      'product_id': productId
+    });
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Teslimat depo secimi icin: id -> ad.
+  /// Pasif depolar listelenmez (pasif depoya stok hareketi yapilamaz).
   Future<Map<String, String>> warehouseNames() async {
     final resp = await _dio
-        .get('/warehouses', queryParameters: {'limit': 100, 'active': true});
+        .get('/warehouses', queryParameters: {'limit': 100, 'active': 'true'});
     final data = (resp.data['data'] as List?) ?? const [];
     return {
       for (final e in data)

@@ -1,0 +1,201 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/route_reload.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../partners/partners_module.dart';
+import '../data/payment_repository.dart';
+import '../logic/collection_rules.dart';
+import '../logic/collections_cubit.dart';
+import '../payments_module.dart';
+import 'widgets/collection_card.dart';
+import 'widgets/collection_notes_sheet.dart';
+
+/// Tahsilat takibi: vadesi gecen / yaklasan alacaklar, odeme sozleri ve
+/// takip notlari. Tutarlar ve gecikme API'den gelir (GET /collections).
+class CollectionsPage extends StatelessWidget {
+  const CollectionsPage({super.key, this.repository});
+
+  /// Verilmezse API'ye giden [PaymentRepository] (testte mock).
+  final PaymentRepository? repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = repository ?? PaymentRepository();
+    return BlocProvider(
+      create: (_) => CollectionsCubit(repo),
+      child: RouteReloadListener(
+        onReappear: (ctx) => ctx.read<CollectionsCubit>().load(),
+        child: _View(repo: repo),
+      ),
+    );
+  }
+}
+
+class _View extends StatefulWidget {
+  const _View({required this.repo});
+  final PaymentRepository repo;
+
+  @override
+  State<_View> createState() => _ViewState();
+}
+
+class _ViewState extends State<_View> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _collect(Map<String, dynamic> it) async {
+    final cubit = context.read<CollectionsCubit>();
+    final ok = await context.pushNewPayment(customerId: '${it['customer_id']}');
+    if (ok == true) cubit.load();
+  }
+
+  Future<void> _notes(Map<String, dynamic> it, {bool form = false}) async {
+    final cubit = context.read<CollectionsCubit>();
+    final changed = await showCollectionNotesSheet(context,
+        repo: widget.repo,
+        customerId: '${it['customer_id']}',
+        customerName: (it['name'] ?? '').toString(),
+        startWithForm: form);
+    if (changed == true) cubit.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = isWide(context);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: BlocBuilder<CollectionsCubit, CollectionsState>(
+        builder: (context, s) {
+          final cubit = context.read<CollectionsCubit>();
+          final header = <Widget>[
+            _Totals(totals: s.totals),
+            _filters(context, s, cubit),
+          ];
+          Widget body;
+          if (s.status == CollectionsStatus.loading && s.items.isEmpty) {
+            body = const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()));
+          } else if (s.status == CollectionsStatus.error) {
+            body = HanioError(message: s.error, onRetry: cubit.load);
+          } else if (s.items.isEmpty) {
+            body = const HanioEmptyState(
+                icon: Icons.task_alt,
+                title: 'Takip edilecek alacak yok',
+                subtitle:
+                    'Bu filtrede vadesi gelen ya da geçen ödeme bulunmuyor.');
+          } else {
+            final cards = [
+              for (final it in s.items)
+                CollectionCard(
+                  key: ValueKey('col-${it['customer_id']}'),
+                  item: it,
+                  onOpen: () => _notes(it),
+                  onNote: () => _notes(it, form: true),
+                  onCollect: () => _collect(it),
+                  onPartner: () =>
+                      context.goPartnerDetail('${it['customer_id']}'),
+                ),
+            ];
+            body = wide
+                ? Wrap(spacing: 12, runSpacing: 12, children: [
+                    for (final c in cards) SizedBox(width: 460, child: c)
+                  ])
+                : Column(children: [
+                    for (final c in cards)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 12), child: c)
+                  ]);
+          }
+          return HanioBody(children: [...header, body]);
+        },
+      ),
+    );
+  }
+
+  Widget _filters(
+      BuildContext context, CollectionsState s, CollectionsCubit cubit) {
+    final p = context.palette;
+    final aging = agingBuckets.any((b) => b.$2 == s.bucket);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextField(
+        controller: _search,
+        textInputAction: TextInputAction.search,
+        onSubmitted: cubit.setQuery,
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: 'Müşteri ara…',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: s.q.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _search.clear();
+                    cubit.setQuery('');
+                  }),
+        ),
+      ),
+      const SizedBox(height: 10),
+      HanioFilterChips(
+        filters: [for (final b in collectionBuckets) HanioFilter(b.$2, b.$1)],
+        selected: aging ? 'overdue' : s.bucket,
+        onSelect: cubit.setBucket,
+      ),
+      if (s.bucket == 'overdue' || aging) ...[
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, children: [
+          for (final b in agingBuckets)
+            ChoiceChip(
+              label: Text(b.$1),
+              selected: s.bucket == b.$2,
+              onSelected: (on) => cubit.setBucket(on ? b.$2 : 'overdue'),
+            ),
+        ]),
+      ],
+      Row(children: [
+        Switch(
+            key: const ValueKey('mine'),
+            value: s.mine,
+            onChanged: cubit.setMine),
+        const SizedBox(width: 6),
+        Text('Yalnız benim müşterilerim', style: TextStyle(color: p.ink2)),
+      ]),
+    ]);
+  }
+}
+
+class _Totals extends StatelessWidget {
+  const _Totals({required this.totals});
+  final Map<String, dynamic> totals;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    int i(String k) => (totals[k] as num?)?.toInt() ?? 0;
+    final late = i('late_promises');
+    return HanioKpiGrid(tiles: [
+      HanioKpiTile(
+          label: 'Vadesi geçen',
+          value: money(totals['overdue_amount'], currency: 'TRY'),
+          valueColor: p.danger),
+      HanioKpiTile(
+          label: '7 gün içinde',
+          value: money(totals['due_week_amount'], currency: 'TRY')),
+      HanioKpiTile(label: 'Müşteri', value: '${i('customers')}'),
+      HanioKpiTile(
+          label: 'Söz: bugün / geçen',
+          value: '${i('promises_today')} / $late',
+          valueColor: late > 0 ? p.danger : null),
+    ]);
+  }
+}

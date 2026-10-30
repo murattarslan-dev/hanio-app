@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_error.dart';
+import '../../../../core/widgets/expired_lot_confirm.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../data/entitlement_repository.dart';
@@ -142,18 +143,23 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
       _error = null;
     });
     try {
-      await _repo.deliver({
-        'customer_id': widget.customerId,
-        'key': widget.ent['key'],
-        if (_isCategory) 'product_id': _productId,
-        'warehouse_id': _warehouseId,
-        'quantity': q,
-        if (_serial.active) 'serials': _serial.toJson(),
-        if (_contactId != null) 'contact_id': _contactId,
-        'delivered_at': _at.toIso8601String(),
-        if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
-      });
-      if (mounted) Navigator.pop(context, true);
+      final done = await runWithExpiredConfirm(
+          context,
+          (allow) => _repo.deliver({
+                'customer_id': widget.customerId,
+                'key': widget.ent['key'],
+                if (_isCategory) 'product_id': _productId,
+                'warehouse_id': _warehouseId,
+                'quantity': q,
+                if (_serial.active) 'serials': _serial.toJson(),
+                if (_contactId != null) 'contact_id': _contactId,
+                'delivered_at': _at.toIso8601String(),
+                if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
+                if (allow) 'allow_expired': true,
+              }));
+      if (!mounted) return;
+      if (done == null) return setState(() => _saving = false);
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -23,8 +23,8 @@ Map<String, dynamic> _stock(String id, String name, num qty,
       'brand': brand,
       'unit': 'adet',
       'quantity': qty,
-      'reserved_quantity': reserved,
-      'available_quantity': qty - reserved,
+      'reserved': reserved,
+      'available': qty - reserved,
       'min_stock_level': min,
     };
 
@@ -50,6 +50,28 @@ void main() {
       expect(cubit.state.stocks.single['product_name'], 'Karo');
       expect(cubit.state.movements.single['id'], 'm1');
       expect(repo.calls['movements'], ['w1', 8]);
+      await cubit.close();
+    });
+
+    test('SKT ozeti, stok degeri ve pasife alma', () async {
+      final repo = MockWarehouseRepository(stockList: [
+        {..._stock('p1', 'Karo', 5), 'stock_value': 250},
+        {..._stock('p2', 'Serum', 2), 'stock_value': 100.5},
+      ])
+        ..expiring = (total: 4, expired: 1);
+      final cubit = WarehouseDetailCubit(repo, 'w1');
+      await _settle();
+      expect(cubit.state.expiring, 4);
+      expect(cubit.state.expired, 1);
+      expect(cubit.state.stockValue, 350.5);
+      expect(cubit.state.active, isTrue);
+
+      expect(await cubit.setActive(false), isNull);
+      expect(repo.countOf('deactivate'), 1);
+      expect(cubit.state.active, isFalse);
+
+      repo.failOn.add('activate');
+      expect(await cubit.setActive(true), isNotNull);
       await cubit.close();
     });
 
@@ -128,7 +150,8 @@ void main() {
 
     testWidgets('urun bilgileri, kritik stok ve rezerve gosterilir',
         (tester) async {
-      await _pump(tester, WarehouseStocksCard(stocks: stocks));
+      await _pump(
+          tester, WarehouseStocksCard(warehouseId: 'w1', stocks: stocks));
 
       expect(find.text('Seramik Karo'), findsOneWidget);
       expect(find.text('KR-1 · Seramik · Ege'), findsOneWidget);
@@ -139,7 +162,8 @@ void main() {
     });
 
     testWidgets('arama ad/kategori/markaya gore suzer', (tester) async {
-      await _pump(tester, WarehouseStocksCard(stocks: stocks));
+      await _pump(
+          tester, WarehouseStocksCard(warehouseId: 'w1', stocks: stocks));
 
       await tester.enterText(find.byType(TextField), 'kimya');
       await tester.pump();
@@ -151,9 +175,28 @@ void main() {
       expect(find.text('Aramaya uyan ürün yok'), findsOneWidget);
     });
 
+    testWidgets('takipli urunde parti sayisi ve en yakin SKT gosterilir',
+        (tester) async {
+      final soon = DateTime.now().add(const Duration(days: 12));
+      String two(int n) => n.toString().padLeft(2, '0');
+      await _pump(
+          tester,
+          WarehouseStocksCard(warehouseId: 'w1', stocks: [
+            {
+              ..._stock('p7', 'Serum', 12),
+              'tracking': 'lot',
+              'lot_count': 3,
+              'next_expiry': '${soon.year}-${two(soon.month)}-${two(soon.day)}',
+            },
+          ]));
+      expect(find.text('3 parti'), findsOneWidget);
+      expect(find.textContaining('12 gün kaldı'), findsOneWidget);
+    });
+
     testWidgets('kritik stok cipi yalniz kritik urunleri gosterir',
         (tester) async {
-      await _pump(tester, WarehouseStocksCard(stocks: stocks));
+      await _pump(
+          tester, WarehouseStocksCard(warehouseId: 'w1', stocks: stocks));
 
       await tester.tap(find.text('Kritik stok (1)'));
       await tester.pump();
@@ -162,7 +205,8 @@ void main() {
     });
 
     testWidgets('bos depoda yonlendirici mesaj', (tester) async {
-      await _pump(tester, const WarehouseStocksCard(stocks: []));
+      await _pump(
+          tester, const WarehouseStocksCard(warehouseId: 'w1', stocks: []));
       expect(find.textContaining('henüz ürün yok'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
     });

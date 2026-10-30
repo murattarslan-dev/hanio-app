@@ -8,6 +8,7 @@ import '../../bundles/bundles_module.dart' show showProductPicker;
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
+import '../../../core/widgets/expired_lot_confirm.dart';
 import '../../../core/widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
 
@@ -279,8 +280,11 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
     };
     setState(() => _submitting = true);
     try {
-      final r = await _repo.create(body);
+      // Verilen satirda SKT'si gecmis parti varsa kullanici onayi istenir.
+      final r = await runWithExpiredConfirm(context,
+          (allow) => _repo.create({...body, if (allow) 'allow_expired': true}));
       if (!mounted) return;
+      if (r == null) return setState(() => _submitting = false);
       _snack('${r['code'] ?? 'Değişim'} kaydedildi');
       context.goReturnDetail('${r['id']}');
     } catch (e) {

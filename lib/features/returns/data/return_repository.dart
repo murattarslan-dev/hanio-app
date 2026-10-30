@@ -112,12 +112,11 @@ class ReturnRepository {
     };
   }
 
-  /// Depo adlari: id -> ad. Formlarda [activeOnly] ile yalniz aktif depolar
-  /// secilebilir; detayda gecmis kaydin (pasif) deposu da adla gorunur.
+  /// [activeOnly]: formlarda pasif depo secilemez (detayda ad icin hepsi).
   Future<Map<String, String>> warehouseNames({bool activeOnly = false}) async {
     final resp = await _dio.get('/warehouses', queryParameters: {
       'limit': 100,
-      if (activeOnly) 'active': true,
+      if (activeOnly) 'active': 'true',
     });
     return {
       for (final e in _list(resp.data['data']))

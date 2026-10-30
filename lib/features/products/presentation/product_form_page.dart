@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -43,6 +44,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
   String _currency = 'TRY';
   String _costCurrency = 'TRY';
   String _tracking = 'none'; // none | serial | lot (UTS)
+  /// Lot/seri girisinde SKT zorunlu mu (depo girisinde aranir).
+  bool _requiresExpiry = false;
+  final _shelfLife = TextEditingController();
+
   /// Fiyat giris modu (alis/satis ayri). Kayitta her zaman KDV haric gider.
   final _vat = {'price': VatMode.excl, 'cost': VatMode.excl};
   bool _isActive = true;
@@ -117,6 +122,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
       _currency = (m['currency'] ?? 'TRY').toString();
       _costCurrency = (m['cost_currency'] ?? 'TRY').toString();
       _tracking = (m['tracking'] ?? 'none').toString();
+      _requiresExpiry = m['requires_expiry'] == true;
+      _shelfLife.text =
+          m['shelf_life_days'] == null ? '' : '${m['shelf_life_days']}';
       _isActive = m['is_active'] != false;
       _isFeatured = m['is_featured'] == true;
       _image = (m['image_url'] ?? '').toString();
@@ -128,6 +136,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
   @override
   void dispose() {
+    _shelfLife.dispose();
     for (final c in _c.values) {
       c.dispose();
     }
@@ -168,6 +177,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
       'currency': _currency,
       'cost_currency': _costCurrency,
       'tracking': _tracking,
+      'requires_expiry': _tracking != 'none' && _requiresExpiry,
+      'shelf_life_days':
+          _tracking == 'none' ? null : int.tryParse(_shelfLife.text.trim()),
       'is_active': _isActive,
       'is_featured': _isFeatured,
       if ((_image ?? '').isNotEmpty) 'image_url': _image,
@@ -306,13 +318,21 @@ class _ProductFormPageState extends State<ProductFormPage> {
                         )),
                     const SizedBox(height: 14),
                     _labeled('Seri / lot takibi (ÜTS)', _trackingSel()),
+                    if (_tracking != 'none') ...[
+                      const SizedBox(height: 10),
+                      _expiryFields(p),
+                    ],
                     const SizedBox(height: 14),
                     Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                               child: _labeled(
-                                  'Stok kodu', _input('sku', hint: 'AYC-5L'))),
+                                  'Stok kodu',
+                                  _input('sku',
+                                      hint: widget.id == null
+                                          ? 'Boşsa otomatik (STK-00001)'
+                                          : 'AYC-5L'))),
                           const SizedBox(width: 10),
                           Expanded(
                               child:
@@ -488,6 +508,40 @@ class _ProductFormPageState extends State<ProductFormPage> {
       inputFormatters: [ThousandsInputFormatter()],
       style: TextStyle(fontSize: 14, color: p.onSurface),
       decoration: _dec('0,00'),
+    );
+  }
+
+  /// SKT kurali: depo girisinde partiye SKT zorunlu mu + raf omru (gun).
+  /// Raf omru verilirse SKT yazilmayan partide uretim tarihinden hesaplanir.
+  Widget _expiryFields(AppPalette p) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      decoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _requiresExpiry,
+          onChanged: (v) => setState(() => _requiresExpiry = v),
+          title: Text('Girişte SKT zorunlu',
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.onSurface)),
+          subtitle: Text('Depoya giren her parti için son kullanma tarihi',
+              style: TextStyle(fontSize: 12, color: p.ink3)),
+        ),
+        TextField(
+          controller: _shelfLife,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: TextStyle(fontSize: 14, color: p.onSurface),
+          decoration: _dec('Raf ömrü (gün, isteğe bağlı)'),
+        ),
+      ]),
     );
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
+import 'package:hanio_app/core/widgets/partner_picker.dart';
 import 'package:hanio_app/features/payments/presentation/check_detail_page.dart';
 import 'package:hanio_app/features/payments/presentation/checks_page.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
@@ -53,7 +54,10 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 }
 
 Future<void> _pickPartner(WidgetTester tester, String name) async {
-  await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+  // Aramali secici: alana dokun, alt panelde ada dokun.
+  final field = find.byType(PartnerPickerField).first;
+  await tester.ensureVisible(field);
+  await tester.tap(field);
   await tester.pumpAndSettle();
   await tester.tap(find.text(name).last);
   await tester.pumpAndSettle();
@@ -63,6 +67,97 @@ Map<String, dynamic> _body(MockPaymentRepository repo) =>
     repo.calls['create']!.single as Map<String, dynamic>;
 
 void main() {
+  group('PaymentFormPage — dagitim ve on doldurma', () {
+    testWidgets('auto_allocate ve Idempotency-Key gonderilir', (tester) async {
+      final repo = MockPaymentRepository();
+      await _pump(tester, PaymentFormPage(repository: repo));
+      expect(find.text('Kalanı otomatik dağıt (en eski vade)'), findsOneWidget);
+      await _pickPartner(tester, 'Yildiz Yapi');
+      expect(repo.calls['openInstallments'], ['c1', 'in', null]);
+      await tester.enterText(find.byType(TextField).first, '500');
+      await _tapText(tester, 'Kalanı otomatik dağıt (en eski vade)');
+      await _tapText(tester, 'Kaydet');
+
+      expect(_body(repo)['auto_allocate'], isFalse);
+      expect(repo.lastIdempotencyKey, matches(RegExp(r'^[0-9a-f]{32}$')));
+    });
+
+    testWidgets('customerId ile acilinca cari adi ve taksitler dolu gelir',
+        (tester) async {
+      final repo = MockPaymentRepository()
+        ..installments = {
+          'c1': [
+            {
+              'id': 'i1',
+              'order_id': 'o1',
+              'order_code': 'ORD-0042',
+              'seq': 1,
+              'due_date': '2026-10-01T00:00:00Z',
+              'remaining': 50,
+              'currency': 'USD',
+            }
+          ]
+        };
+      await _pump(tester, PaymentFormPage(repository: repo, customerId: 'c1'));
+      expect(find.text('Yildiz Yapi'), findsOneWidget);
+      expect(find.textContaining('ORD-0042'), findsOneWidget);
+      expect(find.textContaining('50,00 USD'), findsOneWidget);
+    });
+
+    testWidgets('orderId ile acilinca tutar siparisin kalani, taksit secili',
+        (tester) async {
+      final repo = MockPaymentRepository()
+        ..orders = {
+          'o1': {
+            'id': 'o1',
+            'customer_id': 'c1',
+            'direction': 'sale',
+            'currency': 'TRY'
+          }
+        }
+        ..installments = {
+          'c1': [
+            {
+              'id': 'i0',
+              'order_id': 'o0',
+              'order_code': 'ORD-0001',
+              'seq': 1,
+              'remaining': 300,
+              'currency': 'TRY'
+            },
+            {
+              'id': 'i1',
+              'order_id': 'o1',
+              'order_code': 'ORD-0042',
+              'seq': 1,
+              'remaining': 1200,
+              'currency': 'TRY'
+            },
+          ]
+        };
+      await _pump(tester, PaymentFormPage(repository: repo, orderId: 'o1'));
+      await _tapText(tester, 'Kaydet');
+      final b = _body(repo);
+      expect(b['customer_id'], 'c1');
+      expect(b['amount'], 1200);
+      expect(b['allocations'], [
+        {'installment_id': 'i1', 'amount': 1200.0}
+      ]);
+    });
+
+    testWidgets('kendi (temsilci) kasasi onsecilir', (tester) async {
+      final repo = MockPaymentRepository(accounts: [
+        {'id': 'k1', 'name': 'Merkez Kasa', 'type': 'cash'},
+        {'id': 'k2', 'name': 'Ali Kasası', 'type': 'cash', 'mine': true},
+      ]);
+      await _pump(tester, PaymentFormPage(repository: repo));
+      await _pickPartner(tester, 'Yildiz Yapi');
+      await tester.enterText(find.byType(TextField).first, '100');
+      await _tapText(tester, 'Kaydet');
+      expect(_body(repo)['target_account_id'], 'k2');
+    });
+  });
+
   group('PaymentFormPage — cek/senet', () {
     testWidgets('Cek ve Senet ayri yontemler; Havale API degeri eft',
         (tester) async {
@@ -271,7 +366,7 @@ void main() {
       expect(find.text('Ayse Kaya'), findsOneWidget);
       expect(find.text('BELGELER · 1'), findsOneWidget);
       expect(find.text('senet.pdf'), findsOneWidget);
-      expect(find.text('Tahsil edildi'), findsOneWidget);
+      expect(find.text('Alındığı tahsilat'), findsOneWidget);
 
       await _tapText(tester, 'Tedarikçiye ver');
       expect(find.text('FORM n1'), findsOneWidget);

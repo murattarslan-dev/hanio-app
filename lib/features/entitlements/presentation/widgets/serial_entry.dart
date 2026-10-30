@@ -128,6 +128,28 @@ class SerialEntryController {
     return 'Lot eklendi: $lot';
   }
 
+  /// Parti onerisiyle (FEFO) lot satirlarini doldurur; mevcut giris silinir.
+  void fillLots(
+      List<({String lotNo, double quantity, DateTime? expiry})> picks) {
+    if (tracking != 'lot' || picks.isEmpty) return;
+    for (final l in _lots) {
+      l.dispose();
+    }
+    _lots.clear();
+    for (final x in picks) {
+      final row = _LotRow(qtyText: numToInput(x.quantity));
+      row.lotC.text = x.lotNo;
+      row.expiry = x.expiry;
+      _lots.add(row);
+    }
+  }
+
+  /// Seri onerisiyle (stoktaki, SKT'si en yakin seriler) giris alanini doldurur.
+  void fillSerials(List<String> serials) {
+    if (tracking != 'serial' || serials.isEmpty) return;
+    serialsC.text = serials.join('\n');
+  }
+
   /// Lot satirlari (test/okuma icin): parti no, miktar metni, SKT.
   List<({String lot, String qty, DateTime? expiry})> get lots => [
         for (final l in _lots)
@@ -169,11 +191,16 @@ class SerialEntry extends StatefulWidget {
       {super.key,
       required this.controller,
       required this.quantity,
-      this.required = true});
+      this.required = true,
+      this.onSuggest});
 
   final SerialEntryController controller;
   final double quantity;
   final bool required;
+
+  /// Verilirse "FEFO" dugmesi gosterilir: depodaki partilerden SKT'si en yakin
+  /// olanlarla girisi doldurur (cagiran [controller]'i doldurur, mesaj doner).
+  final Future<String?> Function()? onSuggest;
 
   @override
   State<SerialEntry> createState() => _SerialEntryState();
@@ -191,6 +218,16 @@ class _SerialEntryState extends State<SerialEntry> {
     setState(() => msg = c.applyScan(code, widget.quantity));
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _suggest() async {
+    final msg = await widget.onSuggest!();
+    if (!mounted) return;
+    setState(() {});
+    if (msg != null) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(msg)));
+    }
   }
 
   Future<void> _pickExpiry(_LotRow l) async {
@@ -235,6 +272,17 @@ class _SerialEntryState extends State<SerialEntry> {
                   color: p.onSurface),
             ),
           ),
+          if (widget.onSuggest != null)
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6)),
+              onPressed: _suggest,
+              icon:
+                  Icon(Icons.auto_awesome_outlined, size: 16, color: p.primary),
+              label: Text('FEFO',
+                  style: TextStyle(fontSize: 12.5, color: p.primary)),
+            ),
           IconButton(
             tooltip: 'Barkod okut',
             visualDensity: VisualDensity.compact,

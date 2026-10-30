@@ -91,10 +91,10 @@ class EntitlementRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  /// Teslimat icin aktif depolar: id -> ad.
+  /// Depolar: id -> ad.
   Future<Map<String, String>> warehouses() async {
     final resp = await _dio
-        .get('/warehouses', queryParameters: {'limit': 200, 'active': true});
+        .get('/warehouses', queryParameters: {'limit': 200, 'active': 'true'});
     return {
       for (final w in _list(resp)) '${w['id']}': (w['name'] ?? '').toString()
     };
