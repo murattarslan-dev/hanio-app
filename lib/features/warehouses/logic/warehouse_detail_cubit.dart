@@ -13,6 +13,8 @@ class WarehouseDetailState extends Equatable {
     this.stocks = const [],
     this.movements = const [],
     this.names = const {},
+    this.expiring = 0,
+    this.expired = 0,
     this.error,
   });
 
@@ -21,11 +23,20 @@ class WarehouseDetailState extends Equatable {
   final List<Map<String, dynamic>> stocks;
   final List<Map<String, dynamic>> movements; // son hareketler
   final Map<String, String> names; // productId -> ad
+  /// SKT'si 30 gun icinde dolacak / gecmis parti-seri satiri sayisi.
+  final int expiring;
+  final int expired;
   final String? error;
+
+  bool get active => warehouse['is_active'] != false;
+
+  /// Stok degeri (TRY): miktar x agirlikli ortalama maliyet.
+  double get stockValue => stocks.fold<double>(
+      0, (s, e) => s + ((e['stock_value'] as num?)?.toDouble() ?? 0));
 
   @override
   List<Object?> get props =>
-      [status, warehouse, stocks, movements, names, error];
+      [status, warehouse, stocks, movements, names, expiring, expired, error];
 }
 
 class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
@@ -48,11 +59,17 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
       try {
         movements = await _repo.movements(id);
       } catch (_) {}
+      var exp = (total: 0, expired: 0);
+      try {
+        exp = await _repo.expiringCount(id);
+      } catch (_) {}
       emit(WarehouseDetailState(
         status: WarehouseDetailStatus.loaded,
         warehouse: warehouse,
         stocks: stocks,
         movements: movements,
+        expiring: exp.total,
+        expired: exp.expired,
         names: {
           ...names,
           // Ad listesi 100 urunle sinirli; depodaki urunlerin adi stok satirinda gelir.
@@ -67,9 +84,15 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
     }
   }
 
-  Future<String?> remove() async {
+  /// Depoyu pasife alir ya da yeniden aktif eder; hata mesaji ya da null.
+  Future<String?> setActive(bool active) async {
     try {
-      await _repo.delete(id);
+      if (active) {
+        await _repo.activate(id);
+      } else {
+        await _repo.deactivate(id);
+      }
+      await load();
       return null;
     } catch (e) {
       return apiErrorMessage(e);

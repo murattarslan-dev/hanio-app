@@ -8,10 +8,15 @@ class WarehouseRepository {
   final Dio _dio = sl<DioClient>().dio;
 
   Future<({List<Map<String, dynamic>> items, int total})> list(
-      {String? q, String? type, int page = 1, int limit = 20}) async {
+      {String? q,
+      String? type,
+      bool? active,
+      int page = 1,
+      int limit = 20}) async {
     final resp = await _dio.get('/warehouses', queryParameters: {
       'page': page,
       'limit': limit,
+      if (active != null) 'active': '$active',
       if (q != null && q.isNotEmpty) 'q': q,
       if (type != null && type.isNotEmpty) 'type': type,
     });
@@ -72,9 +77,34 @@ class WarehouseRepository {
       _dio.post('/warehouses', data: body);
   Future<void> update(String id, Map<String, dynamic> body) async =>
       _dio.patch('/warehouses/$id', data: body);
-  Future<void> delete(String id) async => _dio.delete('/warehouses/$id');
 
-  /// Stok hareketi: giris/cikis/transfer. Backend stocks bakiyesini gunceller.
-  Future<void> moveStock(Map<String, dynamic> body) async =>
-      _dio.post('/stock-movements', data: body);
+  /// Depo silinmez, pasife alinir (stogu olan depo pasife alinamaz).
+  Future<void> deactivate(String id) async => _dio.delete('/warehouses/$id');
+  Future<void> activate(String id) async =>
+      _dio.patch('/warehouses/$id', data: {'is_active': true});
+
+  /// Stok hareketi: giris/cikis/transfer/sayim. Backend bakiye, parti ve
+  /// ortalama maliyeti gunceller. [allowExpired]: SKT'si gecmis parti onayi.
+  Future<void> moveStock(Map<String, dynamic> body,
+          {bool allowExpired = false}) async =>
+      _dio.post('/stock-movements',
+          data: {...body, if (allowExpired) 'allow_expired': true});
+
+  /// Depoda yeni sayim acar (acik sayim varsa API reddeder); sayim id'si.
+  Future<String> createCount(String id) async {
+    final resp = await _dio.post('/stock-counts', data: {'warehouse_id': id});
+    return '${(resp.data['data']?['count'] as Map?)?['id'] ?? ''}';
+  }
+
+  /// Depoda SKT'si [days] gun icinde dolacak (gecmisler dahil) satir sayisi.
+  Future<({int total, int expired})> expiringCount(String id,
+      {int days = 30}) async {
+    final resp = await _dio.get('/stock/expiring',
+        queryParameters: {'warehouse_id': id, 'days': days});
+    final meta = resp.data['meta'] as Map? ?? const {};
+    return (
+      total: (meta['total'] as num?)?.toInt() ?? 0,
+      expired: (meta['expired_count'] as num?)?.toInt() ?? 0
+    );
+  }
 }

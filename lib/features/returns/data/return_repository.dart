@@ -112,8 +112,12 @@ class ReturnRepository {
     };
   }
 
-  Future<Map<String, String>> warehouseNames() async {
-    final resp = await _dio.get('/warehouses', queryParameters: {'limit': 100});
+  /// [activeOnly]: formlarda pasif depo secilemez (detayda ad icin hepsi).
+  Future<Map<String, String>> warehouseNames({bool activeOnly = false}) async {
+    final resp = await _dio.get('/warehouses', queryParameters: {
+      'limit': 100,
+      if (activeOnly) 'active': 'true',
+    });
     return {
       for (final e in _list(resp.data['data']))
         '${e['id']}': '${e['name'] ?? ''}'

@@ -115,6 +115,32 @@ class _LoginFormState extends State<LoginForm> {
                 ),
               ],
             ),
+            const SizedBox(height: 14),
+            // Kurumsal giris: ekip arkadasinin davetiyle gelen kod ile giris.
+            // Normal akis (Kod gonder) yeni kod uretip davetteki kodu gecersiz
+            // kilacagi icin davetliler ayri ekrana yonlendirilir.
+            SizedBox(
+              height: 46,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: p.primary,
+                  side: BorderSide(color: p.line2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                onPressed: loading
+                    ? null
+                    : () => context.goInvite(
+                        email: _email.text.trim(), from: context.resumeFrom),
+                icon: const Icon(Icons.mark_email_read_outlined, size: 18),
+                label: const Text('Davet kodum var (kurumsal giriş)'),
+              ),
+            ),
             const SizedBox(height: 18),
             // Kayit linki (nav: pushRegister korunur)
             Align(

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../orders/orders_module.dart';
 import '../../payments/payments_module.dart';
+import '../../stock/stock_module.dart';
 import '../../visits/visits_module.dart';
 import '../data/daily_report.dart';
 import '../data/notification_repository.dart';
@@ -16,7 +17,7 @@ import '../logic/unread_badge_cubit.dart';
 import '../notifications_module.dart';
 
 /// Gunluk rapor (bildirim kaydinin data'si): kurlar, bugunku ziyaretler,
-/// vadesi gelip odenmemis taksitler, vadesi gelen cek/senetler, odeme sozleri.
+/// vadesi gelip odenmemis taksitler, vadesi gelen cek/senetler, odeme sozleri, SKT.
 class DailyReportPage extends StatelessWidget {
   const DailyReportPage({super.key, required this.id});
 
@@ -91,6 +92,10 @@ class _Body extends StatelessWidget {
                       _ChecksCard(report: r),
                       const SizedBox(height: 14),
                       _PromisesCard(report: r),
+                      if (r.expiringCount > 0) ...[
+                        const SizedBox(height: 14),
+                        _ExpiringCard(report: r),
+                      ],
                     ]),
               ),
             ),
@@ -470,6 +475,71 @@ class _PromisesCard extends StatelessWidget {
         if (r.promises.isNotEmpty)
           _more(
               context, 'Tahsilat takibine git', () => context.goCollections()),
+      ],
+    );
+  }
+}
+
+class _ExpiringCard extends StatelessWidget {
+  const _ExpiringCard({required this.report});
+
+  final DailyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = report;
+    return _Card(
+      icon: Icons.event_busy_outlined,
+      title: 'SKT yaklaşan stok',
+      trailing: Text(
+          r.expiredCount > 0
+              ? '${r.expiringCount} · ${r.expiredCount} geçmiş'
+              : '${r.expiringCount}',
+          style: TextStyle(
+              color: r.expiredCount > 0 ? p.danger : p.onSurface,
+              fontWeight: FontWeight.w800,
+              fontSize: 14)),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+              '30 gün içinde son kullanma tarihi dolan parti ve seriler',
+              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+        ),
+        for (final x in r.expiring)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(x.product,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: p.onSurface, fontWeight: FontWeight.w600)),
+                      Text(
+                          [
+                            x.warehouse,
+                            if (x.lotNo.isNotEmpty) 'Lot ${x.lotNo}',
+                            if (x.serialNo.isNotEmpty) 'Seri ${x.serialNo}',
+                          ].join(' · '),
+                          style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                      if (x.expiry != null) ...[
+                        const SizedBox(height: 4),
+                        ExpiryChip(x.expiry!),
+                      ],
+                    ]),
+              ),
+              const SizedBox(width: 8),
+              Text('${qty(x.quantity)} ${x.unit}',
+                  style: TextStyle(
+                      color: p.onSurface, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        _more(context, 'Tüm SKT listesi', () => context.goStockExpiring()),
       ],
     );
   }

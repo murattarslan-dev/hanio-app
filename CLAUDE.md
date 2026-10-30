@@ -111,6 +111,19 @@ Kısa özet (bunları bozma):
   Satış siparişi iptal edilince API hakkı iade eder (`kind=refund`, +1); iptal kesindir,
   iptal edilen sipariş yeniden açılamaz. Hak geçmişi etiketleri `settings/logic/credit_entry.dart`.
   Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
+- Depo/stok (`features/warehouses`, `features/stock`): depo silinmez, pasife alınır (`setActive`;
+  stoğu olan depo pasife alınamaz). Pasif depolar teslimat/iade/transfer seçicilerinde listelenmez.
+  Stok girişi çok satırlı **giriş belgesiyle** (`/home/stock-receipts/new`, SGF-0001; GS1 karekod
+  okutunca ürün + lot + seri + SKT dolar, `logic/receipt_lines.dart`); belge düzenlenmez, iptal edilir.
+  Lot/seri girişi isteğe bağlıdır, girilmeyen miktar lotsuz stoğa yazılır; ürünün `requires_expiry`'si
+  varsa girilen partide SKT zorunludur (`shelf_life_days` üretimden SKT hesaplatır). Çıkışta parti
+  verilmezse API FEFO uygular; teslimat diyaloğundaki "FEFO" düğmesi aynı öneriyi (`suggestFefo`,
+  `logic/stock_lots.dart`) gösterir. SKT'si geçmiş parti API'de `400 expired_lot` döner;
+  `core/widgets/expired_lot_confirm.dart` (`runWithExpiredConfirm`) kullanıcıya sorup
+  `allow_expired: true` ile tekrar gönderir. Sayım `/home/stock-counts` (SAY-0001; farklar neden ile
+  stoğa işlenir), SKT listesi `/home/stock-expiring`, parti paneli `showLotsSheet`. Ortalama maliyet,
+  rezerve ve SKT özetleri API'den gelir; app yeniden hesaplamaz. Stok kodu boşsa API `STK-00001`
+  sırasıyla verir, tekrar eden kod `sku_taken`.
 - Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
   `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
   dashboard `validSale` tanımıyla aynı.
@@ -131,6 +144,12 @@ Kısa özet (bunları bozma):
 - Davet edilen kişi kabul edene (davet koduyla ilk giriş) kadar kullanıcı değildir; ekip
   sayfası `teamInvitations()` ile bekleyenleri "Davet bekliyor" olarak gösterir,
   `revokeInvitation` geri çeker.
+- **Kurumsal giriş (davet koduyla):** `AuthRoutes.invite` (`/invite?email=`), `InvitePage`.
+  Davetli e-posta + davetteki kodla tek ekranda `verify-otp` yapar; giriş ekranındaki
+  "Davet kodum var" butonu ve davet mailindeki "Daveti kabul et" butonu (API `shared.InviteLink`)
+  buraya gelir. Normal girişteki "Kod gönder" yeni kod ürettiği için davetteki kodu geçersiz
+  kılar; davetliyi bu ekrana yönlendir. "Yeni kod gönder" `request-otp` ile davet kodunu
+  yeniler. Oturumsuz açılan auth sayfaları `AuthRoutes.guestPages`; yenisini oraya ekle.
 - Oturumsuz uçlar (`/public/*`) `sl<DioClient>().public` ile çağrılır (Authorization
   eklenmez). Yol parametresi olan kullanıcı girdisi (imza token'ı, id) önce biçim
   denetiminden geçer (`features/signing/logic/sign_token.dart`) ve `Uri.encodeComponent`

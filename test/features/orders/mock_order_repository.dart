@@ -121,8 +121,16 @@ class MockOrderRepository implements OrderRepository {
 
   @override
   Future<void> deliver(String id, List<Map<String, dynamic>> lines,
-          {DateTime? deliveredAt, String? contactId}) =>
+          {DateTime? deliveredAt,
+          String? contactId,
+          bool allowExpired = false}) =>
       _run('deliver', [id, lines, deliveredAt], () {});
+
+  @override
+  Future<Map<String, dynamic>> stockLots(
+          String warehouseId, String productId) =>
+      _run('stockLots', [warehouseId, productId],
+          () => {'lots': [], 'serials': [], 'lotless': 0});
 
   @override
   Future<Map<String, String>> partnerNames() => _run('partnerNames', [],

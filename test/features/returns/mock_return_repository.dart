@@ -166,7 +166,8 @@ class MockReturnRepository implements ReturnRepository {
   Future<Map<String, String>> partnerNames() async => {'c1': 'Acme Klinik'};
 
   @override
-  Future<Map<String, String>> warehouseNames() async => {'w1': 'Ana depo'};
+  Future<Map<String, String>> warehouseNames({bool activeOnly = false}) async =>
+      {'w1': 'Ana depo'};
 
   @override
   Future<List<Map<String, dynamic>>> cashAccounts() async => [

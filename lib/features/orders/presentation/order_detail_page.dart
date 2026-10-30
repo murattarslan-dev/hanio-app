@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../../core/widgets/expired_lot_confirm.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
 import '../../payments/payments_module.dart';
@@ -229,11 +231,25 @@ class _DetailView extends StatelessWidget {
         categoryProducts: categoryProducts,
         contacts: contacts,
         purchase: purchase,
+        loadLots: repo.stockLots,
+        defaultWarehouseId: order['warehouse_id']?.toString(),
       ),
     );
-    if (result == null) return;
-    final err = await cubit.deliver(result.lines,
-        deliveredAt: result.deliveredAt, contactId: result.contactId);
+    if (result == null || !context.mounted) return;
+    // SKT'si gecmis parti secildiyse kullanici onayiyla tekrar gonderilir.
+    String? err;
+    try {
+      final done = await runWithExpiredConfirm(context, (allow) async {
+        await cubit.deliverOrThrow(result.lines,
+            deliveredAt: result.deliveredAt,
+            contactId: result.contactId,
+            allowExpired: allow);
+        return true;
+      });
+      if (done != true) return;
+    } catch (e) {
+      err = apiErrorMessage(e);
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(err ??

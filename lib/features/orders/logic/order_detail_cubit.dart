@@ -82,12 +82,23 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   Future<String?> deliver(List<Map<String, dynamic>> lines,
       {DateTime? deliveredAt, String? contactId}) async {
     try {
-      await _repo.deliver(id, lines,
+      await deliverOrThrow(lines,
           deliveredAt: deliveredAt, contactId: contactId);
-      await load();
       return null;
     } catch (e) {
       return apiErrorMessage(e);
     }
+  }
+
+  /// Hata firlatan teslimat (SKT onayi akisi icin: expired_lot yakalanir).
+  Future<void> deliverOrThrow(List<Map<String, dynamic>> lines,
+      {DateTime? deliveredAt,
+      String? contactId,
+      bool allowExpired = false}) async {
+    await _repo.deliver(id, lines,
+        deliveredAt: deliveredAt,
+        contactId: contactId,
+        allowExpired: allowExpired);
+    await load();
   }
 }
