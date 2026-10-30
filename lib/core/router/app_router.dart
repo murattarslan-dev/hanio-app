@@ -33,10 +33,10 @@ import 'route_reload.dart';
 /// Composition root: yalnizca modullerin rota agaclarini TOPLAR.
 /// Hicbir modul-ici path burada tanimli DEGILDIR — her modul kendi
 /// `<modul>_module.dart` dosyasinda rotalarini ve navigasyon API'sini acar.
-const _authPages = {AuthRoutes.login, AuthRoutes.register, AuthRoutes.otp};
+const _authPages = AuthRoutes.guestPages;
 
 /// Sayfa yenilemede/derin baglantida hedef yolu koru. Hedef, kabuk disi
-/// rotalar (splash -> login -> register -> otp) boyunca `?from=` ile tasinir;
+/// rotalar (splash -> login -> register/invite -> otp) boyunca `?from=` ile tasinir;
 /// oturum dogrulaninca oraya donulur. Yalnizca /home altindaki ic yollar
 /// hedef olabilir; gerisi (auth/onboarding, harici URL, bozuk deger) /home.
 String? _validResume(String? from) {
