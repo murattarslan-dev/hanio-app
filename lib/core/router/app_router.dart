@@ -64,12 +64,33 @@ String _withFrom(String path, String? from) => from == null
     ? path
     : Uri(path: path, queryParameters: {'from': from}).toString();
 
-/// Oturum durumu bilinmiyorken gidilecek splash adresi.
-String splashLocationFor(Uri current) =>
-    _withFrom(AuthRoutes.splash, _resumeTargetOf(current));
+/// Derin baglantiyla acilan oturumsuz sayfa (or. davet mailindeki
+/// `/invite?email=`) splash'ten gecerken `?next=` ile korunur. Splash'teki
+/// `next` yalniz [AuthRoutes.guestPages] yollarindan biriyse kabul edilir.
+String? _guestNextOf(Uri splash) {
+  if (splash.path != AuthRoutes.splash) return null;
+  final next = splash.queryParameters['next'];
+  if (next == null || !next.startsWith('/') || next.startsWith('//')) {
+    return null;
+  }
+  final path = Uri.tryParse(next)?.path;
+  return AuthRoutes.guestPages.contains(path) ? next : null;
+}
 
-/// Oturum yokken gidilecek login adresi (hedef korunur).
+/// Oturum durumu bilinmiyorken gidilecek splash adresi.
+String splashLocationFor(Uri current) {
+  if (_authPages.contains(current.path) && current.path != AuthRoutes.login) {
+    return Uri(
+        path: AuthRoutes.splash,
+        queryParameters: {'next': current.toString()}).toString();
+  }
+  return _withFrom(AuthRoutes.splash, _resumeTargetOf(current));
+}
+
+/// Oturum yokken gidilecek login adresi (hedef korunur). Splash'e derin
+/// baglantiyla gelinmis bir oturumsuz sayfa tasiniyorsa oraya gidilir.
 String loginLocationFor(Uri current) =>
+    _guestNextOf(current) ??
     _withFrom(AuthRoutes.login, _resumeTargetOf(current));
 
 /// Oturum dogrulaninca (splash veya auth sayfasindan) donulecek adres.
