@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/network/api_error.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
+import '../../data/payment_repository.dart';
+import '../../logic/collection_rules.dart';
+
+/// Carinin tahsilat takibi paneli: gecmis (not / soz) + yeni kayit formu.
+/// Donus: bir sey kaydedildiyse true (liste yenilenir).
+Future<bool?> showCollectionNotesSheet(
+  BuildContext context, {
+  required PaymentRepository repo,
+  required String customerId,
+  required String customerName,
+  bool startWithForm = false,
+}) {
+  return showModalBottomSheet<bool>(
+    context: context,
+    // Kok navigator: kabugun yuzen hub'inin USTUNDE acilsin.
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: context.palette.surface,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (_) => FractionallySizedBox(
+      heightFactor: .9,
+      child: CollectionNotesSheet(
+        repo: repo,
+        customerId: customerId,
+        customerName: customerName,
+        startWithForm: startWithForm,
+      ),
+    ),
+  );
+}
+
+class CollectionNotesSheet extends StatefulWidget {
+  const CollectionNotesSheet({
+    super.key,
+    required this.repo,
+    required this.customerId,
+    required this.customerName,
+    this.startWithForm = false,
+  });
+
+  final PaymentRepository repo;
+  final String customerId;
+  final String customerName;
+  final bool startWithForm;
+
+  @override
+  State<CollectionNotesSheet> createState() => _CollectionNotesSheetState();
+}
+
+class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
+  List<Map<String, dynamic>> _notes = [];
+  bool _loading = true;
+  String? _error;
+  bool _changed = false;
+  bool _saving = false;
+
+  String _kind = 'promise';
+  DateTime? _date;
+  final _noteC = TextEditingController();
+  final _amountC = TextEditingController();
+  String? _formError;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _noteC.dispose();
+    _amountC.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final n = await widget.repo.collectionNotes(widget.customerId);
+      if (!mounted) return;
+      setState(() {
+        _notes = n;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = apiErrorMessage(e);
+      });
+    }
+  }
+
+  String _iso(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _save() async {
+    final note = _noteC.text.trim();
+    String? err;
+    double? amount;
+    if (_kind == 'promise') {
+      amount = parseNum(_amountC.text);
+      err = validatePromise(_date, amount, DateTime.now());
+    } else if (note.isEmpty) {
+      err = 'Not yaz';
+    }
+    setState(() => _formError = err);
+    if (err != null) return;
+    setState(() => _saving = true);
+    try {
+      await widget.repo.createCollectionNote({
+        'customer_id': widget.customerId,
+        'kind': _kind,
+        if (note.isNotEmpty) 'note': note,
+        if (_kind == 'promise') ...{
+          'promise_date': _iso(_date!),
+          'promise_amount': amount,
+        },
+      });
+      if (!mounted) return;
+      _noteC.clear();
+      _amountC.clear();
+      setState(() {
+        _date = null;
+        _saving = false;
+        _changed = true;
+      });
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _formError = apiErrorMessage(e);
+      });
+    }
+  }
+
+  Future<void> _setStatus(String id, String status) async {
+    try {
+      await widget.repo.updateCollectionNote(id, status);
+      _changed = true;
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (d != null) setState(() => _date = d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_changed);
+      },
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+            16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        children: [
+          Text(widget.customerName,
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
+          const SizedBox(height: 2),
+          Text('Tahsilat takibi', style: TextStyle(color: p.ink3)),
+          const SizedBox(height: 14),
+          _form(p),
+          const SizedBox(height: 18),
+          const HanioSectionLabel('Geçmiş'),
+          const SizedBox(height: 8),
+          if (_loading)
+            const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()))
+          else if (_error != null)
+            HanioError(message: _error, onRetry: _load)
+          else if (_notes.isEmpty)
+            Text('Henüz takip kaydı yok.', style: TextStyle(color: p.ink3))
+          else
+            for (final n in _notes) _noteTile(p, n),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(AppPalette p) {
+    return HanioCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'promise', label: Text('Ödeme sözü')),
+            ButtonSegment(value: 'note', label: Text('Not')),
+          ],
+          selected: {_kind},
+          onSelectionChanged: (s) => setState(() {
+            _kind = s.first;
+            _formError = null;
+          }),
+        ),
+        const SizedBox(height: 12),
+        if (_kind == 'promise') ...[
+          Row(children: [
+            Expanded(
+              child: HanioField(
+                label: 'Söz tarihi',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('promise-date'),
+                  onPressed: _pickDate,
+                  icon: const Icon(Icons.event, size: 18),
+                  label: Text(_date == null
+                      ? 'Tarih seç'
+                      : '${_date!.day.toString().padLeft(2, '0')}.${_date!.month.toString().padLeft(2, '0')}.${_date!.year}'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: HanioField(
+                label: 'Tutar (TRY)',
+                child: TextField(
+                  key: const ValueKey('promise-amount'),
+                  controller: _amountC,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(isDense: true),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 10),
+        ],
+        HanioField(
+          label: _kind == 'promise' ? 'Not (opsiyonel)' : 'Not',
+          child: TextField(
+            key: const ValueKey('collection-note'),
+            controller: _noteC,
+            maxLines: 3,
+            minLines: 1,
+            decoration: const InputDecoration(
+                isDense: true, hintText: 'Görüşme notu, ödeme şekli…'),
+          ),
+        ),
+        if (_formError != null) ...[
+          const SizedBox(height: 8),
+          Text(_formError!, style: TextStyle(color: p.danger, fontSize: 13)),
+        ],
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.check, size: 18),
+            label: Text(_kind == 'promise' ? 'Sözü kaydet' : 'Notu kaydet'),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _noteTile(AppPalette p, Map<String, dynamic> n) {
+    final promise = n['kind'] == 'promise';
+    final state = (n['state'] ?? n['status'] ?? '').toString();
+    final open = n['status'] == 'open';
+    final tone = switch (state) {
+      'late' || 'broken' => HanioTone.danger,
+      'kept' => HanioTone.teal,
+      'due_today' => HanioTone.amber,
+      _ => HanioTone.neutral,
+    };
+    final at = (n['created_at'] ?? '').toString().split('T').first;
+    final user = (n['user_name'] ?? '').toString();
+    final note = (n['note'] ?? '').toString();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: HanioCard(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(promise ? Icons.handshake_outlined : Icons.notes,
+                size: 18, color: p.ink3),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(promise ? promiseText(n) : 'Not',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: p.onSurface)),
+            ),
+            if (promise || state == 'cancelled')
+              HanioChip(promiseStateLabels[state] ?? state, tone: tone),
+          ]),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(note, style: TextStyle(color: p.ink2)),
+          ],
+          const SizedBox(height: 4),
+          Text([_trDate(at), if (user.isNotEmpty) user].join(' · '),
+              style: TextStyle(fontSize: 12, color: p.ink3)),
+          if (open) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, children: [
+              if (promise) ...[
+                TextButton(
+                    onPressed: () => _setStatus('${n['id']}', 'kept'),
+                    child: const Text('Tutuldu')),
+                TextButton(
+                    onPressed: () => _setStatus('${n['id']}', 'broken'),
+                    child: const Text('Tutulmadı')),
+              ],
+              TextButton(
+                  onPressed: () => _setStatus('${n['id']}', 'cancelled'),
+                  child: const Text('Geri çek')),
+            ]),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  String _trDate(String iso) {
+    final s = iso.split('-');
+    return s.length == 3 ? '${s[2]}.${s[1]}.${s[0]}' : iso;
+  }
+}

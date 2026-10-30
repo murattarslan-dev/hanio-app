@@ -4,14 +4,8 @@ import 'package:equatable/equatable.dart';
 import '../../../core/network/api_error.dart';
 import '../data/payment_repository.dart';
 
-/// Cek/senet durumlari (API) ve etiketleri.
-const checkStatusLabels = {
-  'in_portfolio': 'Portföyde',
-  'endorsed': 'Ciro edildi',
-  'collected': 'Tahsil edildi',
-  'deposited': 'Bankada',
-  'bounced': 'Karşılıksız',
-};
+// Durum etiketleri yasam dongusu dosyasinda (tek kaynak).
+export 'check_lifecycle.dart' show checkStatusLabels;
 
 const checkKindLabels = {'check': 'Çek', 'promissory_note': 'Senet'};
 
@@ -141,6 +135,8 @@ class CheckDetailState extends Equatable {
     this.status = CheckDetailStatus.loading,
     this.check = const {},
     this.attachments = const [],
+    this.events = const [],
+    this.actions = const [],
     this.payment,
     this.endorsedPayment,
     this.error,
@@ -149,6 +145,12 @@ class CheckDetailState extends Equatable {
   final CheckDetailStatus status;
   final Map<String, dynamic> check;
   final List<Map<String, dynamic>> attachments;
+
+  /// Yasam dongusu gecmisi (eskiden yeniye).
+  final List<Map<String, dynamic>> events;
+
+  /// Uygulanabilir aksiyonlar (API): deposit | collect | bounce | return.
+  final List<String> actions;
   final Map<String, dynamic>? payment; // alindigi tahsilat
   final Map<String, dynamic>? endorsedPayment; // verildigi odeme
   final String? error;
@@ -156,8 +158,27 @@ class CheckDetailState extends Equatable {
   bool get canEndorse => check['can_endorse'] == true;
 
   @override
-  List<Object?> get props =>
-      [status, check, attachments, payment, endorsedPayment, error];
+  List<Object?> get props => [
+        status,
+        check,
+        attachments,
+        events,
+        actions,
+        payment,
+        endorsedPayment,
+        error
+      ];
+
+  CheckDetailState copyWith({List<Map<String, dynamic>>? attachments}) =>
+      CheckDetailState(
+        status: status,
+        check: check,
+        attachments: attachments ?? this.attachments,
+        events: events,
+        actions: actions,
+        payment: payment,
+        endorsedPayment: endorsedPayment,
+      );
 }
 
 class CheckDetailCubit extends Cubit<CheckDetailState> {
@@ -171,20 +192,26 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
   Map<String, dynamic>? _map(Object? v) =>
       v is Map ? Map<String, dynamic>.from(v) : null;
 
+  List<Map<String, dynamic>> _maps(Object? v) => [
+        for (final a in (v as List?) ?? const [])
+          Map<String, dynamic>.from(a as Map)
+      ];
+
+  CheckDetailState _fromDetail(Map<String, dynamic> d) => CheckDetailState(
+        status: CheckDetailStatus.loaded,
+        check: _map(d['check']) ?? const {},
+        attachments: _maps(d['attachments']),
+        events: _maps(d['events']),
+        actions: [for (final a in (d['actions'] as List?) ?? const []) '$a'],
+        payment: _map(d['payment']),
+        endorsedPayment: _map(d['endorsed_payment']),
+      );
+
   Future<void> load() async {
     try {
       final d = await _repo.checkDetail(id);
       if (isClosed) return;
-      emit(CheckDetailState(
-        status: CheckDetailStatus.loaded,
-        check: _map(d['check']) ?? const {},
-        attachments: [
-          for (final a in (d['attachments'] as List?) ?? const [])
-            Map<String, dynamic>.from(a as Map)
-        ],
-        payment: _map(d['payment']),
-        endorsedPayment: _map(d['endorsed_payment']),
-      ));
+      emit(_fromDetail(d));
     } catch (e) {
       if (isClosed) return;
       emit(CheckDetailState(
@@ -196,27 +223,31 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
   Future<void> addAttachment(Map<String, dynamic> file) async {
     final att = await _repo.addCheckAttachment(id, file);
     if (isClosed) return;
-    emit(CheckDetailState(
-      status: state.status,
-      check: state.check,
-      attachments: [...state.attachments, att],
-      payment: state.payment,
-      endorsedPayment: state.endorsedPayment,
-    ));
+    emit(state.copyWith(attachments: [...state.attachments, att]));
+  }
+
+  /// Yasam dongusu aksiyonu (tahsile ver, tahsil, karsiliksiz, iade).
+  /// Basarida guncel detay yansir; hata mesaji ya da null doner.
+  Future<String?> act(String action,
+      {String? accountId, DateTime? date, String? note}) async {
+    try {
+      final d = await _repo.checkAction(id, action,
+          accountId: accountId, date: date, note: note);
+      if (isClosed) return null;
+      emit(_fromDetail(d));
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
   }
 
   Future<String?> removeAttachment(Map<String, dynamic> att) async {
     try {
       await _repo.deleteCheckAttachment(id, '${att['id']}');
       if (isClosed) return null;
-      emit(CheckDetailState(
-        status: state.status,
-        check: state.check,
-        attachments:
-            state.attachments.where((a) => a['id'] != att['id']).toList(),
-        payment: state.payment,
-        endorsedPayment: state.endorsedPayment,
-      ));
+      emit(state.copyWith(
+          attachments:
+              state.attachments.where((a) => a['id'] != att['id']).toList()));
       return null;
     } catch (e) {
       return apiErrorMessage(e);

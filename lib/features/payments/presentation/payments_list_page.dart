@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,8 +11,12 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../data/payment_repository.dart';
+import '../logic/payment_filter.dart';
 import '../logic/payment_list_cubit.dart';
+import '../logic/payment_rules.dart';
 import '../payments_module.dart';
+import 'widgets/payment_filter_sheet.dart';
+import 'widgets/payment_summary_card.dart';
 
 /// Odeme yontemleri (API degerleri). Formdaki sira budur.
 const paymentMethodLabels = {
@@ -29,11 +35,15 @@ const paymentMethodIcons = {
 };
 
 class PaymentsListPage extends StatelessWidget {
-  const PaymentsListPage({super.key});
+  const PaymentsListPage({super.key, this.repository});
+
+  /// Verilmezse API'ye giden [PaymentRepository] (testte mock).
+  final PaymentRepository? repository;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => PaymentListCubit(PaymentRepository()),
+      create: (_) => PaymentListCubit(repository ?? PaymentRepository()),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<PaymentListCubit>().load(),
         child: isWide(context) ? const _WebView() : const _MobileView(),
@@ -48,6 +58,181 @@ Future<void> _openCreate(BuildContext context) async {
   if (created == true) cubit.load();
 }
 
+Future<void> _openFilter(BuildContext context) async {
+  final cubit = context.read<PaymentListCubit>();
+  final f = await showPaymentFilterSheet(context, cubit.state.filter);
+  if (f != null) cubit.setFilter(f);
+}
+
+String _summaryTitle(PaymentListCubit c) {
+  if (c.summaryIsToday) return 'Gün sonu · bugün';
+  final f = c.state.filter;
+  String d(DateTime? x) => x == null
+      ? '…'
+      : '${x.day.toString().padLeft(2, '0')}.${x.month.toString().padLeft(2, '0')}';
+  return 'Dönem özeti · ${d(f.from)} – ${d(f.to)}';
+}
+
+// ------------------------------------------------------------- filtreler
+
+/// Arama kutusu: kod / cari adi / referans no (sunucuda, gecikmeli).
+class _SearchBox extends StatefulWidget {
+  const _SearchBox();
+  @override
+  State<_SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<_SearchBox> {
+  final _c = TextEditingController();
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _apply(String v) {
+    final cubit = context.read<PaymentListCubit>();
+    cubit.setFilter(cubit.state.filter.copyWith(q: v));
+  }
+
+  void _onChanged(String v) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () => _apply(v));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Material(
+      type: MaterialType.transparency,
+      child: TextField(
+        key: const ValueKey('payment-search'),
+        controller: _c,
+        textInputAction: TextInputAction.search,
+        onChanged: _onChanged,
+        onSubmitted: (v) {
+          _debounce?.cancel();
+          _apply(v);
+        },
+        decoration: InputDecoration(
+          hintText: 'Kod, cari adı veya referans ara',
+          prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
+          suffixIcon: _c.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Temizle',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () {
+                    _debounce?.cancel();
+                    _c.clear();
+                    setState(() {});
+                    _apply('');
+                  }),
+          isDense: true,
+          filled: true,
+          fillColor: p.surface,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: p.line)),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: p.line)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hizli cipler: yon, acikta kalan, iptal edilen + "Filtre" paneli.
+class _QuickChips extends StatelessWidget {
+  const _QuickChips();
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final f = context.select((PaymentListCubit c) => c.state.filter);
+    final cubit = context.read<PaymentListCubit>();
+    Widget chip(String label, bool on, PaymentFilter Function() next) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+              label: Text(label),
+              selected: on,
+              onSelected: (_) => cubit.setFilter(next())),
+        );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        OutlinedButton.icon(
+            onPressed: () => _openFilter(context),
+            icon: Badge(
+                isLabelVisible: f.method != null ||
+                    f.from != null ||
+                    f.to != null ||
+                    (f.status != null && f.status != 'cancelled'),
+                smallSize: 8,
+                child: const Icon(Icons.tune, size: 18)),
+            label: const Text('Filtre')),
+        const SizedBox(width: 10),
+        Container(width: 1, height: 24, color: p.line2),
+        const SizedBox(width: 10),
+        chip('Tümü', f.direction == null,
+            () => f.copyWith(direction: () => null)),
+        chip(
+            'Tahsilat',
+            f.direction == 'in',
+            () =>
+                f.copyWith(direction: () => f.direction == 'in' ? null : 'in')),
+        chip(
+            'Ödeme',
+            f.direction == 'out',
+            () => f.copyWith(
+                direction: () => f.direction == 'out' ? null : 'out')),
+        Container(width: 1, height: 24, color: p.line2),
+        const SizedBox(width: 8),
+        chip('Açıkta kalan', f.unallocated,
+            () => f.copyWith(unallocated: !f.unallocated)),
+        chip(
+            'İptal edilen',
+            f.status == 'cancelled',
+            () => f.copyWith(
+                status: () => f.status == 'cancelled' ? null : 'cancelled')),
+      ]),
+    );
+  }
+}
+
+// ------------------------------------------------------------- satir
+
+/// Satir rozetleri: acikta kalan tutar, iptal/karsiliksiz.
+List<Widget> _badges(Map<String, dynamic> m) => [
+      if (hasUnallocated(m))
+        HanioChip(
+            'Açıkta ${money(m['unallocated_amount'], currency: (m['currency'] ?? '').toString())}',
+            tone: HanioTone.amber),
+      if (isVoided(m))
+        HanioChip(m['status'] == 'bounced' ? 'Karşılıksız' : 'İptal',
+            tone: HanioTone.danger),
+    ];
+
+TextStyle _amountStyle(AppPalette p, Map<String, dynamic> m, double size) =>
+    TextStyle(
+      fontWeight: FontWeight.w800,
+      fontSize: size,
+      color: isVoided(m) ? p.ink3 : p.onSurface,
+      decoration: isVoided(m) ? TextDecoration.lineThrough : null,
+    );
+
+String _signedAmount(Map<String, dynamic> m) {
+  final s = money(m['amount'], currency: (m['currency'] ?? '').toString());
+  return m['direction'] == 'out' ? '−$s' : s;
+}
+
 // ------------------------------------------------------------- DESKTOP
 
 class _WebView extends StatelessWidget {
@@ -55,42 +240,74 @@ class _WebView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(
-            color: p.surface,
-            border: Border(bottom: BorderSide(color: p.line))),
-        child: Row(children: [
-          Text('Tahsilat',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(color: p.onSurface, fontWeight: FontWeight.w800)),
-          const SizedBox(width: 6),
-          BlocBuilder<PaymentListCubit, PaymentListState>(
-              builder: (_, s) => Text('· ${s.total} kayıt',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
-          const Spacer(),
-          OutlinedButton.icon(
-              onPressed: () => context.goChecks(),
-              icon: const Icon(Icons.description_outlined),
-              label: const Text('Çek/Senet')),
-          const SizedBox(width: 8),
-          OutlinedButton.icon(
-              onPressed: () => context.goCashAccounts(),
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              label: const Text('Kasalar')),
-          const SizedBox(width: 12),
-          FilledButton.icon(
-              onPressed: () => _openCreate(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Yeni tahsilat')),
-        ]),
-      ),
-      const Expanded(child: _Table()),
-      const _Pager(compact: false),
-    ]);
+    // Kabuk disinda da (test/onizleme) calissin: cipler Material ister.
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          decoration: BoxDecoration(
+              color: p.surface,
+              border: Border(bottom: BorderSide(color: p.line))),
+          child: Row(children: [
+            Text('Tahsilat',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: p.onSurface, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 6),
+            BlocBuilder<PaymentListCubit, PaymentListState>(
+                builder: (_, s) => Text('· ${s.total} kayıt',
+                    style: TextStyle(color: p.ink3, fontSize: 12))),
+            const Spacer(),
+            OutlinedButton.icon(
+                onPressed: () => context.goCollections(),
+                icon: const Icon(Icons.event_note_outlined),
+                label: const Text('Tahsilat takibi')),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+                onPressed: () => context.goChecks(),
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Çek/Senet')),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+                onPressed: () => context.goCashAccounts(),
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: const Text('Kasalar')),
+            const SizedBox(width: 12),
+            FilledButton.icon(
+                onPressed: () => _openCreate(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Yeni tahsilat')),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Expanded(
+              flex: 3,
+              child: Column(children: [
+                _SearchBox(),
+                SizedBox(height: 10),
+                Align(alignment: Alignment.centerLeft, child: _QuickChips()),
+              ]),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 2,
+              child: BlocBuilder<PaymentListCubit, PaymentListState>(
+                buildWhen: (a, b) => a.summary != b.summary,
+                builder: (context, s) => s.summary == null
+                    ? const SizedBox.shrink()
+                    : PaymentSummaryCard(
+                        summary: s.summary!,
+                        title: _summaryTitle(context.read<PaymentListCubit>())),
+              ),
+            ),
+          ]),
+        ),
+        const Expanded(child: _Table()),
+        const _Pager(compact: false),
+      ]),
+    );
   }
 }
 
@@ -131,25 +348,23 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('MÜŞTERİ', 4),
+                  head('KOD', 2),
+                  head('CARİ', 4),
                   head('YÖNTEM', 2),
                   head('TARİH', 2),
-                  head('REFERANS', 2),
-                  head('TUTAR', 2, r: true),
+                  head('KAYDEDEN', 2),
+                  head('TUTAR', 3, r: true),
                   const SizedBox(width: 34)
                 ]),
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(
-                        child: Text('Tahsilat yok',
-                            style: TextStyle(color: p.ink3)))
+                    ? _empty(context, state.filter)
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
                             Divider(height: 1, color: p.line),
-                        itemBuilder: (_, i) =>
-                            _row(context, state.items[i], state.names)),
+                        itemBuilder: (_, i) => _row(context, state.items[i])),
               ),
             ]),
           ),
@@ -158,16 +373,22 @@ class _Table extends StatelessWidget {
     );
   }
 
-  Widget _row(
-      BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
+  Widget _row(BuildContext context, Map<String, dynamic> m) {
     final p = context.palette;
     final method = (m['method'] ?? '').toString();
-    final cust = names[(m['customer_id'] ?? '').toString()] ?? '—';
+    final cust = (m['customer_name'] ?? '').toString();
     return InkWell(
       onTap: () => context.goPaymentDetail('${m['id']}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
+          Expanded(
+              flex: 2,
+              child: Text(paymentTitle(m),
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.primaryInk))),
           Expanded(
               flex: 4,
               child: Row(children: [
@@ -185,11 +406,19 @@ class _Table extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Flexible(
-                    child: Text(cust,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700, color: p.onSurface))),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(cust.isEmpty ? '—' : cust,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, color: p.onSurface)),
+                      if (_badges(m).isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Wrap(spacing: 4, runSpacing: 4, children: _badges(m)),
+                      ],
+                    ])),
               ])),
           Expanded(
               flex: 2,
@@ -201,16 +430,14 @@ class _Table extends StatelessWidget {
                   style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(
               flex: 2,
-              child: Text((m['reference_no'] ?? '—').toString(),
+              child: Text((m['user_name'] ?? '—').toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(
-              flex: 2,
-              child: Text(
-                  money(m['amount'],
-                      currency: (m['currency'] ?? '').toString()),
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800, color: p.primaryInk))),
+              flex: 3,
+              child: Text(_signedAmount(m),
+                  textAlign: TextAlign.right, style: _amountStyle(p, m, 14))),
           SizedBox(
               width: 34,
               child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
@@ -233,6 +460,10 @@ class _MobileView extends StatelessWidget {
         child: Column(children: [
           PageActionBar(actions: [
             IconButton(
+                tooltip: 'Tahsilat takibi',
+                icon: const Icon(Icons.event_note_outlined),
+                onPressed: () => context.goCollections()),
+            IconButton(
                 tooltip: 'Çek/Senet Portföyü',
                 icon: const Icon(Icons.description_outlined),
                 onPressed: () => context.goChecks()),
@@ -241,6 +472,14 @@ class _MobileView extends StatelessWidget {
                 icon: const Icon(Icons.account_balance_wallet_outlined),
                 onPressed: () => context.goCashAccounts()),
           ]),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: _SearchBox(),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: _QuickChips(),
+          ),
           const Expanded(child: _Cards()),
         ]),
       ),
@@ -252,7 +491,6 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<PaymentListCubit, PaymentListState>(
       builder: (context, state) {
         if (state.status == PaymentListStatus.loading && state.items.isEmpty) {
@@ -261,48 +499,46 @@ class _Cards extends StatelessWidget {
         if (state.status == PaymentListStatus.error) {
           return _errBox(context, state.error);
         }
-        if (state.items.isEmpty) {
-          return Center(
-            child: Container(
-              margin: const EdgeInsets.all(24),
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: p.line2)),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.payments_outlined, size: 28, color: p.ink3),
-                const SizedBox(height: 10),
-                Text('Tahsilat yok',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: p.onSurface)),
-                const SizedBox(height: 4),
-                Text('Henüz tahsilat kaydı bulunmuyor',
-                    style: TextStyle(fontSize: 13, color: p.ink3)),
-              ]),
+        final summary = state.summary;
+        final head = <Widget>[
+          if (summary != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: PaymentSummaryCard(
+                  summary: summary,
+                  title: _summaryTitle(context.read<PaymentListCubit>())),
             ),
+        ];
+        if (state.items.isEmpty) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
+            children: [...head, _empty(context, state.filter)],
           );
         }
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-          itemCount: state.items.length + 1,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
+          itemCount: head.length + state.items.length + 1,
           // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
-          itemBuilder: (_, i) => i == state.items.length
-              ? const _Pager(compact: true)
-              : _card(context, state.items[i], state.names),
+          itemBuilder: (_, i) {
+            if (i < head.length) return head[i];
+            final j = i - head.length;
+            return j == state.items.length
+                ? const _Pager(compact: true)
+                : _card(context, state.items[j]);
+          },
         );
       },
     );
   }
 
-  Widget _card(
-      BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
+  Widget _card(BuildContext context, Map<String, dynamic> m) {
     final p = context.palette;
     final method = (m['method'] ?? '').toString();
-    final cust = names[(m['customer_id'] ?? '').toString()] ?? '';
+    final cust = (m['customer_name'] ?? '').toString();
     final title = cust.isEmpty ? (paymentMethodLabels[method] ?? method) : cust;
     final date = (m['received_at'] ?? '').toString().split('T').first;
+    final user = (m['user_name'] ?? '').toString();
+    final badges = _badges(m);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -318,50 +554,56 @@ class _Cards extends StatelessWidget {
               border: Border.all(color: p.line),
               boxShadow: p.shadowSm,
             ),
-            child: Row(children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                    color: p.accentBg, borderRadius: BorderRadius.circular(13)),
-                alignment: Alignment.center,
-                child: Icon(
-                    paymentMethodIcons[method] ?? Icons.payments_outlined,
-                    color: p.accentInk,
-                    size: 22),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              color: p.onSurface)),
-                      const SizedBox(height: 3),
-                      Text(
-                          '${paymentMethodLabels[method] ?? method}${date.isEmpty ? '' : ' · $date'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, color: p.ink3)),
-                    ]),
-              ),
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(
-                    money(m['amount'],
-                        currency: (m['currency'] ?? '').toString()),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: p.onSurface)),
-                const SizedBox(height: 2),
-                Text('tutar', style: TextStyle(fontSize: 11, color: p.ink3)),
+            child: Column(children: [
+              Row(children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                      color: isVoided(m) ? p.surfaceAlt : p.accentBg,
+                      borderRadius: BorderRadius.circular(13)),
+                  alignment: Alignment.center,
+                  child: Icon(
+                      paymentMethodIcons[method] ?? Icons.payments_outlined,
+                      color: isVoided(m) ? p.ink3 : p.accentInk,
+                      size: 22),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: p.onSurface)),
+                        const SizedBox(height: 3),
+                        Text(
+                            [
+                              paymentTitle(m),
+                              paymentMethodLabels[method] ?? method,
+                              if (date.isNotEmpty) date,
+                              if (user.isNotEmpty) user,
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                      ]),
+                ),
+                const SizedBox(width: 10),
+                Text(_signedAmount(m), style: _amountStyle(p, m, 16)),
               ]),
+              // Rozetler tam genislikte (dar ekranda tutara sikismasin).
+              if (badges.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 61, top: 6),
+                  child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(spacing: 4, runSpacing: 4, children: badges)),
+                ),
             ]),
           ),
         ),
@@ -372,20 +614,28 @@ class _Cards extends StatelessWidget {
 
 // ------------------------------------------------------------- shared
 
-Widget _errBox(BuildContext context, String? err) {
-  final p = context.palette;
-  return Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.error_outline, color: p.danger, size: 28),
-      const SizedBox(height: 10),
-      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
-      const SizedBox(height: 12),
-      FilledButton(
-          onPressed: () => context.read<PaymentListCubit>().load(),
-          child: const Text('Tekrar dene')),
-    ]),
+/// Bos liste: filtre varsa "Filtreleri temizle".
+Widget _empty(BuildContext context, PaymentFilter f) {
+  final filtered = f.activeCount > 0 || f.q.trim().isNotEmpty;
+  return Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: HanioEmptyState(
+      icon: filtered ? Icons.search_off : Icons.payments_outlined,
+      title: filtered ? 'Bu filtrelere uyan kayıt yok' : 'Tahsilat yok',
+      subtitle: filtered ? null : 'Henüz tahsilat kaydı bulunmuyor',
+      action: filtered
+          ? OutlinedButton(
+              onPressed: () => context
+                  .read<PaymentListCubit>()
+                  .setFilter(const PaymentFilter()),
+              child: const Text('Filtreleri temizle'))
+          : null,
+    ),
   );
 }
+
+Widget _errBox(BuildContext context, String? err) => HanioError(
+    message: err, onRetry: () => context.read<PaymentListCubit>().load());
 
 /// Mobilde liste sonunda kart (inline), geniste tablo altinda serit.
 class _Pager extends StatelessWidget {

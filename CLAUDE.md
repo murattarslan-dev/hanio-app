@@ -84,6 +84,20 @@ Kısa özet (bunları bozma):
   detaydan iptal edilir (API ters kayıt yazar). Aktif iadesi olan sipariş iptal edilemez
   (`orderHasReturns`). Partner seçimi sunucuda aranır (`PartnerPickerField`). Hızlı menüde
   "İade oluştur", "Değişim gir", "Barkod tara".
+- Tahsilat (`features/payments`): kod (THS-/ODM-), iptal (ters kayıt; owner ya da kaydı giren), dağıtım ve
+  "açıkta kalan" (avans) hesapları API'dedir; app göstermez/hesaplamaz, yalnız `unallocated_amount`,
+  `can_cancel`, `can_allocate` alanlarını kullanır. Form `Idempotency-Key` gönderir (`newIdempotencyKey`,
+  form başına bir kez), cari seçimi `PartnerPickerField`, `PaymentRoutes.createFor(customerId:, orderId:,
+  direction:)` / `context.pushNewPayment(...)` formu dolu açar (sipariş ve partner detayı "Tahsilat al").
+  Dağıtım tutarı taksitin para birimindedir. Liste filtreleri `logic/payment_filter.dart`, etiket/makbuz metni
+  `logic/payment_rules.dart` (testli). Çek/senet aksiyonları (tahsile ver, tahsil, karşılıksız, iade) ve
+  geçmişi `check_detail_page.dart` (`logic/check_lifecycle.dart`). Tahsilat takibi `/home/m/payments/collections`
+  (`CollectionsPage`, `GET /collections`; söz/not `logic/collection_rules.dart`). Temsilci kasası
+  `owner_user_id`; kendi kasası olan kullanıcı "Kasaya teslim et" ile aktarım yapar.
+  Kart taksit komisyonu: POS (`credit_card`) hesabı detayında taksit tablosu (`PosRatesCard`,
+  `GET/PUT /cash-accounts/:id/pos-rates`); formda "Kart" seçilince POS hesabı seçilir, taksit cipleri ve
+  komisyon/net/hesaba geçiş önizlemesi (`logic/card_terms.dart`, API `card_logic.go` ile aynı kural, testli)
+  çıkar, gövdeye `card_installments` gider. Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
   ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).
@@ -174,8 +188,8 @@ Kısa özet (bunları bozma):
 - Gönderim: API'deki `POST /push/send` (X-Admin-Key; e-postayla kullanıcının tüm
   cihazlarına başlık + mesaj). Ayrıntı: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme".
 - **Bildirim kutusu** `features/notifications` (`/home/notifications`, tercihler
-  `/home/notifications/prefs`). API olay bildirimlerini (şimdilik teklif imzalandı/reddedildi)
-  kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
+  `/home/notifications/prefs`). API olay bildirimlerini (teklif imzalandı/reddedildi, günlük rapor,
+  her gün 14:00 tahsilat hatırlatması `collection.reminder`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
 - **Dokununca yönlendirme:** `PushService.opened` (Android `onMessageOpenedApp` /
   `getInitialMessage`, ön planda SnackBar "Aç") `main.dart`'ta dinlenir ve
   `notificationLocation(...)` ile hedefe gidilir. Kutudaki kayıt da aynı fonksiyonu
@@ -185,6 +199,8 @@ Kısa özet (bunları bozma):
   (`data/daily_report.dart`). Hedef `target_type = report` ve id bildirimin kendi id'sidir
   (push'ta `notification_id`). Kayıt `/home/notifications/:id` (`DailyReportPage`) ile açılır.
   Bu rota `prefs`'ten sonra tanımlanır.
+- **Tahsilat hatırlatması** (`collection.reminder`): hedef `target_type = collections` (id yok,
+  `notification_target.dart` `_pageTargets`) → `PaymentRoutes.collections`. İçerik kaydın `data`'sında.
 - **Rozet:** global `UnreadBadgeCubit` (`main.dart`). Girişte, uygulama öne gelince,
   ön plan push'unda ve okundu işlemlerinden sonra güncellenir. Kabuktaki zil bunu gösterir.
 

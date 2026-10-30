@@ -2,40 +2,65 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../auth/data/models/user.dart';
+import '../../auth/logic/auth_cubit.dart';
 import '../data/payment_repository.dart';
 import '../logic/cash_account_cubit.dart';
 import '../logic/checks_cubit.dart' show checkDate;
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
+import 'widgets/pos_rates_card.dart';
 import 'widgets/transfer_dialog.dart';
 
 /// Kasa/hesap detayi: bakiye, odenen komisyon ozeti, "Hesaba aktar" ve
-/// hareketler (tahsilat, aktarim, komisyon gideri).
+/// hareketler (tahsilat, aktarim, komisyon gideri, cek/senet). Temsilci
+/// kasasinda sahibi "Kasaya teslim et" ile merkeze aktarir; sirket sahibi
+/// kasaya temsilci atar.
 class CashAccountDetailPage extends StatelessWidget {
-  const CashAccountDetailPage({super.key, required this.id, this.repository});
+  const CashAccountDetailPage(
+      {super.key, required this.id, this.repository, this.currentUser});
   final String id;
   final PaymentRepository? repository;
+
+  /// Oturumdaki kullanici (testte verilir; yoksa AuthCubit'ten).
+  final User? currentUser;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? PaymentRepository();
+    User? me = currentUser;
+    if (me == null) {
+      try {
+        me = context.read<AuthCubit>().state.user;
+      } catch (_) {}
+    }
     return BlocProvider(
       create: (_) => CashAccountCubit(repo, id),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<CashAccountCubit>().load(),
-        child: _View(repo: repo),
+        child: _View(repo: repo, me: me),
       ),
     );
   }
 }
 
+/// Kasayi temsilci olarak kullanici mi tutuyor (teslim butonu).
+bool canHandOver(Map<String, dynamic> account, String? userId) =>
+    userId != null &&
+    userId.isNotEmpty &&
+    '${account['owner_user_id'] ?? ''}' == userId &&
+    account['type'] == 'cash' &&
+    (parseNum(account['balance']) ?? 0) > 0.005;
+
 class _View extends StatelessWidget {
-  const _View({required this.repo});
+  const _View({required this.repo, this.me});
   final PaymentRepository repo;
+  final User? me;
 
   @override
   Widget build(BuildContext context) {
@@ -56,17 +81,61 @@ class _View extends StatelessWidget {
 
   /// [amount]: dolu gelecek tutar (vadesi dolan tahsilat). Verilmezse vadeli
   /// hesapta vadesi dolan toplam, digerlerinde tum bakiye.
+  /// [commissionRate]: vade satirindaki kart tahsilatinin orani (taksite gore).
   Future<void> _transfer(BuildContext context, CashAccountState s,
-      {double? amount}) async {
+      {double? amount, double? commissionRate}) async {
     amount ??= s.isTerm && s.maturedTotal > 0 ? s.maturedTotal : null;
     final ok = await showTransferDialog(context,
-        repo: repo, source: s.account, amount: amount);
+        repo: repo,
+        source: s.account,
+        amount: amount,
+        commissionRate: commissionRate);
     if (ok == true && context.mounted) {
       await context.read<CashAccountCubit>().load();
       if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Aktarım kaydedildi')));
       }
+    }
+  }
+
+  Future<void> _handOver(BuildContext context, CashAccountState s) async {
+    final ok = await showTransferDialog(context,
+        repo: repo, source: s.account, handover: true);
+    if (ok == true && context.mounted) {
+      await context.read<CashAccountCubit>().load();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Kasaya teslim edildi')));
+      }
+    }
+  }
+
+  /// Sirket sahibi: kasaya temsilci ata / kaldir.
+  Future<void> _assignOwner(BuildContext context, CashAccountState s) async {
+    final cubit = context.read<CashAccountCubit>();
+    List<Map<String, dynamic>> users;
+    try {
+      users = await repo.users();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (_) => _OwnerDialog(
+          users: users, current: (s.account['owner_user_id'] ?? '').toString()),
+    );
+    if (picked == null) return;
+    final err = await cubit.update({'owner_user_id': picked});
+    if (err == null) {
+      await cubit.load();
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
     }
   }
 
@@ -184,7 +253,14 @@ class _View extends StatelessWidget {
                 ]),
                 style: const TextStyle(fontSize: 13)),
           ],
-          if (s.canTransfer) ...[
+          if (canHandOver(a, me?.id)) ...[
+            const SizedBox(height: 14),
+            HanioButton('Kasaya teslim et',
+                key: const ValueKey('handover'),
+                icon: Icons.move_down,
+                expand: true,
+                onPressed: () => _handOver(context, s)),
+          ] else if (s.canTransfer) ...[
             const SizedBox(height: 14),
             HanioButton('Hesaba aktar',
                 icon: Icons.swap_horiz,
@@ -193,6 +269,28 @@ class _View extends StatelessWidget {
           ],
         ]),
       ),
+      if (type == 'cash' &&
+          (me?.role == 'owner' || '${a['owner_user_id'] ?? ''}'.isNotEmpty))
+        HanioSectionCard(
+          label: 'Kasa sahibi (temsilci)',
+          action: me?.role == 'owner'
+              ? TextButton(
+                  key: const ValueKey('assign-owner'),
+                  onPressed: () => _assignOwner(context, s),
+                  child: const Text('Değiştir'))
+              : null,
+          child: Text(
+            '${a['owner_user_id'] ?? ''}'.isEmpty
+                ? 'Atanmadı — tahsilatlar merkez kasa gibi işlenir.'
+                : '${a['owner_name'] ?? '—'} · bu kullanıcının tahsilatları varsayılan olarak bu kasaya girer.',
+            style: TextStyle(fontSize: 13.5, color: p.ink2),
+          ),
+        ),
+      if (type == 'credit_card')
+        PosRatesCard(
+            key: ValueKey('pos-${a['id']}'),
+            accountId: '${a['id']}',
+            repo: repo),
       if (s.isTerm) ...[
         HanioSectionLabel(
             'Vade takvimi${s.maturityDays > 0 ? ' · ${s.maturityDays} gün' : ''}'),
@@ -210,7 +308,8 @@ class _View extends StatelessWidget {
             currency: cur,
             onTransfer: s.canTransfer
                 ? () => _transfer(context, s,
-                    amount: (m['remaining'] as num?)?.toDouble())
+                    amount: (m['remaining'] as num?)?.toDouble(),
+                    commissionRate: parseNum(m['commission_rate']))
                 : null,
           ),
       ],
@@ -287,9 +386,12 @@ class _MaturityRow extends StatelessWidget {
       'transfer' => '← ${m['from_account_name'] ?? 'Aktarım'}',
       _ => (m['customer_name'] ?? 'Tahsilat').toString(),
     };
+    final inst = (m['installments'] as num?)?.toInt();
+    final commission = parseNum(m['commission']) ?? 0;
     final sub = [
       'Vade ${checkDate(m['due_date'])}',
       if (kind == 'payment') 'tahsilat ${checkDate(m['received_at'])}',
+      if (inst != null) inst <= 1 ? 'tek çekim' : '$inst taksit',
     ].join(' · ');
     final status = matured
         ? (days == 0 ? 'Vadesi bugün' : 'Vadesi doldu')
@@ -316,6 +418,10 @@ class _MaturityRow extends StatelessWidget {
                 color: p.onSurface)),
         if (remaining < amount - 0.005)
           Text('/ ${money(amount)}',
+              style: TextStyle(fontSize: 11, color: p.ink3)),
+        if (commission > 0.005)
+          Text('net ${money(m['net'])} · kom. ${money(commission)}',
+              key: const ValueKey('maturity-commission'),
               style: TextStyle(fontSize: 11, color: p.ink3)),
       ]),
       footer: Row(children: [
@@ -376,6 +482,14 @@ class _TxRow extends StatelessWidget {
       'payment' => (
           out ? Icons.north_east : Icons.south_west,
           out ? 'Ödeme' : 'Tahsilat',
+          out ? p.surfaceAlt : p.accentBg,
+          out ? p.ink2 : p.accentInk,
+        ),
+      'check' => (
+          Icons.receipt_outlined,
+          (tx['description'] ??
+                  (out ? 'Çek/senet çıkışı' : 'Çek/senet tahsili'))
+              .toString(),
           out ? p.surfaceAlt : p.accentBg,
           out ? p.ink2 : p.accentInk,
         ),
@@ -532,6 +646,53 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('İptal')),
         FilledButton(onPressed: _save, child: const Text('Kaydet')),
+      ],
+    );
+  }
+}
+
+/// Temsilci secimi: "" = kaldir. Vazgecilirse null.
+class _OwnerDialog extends StatefulWidget {
+  const _OwnerDialog({required this.users, required this.current});
+  final List<Map<String, dynamic>> users;
+  final String current;
+
+  @override
+  State<_OwnerDialog> createState() => _OwnerDialogState();
+}
+
+class _OwnerDialogState extends State<_OwnerDialog> {
+  late String _value = widget.current;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Kasa sahibi (temsilci)'),
+      content: SizedBox(
+        width: 380,
+        child: DropdownButtonFormField<String>(
+          key: const ValueKey('owner-dropdown'),
+          initialValue: _value,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Temsilci'),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('Yok (merkez kasa)')),
+            for (final u in widget.users)
+              DropdownMenuItem(
+                  value: '${u['id']}',
+                  child: Text('${u['name'] ?? u['email'] ?? ''}',
+                      overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: (v) => setState(() => _value = v ?? ''),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç')),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _value),
+            child: const Text('Kaydet')),
       ],
     );
   }

@@ -6,12 +6,16 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
+import '../logic/check_lifecycle.dart';
 import '../logic/checks_cubit.dart';
 import '../payments_module.dart';
+import 'checks_page.dart' show checkStatusTone;
+import 'widgets/check_action_dialog.dart';
 import 'widgets/check_attachments.dart';
 
-/// Cek/senet detayi: bilgiler, belgeler (foto/PDF), alindigi ve verildigi
-/// odemeler; portfoydeyse "Tedarikciye ver".
+/// Cek/senet detayi: bilgiler, yasam dongusu aksiyonlari (tahsile ver,
+/// tahsil edildi, karsiliksiz, iade), gecmis, belgeler (foto/PDF), alindigi
+/// ve verildigi odemeler; portfoydeyse "Tedarikciye ver".
 class CheckDetailPage extends StatelessWidget {
   const CheckDetailPage({super.key, required this.id, this.repository});
   final String id;
@@ -77,6 +81,18 @@ class _View extends StatelessWidget {
           'Ciro tarihi',
           checkDate(c['endorsed_at'])
         ),
+      if (status == 'deposited')
+        (
+          Icons.account_balance_outlined,
+          'Tahsile verildiği hesap',
+          str('deposit_account_name')
+        ),
+      if (status == 'collected' || status == 'bounced')
+        (
+          Icons.event_available_outlined,
+          status == 'collected' ? 'Tahsil tarihi' : 'Karşılıksız tarihi',
+          checkDate(c['settled_at'])
+        ),
     ].where((r) => r.$3.isNotEmpty).toList();
 
     return HanioBody(children: [
@@ -107,9 +123,7 @@ class _View extends StatelessWidget {
                             color: p.onSurface)),
                     const SizedBox(height: 4),
                     HanioChip(checkStatusLabels[status] ?? status,
-                        tone: status == 'in_portfolio'
-                            ? HanioTone.teal
-                            : HanioTone.neutral),
+                        tone: checkStatusTone(status)),
                   ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -133,6 +147,21 @@ class _View extends StatelessWidget {
                 expand: true,
                 onPressed: () => context.goEndorseCheck(id)),
           ],
+          if (s.actions.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final a in s.actions)
+                OutlinedButton.icon(
+                  key: ValueKey('check-action-$a'),
+                  style: a == 'bounce'
+                      ? OutlinedButton.styleFrom(foregroundColor: p.danger)
+                      : null,
+                  onPressed: () => _act(context, s, a),
+                  icon: Icon(_actionIcons[a] ?? Icons.check, size: 18),
+                  label: Text(checkActionLabels[a] ?? a),
+                ),
+            ]),
+          ],
         ]),
       ),
       HanioSectionCard(
@@ -146,6 +175,11 @@ class _View extends StatelessWidget {
                 divider: i != rows.length - 1),
         ]),
       ),
+      if (s.events.isNotEmpty)
+        HanioSectionCard(
+          label: 'Geçmiş',
+          child: CheckEventTimeline(events: s.events),
+        ),
       HanioSectionCard(
         label: 'Belgeler · ${s.attachments.length}',
         child: CheckAttachmentsField(
@@ -160,13 +194,27 @@ class _View extends StatelessWidget {
           label: 'Hareketler',
           child: Column(children: [
             if (s.payment != null)
-              _payRow(context, s.payment!, 'Tahsil edildi', Icons.south_west),
+              _payRow(
+                  context, s.payment!, 'Alındığı tahsilat', Icons.south_west),
             if (s.endorsedPayment != null)
               _payRow(context, s.endorsedPayment!, 'Tedarikçiye verildi',
                   Icons.north_east),
           ]),
         ),
     ]);
+  }
+
+  Future<void> _act(
+      BuildContext context, CheckDetailState s, String action) async {
+    final input = await showCheckActionDialog(context,
+        action: action, check: s.check, repo: repo);
+    if (input == null || !context.mounted) return;
+    final err = await context.read<CheckDetailCubit>().act(action,
+        accountId: input.accountId, date: input.date, note: input.note);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:
+            Text(err ?? '${checkActionLabels[action] ?? action}: kaydedildi')));
   }
 
   Future<void> _remove(BuildContext context, Map<String, dynamic> f) async {
@@ -214,5 +262,70 @@ class _View extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+const _actionIcons = {
+  'deposit': Icons.account_balance_outlined,
+  'collect': Icons.check_circle_outline,
+  'bounce': Icons.report_gmailerrorred_outlined,
+  'return': Icons.undo,
+};
+
+/// Yasam dongusu gecmisi: islem, tarih, kim, hangi hesap, not.
+class CheckEventTimeline extends StatelessWidget {
+  const CheckEventTimeline({super.key, required this.events});
+  final List<Map<String, dynamic>> events;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(children: [
+      for (var i = 0; i < events.length; i++)
+        Builder(builder: (_) {
+          final e = events[i];
+          final action = (e['action'] ?? '').toString();
+          final meta = [
+            checkDate(e['occurred_at']),
+            (e['user_name'] ?? '').toString(),
+            (e['account_name'] ?? '').toString(),
+          ].where((x) => x.isNotEmpty).join(' · ');
+          final note = (e['note'] ?? '').toString();
+          final bad = action == 'bounce' || action == 'cancel';
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Column(children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(top: 4),
+                  decoration: BoxDecoration(
+                      color: bad ? p.danger : p.primary,
+                      shape: BoxShape.circle),
+                ),
+              ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(checkEventLabels[action] ?? action,
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: p.onSurface)),
+                      if (meta.isNotEmpty)
+                        Text(meta,
+                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                      if (note.isNotEmpty)
+                        Text(note,
+                            style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                    ]),
+              ),
+            ]),
+          );
+        }),
+    ]);
   }
 }

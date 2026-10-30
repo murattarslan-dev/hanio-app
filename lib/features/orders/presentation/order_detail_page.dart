@@ -10,6 +10,7 @@ import '../../../core/widgets/page_action_bar.dart';
 import '../../../core/widgets/expired_lot_confirm.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
+import '../../payments/payments_module.dart';
 import '../../returns/returns_module.dart';
 import '../../signing/signing_module.dart';
 import '../data/order_repository.dart';
@@ -593,6 +594,11 @@ class _DetailView extends StatelessWidget {
         ]),
       ));
     }
+    final pay = _collectButton(context, o);
+    if (pay != null) {
+      children.add(const SizedBox(height: 8));
+      children.add(SizedBox(width: double.infinity, child: pay));
+    }
 
     // Not
     final notes = (o['notes'] ?? '').toString();
@@ -983,6 +989,10 @@ class _DetailView extends StatelessWidget {
               label:
                   Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)'),
             ),
+          if (_collectButton(context, o) case final pay?) ...[
+            const SizedBox(height: 8),
+            pay,
+          ],
           if (orderCanReturn(o)) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -1267,4 +1277,27 @@ class _DetailView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Borcu olan (onayli/teslim) sipariste tahsilat/odeme girisi: form siparisle
+/// dolu acilir (taksitleri secili). Kayit sonrasi siparis yenilenir.
+Widget? _collectButton(BuildContext context, Map<String, dynamic> o) {
+  final rem = o['remaining_amount'];
+  final remaining = rem is num ? rem.toDouble() : (parseNum(rem) ?? 0);
+  if (!orderOwesPayment((o['status'] ?? '').toString()) || remaining <= 0.005) {
+    return null;
+  }
+  final purchase = (o['direction'] ?? '') == 'purchase';
+  return FilledButton.icon(
+    key: const ValueKey('order-collect'),
+    onPressed: () async {
+      final cubit = context.read<OrderDetailCubit>();
+      final ok = await context.pushNewPayment(
+          orderId: '${o['id']}', direction: purchase ? 'out' : 'in');
+      if (ok == true) cubit.load();
+    },
+    icon: const Icon(Icons.payments_outlined, size: 18),
+    label: Text(purchase ? 'Ödeme yap' : 'Tahsilat al',
+        style: const TextStyle(fontWeight: FontWeight.w800)),
+  );
 }

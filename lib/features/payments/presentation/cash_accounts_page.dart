@@ -218,6 +218,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                         if (rate > 0)
                           _chip(p, 'Komisyon %${rateText(rate)}',
                               bg: p.dangerBg, fg: p.danger),
+                        if (cashOwnerLabel(a) case final owner?)
+                          _chip(p, owner, bg: p.surfaceAlt, fg: p.ink2),
                       ],
                     ),
                   ],
@@ -472,4 +474,12 @@ class _AccountFormState extends State<_AccountForm> {
       ],
     );
   }
+}
+
+/// Temsilci kasasi etiketi ("Temsilci: Ali"); sahipsiz kasada null.
+String? cashOwnerLabel(Map<String, dynamic> a) {
+  final id = (a['owner_user_id'] ?? '').toString();
+  if (id.isEmpty) return null;
+  final name = (a['owner_name'] ?? '').toString();
+  return 'Temsilci: ${name.isEmpty ? '—' : name}';
 }
