@@ -8,6 +8,13 @@ import 'package:hanio_app/features/notifications/notifications_module.dart';
 import 'package:hanio_app/features/orders/orders_module.dart';
 
 void main() {
+  test('tahsilat hatirlatmasi: kimliksiz hedef tahsilat takibini acar', () {
+    final t = notificationTargetFromData(
+        {'target_type': 'collections', 'notification_id': 'n1'});
+    expect(t, const NotificationTarget('collections', ''));
+    expect(notificationLocation(t), '/home/m/payments/collections');
+  });
+
   group('bildirim hedefi', () {
     test('siparis hedefi teklif detayina gider', () {
       final t = notificationTargetFromData(

@@ -77,3 +77,24 @@ String _trDate(String iso) {
   final p = iso.split('-');
   return p.length == 3 ? '${p[2]}.${p[1]}.${p[0]}' : iso;
 }
+
+/// Kartla tahsilat kosullari: "3 taksit · komisyon %5,2 (52,00 TRY) · hesaba
+/// geçiş 2026-11-29". Kart bilgisi yoksa bos.
+String cardTermsText(Map<String, dynamic> p) {
+  final n = (p['card_installments'] as num?)?.toInt();
+  if (n == null) return '';
+  final rate = _n(p['commission_rate']);
+  final rateS = rate == rate.roundToDouble()
+      ? rate.toStringAsFixed(0)
+      : rate
+          .toStringAsFixed(2)
+          .replaceAll(RegExp(r'0+$'), '')
+          .replaceAll('.', ',');
+  final parts = [
+    n <= 1 ? 'Tek çekim' : '$n taksit',
+    'komisyon %$rateS (${money(p['commission_amount'], currency: 'TRY')})',
+    if (p['value_date'] != null)
+      'hesaba geçiş ${p['value_date'].toString().split('T').first}',
+  ];
+  return parts.join(' · ');
+}

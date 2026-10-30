@@ -21,6 +21,7 @@ Future<bool?> showTransferDialog(
   required Map<String, dynamic> source,
   double? amount,
   bool handover = false,
+  double? commissionRate,
 }) =>
     showDialog<bool>(
         context: context,
@@ -28,6 +29,7 @@ Future<bool?> showTransferDialog(
             repo: repo,
             source: source,
             initialAmount: amount,
+            initialRate: commissionRate,
             handover: handover));
 
 /// Teslim hedefi olabilir mi: aktif, temsilci kasasi degil, kasa ya da banka.
@@ -43,12 +45,16 @@ class _TransferDialog extends StatefulWidget {
       {required this.repo,
       required this.source,
       this.initialAmount,
+      this.initialRate,
       this.handover = false});
   final PaymentRepository repo;
   final Map<String, dynamic> source;
 
   /// Baslangic tutari (orn. vadesi dolan tahsilatin kalani); yoksa tum bakiye.
   final double? initialAmount;
+
+  /// Baslangic komisyon orani (kart taksitli tahsilatin orani); yoksa hesabin.
+  final double? initialRate;
   final bool handover;
 
   @override
@@ -81,7 +87,8 @@ class _TransferDialogState extends State<_TransferDialog> {
     _amount.text = money(widget.initialAmount ?? _balance);
     _rate.text = widget.handover
         ? '0'
-        : rateText(parseNum(_src['commission_rate']) ?? 0);
+        : rateText(
+            widget.initialRate ?? parseNum(_src['commission_rate']) ?? 0);
     _loadTargets();
   }
 

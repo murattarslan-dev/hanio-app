@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:hanio_app/features/payments/data/payment_repository.dart';
+import 'package:hanio_app/features/payments/logic/card_terms.dart';
 import 'package:hanio_app/features/payments/logic/payment_filter.dart';
 
 /// Testler icin bellek ici [PaymentRepository]. Cagrilari kaydeder;
@@ -136,6 +137,17 @@ class MockPaymentRepository implements PaymentRepository {
               {
                 'check': {'id': id}
               });
+
+  // ---- POS taksit tablosu ----
+  Map<String, List<PosRate>> pos = {};
+
+  @override
+  Future<List<PosRate>> posRates(String accountId) =>
+      _run('posRates', [accountId], () => pos[accountId] ?? const <PosRate>[]);
+
+  @override
+  Future<List<PosRate>> savePosRates(String accountId, List<PosRate> rows) =>
+      _run('savePosRates', [accountId, rows], () => pos[accountId] = rows);
 
   // ---- tahsilat takibi ----
   List<Map<String, dynamic>> collectionItems = [];

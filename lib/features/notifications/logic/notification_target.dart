@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../orders/orders_module.dart';
+import '../../payments/payments_module.dart';
 import '../data/notification_item.dart';
 import '../notifications_module.dart';
 
@@ -10,7 +11,8 @@ import '../notifications_module.dart';
 class NotificationTarget {
   const NotificationTarget(this.type, this.id);
 
-  final String type; // order | report (id = bildirimin kendi id'si)
+  final String
+      type; // order | report (id = bildirimin kendi id'si) | collections (id yok)
   final String id;
 
   @override
@@ -21,11 +23,16 @@ class NotificationTarget {
   int get hashCode => Object.hash(type, id);
 }
 
+/// Kimligi olmayan (sayfa) hedefler: tahsilat hatirlatmasi -> tahsilat takibi.
+const _pageTargets = {'collections'};
+
 /// Push `data`'sindan ya da kayittan hedef; eksik/bos ise null.
 NotificationTarget? notificationTargetFrom(String? type, String? id) {
   final t = (type ?? '').trim();
   final i = (id ?? '').trim();
-  if (t.isEmpty || i.isEmpty) return null;
+  if (t.isEmpty) return null;
+  if (_pageTargets.contains(t)) return NotificationTarget(t, '');
+  if (i.isEmpty) return null;
   return NotificationTarget(t, i);
 }
 
@@ -54,6 +61,8 @@ String notificationLocation(NotificationTarget? t) {
       return OrderRoutes.detail(t!.id);
     case 'report':
       return NotificationRoutes.detail(t!.id);
+    case 'collections':
+      return PaymentRoutes.collections;
     default:
       return NotificationRoutes.list;
   }

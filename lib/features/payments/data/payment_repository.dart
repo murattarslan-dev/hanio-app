@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../core/config/env.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../logic/card_terms.dart';
 import '../logic/payment_filter.dart';
 
 List<Map<String, dynamic>> _maps(dynamic data) => ((data as List?) ?? const [])
@@ -180,6 +181,21 @@ class PaymentRepository {
       items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
       total: total
     );
+  }
+
+  /// POS (kredi karti) hesabinin taksit tablosu.
+  Future<List<PosRate>> posRates(String accountId) async {
+    final resp = await _dio.get('/cash-accounts/$accountId/pos-rates');
+    return [for (final e in _maps(resp.data['data'])) PosRate.fromJson(e)];
+  }
+
+  /// Tabloyu tumuyle degistirir (gecmis tahsilatlar etkilenmez).
+  Future<List<PosRate>> savePosRates(
+      String accountId, List<PosRate> rows) async {
+    final resp = await _dio.put('/cash-accounts/$accountId/pos-rates', data: {
+      'rates': [for (final r in rows) r.toJson()]
+    });
+    return [for (final e in _maps(resp.data['data'])) PosRate.fromJson(e)];
   }
 
   /// Vade takvimi: {items: [{kind, customer_name, received_at, due_date, amount,

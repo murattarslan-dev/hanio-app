@@ -5,6 +5,7 @@ const notificationKindLabels = {
   'sign.signed': 'Teklif imzalandı',
   'sign.declined': 'Teklif reddedildi',
   'report.daily': 'Günlük rapor',
+  'collection.reminder': 'Tahsilat hatırlatması',
 };
 
 const notificationKindHints = {
@@ -12,6 +13,8 @@ const notificationKindHints = {
   'sign.declined': 'Müşteri teklifi reddettiğinde',
   'report.daily':
       'Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler',
+  'collection.reminder':
+      'Her gün 14:00: bugünkü / geçmiş ödeme sözleri ve vadesi gelen çek/senetler (varsa)',
 };
 
 String notificationKindLabel(String kind) =>
@@ -25,6 +28,8 @@ IconData notificationKindIcon(String kind) {
       return Icons.cancel_outlined;
     case 'report.daily':
       return Icons.summarize_outlined;
+    case 'collection.reminder':
+      return Icons.event_note_outlined;
     default:
       return Icons.notifications_outlined;
   }

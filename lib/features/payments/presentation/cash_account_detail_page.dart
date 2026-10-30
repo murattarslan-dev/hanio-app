@@ -14,6 +14,7 @@ import '../logic/cash_account_cubit.dart';
 import '../logic/checks_cubit.dart' show checkDate;
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
+import 'widgets/pos_rates_card.dart';
 import 'widgets/transfer_dialog.dart';
 
 /// Kasa/hesap detayi: bakiye, odenen komisyon ozeti, "Hesaba aktar" ve
@@ -80,11 +81,15 @@ class _View extends StatelessWidget {
 
   /// [amount]: dolu gelecek tutar (vadesi dolan tahsilat). Verilmezse vadeli
   /// hesapta vadesi dolan toplam, digerlerinde tum bakiye.
+  /// [commissionRate]: vade satirindaki kart tahsilatinin orani (taksite gore).
   Future<void> _transfer(BuildContext context, CashAccountState s,
-      {double? amount}) async {
+      {double? amount, double? commissionRate}) async {
     amount ??= s.isTerm && s.maturedTotal > 0 ? s.maturedTotal : null;
     final ok = await showTransferDialog(context,
-        repo: repo, source: s.account, amount: amount);
+        repo: repo,
+        source: s.account,
+        amount: amount,
+        commissionRate: commissionRate);
     if (ok == true && context.mounted) {
       await context.read<CashAccountCubit>().load();
       if (context.mounted) {
@@ -281,6 +286,11 @@ class _View extends StatelessWidget {
             style: TextStyle(fontSize: 13.5, color: p.ink2),
           ),
         ),
+      if (type == 'credit_card')
+        PosRatesCard(
+            key: ValueKey('pos-${a['id']}'),
+            accountId: '${a['id']}',
+            repo: repo),
       if (s.isTerm) ...[
         HanioSectionLabel(
             'Vade takvimi${s.maturityDays > 0 ? ' · ${s.maturityDays} gün' : ''}'),
@@ -298,7 +308,8 @@ class _View extends StatelessWidget {
             currency: cur,
             onTransfer: s.canTransfer
                 ? () => _transfer(context, s,
-                    amount: (m['remaining'] as num?)?.toDouble())
+                    amount: (m['remaining'] as num?)?.toDouble(),
+                    commissionRate: parseNum(m['commission_rate']))
                 : null,
           ),
       ],
@@ -375,9 +386,12 @@ class _MaturityRow extends StatelessWidget {
       'transfer' => '← ${m['from_account_name'] ?? 'Aktarım'}',
       _ => (m['customer_name'] ?? 'Tahsilat').toString(),
     };
+    final inst = (m['installments'] as num?)?.toInt();
+    final commission = parseNum(m['commission']) ?? 0;
     final sub = [
       'Vade ${checkDate(m['due_date'])}',
       if (kind == 'payment') 'tahsilat ${checkDate(m['received_at'])}',
+      if (inst != null) inst <= 1 ? 'tek çekim' : '$inst taksit',
     ].join(' · ');
     final status = matured
         ? (days == 0 ? 'Vadesi bugün' : 'Vadesi doldu')
@@ -404,6 +418,10 @@ class _MaturityRow extends StatelessWidget {
                 color: p.onSurface)),
         if (remaining < amount - 0.005)
           Text('/ ${money(amount)}',
+              style: TextStyle(fontSize: 11, color: p.ink3)),
+        if (commission > 0.005)
+          Text('net ${money(m['net'])} · kom. ${money(commission)}',
+              key: const ValueKey('maturity-commission'),
               style: TextStyle(fontSize: 11, color: p.ink3)),
       ]),
       footer: Row(children: [

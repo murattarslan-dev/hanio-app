@@ -200,6 +200,7 @@ class _DetailView extends StatelessWidget {
         ('Kaydeden', pay['user_name']),
         ('Tarih', (pay['received_at'] ?? '').toString().split('T').first),
         ('Referans', pay['reference_no']),
+        if (pay['card_installments'] != null) ('Kart', cardTermsText(pay)),
         ('Not', pay['note']),
       ]),
     );

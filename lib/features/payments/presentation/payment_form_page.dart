@@ -7,7 +7,9 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/partner_picker.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
+import '../logic/card_terms.dart';
 import '../logic/payment_rules.dart' show newIdempotencyKey;
+import '../logic/transfer_math.dart' show rateText;
 import '../payments_module.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
 import '../logic/checks_cubit.dart' show checkDate, dueText;
@@ -73,6 +75,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   final _fxC = TextEditingController();
   Map<String, double> _rates = const {};
   String? _accountId;
+
+  /// Kartla tahsilatta POS hesabinin taksit tablosu ve secilen taksit.
+  List<PosRate> _posRates = const [];
+  String? _posRatesFor;
+  int _installments = 1;
   DateTime _receivedAt = DateTime.now();
   final _refC = TextEditingController();
   final _noteC = TextEditingController();
@@ -93,6 +100,47 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   bool _loadingNotes = false;
 
   bool get _isNote => _method == 'check' || _method == 'promissory_note';
+
+  Map<String, dynamic>? get _account {
+    for (final a in _accounts) {
+      if ('${a['id']}' == _accountId) return a;
+    }
+    return null;
+  }
+
+  /// Kartla tahsilat POS hesabina: taksit secimi ve komisyon onizlemesi.
+  bool get _isCardPos =>
+      _direction == 'in' &&
+      _method == 'credit_card' &&
+      _account?['type'] == 'credit_card';
+
+  CardPreview? get _cardPreview => cardPreview(
+        rates: _posRates,
+        installments: _installments,
+        accountRate: parseNum(_account?['commission_rate']) ?? 0,
+        accountDays: (_account?['maturity_days'] as num?)?.toInt() ?? 0,
+        amount: _amount * (_currency == 'TRY' ? 1 : _fxRate),
+        date: _receivedAt,
+      );
+
+  /// Secili POS hesabinin taksit tablosunu (bir kez) yukler.
+  Future<void> _loadPosRates() async {
+    final id = _accountId;
+    if (!_isCardPos || id == null || _posRatesFor == id) return;
+    _posRatesFor = id;
+    try {
+      final rates = await _repo.posRates(id);
+      if (!mounted || _accountId != id) return;
+      setState(() {
+        _posRates = rates;
+        if (!cardInstallmentOptions(rates).contains(_installments)) {
+          _installments = 1;
+        }
+      });
+    } catch (_) {
+      _posRatesFor = null;
+    }
+  }
 
   /// Odemede cek/senet: portfoydeki senetler tedarikciye verilir (ciro).
   bool get _endorseMode => _direction == 'out' && _isNote;
@@ -240,12 +288,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (direction != null) _direction = direction;
       if (method != null) _method = method;
       _selectedNotes.clear();
+      // Kartla tahsilat POS hesabina girer: secili hesap POS degilse ilk POS.
+      if (method == 'credit_card' &&
+          _direction == 'in' &&
+          _account?['type'] != 'credit_card') {
+        final pos = _accounts.where((a) => a['type'] == 'credit_card');
+        if (pos.isNotEmpty) _accountId = '${pos.first['id']}';
+      }
     });
     // Yon degisince acik taksitler de degisir (tahsilat: satis, odeme: alis).
     if (dirChanged && _customerId != null) {
       await _onCustomer(_customerId, name: _customerName);
     }
     if (_endorseMode) await _loadEndorsable();
+    await _loadPosRates();
   }
 
   Future<void> _loadEndorsable() async {
@@ -370,6 +426,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
       if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
       if (allocations.isNotEmpty) 'allocations': allocations,
+      if (_isCardPos) 'card_installments': _installments,
       'auto_allocate': _autoAllocate,
       if (_isNote && !_endorseMode)
         'check': {
@@ -727,6 +784,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DropdownButtonFormField<String>(
+                  // Hesap programla degisince (Kart -> POS) alan da yenilensin.
+                  key: ValueKey('account-$_accountId'),
                   initialValue: _accountId,
                   isExpanded: true,
                   decoration: _dec(hint: 'Seçilmedi'),
@@ -738,7 +797,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                           value: a['id'].toString(),
                           child: Text((a['name'] ?? '').toString())),
                   ],
-                  onChanged: (v) => setState(() => _accountId = v),
+                  onChanged: (v) {
+                    setState(() => _accountId = v);
+                    _loadPosRates();
+                  },
                 ),
                 if (_accounts.isEmpty)
                   Padding(
@@ -749,6 +811,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               ],
             ),
           ),
+        if (_isCardPos) ...[
+          const SizedBox(height: 12),
+          _cardSection(),
+        ],
         const SizedBox(height: 12),
 
         // Tarih
@@ -972,6 +1038,48 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         Expanded(
             child: Text(text,
                 style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
+      ]),
+    );
+  }
+
+  /// Taksit cipleri + komisyon, net ve hesaba gecis gunu onizlemesi.
+  Widget _cardSection() {
+    final p = context.palette;
+    final pv = _cardPreview;
+    return _labeled(
+      'Taksit',
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final n in cardInstallmentOptions(_posRates))
+            _pill(
+              label: installmentLabel(n),
+              selected: _installments == n,
+              onTap: () => setState(() => _installments = n),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        if (pv == null)
+          _hintBox('Bu taksit POS tablosunda tanımlı değil.')
+        else
+          Container(
+            key: const ValueKey('card-preview'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+                color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+            child: Text(
+              'Komisyon %${rateText(pv.rate)} · ${money(pv.commission, currency: 'TRY')}\n'
+              'Hesaba geçecek ${money(pv.net, currency: 'TRY')} · ${checkDate(pv.valueDate.toIso8601String())}',
+              style: TextStyle(fontSize: 13, color: p.ink2, height: 1.4),
+            ),
+          ),
+        if (_posRates.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+                'Taksit tablosu yok; hesabın varsayılan oranıyla tek çekim. Tablo: Kasalar → POS hesabı.',
+                style: TextStyle(fontSize: 12, color: p.ink3)),
+          ),
       ]),
     );
   }
