@@ -61,42 +61,60 @@ class _DetailView extends StatelessWidget {
     if (context.mounted) context.read<WarehouseDetailCubit>().load();
   }
 
-  Future<void> _delete(BuildContext context) async {
+  /// Depo silinmez: pasife alinir (stok ve hareket gecmisi korunur) ya da
+  /// yeniden aktif edilir. Stogu olan depo pasife alinamaz (API reddeder).
+  Future<void> _toggleActive(BuildContext context, bool active) async {
     final p = context.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu depo kalıcı olarak silinecek.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: p.danger),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    if (!context.mounted) return;
-    final err = await context.read<WarehouseDetailCubit>().remove();
-    if (!context.mounted) return;
-    if (err == null) {
-      context.goWarehouses();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    if (active) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Depo pasife alınsın mı?'),
+          content: const Text(
+              'Pasif depoya giriş, çıkış, transfer ve sayım yapılamaz; seçim listelerinde görünmez. '
+              'Stok ve hareket geçmişi korunur, istediğiniz zaman yeniden aktif edebilirsiniz.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Vazgeç')),
+            FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: p.danger),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Pasife al')),
+          ],
+        ),
+      );
+      if (ok != true || !context.mounted) return;
     }
+    final err = await context.read<WarehouseDetailCubit>().setActive(!active);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            err ?? (active ? 'Depo pasife alındı' : 'Depo yeniden aktif'))));
   }
 
-  Future<void> _stockOp(BuildContext context, Map<String, String> names) async {
+  Future<void> _stockOp(BuildContext context, Map<String, String> names,
+      {String type = 'out'}) async {
     final ok = await showDialog<bool>(
         context: context,
-        builder: (_) => StockOpDialog(warehouseId: id, names: names));
+        builder: (_) =>
+            StockOpDialog(warehouseId: id, names: names, initialType: type));
     if (ok == true && context.mounted) {
       context.read<WarehouseDetailCubit>().load();
       context.read<WarehouseReportCubit>().load();
+    }
+  }
+
+  /// Yeni sayim acar (depoda acik sayim varsa API reddeder) ve sayim ekranina gider.
+  Future<void> _count(BuildContext context) async {
+    try {
+      final countId = await WarehouseRepository().createCount(id);
+      if (!context.mounted) return;
+      context.goStockCountDetail(countId);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
     }
   }
 
@@ -115,8 +133,11 @@ class _DetailView extends StatelessWidget {
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(context, state.warehouse)),
                 IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _delete(context)),
+                    tooltip: state.active ? 'Pasife al' : 'Aktif et',
+                    icon: Icon(state.active
+                        ? Icons.archive_outlined
+                        : Icons.unarchive_outlined),
+                    onPressed: () => _toggleActive(context, state.active)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
@@ -166,7 +187,7 @@ class _DetailView extends StatelessWidget {
         .fold<double>(0, (s, e) => s + (parseNum(e['quantity']) ?? 0));
     final low = state.stocks.where(isLowStock).length;
 
-    final head = _headerCard(context, w, type, city);
+    final head = _headerCard(context, w, type, city, active: state.active);
     final kpis = HanioKpiGrid(tiles: [
       HanioKpiTile(label: 'Ürün Çeşidi', value: '${state.stocks.length}'),
       HanioKpiTile(label: 'Toplam Miktar', value: qty(totalQty)),
@@ -174,11 +195,19 @@ class _DetailView extends StatelessWidget {
           label: 'Kritik Stok',
           value: '$low',
           valueColor: low > 0 ? context.palette.danger : null),
+      HanioKpiTile(
+          label: 'SKT ≤ 30 gün',
+          value: state.expired > 0
+              ? '${state.expiring} (${state.expired} geçmiş)'
+              : '${state.expiring}',
+          valueColor: state.expiring > 0 ? context.palette.danger : null),
+      HanioKpiTile(
+          label: 'Stok Değeri', value: money(state.stockValue, currency: '₺')),
       HanioKpiTile(label: 'Bölge', value: city.isEmpty ? '—' : city),
     ]);
     final ops = _stockOpsCard(context, state);
     final info = _infoCard(context, w, type, city);
-    final stocks = WarehouseStocksCard(stocks: state.stocks);
+    final stocks = WarehouseStocksCard(warehouseId: id, stocks: state.stocks);
     final moves = WarehouseMovementsCard(
       warehouseId: id,
       movements: state.movements,
@@ -277,7 +306,8 @@ class _DetailView extends StatelessWidget {
   }
 
   Widget _headerCard(
-      BuildContext context, Map<String, dynamic> w, String type, String city) {
+      BuildContext context, Map<String, dynamic> w, String type, String city,
+      {required bool active}) {
     final p = context.palette;
     return Container(
       decoration: _cardDeco(context),
@@ -313,6 +343,10 @@ class _DetailView extends StatelessWidget {
               ]),
         ),
         const SizedBox(width: 10),
+        if (!active) ...[
+          const HanioChip('Pasif', tone: HanioTone.danger),
+          const SizedBox(width: 6),
+        ],
         _chip(context, warehouseTypeLabels[type] ?? type),
       ]),
     );
@@ -332,6 +366,23 @@ class _DetailView extends StatelessWidget {
 
   Widget _stockOpsCard(BuildContext context, WarehouseDetailState state) {
     final p = context.palette;
+    if (!state.active) {
+      return Container(
+        decoration: _cardDeco(context),
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          Icon(Icons.archive_outlined, color: p.ink3),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('Depo pasif: stok işlemi yapılamaz.',
+                style: TextStyle(fontSize: 13.5, color: p.ink2)),
+          ),
+          TextButton(
+              onPressed: () => _toggleActive(context, false),
+              child: const Text('Aktif et')),
+        ]),
+      );
+    }
     return Container(
       decoration: _cardDeco(context),
       padding: const EdgeInsets.all(16),
@@ -346,10 +397,10 @@ class _DetailView extends StatelessWidget {
           Expanded(
             child: _opButton(
               context,
-              icon: Icons.arrow_downward,
+              icon: Icons.move_to_inbox_outlined,
               label: 'Giriş',
               primary: true,
-              onTap: () => _stockOp(context, state.names),
+              onTap: () => context.goNewStockReceipt(warehouseId: id),
             ),
           ),
           const SizedBox(width: 10),
@@ -361,6 +412,42 @@ class _DetailView extends StatelessWidget {
               primary: false,
               onTap: () => _stockOp(context, state.names),
             ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: _opButton(
+              context,
+              icon: Icons.swap_horiz,
+              label: 'Transfer',
+              primary: false,
+              onTap: () => _stockOp(context, state.names, type: 'transfer'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _opButton(
+              context,
+              icon: Icons.fact_check_outlined,
+              label: 'Sayım',
+              primary: false,
+              onTap: () => _count(context),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          TextButton.icon(
+            onPressed: () => context.goStockExpiring(warehouseId: id),
+            icon: const Icon(Icons.event_busy_outlined, size: 18),
+            label: const Text('SKT yaklaşan'),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: () => context.goStockReceipts(),
+            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+            label: const Text('Giriş belgeleri'),
           ),
         ]),
       ]),

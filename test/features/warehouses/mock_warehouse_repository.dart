@@ -58,7 +58,21 @@ class MockWarehouseRepository implements WarehouseRepository {
       _run('productNames', [], () => names);
 
   @override
-  Future<void> delete(String id) => _run('delete', [id], () {});
+  Future<void> deactivate(String id) => _run('deactivate', [id], () {
+        warehouse = {...warehouse, 'is_active': false};
+      });
+
+  @override
+  Future<void> activate(String id) => _run('activate', [id], () {
+        warehouse = {...warehouse, 'is_active': true};
+      });
+
+  ({int total, int expired}) expiring = (total: 0, expired: 0);
+
+  @override
+  Future<({int total, int expired})> expiringCount(String id,
+          {int days = 30}) =>
+      _run('expiringCount', [id, days], () => expiring);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

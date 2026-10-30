@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/format.dart';
 import '../../../entitlements/entitlements_module.dart';
+import '../../../stock/stock_module.dart';
+
+/// Depodaki partileri getirir (GET /stock/lots): {lots, serials, lotless}.
+typedef LotLoader = Future<Map<String, dynamic>> Function(
+    String warehouseId, String productId);
 
 /// Teslimat sonucu: satirlar + teslimatin GERCEKTE oldugu tarih + teslim alan
 /// kisi (hekim). Tarih gecmise alinabilir; stok hareketi de siparisin teslim
@@ -25,6 +30,8 @@ class DeliverDialog extends StatefulWidget {
     this.categoryProducts = const {},
     this.contacts = const [],
     this.purchase = false,
+    this.loadLots,
+    this.defaultWarehouseId,
   });
 
   final List<Map<String, dynamic>> items;
@@ -38,6 +45,12 @@ class DeliverDialog extends StatefulWidget {
   /// Musterinin yetkili kisileri (teslim alan hekim).
   final List<Map<String, dynamic>> contacts;
   final bool purchase;
+
+  /// Satista FEFO onerisi icin (verilmezse "FEFO" dugmesi yok).
+  final LotLoader? loadLots;
+
+  /// Siparisin deposu (listede varsa varsayilan secilir).
+  final String? defaultWarehouseId;
 
   @override
   State<DeliverDialog> createState() => _DeliverDialogState();
@@ -80,8 +93,9 @@ class _DeliverDialogState extends State<DeliverDialog> {
   @override
   void initState() {
     super.initState();
-    final firstWh =
-        widget.warehouses.isNotEmpty ? widget.warehouses.keys.first : null;
+    final firstWh = widget.warehouses.containsKey(widget.defaultWarehouseId)
+        ? widget.defaultWarehouseId
+        : (widget.warehouses.isNotEmpty ? widget.warehouses.keys.first : null);
     _lines = widget.items.map((it) {
       final l = _LineState(it);
       final rem = l.remaining;
@@ -111,6 +125,39 @@ class _DeliverDialogState extends State<DeliverDialog> {
 
   void _snack(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  /// FEFO onerisi: secili depodaki partilerden SKT'si en yakin (gecmisler
+  /// haric) olanlarla seri/lot girisini doldurur.
+  Future<String?> _suggest(_LineState l) async {
+    final pid = l.isCategory ? l.productId : '${l.item['product_id']}';
+    if (l.warehouseId == null || pid == null) return 'Önce ürün ve depo seçin';
+    try {
+      final d = await widget.loadLots!(l.warehouseId!, pid);
+      final today = DateTime.now();
+      if (l.serial.tracking == 'serial') {
+        final serials = [
+          for (final e in (d['serials'] as List? ?? const []))
+            if (e['expired'] != true) '${e['serial_no']}'
+        ].take(l.qty.toInt()).toList();
+        if (serials.isEmpty) return 'Bu depoda stokta seri yok';
+        l.serial.fillSerials(serials);
+        return '${serials.length} seri önerildi (SKT\'si en yakın)';
+      }
+      final lots = [
+        for (final e in (d['lots'] as List? ?? const []))
+          LotBalance.fromJson(Map<String, dynamic>.from(e as Map))
+      ];
+      final picks = suggestFefo(lots, l.qty, today: today);
+      if (picks.isEmpty) return 'Bu depoda uygun parti yok';
+      l.serial.fillLots(picks);
+      final got = picks.fold<double>(0, (a, e) => a + e.quantity);
+      return got + 0.00005 < l.qty
+          ? 'Partilerde ${qty(got)} var; kalan ${qty(l.qty - got)} için parti girin'
+          : 'FEFO: ${picks.map((e) => e.lotNo).join(', ')}';
+    } catch (_) {
+      return 'Partiler alınamadı';
+    }
+  }
 
   @override
   void dispose() {
@@ -336,7 +383,10 @@ class _DeliverDialogState extends State<DeliverDialog> {
             SerialEntry(
                 controller: l.serial,
                 quantity: l.qty,
-                required: !widget.purchase),
+                required: !widget.purchase,
+                onSuggest: widget.purchase || widget.loadLots == null
+                    ? null
+                    : () => _suggest(l)),
         ]),
       ),
     );

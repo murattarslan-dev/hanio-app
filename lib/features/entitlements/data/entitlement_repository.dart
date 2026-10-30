@@ -93,7 +93,8 @@ class EntitlementRepository {
 
   /// Depolar: id -> ad.
   Future<Map<String, String>> warehouses() async {
-    final resp = await _dio.get('/warehouses', queryParameters: {'limit': 200});
+    final resp = await _dio
+        .get('/warehouses', queryParameters: {'limit': 200, 'active': 'true'});
     return {
       for (final w in _list(resp)) '${w['id']}': (w['name'] ?? '').toString()
     };

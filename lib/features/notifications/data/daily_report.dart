@@ -11,6 +11,9 @@ class DailyReport {
     this.overdueCount = 0,
     this.dueAmount = 0,
     this.payments = const [],
+    this.expiringCount = 0,
+    this.expiredCount = 0,
+    this.expiring = const [],
   });
 
   final DateTime? day;
@@ -23,9 +26,15 @@ class DailyReport {
   final double dueAmount; // TRY karsiligi
   final List<ReportPayment> payments;
 
+  /// SKT'si 30 gun icinde dolacak / dolmus stoktaki parti-seri satirlari.
+  final int expiringCount;
+  final int expiredCount;
+  final List<ReportExpiring> expiring;
+
   /// Listede gosterilenden fazlasi var mi (API ilk 5'i gonderir).
   bool get moreVisits => visitsTotal > visits.length;
   bool get morePayments => dueCount > payments.length;
+  bool get moreExpiring => expiringCount > expiring.length;
 
   factory DailyReport.fromJson(Map<String, dynamic> j) {
     List<Map<String, dynamic>> list(Object? v) => [
@@ -42,6 +51,9 @@ class DailyReport {
       overdueCount: _int(j['overdue_count']),
       dueAmount: _num(j['due_amount']),
       payments: list(j['payments']).map(ReportPayment.fromJson).toList(),
+      expiringCount: _int(j['expiring_count']),
+      expiredCount: _int(j['expired_count']),
+      expiring: list(j['expiring']).map(ReportExpiring.fromJson).toList(),
     );
   }
 }
@@ -108,3 +120,34 @@ class ReportPayment {
 
 int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 double _num(Object? v) => (v as num?)?.toDouble() ?? 0;
+
+class ReportExpiring {
+  const ReportExpiring(
+      {this.product = '',
+      this.warehouse = '',
+      this.lotNo = '',
+      this.serialNo = '',
+      this.expiry,
+      this.quantity = 0,
+      this.unit = '',
+      this.daysLeft = 0});
+  final String product;
+  final String warehouse;
+  final String lotNo;
+  final String serialNo;
+  final DateTime? expiry;
+  final double quantity;
+  final String unit;
+  final int daysLeft; // gecmisse eksi
+
+  factory ReportExpiring.fromJson(Map<String, dynamic> j) => ReportExpiring(
+        product: '${j['product'] ?? ''}',
+        warehouse: '${j['warehouse'] ?? ''}',
+        lotNo: '${j['lot_no'] ?? ''}',
+        serialNo: '${j['serial_no'] ?? ''}',
+        expiry: DateTime.tryParse('${j['expiry_date'] ?? ''}'),
+        quantity: _num(j['quantity']),
+        unit: '${j['unit'] ?? ''}',
+        daysLeft: _int(j['days_left']),
+      );
+}

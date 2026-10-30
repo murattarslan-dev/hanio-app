@@ -84,8 +84,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   Future<void> _load() async {
     try {
-      final res =
-          await Future.wait([_repo.warehouseNames(), _repo.cashAccounts()]);
+      final res = await Future.wait(
+          [_repo.warehouseNames(activeOnly: true), _repo.cashAccounts()]);
       final cid = widget.customerId;
       String? name;
       if (cid != null) {
