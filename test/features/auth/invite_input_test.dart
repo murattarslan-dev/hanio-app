@@ -32,4 +32,21 @@ void main() {
     expect(resumeLocation(u), '/home/m/orders');
     expect(loginLocationFor(u), '/login?from=%2Fhome%2Fm%2Forders');
   });
+
+  test('davet linki splash uzerinden davet sayfasina varir', () {
+    final link = Uri.parse('/invite?email=ali%40firma.com');
+    final splash = Uri.parse(splashLocationFor(link));
+    expect(splash.path, AuthRoutes.splash);
+    expect(loginLocationFor(splash), '/invite?email=ali%40firma.com');
+    // Oturum varsa davet sayfasi degil ana sayfa.
+    expect(resumeLocation(splash), '/home');
+  });
+
+  test('splash next yalniz oturumsuz sayfalari kabul eder', () {
+    expect(loginLocationFor(Uri.parse('/splash?next=%2Fhome%2Fx')), '/login');
+    expect(
+        loginLocationFor(Uri.parse('/splash?next=%2F%2Fevil.com')), '/login');
+    expect(loginLocationFor(Uri.parse('/splash?from=%2Fhome%2Fm%2Forders')),
+        '/login?from=%2Fhome%2Fm%2Forders');
+  });
 }
