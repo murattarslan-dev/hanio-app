@@ -199,6 +199,51 @@ void main() {
       expect(r.visitsTotal, 0);
       expect(r.payments, isEmpty);
       expect(r.moreVisits, isFalse);
+      expect(r.checks, isEmpty);
+      expect(r.promises, isEmpty);
+      expect(r.checksDueCount, 0);
+      expect(r.moreChecks, isFalse);
+    });
+
+    test('cek/senet ve odeme sozu alanlari ayrisir', () {
+      final r = DailyReport.fromJson({
+        'day': '2026-10-30',
+        'checks_due_count': 3,
+        'checks_due_amount': 4500.5,
+        'checks': [
+          {
+            'id': 'c1',
+            'kind': 'promissory_note',
+            'no': 'S-1',
+            'customer': 'Acme',
+            'due_date': '2026-10-30',
+            'amount': 1500,
+            'status': 'deposited'
+          },
+        ],
+        'promises': [
+          {
+            'customer_id': 'cu1',
+            'customer': 'Acme',
+            'date': '2026-10-28',
+            'amount': 2000,
+            'user': 'Ayse',
+            'late': true
+          },
+        ],
+      });
+      expect(r.checksDueCount, 3);
+      expect(r.checksDueAmount, 4500.5);
+      expect(r.moreChecks, isTrue);
+      final c = r.checks.single;
+      expect([c.id, c.kind, c.no, c.status],
+          ['c1', 'promissory_note', 'S-1', 'deposited']);
+      expect(c.dueDate, DateTime(2026, 10, 30));
+      final pr = r.promises.single;
+      expect(pr.customerId, 'cu1');
+      expect(pr.late, isTrue);
+      expect(pr.amount, 2000);
+      expect(pr.date, DateTime(2026, 10, 28));
     });
   });
 }

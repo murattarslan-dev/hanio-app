@@ -4,8 +4,10 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/partner_picker.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
+import '../logic/payment_rules.dart' show newIdempotencyKey;
 import '../payments_module.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
 import '../logic/checks_cubit.dart' show checkDate, dueText;
@@ -14,8 +16,21 @@ import 'widgets/check_attachments.dart';
 class PaymentFormPage extends StatefulWidget {
   /// [endorseCheckId]: portfoydeki bu cek/senedi tedarikciye vermek icin
   /// form "Odeme" + ilgili yontem + senet secili acilir.
-  const PaymentFormPage({super.key, this.endorseCheckId, this.repository});
+  const PaymentFormPage(
+      {super.key,
+      this.endorseCheckId,
+      this.customerId,
+      this.orderId,
+      this.direction,
+      this.repository});
   final String? endorseCheckId;
+
+  /// On secili cari / siparis (siparis detayi, partner detayi, takip).
+  final String? customerId;
+  final String? orderId;
+
+  /// in | out (verilmezse tahsilat).
+  final String? direction;
 
   /// Verilmezse API'ye giden [PaymentRepository] (testte mock).
   final PaymentRepository? repository;
@@ -30,6 +45,9 @@ class _Alloc {
   _Alloc(this.inst);
   double get remaining =>
       (inst['remaining'] is num) ? (inst['remaining'] as num).toDouble() : 0;
+
+  /// Taksitin (siparisin) para birimi; dagitim tutari bu birimdedir.
+  String get currency => (inst['currency'] ?? 'TRY').toString();
   double get amount => double.tryParse(unformatInput(amountC.text)) ?? 0;
   void dispose() => amountC.dispose();
 }
@@ -37,11 +55,17 @@ class _Alloc {
 class _PaymentFormPageState extends State<PaymentFormPage> {
   late final PaymentRepository _repo = widget.repository ?? PaymentRepository();
 
-  Map<String, String> _partners = {};
   List<Map<String, dynamic>> _accounts = const [];
   bool _loading = true;
 
+  /// Ayni formun tekrar gonderimi ikinci kayit acmasin (API Idempotency-Key).
+  final String _idemKey = newIdempotencyKey();
+
+  /// Secilen tutarlardan arta kalani en eski vadeli taksitlere bagla (API).
+  bool _autoAllocate = true;
+
   String? _customerId;
+  String? _customerName;
   String _direction = 'in'; // in (tahsilat) | out (odeme)
   final _amountC = TextEditingController();
   String _method = 'cash';
@@ -85,21 +109,33 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   Future<void> _load() async {
     try {
-      final p = await _repo.partnerNames();
+      if (widget.direction == 'out') _direction = 'out';
       final acc = await _repo.cashAccounts();
+      // Temsilcinin kendi kasasi varsa o onsecilir.
+      List<Map<String, dynamic>> mine = const [];
+      try {
+        mine = await _repo.cashAccounts(mine: true);
+      } catch (_) {}
       Map<String, double> rates = const {};
       try {
         rates = await _repo.latestRates();
       } catch (_) {}
       if (!mounted) return;
       setState(() {
-        _partners = p;
         // Cek/senet portfoyu otomatik yonetilir (API); kasa seciminde gosterilmez.
         _accounts = acc.where((a) => a['type'] != 'check_portfolio').toList();
         _rates = rates;
-        if (_accounts.isNotEmpty) _accountId = _accounts.first['id'].toString();
+        final own = mine.where((a) =>
+            a['type'] != 'check_portfolio' &&
+            _accounts.any((x) => '${x['id']}' == '${a['id']}'));
+        if (own.isNotEmpty) {
+          _accountId = own.first['id'].toString();
+        } else if (_accounts.isNotEmpty) {
+          _accountId = _accounts.first['id'].toString();
+        }
         _loading = false;
       });
+      await _prefill();
       final eid = widget.endorseCheckId;
       if (eid != null) {
         final d = await _repo.checkDetail(eid);
@@ -116,6 +152,38 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!mounted) return;
       setState(() => _loading = false);
       _snack(apiErrorMessage(e));
+    }
+  }
+
+  /// Siparis / cari ile acilan form: cari, yon ve siparisin taksitleri dolu gelir.
+  Future<void> _prefill() async {
+    String? cid = widget.customerId;
+    final oid = widget.orderId;
+    if (oid != null) {
+      final o = await _repo.order(oid);
+      cid ??= o['customer_id']?.toString();
+      if (o['direction'] == 'purchase') _direction = 'out';
+      final cur = (o['currency'] ?? '').toString();
+      if (cur.isNotEmpty) _onCurrency(cur);
+    }
+    if (cid == null || cid.isEmpty) return;
+    String name = '';
+    try {
+      name = ((await _repo.partner(cid))['name'] ?? '').toString();
+    } catch (_) {}
+    if (!mounted) return;
+    await _onCustomer(cid, name: name);
+    if (oid == null || !mounted) return;
+    // Siparisin kalan taksitleri: tutar = toplam kalan, once onlara dagit.
+    final mineAllocs = _allocs.where((a) => '${a.inst['order_id']}' == oid);
+    final total = mineAllocs.fold<double>(0, (s, a) => s + a.remaining);
+    if (total > 0) {
+      _amountC.text = numToInput(double.parse(total.toStringAsFixed(2)));
+      for (final a in mineAllocs) {
+        a.amountC.text =
+            numToInput(double.parse(a.remaining.toStringAsFixed(2)));
+      }
+      setState(() {});
     }
   }
 
@@ -167,11 +235,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   /// Yon/yontem degisince: ciro modunda portfoydeki uygun senetleri getir.
   Future<void> _setMode({String? direction, String? method}) async {
+    final dirChanged = direction != null && direction != _direction;
     setState(() {
       if (direction != null) _direction = direction;
       if (method != null) _method = method;
       _selectedNotes.clear();
     });
+    // Yon degisince acik taksitler de degisir (tahsilat: satis, odeme: alis).
+    if (dirChanged && _customerId != null) {
+      await _onCustomer(_customerId, name: _customerName);
+    }
     if (_endorseMode) await _loadEndorsable();
   }
 
@@ -195,9 +268,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   double get _allocated => _allocs.fold(0, (s, a) => s + a.amount);
 
-  Future<void> _onCustomer(String? id) async {
+  Future<void> _onCustomer(String? id, {String? name}) async {
     setState(() {
       _customerId = id;
+      _customerName = name;
       _loadingInst = true;
       for (final a in _allocs) {
         a.dispose();
@@ -209,7 +283,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       return;
     }
     try {
-      final insts = await _repo.openInstallments(id);
+      final insts = await _repo.openInstallments(id, direction: _direction);
       if (!mounted) return;
       setState(() {
         _allocs = insts.map((e) => _Alloc(e)).toList();
@@ -296,6 +370,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
       if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
       if (allocations.isNotEmpty) 'allocations': allocations,
+      'auto_allocate': _autoAllocate,
       if (_isNote && !_endorseMode)
         'check': {
           if (_checkNoC.text.trim().isNotEmpty)
@@ -315,8 +390,13 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
     setState(() => _submitting = true);
     try {
-      await _repo.create(body);
-      if (mounted) context.goPayments();
+      await _repo.create(body, idempotencyKey: _idemKey);
+      if (!mounted) return;
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+      } else {
+        context.goPayments();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -568,17 +648,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         // Partner
         _labeled(
           _direction == 'out' ? 'Tedarikçi' : 'Müşteri',
-          DropdownButtonFormField<String>(
-            initialValue: _customerId,
-            isExpanded: true,
-            decoration: _dec(hint: 'Seçin…'),
-            items: [
-              for (final e in _partners.entries)
-                DropdownMenuItem(
-                    value: e.key,
-                    child: Text(e.value.isEmpty ? e.key : e.value)),
-            ],
-            onChanged: _onCustomer,
+          PartnerPickerField(
+            key: ValueKey('partner-$_direction'),
+            name: _customerName,
+            title: _direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç',
+            search: (q) => _repo.searchPartners(
+                q: q, role: _direction == 'out' ? 'supplier' : 'customer'),
+            onPicked: (m) =>
+                _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
           ),
         ),
         const SizedBox(height: 12),
@@ -706,8 +783,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             ),
         ]),
         const SizedBox(height: 8),
+        _autoSwitch(),
+        const SizedBox(height: 4),
         if (_customerId == null)
-          _hintBox('Önce müşteri seç.')
+          _hintBox(
+              _direction == 'out' ? 'Önce tedarikçi seç.' : 'Önce müşteri seç.')
         else if (_loadingInst)
           const Padding(
               padding: EdgeInsets.all(8), child: LinearProgressIndicator())
@@ -943,13 +1023,35 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                     color: p.onSurface)),
             const SizedBox(height: 3),
             Text(
-                'Vade: $due  ·  Kalan: ${money(a.remaining, currency: _currency)}',
+                'Vade: $due  ·  Kalan: ${money(a.remaining, currency: a.currency)}',
                 style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),
         const SizedBox(width: 10),
-        SizedBox(width: 120, child: _numField(a.amountC, 'Ödenecek')),
+        SizedBox(
+            width: 120,
+            child: _numField(a.amountC, 'Ödenecek (${a.currency})')),
       ]),
+    );
+  }
+
+  /// "Kalani otomatik dagit": secilen dagitimlardan arta kalan tutar API'de
+  /// carinin acik taksitlerine en eski vadeden baslayarak baglanir.
+  Widget _autoSwitch() {
+    final p = context.palette;
+    return SwitchListTile.adaptive(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      value: _autoAllocate,
+      onChanged: (v) => setState(() => _autoAllocate = v),
+      title: Text('Kalanı otomatik dağıt (en eski vade)',
+          style: TextStyle(
+              fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+      subtitle: Text(
+          _autoAllocate
+              ? 'Dağıtılmayan tutar en eski vadeli açık taksitlere bağlanır.'
+              : 'Dağıtılmayan tutar avans olarak açıkta kalır.',
+          style: TextStyle(fontSize: 12, color: p.ink3)),
     );
   }
 }

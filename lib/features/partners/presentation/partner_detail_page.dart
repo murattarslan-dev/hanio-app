@@ -11,6 +11,7 @@ import '../../../core/widgets/location_picker.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../entitlements/entitlements_module.dart';
 import '../../orders/orders_module.dart';
+import '../../payments/payments_module.dart';
 import '../data/partner_insights.dart';
 import '../data/partner_overdue.dart';
 import '../data/partner_repository.dart';
@@ -181,6 +182,7 @@ class _View extends StatelessWidget {
           overdue: s.overdue.isNotEmpty,
           onToggleActive: () => _toggleActive(context, s.partner)),
       _kpis(context, s, columns: 2),
+      _collectActions(context, s),
       if (s.overdue.isNotEmpty)
         PartnerOverdueCard(
             overdue: s.overdue,
@@ -206,12 +208,42 @@ class _View extends StatelessWidget {
     ]);
   }
 
+  /// Tahsilat girisi (form bu cariyle dolu acilir) ve tahsilat takibi.
+  /// Yalniz tedarikci olan partnerde odeme (out) formu acilir.
+  Widget _collectActions(BuildContext context, PartnerDetailState s) {
+    final supplierOnly = !_isCustomer(s) && s.partner['is_supplier'] == true;
+    return Row(children: [
+      Expanded(
+        child: FilledButton.icon(
+          key: const ValueKey('partner-collect'),
+          onPressed: () async {
+            final cubit = context.read<PartnerDetailCubit>();
+            final ok = await context.pushNewPayment(
+                customerId: id, direction: supplierOnly ? 'out' : null);
+            if (ok == true) cubit.load();
+          },
+          icon: const Icon(Icons.payments_outlined, size: 18),
+          label: Text(supplierOnly ? 'Ödeme yap' : 'Tahsilat al'),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: OutlinedButton.icon(
+          onPressed: () => context.goCollections(),
+          icon: const Icon(Icons.event_note_outlined, size: 18),
+          label: const Text('Tahsilat takibi'),
+        ),
+      ),
+    ]);
+  }
+
   /// Haklar karti yalniz musteri rolundeki partnerlerde (tedarikcide anlamsiz).
   static bool _isCustomer(PartnerDetailState s) =>
       s.partner['is_customer'] != false;
 
   Widget _web(BuildContext context, PartnerDetailState s) {
     final left = <Widget>[
+      _collectActions(context, s),
       if (s.overdue.isNotEmpty)
         PartnerOverdueCard(
             overdue: s.overdue,

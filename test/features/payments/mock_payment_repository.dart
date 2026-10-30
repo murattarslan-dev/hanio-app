@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:hanio_app/features/payments/data/payment_repository.dart';
+import 'package:hanio_app/features/payments/logic/payment_filter.dart';
 
 /// Testler icin bellek ici [PaymentRepository]. Cagrilari kaydeder;
 /// [failOn] icindeki metotlar hata firlatir.
@@ -36,31 +37,162 @@ class MockPaymentRepository implements PaymentRepository {
   }
 
   @override
-  Future<Map<String, String>> partnerNames() =>
-      _run('partnerNames', [], () => partners);
+  Future<List<Map<String, dynamic>>> searchPartners(
+          {String q = '', String role = 'customer'}) =>
+      _run('searchPartners', [q, role], () {
+        return [
+          for (final e in partners.entries)
+            if (q.isEmpty || e.value.toLowerCase().contains(q.toLowerCase()))
+              {'id': e.key, 'name': e.value}
+        ];
+      });
 
   @override
-  Future<List<Map<String, dynamic>>> cashAccounts() =>
-      _run('cashAccounts', [], () => accounts);
+  Future<Map<String, dynamic>> partner(String id) =>
+      _run('partner', [id], () => {'id': id, 'name': partners[id] ?? ''});
+
+  /// Siparis on doldurma: id -> siparis.
+  Map<String, Map<String, dynamic>> orders = {};
+
+  @override
+  Future<Map<String, dynamic>> order(String id) =>
+      _run('order', [id], () => orders[id] ?? {'id': id});
+
+  List<Map<String, dynamic>> users_ = [];
+
+  @override
+  Future<List<Map<String, dynamic>>> users() => _run('users', [], () => users_);
+
+  @override
+  Future<List<Map<String, dynamic>>> cashAccounts({bool mine = false}) =>
+      _run('cashAccounts', [mine], () {
+        if (!mine) return accounts;
+        return accounts.where((a) => a['mine'] == true).toList();
+      });
+
+  // ---- tahsilat listesi / detay ----
+  List<Map<String, dynamic>> payments = [];
+  Map<String, dynamic> summaryData = {
+    'totals': {'in': 0, 'out': 0, 'count': 0, 'unallocated': 0},
+    'net': 0,
+    'by_method': [],
+    'by_account': [],
+    'cancelled_count': 0,
+  };
+
+  @override
+  Future<({List<Map<String, dynamic>> items, int total})> list(
+          {PaymentFilter filter = const PaymentFilter(),
+          String? customerId,
+          int page = 1,
+          int limit = 20}) =>
+      _run('list', [filter, customerId, page],
+          () => (items: payments, total: payments.length));
+
+  @override
+  Future<Map<String, dynamic>> summary(
+          {PaymentFilter filter = const PaymentFilter()}) =>
+      _run('summary', [filter], () => summaryData);
+
+  @override
+  Future<Map<String, dynamic>> detail(String id) =>
+      _run('detail', [id], () => details[id] ?? {'id': id});
+
+  @override
+  Future<Map<String, dynamic>> cancel(String id, {String? reason}) => _run(
+      'cancel',
+      [id, reason],
+      () => {...?details[id], 'status': 'cancelled', 'can_cancel': false});
+
+  @override
+  Future<Map<String, dynamic>> allocate(String id,
+          {bool auto = false, List<Map<String, dynamic>>? allocations}) =>
+      _run(
+          'allocate',
+          [id, auto, allocations],
+          () => {
+                ...?details[id],
+                'unallocated_amount': 0,
+                'can_allocate': false
+              });
+
+  @override
+  Future<Map<String, dynamic>> releaseAllocation(
+          String id, String allocationId) =>
+      _run('releaseAllocation', [id, allocationId], () => details[id] ?? {});
+
+  @override
+  Future<String> receiptUrl(String id) =>
+      _run('receiptUrl', [id], () => 'https://api.test/receipt/$id');
+
+  @override
+  Future<Map<String, dynamic>> checkAction(String id, String action,
+          {String? accountId, DateTime? date, String? note}) =>
+      _run(
+          'checkAction',
+          [id, action, accountId, note],
+          () =>
+              details[id] ??
+              {
+                'check': {'id': id}
+              });
+
+  // ---- tahsilat takibi ----
+  List<Map<String, dynamic>> collectionItems = [];
+  Map<String, dynamic> collectionTotals = {};
+  Map<String, List<Map<String, dynamic>>> notes = {};
+
+  @override
+  Future<({List<Map<String, dynamic>> items, Map<String, dynamic> totals})>
+      collections({String? bucket, String? q, bool mine = false}) => _run(
+          'collections',
+          [bucket, q, mine],
+          () => (items: collectionItems, totals: collectionTotals));
+
+  @override
+  Future<List<Map<String, dynamic>>> collectionNotes(String customerId) =>
+      _run('collectionNotes', [customerId], () => notes[customerId] ?? []);
+
+  @override
+  Future<void> createCollectionNote(Map<String, dynamic> body) =>
+      _run('createCollectionNote', [body], () {});
+
+  @override
+  Future<void> updateCollectionNote(String id, String status) =>
+      _run('updateCollectionNote', [id, status], () {});
 
   @override
   Future<Map<String, double>> latestRates() =>
       _run('latestRates', [], () => {'USD': 40, 'EUR': 50});
 
-  @override
-  Future<List<Map<String, dynamic>>> openInstallments(String customerId) =>
-      _run('openInstallments', [customerId], () => <Map<String, dynamic>>[]);
+  /// customerId -> acik taksitler.
+  Map<String, List<Map<String, dynamic>>> installments = {};
 
   @override
-  Future<Map<String, dynamic>> create(Map<String, dynamic> body) =>
-      _run('create', [body], () => {'id': 'p-new', ...body});
+  Future<List<Map<String, dynamic>>> openInstallments(String customerId,
+          {String? direction, String? orderId}) =>
+      _run('openInstallments', [customerId, direction, orderId],
+          () => installments[customerId] ?? <Map<String, dynamic>>[]);
+
+  /// Son create cagrisinin Idempotency-Key'i.
+  String? lastIdempotencyKey;
+
+  @override
+  Future<Map<String, dynamic>> create(Map<String, dynamic> body,
+          {String? idempotencyKey}) =>
+      _run('create', [body], () {
+        lastIdempotencyKey = idempotencyKey;
+        return {'id': 'p-new', ...body};
+      });
 
   @override
   Future<List<Map<String, dynamic>>> checks(
           {String? status, String? kind, bool endorsable = false}) =>
       _run('checks', [status, kind, endorsable], () {
         return checkList.where((c) {
-          if (status != null && status.isNotEmpty && c['status'] != status) {
+          if (status != null &&
+              status.isNotEmpty &&
+              !status.split(',').contains(c['status'])) {
             return false;
           }
           if (kind != null && kind.isNotEmpty && c['kind'] != kind) {

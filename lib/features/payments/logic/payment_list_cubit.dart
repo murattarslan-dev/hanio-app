@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
 import '../data/payment_repository.dart';
+import 'payment_filter.dart';
 
 enum PaymentListStatus { loading, loaded, error }
 
@@ -10,7 +11,8 @@ class PaymentListState extends Equatable {
   const PaymentListState({
     this.status = PaymentListStatus.loading,
     this.items = const [],
-    this.names = const {},
+    this.filter = const PaymentFilter(),
+    this.summary,
     this.page = 1,
     this.pageSize = 20,
     this.total = 0,
@@ -19,7 +21,10 @@ class PaymentListState extends Equatable {
 
   final PaymentListStatus status;
   final List<Map<String, dynamic>> items;
-  final Map<String, String> names;
+  final PaymentFilter filter;
+
+  /// Gun sonu / donem ozeti (GET /payments/summary). Yuklenemezse null.
+  final Map<String, dynamic>? summary;
   final int page;
   final int pageSize;
   final int total;
@@ -30,7 +35,8 @@ class PaymentListState extends Equatable {
   PaymentListState copyWith({
     PaymentListStatus? status,
     List<Map<String, dynamic>>? items,
-    Map<String, String>? names,
+    PaymentFilter? filter,
+    Map<String, dynamic>? Function()? summary,
     int? page,
     int? total,
     String? error,
@@ -38,7 +44,8 @@ class PaymentListState extends Equatable {
       PaymentListState(
         status: status ?? this.status,
         items: items ?? this.items,
-        names: names ?? this.names,
+        filter: filter ?? this.filter,
+        summary: summary != null ? summary() : this.summary,
         page: page ?? this.page,
         pageSize: pageSize,
         total: total ?? this.total,
@@ -47,35 +54,58 @@ class PaymentListState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [status, items, names, page, pageSize, total, error];
+      [status, items, filter, summary, page, pageSize, total, error];
 }
 
 class PaymentListCubit extends Cubit<PaymentListState> {
-  PaymentListCubit(this._repo) : super(const PaymentListState()) {
+  PaymentListCubit(this._repo, {DateTime Function()? now})
+      : _now = now ?? DateTime.now,
+        super(const PaymentListState()) {
     load();
   }
 
   final PaymentRepository _repo;
+  final DateTime Function() _now;
+
+  /// Ozetin donemi: filtrede tarih varsa o, yoksa bugun (gun sonu).
+  PaymentFilter get summaryFilter {
+    final f = state.filter;
+    if (f.from != null || f.to != null) return f;
+    final t = PaymentFilter.today(_now());
+    return f.copyWith(from: () => t.from, to: () => t.to);
+  }
+
+  /// Ozet bugune mi ait (karttaki baslik).
+  bool get summaryIsToday =>
+      state.filter.from == null && state.filter.to == null;
 
   Future<void> load() async {
     emit(state.copyWith(status: PaymentListStatus.loading));
     try {
-      final r = await _repo.list(page: state.page, limit: state.pageSize);
-      Map<String, String> names = state.names;
-      if (names.isEmpty) {
-        try {
-          names = await _repo.partnerNames();
-        } catch (_) {}
-      }
+      final r = await _repo.list(
+          filter: state.filter, page: state.page, limit: state.pageSize);
+      Map<String, dynamic>? sum;
+      try {
+        sum = await _repo.summary(filter: summaryFilter);
+      } catch (_) {}
+      if (isClosed) return;
       emit(state.copyWith(
           status: PaymentListStatus.loaded,
           items: r.items,
           total: r.total,
-          names: names));
+          summary: () => sum));
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(
           status: PaymentListStatus.error, error: apiErrorMessage(e)));
     }
+  }
+
+  /// Filtre degisince ilk sayfadan yeniden yukler.
+  void setFilter(PaymentFilter f) {
+    if (f == state.filter) return;
+    emit(state.copyWith(filter: f, page: 1));
+    load();
   }
 
   void setPage(int p) {

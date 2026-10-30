@@ -138,6 +138,7 @@ String _shellTitleFor(String loc) {
     '/home/sessions': 'Oturumlar',
     '/home/privacy-notice': 'KVKK Aydınlatma Metni',
     '/home/m/payments/cash-accounts': 'Kasalar',
+    PaymentRoutes.collections: 'Tahsilat Takibi',
     '/home/stock-movements': 'Depo Hareketleri',
     '/home/survey-questions': 'Anket Soruları',
     ReturnRoutes.create: 'İade Oluştur',
@@ -324,7 +325,12 @@ class _MenuSheet extends StatelessWidget {
 
   static const _quick = [
     (Icons.location_on_outlined, 'Ziyaret gir', VisitRoutes.list),
-    (Icons.account_balance_wallet_outlined, 'Ödeme al', PaymentRoutes.create),
+    (
+      Icons.account_balance_wallet_outlined,
+      'Tahsilat al',
+      PaymentRoutes.create
+    ),
+    (Icons.event_note_outlined, 'Tahsilat takibi', PaymentRoutes.collections),
     (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
     (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
     (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),

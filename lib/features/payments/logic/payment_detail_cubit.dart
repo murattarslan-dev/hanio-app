@@ -10,17 +10,33 @@ class PaymentDetailState extends Equatable {
   const PaymentDetailState({
     this.status = PaymentDetailStatus.loading,
     this.payment = const {},
-    this.customerName = '',
+    this.busy = false,
     this.error,
   });
 
   final PaymentDetailStatus status;
+
+  /// GET /payments/:id: customer_name, account_name, user_name, allocations,
+  /// checks, unallocated_amount, can_cancel, cancel_block, can_allocate.
   final Map<String, dynamic> payment;
-  final String customerName;
+
+  /// Iptal / dagitim islemi suruyor (dugmeler kilitli).
+  final bool busy;
   final String? error;
 
+  PaymentDetailState copyWith(
+          {PaymentDetailStatus? status,
+          Map<String, dynamic>? payment,
+          bool? busy}) =>
+      PaymentDetailState(
+        status: status ?? this.status,
+        payment: payment ?? this.payment,
+        busy: busy ?? this.busy,
+        error: error,
+      );
+
   @override
-  List<Object?> get props => [status, payment, customerName, error];
+  List<Object?> get props => [status, payment, busy, error];
 }
 
 class PaymentDetailCubit extends Cubit<PaymentDetailState> {
@@ -31,25 +47,49 @@ class PaymentDetailCubit extends Cubit<PaymentDetailState> {
   final PaymentRepository _repo;
   final String id;
 
+  PaymentRepository get repository => _repo;
+
   Future<void> load() async {
-    emit(const PaymentDetailState(status: PaymentDetailStatus.loading));
+    if (state.status != PaymentDetailStatus.loaded) {
+      emit(const PaymentDetailState(status: PaymentDetailStatus.loading));
+    }
     try {
       final payment = await _repo.detail(id);
-      String name = '';
-      final cid = (payment['customer_id'] ?? '').toString();
-      if (cid.isNotEmpty) {
-        try {
-          final names = await _repo.partnerNames();
-          name = names[cid] ?? '';
-        } catch (_) {}
-      }
+      if (isClosed) return;
       emit(PaymentDetailState(
-          status: PaymentDetailStatus.loaded,
-          payment: payment,
-          customerName: name));
+          status: PaymentDetailStatus.loaded, payment: payment));
     } catch (e) {
+      if (isClosed) return;
       emit(PaymentDetailState(
           status: PaymentDetailStatus.error, error: apiErrorMessage(e)));
     }
   }
+
+  /// Islem yanit olarak guncel kaydi doner; basarida null, hatada mesaj.
+  Future<String?> _run(Future<Map<String, dynamic>> Function() op) async {
+    if (state.busy) return null;
+    emit(state.copyWith(busy: true));
+    try {
+      final p = await op();
+      if (isClosed) return null;
+      emit(state.copyWith(
+          busy: false,
+          payment: p.containsKey('id') ? p : {...state.payment, ...p}));
+      return null;
+    } catch (e) {
+      if (!isClosed) emit(state.copyWith(busy: false));
+      return apiErrorMessage(e);
+    }
+  }
+
+  /// Ters kayitla iptal.
+  Future<String?> cancel(String reason) =>
+      _run(() => _repo.cancel(id, reason: reason.trim()));
+
+  /// Acikta kalan tutari en eski vadeli taksitlere bagla.
+  Future<String?> allocateAuto() => _run(() => _repo.allocate(id, auto: true));
+
+  /// Dagitimi coz (tutar acikta kalir).
+  Future<String?> release(String allocationId) =>
+      _run(() => _repo.releaseAllocation(id, allocationId));
 }

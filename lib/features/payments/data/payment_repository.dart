@@ -2,60 +2,149 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/config/env.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../logic/payment_filter.dart';
+
+List<Map<String, dynamic>> _maps(dynamic data) => ((data as List?) ?? const [])
+    .map((e) => Map<String, dynamic>.from(e as Map))
+    .toList();
 
 class PaymentRepository {
   final Dio _dio = sl<DioClient>().dio;
 
+  /// Liste: satirda code, customer_name, account_name, user_name,
+  /// unallocated_amount. Filtreler [PaymentFilter]'dan.
   Future<({List<Map<String, dynamic>> items, int total})> list(
-      {String? customerId, int page = 1, int limit = 20}) async {
+      {PaymentFilter filter = const PaymentFilter(),
+      String? customerId,
+      int page = 1,
+      int limit = 20}) async {
     final resp = await _dio.get('/payments', queryParameters: {
       'page': page,
       'limit': limit,
+      ...filter.query(),
       if (customerId != null && customerId.isNotEmpty)
         'customer_id': customerId,
     });
-    final data = (resp.data['data'] as List?) ?? const [];
+    final data = _maps(resp.data['data']);
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;
-    return (
-      items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
-      total: total
-    );
+    return (items: data, total: total);
   }
 
+  /// Gun sonu / donem ozeti: {totals:{in,out,count,unallocated}, net,
+  /// by_method:[{direction,method,count,amount}], by_account, cancelled_count}.
+  Future<Map<String, dynamic>> summary(
+      {PaymentFilter filter = const PaymentFilter()}) async {
+    final resp =
+        await _dio.get('/payments/summary', queryParameters: filter.query());
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Detay: allocations (order_code, seq, due_date, amount, payment_amount),
+  /// checks, unallocated_amount, can_cancel, cancel_block, can_allocate.
   Future<Map<String, dynamic>> detail(String id) async {
     final resp = await _dio.get('/payments/$id');
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  Future<Map<String, dynamic>> create(Map<String, dynamic> body) async {
-    final resp = await _dio.post('/payments', data: body);
+  /// [idempotencyKey]: ayni formun tekrar gonderimi (cift dokunma, zayif
+  /// baglanti) ikinci kayit acmaz; API ilk kaydi doner.
+  Future<Map<String, dynamic>> create(Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    final resp = await _dio.post('/payments',
+        data: body,
+        options: Options(headers: {
+          if (idempotencyKey != null) 'Idempotency-Key': idempotencyKey,
+        }));
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  /// Musterinin acik (odenmemis) taksitleri.
-  Future<List<Map<String, dynamic>>> openInstallments(String customerId) async {
-    final resp = await _dio.get('/wallet/open-installments',
-        queryParameters: {'customer_id': customerId});
-    final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  /// Ters kayitla iptal (owner ya da kaydi giren).
+  Future<Map<String, dynamic>> cancel(String id, {String? reason}) async {
+    final resp = await _dio.post('/payments/$id/cancel',
+        data: {if (reason != null && reason.isNotEmpty) 'reason': reason});
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
-  Future<Map<String, String>> partnerNames() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
-    final data = (resp.data['data'] as List?) ?? const [];
-    return {
-      for (final e in data)
-        (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
-    };
+  /// Acikta kalan tutari taksitlere bagla: [auto] = FIFO, ya da secilenler
+  /// (tutar taksit para biriminde).
+  Future<Map<String, dynamic>> allocate(String id,
+      {bool auto = false, List<Map<String, dynamic>>? allocations}) async {
+    final resp = await _dio.post('/payments/$id/allocations', data: {
+      if (auto) 'auto': true,
+      if (allocations != null) 'allocations': allocations,
+    });
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  Future<Map<String, dynamic>> releaseAllocation(
+      String id, String allocationId) async {
+    final resp = await _dio.delete('/payments/$id/allocations/$allocationId');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Yazdirilabilir makbuzun tam adresi (10 dakika gecerli).
+  Future<String> receiptUrl(String id) async {
+    final resp = await _dio.post('/payments/$id/receipt-link');
+    final path = (resp.data['data']?['path'] ?? '').toString();
+    final api = Uri.parse(Env.baseUrl);
+    return api
+        .replace(
+            path: path.split('?').first,
+            query: path.contains('?') ? path.split('?').last : null)
+        .toString();
+  }
+
+  /// Carinin acik (odenmemis) taksitleri. [direction]: in (tahsilat -> satis
+  /// taksitleri) | out (odeme -> alis taksitleri). [orderId]: yalniz o siparis.
+  Future<List<Map<String, dynamic>>> openInstallments(String customerId,
+      {String? direction, String? orderId}) async {
+    final resp = await _dio.get('/wallet/open-installments', queryParameters: {
+      'customer_id': customerId,
+      if (direction != null) 'direction': direction,
+      if (orderId != null) 'order_id': orderId,
+    });
+    return _maps(resp.data['data']);
+  }
+
+  /// Aramali partner secici icin (sunucuda arar). role: customer | supplier.
+  Future<List<Map<String, dynamic>>> searchPartners(
+      {String q = '', String role = 'customer'}) async {
+    final resp = await _dio.get('/customers', queryParameters: {
+      'limit': 50,
+      'active': true,
+      'role': role,
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+    });
+    return _maps(resp.data['data']);
+  }
+
+  /// Tek partner (on secili partnerin adi icin).
+  Future<Map<String, dynamic>> partner(String id) async {
+    final resp = await _dio.get('/customers/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Siparis ozeti (on doldurma: musteri + yon).
+  Future<Map<String, dynamic>> order(String id) async {
+    final resp = await _dio.get('/orders/$id');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Sirket kullanicilari (temsilci kasasi sahibi / filtre).
+  Future<List<Map<String, dynamic>>> users() async {
+    final resp = await _dio.get('/companies/users');
+    return _maps(resp.data['data']);
   }
 
   // ---- kasalar ----
-  Future<List<Map<String, dynamic>>> cashAccounts() async {
-    final resp = await _dio.get('/cash-accounts');
-    final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  /// [mine]: yalniz kullanicinin kendi (temsilci) kasalari. Satirda owner_name.
+  Future<List<Map<String, dynamic>>> cashAccounts({bool mine = false}) async {
+    final resp = await _dio
+        .get('/cash-accounts', queryParameters: {if (mine) 'mine': '1'});
+    return _maps(resp.data['data']);
   }
 
   Future<void> createCashAccount(Map<String, dynamic> body) async =>
@@ -113,8 +202,9 @@ class PaymentRepository {
 
   // ---- cek/senet portfoyu ----
 
-  /// Portfoy listesi. [endorsable]: yalniz tedarikciye verilebilenler
-  /// (portfoyde + vadesi gelmemis). Vadesi en yakin once.
+  /// Portfoy listesi. [status]: tek ya da virgulle birden fazla.
+  /// [endorsable]: yalniz tedarikciye verilebilenler (portfoyde + vadesi
+  /// gelmemis). Vadesi en yakin once.
   Future<List<Map<String, dynamic>>> checks(
       {String? status, String? kind, bool endorsable = false}) async {
     final resp = await _dio.get('/checks', queryParameters: {
@@ -126,11 +216,53 @@ class PaymentRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  /// {check, attachments, payment?, endorsed_payment?}
+  /// {check, attachments, events, actions, payment?, endorsed_payment?}
   Future<Map<String, dynamic>> checkDetail(String id) async {
     final resp = await _dio.get('/checks/$id');
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
+
+  /// Yasam dongusu: deposit | collect | bounce | return. Doner: guncel detay.
+  Future<Map<String, dynamic>> checkAction(String id, String action,
+      {String? accountId, DateTime? date, String? note}) async {
+    final resp = await _dio.post('/checks/$id/$action', data: {
+      if (accountId != null) 'account_id': accountId,
+      if (date != null) 'date': date.toIso8601String().split('T').first,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  // ---- tahsilat takibi ----
+
+  /// Carilerin acik alacaklari. Doner: (items, totals). [bucket]: overdue |
+  /// today | week | 0_30 | 31_60 | 60_plus | promise | late_promise.
+  Future<({List<Map<String, dynamic>> items, Map<String, dynamic> totals})>
+      collections({String? bucket, String? q, bool mine = false}) async {
+    final resp = await _dio.get('/collections', queryParameters: {
+      if (bucket != null && bucket.isNotEmpty) 'bucket': bucket,
+      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+      if (mine) 'mine': '1',
+    });
+    return (
+      items: _maps(resp.data['data']),
+      totals: Map<String, dynamic>.from(
+          (resp.data['meta']?['totals'] as Map?) ?? const {}),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> collectionNotes(String customerId) async {
+    final resp = await _dio.get('/collections/customers/$customerId/notes');
+    return _maps(resp.data['data']);
+  }
+
+  /// Takip notu (kind=note) ya da odeme sozu (kind=promise).
+  Future<void> createCollectionNote(Map<String, dynamic> body) async =>
+      _dio.post('/collections/notes', data: body);
+
+  /// Acik kaydi kapat: kept | broken | cancelled.
+  Future<void> updateCollectionNote(String id, String status) async =>
+      _dio.patch('/collections/notes/$id', data: {'status': status});
 
   /// Dosyayi yukler: {url, file_name, mime_type, size_bytes}.
   Future<Map<String, dynamic>> uploadFile(

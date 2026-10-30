@@ -9,6 +9,7 @@ import 'presentation/cash_accounts_page.dart';
 import 'presentation/cash_account_detail_page.dart';
 import 'presentation/check_detail_page.dart';
 import 'presentation/checks_page.dart';
+import 'presentation/collections_page.dart';
 
 /// Tahsilat modulunun disa actigi TEK yuzey (kasalar dahil).
 class PaymentRoutes {
@@ -22,9 +23,24 @@ class PaymentRoutes {
   static const checks = '/home/m/payments/checks';
   static String checkDetail(String id) => '/home/m/payments/checks/$id';
 
+  /// Tahsilat takibi: vadesi gelen/gecen alacaklar, odeme sozleri.
+  static const collections = '/home/m/payments/collections';
+
   /// Portfoydeki cek/senedi tedarikciye vermek icin dolu odeme formu.
   static String endorse(String checkId) =>
       '/home/m/payments/new?endorse=$checkId';
+
+  /// On doldurulmus form: cari ve/veya siparis (taksitleri secili gelir).
+  /// [direction]: in (tahsilat) | out (odeme).
+  static String createFor(
+      {String? customerId, String? orderId, String? direction}) {
+    final q = {
+      if (customerId != null) 'customer': customerId,
+      if (orderId != null) 'order': orderId,
+      if (direction != null) 'direction': direction,
+    };
+    return Uri(path: create, queryParameters: q.isEmpty ? null : q).toString();
+  }
 }
 
 List<RouteBase> paymentRoutes() => [
@@ -36,10 +52,23 @@ List<RouteBase> paymentRoutes() => [
           GoRoute(
             path: 'new',
             pageBuilder: (_, s) {
-              final endorse = s.uri.queryParameters['endorse'];
-              return fadePage(s, PaymentFormPage(endorseCheckId: endorse),
-                  key: 'payment-new-${endorse ?? ''}');
+              final q = s.uri.queryParameters;
+              return fadePage(
+                  s,
+                  PaymentFormPage(
+                    endorseCheckId: q['endorse'],
+                    customerId: q['customer'],
+                    orderId: q['order'],
+                    direction: q['direction'],
+                  ),
+                  key: 'payment-new-${s.uri.query}');
             },
+          ),
+          // Tahsilat takibi: ':id'den once.
+          GoRoute(
+            path: 'collections',
+            pageBuilder: (_, s) =>
+                fadePage(s, const CollectionsPage(), key: 'collections'),
           ),
           // Kasalar: tahsilat listesinin ALTINDA -> geri liste'ye doner.
           GoRoute(
@@ -84,7 +113,13 @@ extension PaymentNav on BuildContext {
   void goPayments() => go(PaymentRoutes.list);
   void goPaymentDetail(String id) => go(PaymentRoutes.detail(id));
   void goNewPayment() => go(PaymentRoutes.create);
-  Future<bool?> pushNewPayment() => push<bool>(PaymentRoutes.create);
+
+  /// Form (await'li). Cari/siparis verilirse form onlarla dolu acilir.
+  Future<bool?> pushNewPayment(
+          {String? customerId, String? orderId, String? direction}) =>
+      push<bool>(PaymentRoutes.createFor(
+          customerId: customerId, orderId: orderId, direction: direction));
+  void goCollections() => go(PaymentRoutes.collections);
   void goCashAccounts() => go(PaymentRoutes.cashAccounts);
   void goCashAccountDetail(String id) =>
       go(PaymentRoutes.cashAccountDetail(id));

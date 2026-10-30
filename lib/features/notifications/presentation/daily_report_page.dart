@@ -6,6 +6,7 @@ import '../../../core/shell/hub_inset.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../orders/orders_module.dart';
+import '../../payments/payments_module.dart';
 import '../../visits/visits_module.dart';
 import '../data/daily_report.dart';
 import '../data/notification_repository.dart';
@@ -15,7 +16,7 @@ import '../logic/unread_badge_cubit.dart';
 import '../notifications_module.dart';
 
 /// Gunluk rapor (bildirim kaydinin data'si): kurlar, bugunku ziyaretler,
-/// vadesi gelip odenmemis taksitler.
+/// vadesi gelip odenmemis taksitler, vadesi gelen cek/senetler, odeme sozleri.
 class DailyReportPage extends StatelessWidget {
   const DailyReportPage({super.key, required this.id});
 
@@ -86,6 +87,10 @@ class _Body extends StatelessWidget {
                       _VisitsCard(report: r),
                       const SizedBox(height: 14),
                       _PaymentsCard(report: r),
+                      const SizedBox(height: 14),
+                      _ChecksCard(report: r),
+                      const SizedBox(height: 14),
+                      _PromisesCard(report: r),
                     ]),
               ),
             ),
@@ -338,6 +343,133 @@ class _PaymentsCard extends StatelessWidget {
           ),
         if (r.morePayments)
           _more(context, 'Tüm siparişler', () => context.goOrders()),
+      ],
+    );
+  }
+}
+
+class _ChecksCard extends StatelessWidget {
+  const _ChecksCard({required this.report});
+
+  final DailyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = report;
+    return _Card(
+      icon: Icons.receipt_outlined,
+      title: 'Vadesi gelen çek/senetler',
+      trailing: r.checksDueCount == 0
+          ? null
+          : Text(money(r.checksDueAmount, currency: '₺'),
+              style: TextStyle(
+                  color: p.onSurface,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14)),
+      children: [
+        if (r.checks.isEmpty) _empty(context, 'Vadesi gelen çek/senet yok'),
+        for (final c in r.checks)
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: c.id.isEmpty ? null : () => context.goCheckDetail(c.id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            [
+                              '${c.kind == 'promissory_note' ? 'Senet' : 'Çek'}${c.no.isEmpty ? '' : ' ${c.no}'}',
+                              c.customer
+                            ].where((s) => s.isNotEmpty).join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.onSurface,
+                                fontWeight: FontWeight.w600)),
+                        Text(
+                            'Vade ${_date(c.dueDate)}${c.status == 'deposited' ? ' · bankada tahsilde' : ' · portföyde'}',
+                            style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                      ]),
+                ),
+                Text(money(c.amount, currency: '₺'),
+                    style: TextStyle(
+                        color: p.onSurface, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, size: 18, color: p.ink3),
+              ]),
+            ),
+          ),
+        if (r.checks.isNotEmpty)
+          _more(
+              context,
+              r.moreChecks
+                  ? 'Tüm çek/senetler (${r.checksDueCount})'
+                  : 'Portföye git',
+              () => context.goChecks()),
+      ],
+    );
+  }
+}
+
+class _PromisesCard extends StatelessWidget {
+  const _PromisesCard({required this.report});
+
+  final DailyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = report;
+    return _Card(
+      icon: Icons.handshake_outlined,
+      title: 'Ödeme sözleri',
+      children: [
+        if (r.promises.isEmpty) _empty(context, 'Bugün için ödeme sözü yok'),
+        for (final pr in r.promises)
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.goCollections(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(pr.customer.isEmpty ? 'Müşteri' : pr.customer,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.onSurface,
+                                fontWeight: FontWeight.w600)),
+                        Text(
+                            [
+                              pr.late
+                                  ? 'Söz geçti (${_date(pr.date)})'
+                                  : 'Söz bugün',
+                              pr.user,
+                            ].where((s) => s.isNotEmpty).join(' · '),
+                            style: TextStyle(
+                                color: pr.late ? p.danger : p.ink3,
+                                fontSize: 12.5)),
+                      ]),
+                ),
+                Text(money(pr.amount, currency: '₺'),
+                    style: TextStyle(
+                        color: pr.late ? p.danger : p.onSurface,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, size: 18, color: p.ink3),
+              ]),
+            ),
+          ),
+        if (r.promises.isNotEmpty)
+          _more(
+              context, 'Tahsilat takibine git', () => context.goCollections()),
       ],
     );
   }

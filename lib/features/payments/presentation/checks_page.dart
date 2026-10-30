@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
+import '../logic/check_lifecycle.dart';
 import '../logic/checks_cubit.dart';
 import '../payments_module.dart';
 
@@ -55,9 +56,7 @@ class _ChecksView extends StatelessWidget {
             ]),
           HanioFilterChips(
             filters: [
-              const HanioFilter('in_portfolio', 'Portföyde'),
-              const HanioFilter('endorsed', 'Ciro edildi'),
-              const HanioFilter('collected', 'Tahsil edildi'),
+              for (final f in checkFilterChips) HanioFilter(f.$2, f.$1),
               const HanioFilter('', 'Tümü'),
             ],
             selected: s.filter,
@@ -126,12 +125,17 @@ class CheckListTile extends StatelessWidget {
     final no = (c['check_no'] ?? '').toString();
     final from = (c['customer_name'] ?? c['drawer_name'] ?? '').toString();
     final to = (c['endorsed_to_name'] ?? '').toString();
+    final bank = (c['deposit_account_name'] ?? '').toString();
     final due = checkDate(c['due_date']);
     final days = (c['days_to_due'] as num?)?.toInt();
     final files = (c['attachment_count'] as num?)?.toInt() ?? 0;
     final soon = status == 'in_portfolio' && days != null && days <= 7;
 
-    final who = status == 'endorsed' && to.isNotEmpty ? '→ $to' : from;
+    final who = status == 'endorsed' && to.isNotEmpty
+        ? '→ $to'
+        : status == 'deposited' && bank.isNotEmpty
+            ? '$from · $bank'
+            : from;
     final when = [
       'Vade $due',
       if (status == 'in_portfolio' && days != null) dueText(days),
@@ -176,11 +180,7 @@ class CheckListTile extends StatelessWidget {
               ],
               HanioChip(
                 checkStatusLabels[status] ?? status,
-                tone: soon
-                    ? HanioTone.amber
-                    : status == 'in_portfolio'
-                        ? HanioTone.teal
-                        : HanioTone.neutral,
+                tone: soon ? HanioTone.amber : checkStatusTone(status),
                 icon: soon ? Icons.schedule : null,
               ),
             ]),
@@ -188,3 +188,11 @@ class CheckListTile extends StatelessWidget {
     );
   }
 }
+
+/// Durum rozetinin tonu: portfoy/tahsilde teal, karsiliksiz kirmizi.
+HanioTone checkStatusTone(String status) => switch (status) {
+      'in_portfolio' || 'deposited' => HanioTone.teal,
+      'bounced' => HanioTone.danger,
+      'returned' => HanioTone.amber,
+      _ => HanioTone.neutral,
+    };
