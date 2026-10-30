@@ -130,6 +130,12 @@ Kısa özet (bunları bozma):
 - Davet edilen kişi kabul edene (davet koduyla ilk giriş) kadar kullanıcı değildir; ekip
   sayfası `teamInvitations()` ile bekleyenleri "Davet bekliyor" olarak gösterir,
   `revokeInvitation` geri çeker.
+- **Kurumsal giriş (davet koduyla):** `AuthRoutes.invite` (`/invite?email=`), `InvitePage`.
+  Davetli e-posta + davetteki kodla tek ekranda `verify-otp` yapar; giriş ekranındaki
+  "Davet kodum var" butonu ve davet mailindeki "Daveti kabul et" butonu (API `shared.InviteLink`)
+  buraya gelir. Normal girişteki "Kod gönder" yeni kod ürettiği için davetteki kodu geçersiz
+  kılar; davetliyi bu ekrana yönlendir. "Yeni kod gönder" `request-otp` ile davet kodunu
+  yeniler. Oturumsuz açılan auth sayfaları `AuthRoutes.guestPages`; yenisini oraya ekle.
 - Oturumsuz uçlar (`/public/*`) `sl<DioClient>().public` ile çağrılır (Authorization
   eklenmez). Yol parametresi olan kullanıcı girdisi (imza token'ı, id) önce biçim
   denetiminden geçer (`features/signing/logic/sign_token.dart`) ve `Uri.encodeComponent`
