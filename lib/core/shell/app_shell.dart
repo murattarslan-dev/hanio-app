@@ -23,6 +23,7 @@ import '../../features/orders/orders_module.dart';
 import '../../features/payments/payments_module.dart';
 import '../../features/returns/returns_module.dart';
 import '../../features/settings/settings_module.dart';
+import '../../features/stock/stock_module.dart';
 import '../../features/visits/visits_module.dart';
 
 /// Geniş ekranda üstte teal band + yatay menü; dar ekranda alta yüzen "hub".
@@ -139,6 +140,10 @@ String _shellTitleFor(String loc) {
     '/home/privacy-notice': 'KVKK Aydınlatma Metni',
     '/home/m/payments/cash-accounts': 'Kasalar',
     '/home/stock-movements': 'Depo Hareketleri',
+    StockRoutes.receipts: 'Stok Girişleri',
+    StockRoutes.receiptCreate: 'Stok Girişi',
+    StockRoutes.counts: 'Sayımlar',
+    StockRoutes.expiringAll: 'SKT Yaklaşan',
     '/home/survey-questions': 'Anket Soruları',
     ReturnRoutes.create: 'İade Oluştur',
     ReturnRoutes.exchange: 'Değişim Gir',
@@ -147,6 +152,8 @@ String _shellTitleFor(String loc) {
   final e = exact[loc];
   if (e != null) return e;
   if (loc.startsWith('/home/contracts/')) return 'Sözleşme';
+  if (loc.startsWith('${StockRoutes.receipts}/')) return 'Giriş Belgesi';
+  if (loc.startsWith('${StockRoutes.counts}/')) return 'Sayım';
   if (loc.startsWith('/home/notifications/')) return 'Günlük Rapor';
   if (loc.startsWith('/home/m/payments/cash-accounts/')) return 'Hesap Detayı';
   if (loc.startsWith('/home/m/payments/checks')) {
@@ -330,6 +337,8 @@ class _MenuSheet extends StatelessWidget {
     (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),
     (Icons.swap_horiz, 'Değişim gir', ReturnRoutes.exchange),
     (Icons.qr_code_scanner, 'Barkod tara', ReturnRoutes.scan),
+    (Icons.move_to_inbox_outlined, 'Stok girişi', StockRoutes.receiptCreate),
+    (Icons.event_busy_outlined, 'SKT yaklaşan', StockRoutes.expiringAll),
   ];
 
   @override

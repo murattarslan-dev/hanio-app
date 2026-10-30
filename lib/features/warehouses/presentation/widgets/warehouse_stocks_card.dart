@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../../products/products_module.dart';
+import '../../../stock/stock_module.dart';
 
 /// Stok miktari urunun minimum seviyesinde ya da altindaysa kritik.
 bool isLowStock(Map<String, dynamic> s) {
@@ -14,7 +15,9 @@ bool isLowStock(Map<String, dynamic> s) {
 /// Depodaki urunler: ad, stok kodu / kategori / marka, miktar + birim,
 /// rezerve/kullanilabilir ve kritik stok uyarisi. Arama ile suzulur.
 class WarehouseStocksCard extends StatefulWidget {
-  const WarehouseStocksCard({super.key, required this.stocks});
+  const WarehouseStocksCard(
+      {super.key, required this.warehouseId, required this.stocks});
+  final String warehouseId;
   final List<Map<String, dynamic>> stocks;
 
   @override
@@ -86,7 +89,10 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
           _empty(p, 'Aramaya uyan ürün yok')
         else
           for (var i = 0; i < list.length; i++)
-            _StockRow(stock: list[i], last: i == list.length - 1),
+            _StockRow(
+                warehouseId: widget.warehouseId,
+                stock: list[i],
+                last: i == list.length - 1),
       ]),
     );
   }
@@ -100,7 +106,9 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
 }
 
 class _StockRow extends StatelessWidget {
-  const _StockRow({required this.stock, required this.last});
+  const _StockRow(
+      {required this.warehouseId, required this.stock, required this.last});
+  final String warehouseId;
   final Map<String, dynamic> stock;
   final bool last;
 
@@ -116,13 +124,27 @@ class _StockRow extends StatelessWidget {
         .join(' · ');
     final unit = str(s['unit']);
     final quantity = parseNum(s['quantity']) ?? 0;
-    final reserved = parseNum(s['reserved_quantity']) ?? 0;
-    final available = parseNum(s['available_quantity']) ?? quantity - reserved;
+    // Rezerve: onayli satis siparislerinde bu depodan teslim bekleyen miktar.
+    final reserved = parseNum(s['reserved']) ?? 0;
+    final available = parseNum(s['available']) ?? quantity - reserved;
     final low = isLowStock(s);
     final pid = str(s['product_id']);
+    final tracked =
+        str(s['tracking']) == 'lot' || str(s['tracking']) == 'serial';
+    final lotCount = (s['lot_count'] as num?)?.toInt() ?? 0;
+    final nextExpiry = parseDay(s['next_expiry']);
 
     return InkWell(
-      onTap: pid.isEmpty ? null : () => context.goProductDetail(pid),
+      // Takipli urunde partiler (FEFO), digerlerinde urun detayi.
+      onTap: pid.isEmpty
+          ? null
+          : tracked
+              ? () => showLotsSheet(context,
+                  warehouseId: warehouseId,
+                  productId: pid,
+                  productName: name,
+                  unit: unit)
+              : () => context.goProductDetail(pid),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: last
@@ -159,7 +181,10 @@ class _StockRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11.5, color: p.ink3)),
               ],
-              if (low || reserved != 0) ...[
+              if (low ||
+                  reserved != 0 ||
+                  lotCount > 0 ||
+                  nextExpiry != null) ...[
                 const SizedBox(height: 5),
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   if (low)
@@ -169,6 +194,10 @@ class _StockRow extends StatelessWidget {
                   if (reserved != 0)
                     HanioChip('Rezerve ${qty(reserved)}',
                         tone: HanioTone.neutral),
+                  if (lotCount > 0)
+                    HanioChip('$lotCount parti',
+                        tone: HanioTone.neutral, icon: Icons.qr_code_2),
+                  if (nextExpiry != null) ExpiryChip(nextExpiry),
                 ]),
               ],
             ]),
