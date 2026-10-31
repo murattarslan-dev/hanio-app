@@ -244,16 +244,64 @@ class MockPaymentRepository implements PaymentRepository {
 
   @override
   Future<Map<String, dynamic>> uploadFile(
-          Uint8List bytes, String name, String mime) =>
+          Uint8List bytes, String name, String mime,
+          {String folder = 'checks'}) =>
       _run(
           'uploadFile',
-          [name, mime],
+          [name, mime, folder],
           () => {
                 'url': 'https://cdn/$name',
                 'file_name': name,
                 'mime_type': mime,
                 'size_bytes': bytes.length
               });
+
+  @override
+  Future<Map<String, dynamic>> uploadInvoice(
+          Uint8List bytes, String name, String mime) =>
+      uploadFile(bytes, name, mime, folder: 'invoices');
+
+  @override
+  Future<Map<String, dynamic>> addPaymentAttachment(
+          String paymentId, Map<String, dynamic> file) =>
+      _run('addPaymentAttachment', [paymentId, file],
+          () => {'id': 'pa-${countOf('addPaymentAttachment')}', ...file});
+
+  @override
+  Future<void> deletePaymentAttachment(String paymentId, String attachmentId) =>
+      _run('deletePaymentAttachment', [paymentId, attachmentId], () {});
+
+  List<String> categories = [];
+  @override
+  Future<List<String>> paymentCategories({required String direction}) =>
+      _run('paymentCategories', [direction], () => categories);
+
+  Map<String, dynamic> taxEstimateData = {
+    'year': 2026,
+    'rate': 25,
+    'quarters': [],
+    'totals': {'income': 0, 'cost': 0, 'profit': 0, 'tax': 0},
+    'estimate': true,
+  };
+  @override
+  Future<Map<String, dynamic>> taxEstimate({int? year}) =>
+      _run('taxEstimate', [year], () => taxEstimateData);
+
+  @override
+  Future<Map<String, dynamic>> saveTaxEstimateRate(double rate) =>
+      _run('saveTaxEstimateRate', [rate], () => taxEstimateData);
+
+  List<Map<String, dynamic>> forecastItems = [];
+  @override
+  Future<List<Map<String, dynamic>>> forecast(
+          {int days = 60, String? direction}) =>
+      _run(
+          'forecast',
+          [days, direction],
+          () => [
+                for (final f in forecastItems)
+                  if (direction == null || f['direction'] == direction) f
+              ]);
 
   @override
   Future<Map<String, dynamic>> addCheckAttachment(

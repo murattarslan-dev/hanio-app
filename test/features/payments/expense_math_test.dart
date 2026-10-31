@@ -71,4 +71,39 @@ void main() {
     expect(lines.single.label, 'Kira');
     expect(lines.single.share, 62.5);
   });
+
+  test('tahmin satiri: ayristirma ve form turu', () {
+    final l = ForecastEntry.listOf([
+      {
+        'date': '2026-11-05',
+        'label': 'Kira',
+        'direction': 'out',
+        'kind': 'expense',
+        'amount': 30000,
+        'category': 'Kira'
+      },
+      {
+        'date': '2026-11-03',
+        'label': 'Maaş · Ali',
+        'direction': 'out',
+        'kind': 'payroll',
+        'amount': 40000
+      },
+      {
+        'date': '2026-11-28',
+        'label': 'Acme',
+        'direction': 'in',
+        'kind': 'partner',
+        'amount': 1000,
+        'customer_id': 'c1'
+      },
+      {'date': 'bozuk'},
+    ]);
+    expect(l.length, 3);
+    expect(l.first.shortDate, '5 Kas');
+    expect(l.first.formKind, 'expense');
+    expect(l[1].formKind, 'payroll');
+    expect(l[2].incoming, isTrue);
+    expect(l[2].formKind, 'partner');
+  });
 }

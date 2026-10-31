@@ -15,6 +15,7 @@ import '../logic/payment_rules.dart';
 import '../payments_module.dart';
 import 'checks_page.dart' show CheckListTile;
 import 'payments_list_page.dart' show paymentMethodLabels;
+import 'widgets/check_attachments.dart';
 import 'widgets/payment_cancel_dialog.dart';
 import 'widgets/payment_confirm_dialog.dart';
 
@@ -67,27 +68,31 @@ class _DetailView extends StatelessWidget {
             (state.payment['direction'] ?? '') == 'out';
         final title = out ? 'Ödeme' : 'Tahsilat';
         if (isWide(context)) {
-          return Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(bottom: BorderSide(color: p.line))),
-              child: Row(children: [
-                IconButton(
-                    icon: Icon(Icons.arrow_back, color: p.onSurface),
-                    onPressed: () => context.goPayments()),
-                const SizedBox(width: 6),
-                Text(title,
-                    style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: p.onSurface)),
-              ]),
-            ),
-            Expanded(child: body),
-          ]);
+          // Kabuk disinda da (test/onizleme) dugmeler Material bulsun.
+          return Material(
+              type: MaterialType.transparency,
+              child: Column(children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                      color: p.surface,
+                      border: Border(bottom: BorderSide(color: p.line))),
+                  child: Row(children: [
+                    IconButton(
+                        icon: Icon(Icons.arrow_back, color: p.onSurface),
+                        onPressed: () => context.goPayments()),
+                    const SizedBox(width: 6),
+                    Text(title,
+                        style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            color: p.onSurface)),
+                  ]),
+                ),
+                Expanded(child: body),
+              ]));
         }
         return Scaffold(
           body: body,
@@ -220,6 +225,29 @@ class _DetailView extends StatelessWidget {
     );
 
     final expenseCard = _expenseCard(context, pay, cur);
+
+    // Fatura / belge: foto (kamera/galeri) ya da PDF; ozel klasor (invoices).
+    final files = [
+      for (final f in (pay['attachments'] as List?) ?? const [])
+        if (f is Map) Map<String, dynamic>.from(f),
+    ];
+    final filesCard =
+        _sectionCard(context, 'Fatura / belgeler (${files.length})', [
+      const SizedBox(height: 6),
+      CheckAttachmentsField(
+        key: const ValueKey('payment-files'),
+        files: files,
+        upload: cubit.repository.uploadInvoice,
+        onAdded: (f) async {
+          final err = await cubit.addAttachment(f);
+          if (err != null && context.mounted) _snack(context, err);
+        },
+        onRemove: (f) async {
+          final err = await cubit.removeAttachment('${f['id']}');
+          if (err != null && context.mounted) _snack(context, err);
+        },
+      ),
+    ]);
 
     final canRelease = status == 'cleared' && pay['source'] == null;
     final allocCard = _sectionCard(
@@ -399,6 +427,8 @@ class _DetailView extends StatelessWidget {
       if (unallocCard != null) ...[unallocCard, const SizedBox(height: 12)],
       if (notesCard != null) ...[notesCard, const SizedBox(height: 12)],
       if (expenseCard != null) ...[expenseCard, const SizedBox(height: 12)],
+      filesCard,
+      const SizedBox(height: 12),
     ];
     // Yan yana yalniz icerik alani yeterince genisse (sidebar dahil
     // pencere genisligi degil); dar alanda kartlar alt alta.

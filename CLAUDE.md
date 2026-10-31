@@ -63,10 +63,10 @@ Kısa özet (bunları bozma):
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.
-- Ürün kategorisi serbest metindir ama formda `CategoryField` (`features/products/
-  presentation/widgets/`) mevcut kategorilerden (`/products/facets`) otomatik tamamlama
-  verir; eşleme kuralı `logic/category_suggestions.dart` (Türkçe I/İ duyarsız, önce
-  başlayanlar). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
+- Ürün kategorisi serbest metindir ama formda `CategoryField` (`core/widgets/category_field.dart`)
+  mevcut kategorilerden (`/products/facets`) otomatik tamamlama verir; eşleme kuralı
+  `core/utils/category_suggestions.dart` (Türkçe I/İ duyarsız, önce başlayanlar). Tahsilat formundaki
+  gider/gelir kategorisi aynı bileşeni kullanır (`GET /payments/categories` + varsayılan öneriler). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
   paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
@@ -110,6 +110,14 @@ Kısa özet (bunları bozma):
   `POST /payments/:id/confirm`); taslakta makbuz/iptal yok. KPI ekranında KDV kartı (`GET /payments/vat`; başlangıç
   ayı + devreden `PUT /payments/vat/settings`). Bildirim `tax.vat` → `target_type = payment` → ödeme detayı. App KDV
   hesaplamaz.
+- Tahsilat/ödeme faturası: formda ve detayda "Fatura / belge" (`CheckAttachmentsField`; kamera, galeri ya da PDF),
+  `uploadInvoice` özel `invoices` klasörüne yükler; formda gövdede `attachments`, detayda
+  `POST/DELETE /payments/:id/attachments`. Listede belge sayısı rozeti.
+- Tahminler (kayıt değil, hiçbir toplama/bakiyeye girmez, ekranda "Tahmin" rozeti): KPI ekranında çeyreklik tahmini kâr ve
+  gelir/kurumlar vergisi (`GET /payments/tax-estimate`, oran `PUT .../settings`; owner) ve yaklaşan düzenli kayıtlar
+  (`GET /payments/forecast`, dokununca form dolu açılır: `pushNewPayment(category:, amount:)`). Tahsilat takibinde
+  "Beklenen düzenli tahsilatlar", takvimde `CalendarEventType.forecast` (`isMoney = false`, gün toplamına girmez).
+  Satırlar `ForecastEntry` (`logic/expense_math.dart`).
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
   ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).

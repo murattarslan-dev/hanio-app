@@ -208,3 +208,65 @@ List<InsightRange> insightRanges(DateTime today) {
     const InsightRange('all', 'Tümü', null, null),
   ];
 }
+
+/// Duzenli odeme tahmini (GET /payments/forecast) satiri. TAHMINDIR: hicbir
+/// toplama/bakiyeye katilmaz, ekranda "Tahmin" etiketiyle gosterilir.
+class ForecastEntry {
+  const ForecastEntry({
+    required this.date,
+    required this.label,
+    required this.direction,
+    required this.kind,
+    required this.amount,
+    this.confidence = 'medium',
+    this.category,
+    this.taxType,
+    this.customerId,
+  });
+
+  final DateTime date;
+  final String label;
+  final String direction; // in | out
+  final String kind; // payroll | tax | expense | income | partner
+  final double amount;
+  final String confidence; // high | medium
+  final String? category;
+  final String? taxType;
+  final String? customerId;
+
+  bool get incoming => direction == 'in';
+
+  static ForecastEntry? fromJson(Map<String, dynamic> j) {
+    final d = DateTime.tryParse('${j['date']}');
+    if (d == null) return null;
+    return ForecastEntry(
+      date: DateTime(d.year, d.month, d.day),
+      label: (j['label'] ?? '').toString(),
+      direction: (j['direction'] ?? 'out').toString(),
+      kind: (j['kind'] ?? '').toString(),
+      amount: _n(j['amount']),
+      confidence: (j['confidence'] ?? 'medium').toString(),
+      category: j['category'] as String?,
+      taxType: j['tax_type'] as String?,
+      customerId: j['customer_id'] as String?,
+    );
+  }
+
+  static List<ForecastEntry> listOf(dynamic v) => [
+        for (final e in (v as List?) ?? const [])
+          if (e is Map)
+            if (ForecastEntry.fromJson(Map<String, dynamic>.from(e))
+                case final f?)
+              f,
+      ];
+
+  /// Formun on doldurma turu: kategori -> gider/gelir, cari -> partner.
+  String get formKind => switch (kind) {
+        'payroll' || 'tax' || 'expense' || 'income' => kind,
+        _ => 'partner',
+      };
+
+  /// "12 Kas" (ay kisaltmasi).
+  String get shortDate =>
+      '${date.day} ${_months[date.month - 1].substring(0, 3)}';
+}

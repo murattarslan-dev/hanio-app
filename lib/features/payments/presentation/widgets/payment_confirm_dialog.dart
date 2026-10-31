@@ -29,7 +29,9 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
   String? _accountId;
   String _method = 'eft';
   DateTime _date = DateTime.now();
-  late final _amountC = TextEditingController(text: numToInput(widget.amount));
+  late final _amountC = TextEditingController(
+      // Kurus her zaman iki hane: 325.592,80 (325.592,8 degil).
+      text: money(widget.amount));
   final _refC = TextEditingController();
 
   static const _methods = {

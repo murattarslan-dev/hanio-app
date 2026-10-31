@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
+import 'package:hanio_app/core/widgets/category_field.dart';
 import 'package:hanio_app/features/auth/data/models/user.dart';
 import 'package:hanio_app/features/payments/logic/payment_filter.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
@@ -63,22 +64,44 @@ Finder _field(String label) => find.descendant(
         .first,
     matching: find.byType(TextField));
 
+/// Urun formundaki gibi otomatik tamamlama: yaz, oneriden sec.
+Future<void> _pickCategory(
+    WidgetTester tester, String typed, String pick) async {
+  final field = find.descendant(
+      of: find.byType(CategoryField), matching: find.byType(TextFormField));
+  await tester.ensureVisible(field);
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+  await tester.enterText(field, typed);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(pick).last);
+  await tester.pumpAndSettle();
+}
+
 Map<String, dynamic> _body(MockPaymentRepository r) =>
     r.calls['create']!.first as Map<String, dynamic>;
 
 void main() {
   testWidgets('gider: kategori, KDV, stopaj -> expense govdesi, cari yok',
       (tester) async {
-    final repo = MockPaymentRepository();
+    final repo = MockPaymentRepository()..categories = ['Kira deposu'];
     await _pump(
         tester,
         PaymentFormPage(
             repository: repo, direction: 'out', currentUser: _owner));
     await _tap(tester, find.text('Gider'));
+    expect(repo.calls['paymentCategories'], ['out']);
     // Gider turunde cari secici ve acik taksitler yok.
     expect(find.text('Tedarikçi'), findsNothing);
     expect(find.text('AÇIK TAKSITLER'), findsNothing);
-    await _tap(tester, find.text('Kira'));
+    // Kullanilan kategori once, varsayilanlar sonra onerilir.
+    final field = find.descendant(
+        of: find.byType(CategoryField), matching: find.byType(TextFormField));
+    await tester.tap(field);
+    await tester.enterText(field, 'ki');
+    await tester.pumpAndSettle();
+    expect(find.text('Kira deposu'), findsOneWidget);
+    await _pickCategory(tester, 'Kİ', 'Kira');
     await _enter(tester, find.byKey(const ValueKey('expense-base')), '10000');
     await _enter(
         tester, find.byKey(const ValueKey('expense-withholding')), '2000');
@@ -170,7 +193,7 @@ void main() {
     final repo = MockPaymentRepository();
     await _pump(tester, PaymentFormPage(repository: repo));
     await _tap(tester, find.text('Diğer gelir'));
-    await _tap(tester, find.text('Faiz geliri'));
+    await _pickCategory(tester, 'faiz', 'Faiz geliri');
     await _enter(tester, find.widgetWithText(TextField, 'Tutar'), '1000');
     await _tap(tester, find.text('Kaydet'));
     final b = _body(repo);
@@ -373,5 +396,70 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('vat-confirm-2026-10')));
     expect(find.text('DETAY d1'), findsOneWidget);
+  });
+
+  testWidgets('KPI: tahmini vergi ve duzenli kayitlar (tahmin etiketli)',
+      (tester) async {
+    final repo = MockPaymentRepository()
+      ..summaryData = {
+        'totals': {'in': 0, 'out': 0, 'count': 0, 'unallocated': 0},
+        'net': 0,
+        'spending': [],
+        'income': [],
+        'expenses': {},
+        'taxes': {'due': 0, 'lines': []},
+      }
+      ..taxEstimateData = {
+        'year': 2026,
+        'rate': 25,
+        'estimate': true,
+        'totals': {
+          'income': 500000,
+          'cost': 300000,
+          'profit': 200000,
+          'tax': 50000
+        },
+        'quarters': [
+          {
+            'quarter': 1,
+            'label': '1. dönem (Ocak-Mart)',
+            'closed': true,
+            'annual': false,
+            'due_date': '2026-05-17',
+            'income': 500000,
+            'cost': 300000,
+            'profit': 200000,
+            'tax': 50000
+          },
+        ],
+      }
+      ..forecastItems = [
+        {
+          'date': '2026-11-05',
+          'label': 'Kira',
+          'direction': 'out',
+          'kind': 'expense',
+          'amount': 24000,
+          'category': 'Kira',
+          'estimate': true
+        },
+      ];
+    await _pump(tester,
+        PaymentInsightsPage(repository: repo, today: DateTime(2026, 11, 3)));
+    expect(find.byKey(const ValueKey('insight-estimate')), findsOneWidget);
+    expect(find.text('50.000,00 TRY'), findsWidgets);
+    expect(find.text('Son gün 17.05.2026'), findsOneWidget);
+    expect(find.text('Tahmin'), findsNWidgets(2));
+
+    await _tap(tester, find.byKey(const ValueKey('estimate-settings')));
+    await _enter(tester, find.byKey(const ValueKey('estimate-rate')), '20');
+    await _tap(tester, find.byKey(const ValueKey('estimate-rate-save')));
+    expect(repo.calls['saveTaxEstimateRate'], [20.0]);
+
+    // Tahmine dokununca form kategori ve tutarla dolu acilir.
+    await _tap(tester, find.byKey(const ValueKey('forecast-Kira-5 Kas')));
+    expect(_pushed, contains('kind=expense'));
+    expect(_pushed, contains('category=Kira'));
+    expect(_pushed, contains('amount=24000.00'));
   });
 }

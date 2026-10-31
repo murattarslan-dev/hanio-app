@@ -223,6 +223,9 @@ List<Widget> _badges(Map<String, dynamic> m) => [
             tone: HanioTone.amber),
       if (isDraft(m))
         const HanioChip('Taslak · onay bekliyor', tone: HanioTone.amber),
+      if (((m['attachment_count'] as num?) ?? 0) > 0)
+        HanioChip('${m['attachment_count']} belge',
+            icon: Icons.attach_file, tone: HanioTone.neutral),
       if (isVoided(m))
         HanioChip(m['status'] == 'bounced' ? 'Karşılıksız' : 'İptal',
             tone: HanioTone.danger),

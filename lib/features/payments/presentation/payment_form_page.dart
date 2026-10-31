@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/category_field.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/partner_picker.dart';
 import '../../../core/utils/format.dart';
@@ -32,6 +33,7 @@ class PaymentFormPage extends StatefulWidget {
       this.taxType,
       this.period,
       this.amount,
+      this.category,
       this.repository,
       this.currentUser});
   final String? endorseCheckId;
@@ -49,6 +51,9 @@ class PaymentFormPage extends StatefulWidget {
   final String? taxType;
   final String? period;
   final double? amount;
+
+  /// On dolu gider/gelir kategorisi (duzenli odeme tahmininden).
+  final String? category;
 
   /// Oturumdaki kullanici (testte verilir; yoksa AuthCubit'ten). Maas ve
   /// vergi/SGK turu yalniz sirket sahibine acilir (API de denetler).
@@ -113,6 +118,13 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   final _guarantorC = TextEditingController();
   DateTime? _checkDue;
   final List<Map<String, dynamic>> _files = []; // yuklenen foto/PDF
+
+  /// Fatura / belge (her kayitta istege bagli; ozel invoices klasoru).
+  final List<Map<String, dynamic>> _invoiceFiles = [];
+
+  /// Sirketin kullandigi kategoriler (yon basina; otomatik tamamlama).
+  List<String> _usedCategories = const [];
+  String? _categoriesFor;
 
   // portfoyden ciro (odeme)
   List<Map<String, dynamic>> _endorsable = const [];
@@ -185,6 +197,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           if (_partner || (e.key != 'check' && e.key != 'promissory_note')) e
       ];
 
+  Future<void> _loadCategories() async {
+    final dir = _direction;
+    if (_categoriesFor == dir) return;
+    _categoriesFor = dir;
+    try {
+      final list = await _repo.paymentCategories(direction: dir);
+      if (mounted && _direction == dir) setState(() => _usedCategories = list);
+    } catch (_) {
+      _categoriesFor = null;
+    }
+  }
+
   void _setKind(String k) {
     setState(() {
       _kind = k;
@@ -197,6 +221,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     });
     if (!_partner) _onCustomer(null);
     if (k == 'payroll') _loadUsers();
+    if (k == 'expense' || k == 'income') _loadCategories();
   }
 
   void _preferBank() {
@@ -293,8 +318,17 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         }
         if ((widget.amount ?? 0) > 0) {
           _amountC.text = numToInput(widget.amount!);
+          // Gider: tahmin tutari KDV dahildir; KDV haric alana yaklasik %20'siz yaz.
+          if (k == 'expense') {
+            _baseC.text = numToInput(
+                double.parse((widget.amount! / 1.2).toStringAsFixed(2)));
+          }
+        }
+        if ((widget.category ?? '').trim().isNotEmpty) {
+          _categoryC.text = widget.category!.trim();
         }
         if (k == 'payroll') _loadUsers();
+        if (k == 'expense' || k == 'income') _loadCategories();
       }
       final acc = await _repo.cashAccounts();
       // Temsilcinin kendi kasasi varsa o onsecilir.
@@ -444,7 +478,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     final dirChanged = direction != null && direction != _direction;
     setState(() {
       if (direction != null) _direction = direction;
-      if (dirChanged) _kind = 'partner';
+      if (dirChanged) {
+        _kind = 'partner';
+        _usedCategories = const [];
+        _categoriesFor = null;
+      }
       if (method != null) _method = method;
       _selectedNotes.clear();
       // Kartla tahsilat POS hesabina girer: secili hesap POS degilse ilk POS.
@@ -600,6 +638,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (_accountId != null && !_isNote) 'target_account_id': _accountId,
       'received_at': _iso(_receivedAt),
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
+      if (_invoiceFiles.isNotEmpty) 'attachments': _invoiceFiles,
       if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
       if (allocations.isNotEmpty) 'allocations': allocations,
       if (_isCardPos) 'card_installments': _installments,
@@ -1109,6 +1148,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                     'Not',
                     TextField(
                         controller: _noteC, maxLines: 3, decoration: _dec())),
+                const SizedBox(height: 12),
+
+                // Fatura / belge: kamera, galeri ya da PDF (istege bagli).
+                _labeled(
+                  'Fatura / belge (isteğe bağlı)',
+                  CheckAttachmentsField(
+                    key: const ValueKey('invoice-files'),
+                    files: _invoiceFiles,
+                    upload: _repo.uploadInvoice,
+                    onAdded: (f) async => setState(() => _invoiceFiles.add(f)),
+                    onRemove: (f) async =>
+                        setState(() => _invoiceFiles.remove(f)),
+                  ),
+                ),
 
                 // Cek/Senet: tahsilatta bilgiler + belgeler, odemede portfoyden secim
                 if (_isNote && !_endorseMode) ..._noteFields(),
@@ -1149,37 +1202,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   // ---- gider / maas / vergi alanlari ----
 
   /// Serbest kategori + oneriler (dokununca doldurur).
-  Widget _categoryField(List<String> defaults, String label) {
-    final q = _categoryC.text.trim().toLowerCase();
-    final hints = [
-      for (final c in defaults)
-        if (q.isEmpty || (c.toLowerCase().contains(q) && c.toLowerCase() != q))
-          c
-    ].take(8).toList();
-    return _labeled(
-      label,
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        TextField(
-          key: const ValueKey('expense-category'),
+  /// Serbest kategori + urun formundaki gibi otomatik tamamlama: once sirketin
+  /// kullandigi kategoriler (GET /payments/categories), sonra varsayilanlar.
+  Widget _categoryField(List<String> defaults, String label) => _labeled(
+        label,
+        CategoryField(
+          key: ValueKey('expense-category-$_direction'),
           controller: _categoryC,
-          textCapitalization: TextCapitalization.sentences,
+          categories: [..._usedCategories, ...defaults],
           decoration: _dec(hint: 'Örn. ${defaults.first}'),
-          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.next,
         ),
-        if (hints.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final h in hints)
-              ActionChip(
-                label: Text(h),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => setState(() => _categoryC.text = h),
-              ),
-          ]),
-        ],
-      ]),
-    );
-  }
+      );
 
   /// Iki alan yan yana; dar ekranda alt alta.
   Widget _pair(Widget a, Widget b) => LayoutBuilder(

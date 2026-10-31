@@ -165,4 +165,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls['updateCollectionNote'], ['n2', 'cancelled']);
   });
+
+  testWidgets(
+      'beklenen duzenli tahsilatlar tahmin etiketiyle, toplama girmeden',
+      (tester) async {
+    final repo = MockPaymentRepository()
+      ..collectionItems = []
+      ..collectionTotals = {
+        'overdue_amount': 0,
+        'due_week_amount': 0,
+        'customers': 0
+      }
+      ..forecastItems = [
+        {
+          'date': '2026-11-28',
+          'label': 'Faiz geliri',
+          'direction': 'in',
+          'kind': 'income',
+          'amount': 6400
+        },
+        {
+          'date': '2026-11-05',
+          'label': 'Kira',
+          'direction': 'out',
+          'kind': 'expense',
+          'amount': 24000
+        },
+      ];
+    await _pump(tester, repo);
+    expect(repo.calls['forecast'], [30, 'in']);
+    expect(find.byKey(const ValueKey('collections-forecast')), findsOneWidget);
+    expect(find.text('28 Kas · Faiz geliri'), findsOneWidget);
+    expect(find.text('Kira'), findsNothing);
+    expect(find.text('Tahmin'), findsOneWidget);
+    // Ust toplamlar degismez.
+    expect(find.text('0,00 TRY'), findsWidgets);
+  });
 }

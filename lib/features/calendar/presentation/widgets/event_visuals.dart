@@ -18,6 +18,7 @@ IconData eventIcon(CalendarEventType t) => switch (t) {
       CalendarEventType.check => Icons.receipt_outlined,
       CalendarEventType.note => Icons.description_outlined,
       CalendarEventType.pos => Icons.credit_card_outlined,
+      CalendarEventType.forecast => Icons.auto_graph,
     };
 
 /// Tur rengi (on plan, arka plan) — yalniz paletten.
@@ -30,6 +31,7 @@ IconData eventIcon(CalendarEventType t) => switch (t) {
       CalendarEventType.note ||
       CalendarEventType.pos =>
         (p.accentInk, p.accentBg),
+      CalendarEventType.forecast => (p.ink3, p.surfaceAlt),
     };
 
 /// Olayin kaydina git (ziyaret, gorev, siparis, cek/senet, kasa).
@@ -90,7 +92,17 @@ class CalendarEventTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (e.amount != null)
+            if (e.amount != null && e.type == CalendarEventType.forecast)
+              // Tahmin: yaklasik, italik ve soluk (gercek kayitlardan ayrilsin).
+              Text(
+                '~${e.status == 'out' ? '− ' : ''}${money(e.amount, currency: e.currency)}',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w700,
+                    color: p.ink3),
+              )
+            else if (e.amount != null)
               Text(
                 '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
                 style: TextStyle(

@@ -51,7 +51,8 @@ class PaymentRoutes {
       String? kind,
       String? taxType,
       String? period,
-      double? amount}) {
+      double? amount,
+      String? category}) {
     final q = {
       if (customerId != null) 'customer': customerId,
       if (orderId != null) 'order': orderId,
@@ -60,6 +61,7 @@ class PaymentRoutes {
       if (taxType != null) 'tax': taxType,
       if (period != null) 'period': period,
       if (amount != null) 'amount': amount.toStringAsFixed(2),
+      if (category != null) 'category': category,
     };
     return Uri(path: create, queryParameters: q.isEmpty ? null : q).toString();
   }
@@ -86,6 +88,7 @@ List<RouteBase> paymentRoutes() => [
                     taxType: q['tax'],
                     period: q['period'],
                     amount: double.tryParse(q['amount'] ?? ''),
+                    category: q['category'],
                   ),
                   key: 'payment-new-${s.uri.query}');
             },
@@ -157,7 +160,8 @@ extension PaymentNav on BuildContext {
           String? kind,
           String? taxType,
           String? period,
-          double? amount}) =>
+          double? amount,
+          String? category}) =>
       push<bool>(PaymentRoutes.createFor(
           customerId: customerId,
           orderId: orderId,
@@ -165,7 +169,8 @@ extension PaymentNav on BuildContext {
           kind: kind,
           taxType: taxType,
           period: period,
-          amount: amount));
+          amount: amount,
+          category: category));
   void goPaymentInsights({String? accountId}) => go(accountId == null
       ? PaymentRoutes.insights
       : PaymentRoutes.insightsFor(accountId));

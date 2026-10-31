@@ -8,6 +8,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../partners/partners_module.dart';
 import '../data/payment_repository.dart';
+import '../logic/expense_math.dart' show ForecastEntry;
 import '../logic/collection_rules.dart';
 import '../logic/collections_cubit.dart';
 import '../payments_module.dart';
@@ -45,6 +46,23 @@ class _View extends StatefulWidget {
 
 class _ViewState extends State<_View> {
   final _search = TextEditingController();
+
+  /// Duzenli tahsilat tahmini (kayit degil; toplamlara ve filtrelere girmez).
+  List<ForecastEntry> _forecast = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadForecast();
+  }
+
+  Future<void> _loadForecast() async {
+    try {
+      final f = ForecastEntry.listOf(
+          await widget.repo.forecast(days: 30, direction: 'in'));
+      if (mounted) setState(() => _forecast = f);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -122,7 +140,11 @@ class _ViewState extends State<_View> {
                           padding: const EdgeInsets.only(bottom: 12), child: c)
                   ]);
           }
-          return HanioBody(children: [...header, body]);
+          return HanioBody(children: [
+            ...header,
+            body,
+            if (_forecast.isNotEmpty) _ForecastIncoming(items: _forecast),
+          ]);
         },
       ),
     );
@@ -206,5 +228,49 @@ class _Totals extends StatelessWidget {
           value: '${i('promises_today')} / $late',
           valueColor: late > 0 ? p.danger : null),
     ]);
+  }
+}
+
+/// Tahmini duzenli tahsilatlar (son 6 aydan). Acik alacak degildir: ustteki
+/// toplamlara, gecikme dilimlerine ve hatirlatmalara girmez.
+class _ForecastIncoming extends StatelessWidget {
+  const _ForecastIncoming({required this.items});
+  final List<ForecastEntry> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return HanioSectionCard(
+      key: const ValueKey('collections-forecast'),
+      label: 'Beklenen düzenli tahsilatlar · 30 gün',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+            'Geçmiş düzenli girişlerden tahmin edildi; açık alacak değildir ve toplamlara girmez.',
+            style: TextStyle(fontSize: 12, color: p.ink3)),
+        const SizedBox(height: 6),
+        for (final f in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              const HanioChip('Tahmin',
+                  tone: HanioTone.amber, icon: Icons.auto_graph),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('${f.shortDate} · ${f.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, color: p.onSurface)),
+              ),
+              const SizedBox(width: 8),
+              Text('~${money(f.amount, currency: 'TRY')}',
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w700,
+                      color: p.ink2)),
+            ]),
+          ),
+      ]),
+    );
   }
 }

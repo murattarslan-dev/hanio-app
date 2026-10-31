@@ -13,7 +13,7 @@ import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../data/product_repository.dart';
 import '../products_module.dart';
-import 'widgets/category_field.dart';
+import '../../../core/widgets/category_field.dart';
 
 class ProductFormPage extends StatefulWidget {
   const ProductFormPage(

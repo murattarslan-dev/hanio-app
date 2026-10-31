@@ -6,7 +6,10 @@ enum CalendarEventType {
   payable('payable', 'Borç'),
   check('check', 'Çek'),
   note('promissory_note', 'Senet'),
-  pos('pos', 'POS vadesi');
+  pos('pos', 'POS vadesi'),
+
+  /// Tahmini duzenli odeme/tahsilat (API status: in | out). Kayit degil.
+  forecast('forecast', 'Tahmin');
 
   const CalendarEventType(this.api, this.label);
   final String api;
@@ -19,8 +22,8 @@ enum CalendarEventType {
     return null;
   }
 
-  /// Para hareketi mi (gun ozetinde toplanir).
-  bool get isMoney => this != visit && this != task;
+  /// Para hareketi mi (gun ozetinde toplanir). Tahmin toplama girmez.
+  bool get isMoney => this != visit && this != task && this != forecast;
 
   /// Giris (alacak, cek/senet tahsili, POS) mi; borc cikistir.
   bool get isIncoming => isMoney && this != payable;
@@ -91,6 +94,7 @@ class CalendarEvent {
         (CalendarEventType.task, 'done') => 'Tamamlandı',
         (CalendarEventType.task, 'in_progress') => 'Sürüyor',
         (CalendarEventType.pos, 'withdrawable') => 'Çekilebilir',
+        (CalendarEventType.forecast, _) => 'Tahmin',
         _ when overdue => 'Gecikti',
         (_, 'partial') => 'Kısmi ödendi',
         _ => '',

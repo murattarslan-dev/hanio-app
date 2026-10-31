@@ -115,7 +115,9 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
     ),
     // Ekranin kaydettigi eylemler (orn. liste "Ekle"); bkz. ShellAppBarActions.
     actions: [...actions, if (actions.isNotEmpty) const SizedBox(width: 4)],
-    title: Text(_shellTitleFor(location),
+    title: Text(
+        _shellTitleFor(location,
+            query: GoRouterState.of(context).uri.queryParameters),
         style: const TextStyle(
             color: fg,
             fontWeight: FontWeight.w800,
@@ -125,8 +127,12 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
 }
 
 /// Konumdan baslik uretir (sayfalar artik kendi appbar'ini tasimaz).
-String _shellTitleFor(String loc) {
+String _shellTitleFor(String loc, {Map<String, String> query = const {}}) {
   if (loc == '/home') return 'Hanio';
+  // Tahsilat formu odeme / gider olarak acildiysa basligi da oyle.
+  if (loc == PaymentRoutes.create) {
+    return query['direction'] == 'out' ? 'Yeni Ödeme' : 'Yeni Tahsilat';
+  }
   const exact = {
     '/home/settings': 'Ayarlar',
     '/home/notifications': 'Bildirimler',

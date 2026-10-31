@@ -303,16 +303,64 @@ class PaymentRepository {
   Future<void> updateCollectionNote(String id, String status) async =>
       _dio.patch('/collections/notes/$id', data: {'status': status});
 
-  /// Dosyayi yukler: {url, file_name, mime_type, size_bytes}.
+  /// Dosyayi yukler: {url, file_name, mime_type, size_bytes}. [folder]: ozel
+  /// klasor (checks = cek/senet, invoices = tahsilat/odeme faturasi).
   Future<Map<String, dynamic>> uploadFile(
-      Uint8List bytes, String name, String mime) async {
+      Uint8List bytes, String name, String mime,
+      {String folder = 'checks'}) async {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(bytes,
           filename: name, contentType: DioMediaType.parse(mime)),
-      'folder': 'checks',
+      'folder': folder,
     });
     final resp = await _dio.post('/uploads', data: form);
     return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Fatura/belge yukle (ozel invoices klasoru).
+  Future<Map<String, dynamic>> uploadInvoice(
+          Uint8List bytes, String name, String mime) =>
+      uploadFile(bytes, name, mime, folder: 'invoices');
+
+  Future<Map<String, dynamic>> addPaymentAttachment(
+      String paymentId, Map<String, dynamic> file) async {
+    final resp =
+        await _dio.post('/payments/$paymentId/attachments', data: file);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  Future<void> deletePaymentAttachment(
+          String paymentId, String attachmentId) async =>
+      _dio.delete('/payments/$paymentId/attachments/$attachmentId');
+
+  /// Formdaki kategori onerileri (kullanilanlar, cok kullanilan once).
+  Future<List<String>> paymentCategories({required String direction}) async {
+    final resp = await _dio
+        .get('/payments/categories', queryParameters: {'direction': direction});
+    return [for (final c in (resp.data['data'] as List?) ?? const []) '$c'];
+  }
+
+  /// Ceyreklik tahmini kar/vergi (owner; tahmindir).
+  Future<Map<String, dynamic>> taxEstimate({int? year}) async {
+    final resp = await _dio.get('/payments/tax-estimate',
+        queryParameters: {if (year != null) 'year': year});
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  Future<Map<String, dynamic>> saveTaxEstimateRate(double rate) async {
+    final resp =
+        await _dio.put('/payments/tax-estimate/settings', data: {'rate': rate});
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Duzenli odeme/tahsilat tahmini (kayit degil; toplama katilmaz).
+  Future<List<Map<String, dynamic>>> forecast(
+      {int days = 60, String? direction}) async {
+    final resp = await _dio.get('/payments/forecast', queryParameters: {
+      'days': days,
+      if (direction != null) 'direction': direction,
+    });
+    return _maps((resp.data['data'] as Map?)?['items']);
   }
 
   Future<Map<String, dynamic>> addCheckAttachment(
