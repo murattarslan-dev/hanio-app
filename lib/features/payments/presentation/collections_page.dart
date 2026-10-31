@@ -142,8 +142,9 @@ class _ViewState extends State<_View> {
           }
           return HanioBody(children: [
             ...header,
-            body,
+            // Tahmin: acik alacaklardan once, ayri kartta (toplamlara girmez).
             if (_forecast.isNotEmpty) _ForecastIncoming(items: _forecast),
+            body,
           ]);
         },
       ),
@@ -262,7 +263,7 @@ class _ForecastIncoming extends StatelessWidget {
                     style: TextStyle(fontSize: 13.5, color: p.onSurface)),
               ),
               const SizedBox(width: 8),
-              Text('~${money(f.amount, currency: 'TRY')}',
+              Text('≈ ${money(f.amount, currency: 'TRY')}',
                   style: TextStyle(
                       fontSize: 13.5,
                       fontStyle: FontStyle.italic,

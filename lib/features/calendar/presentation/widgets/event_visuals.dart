@@ -95,7 +95,7 @@ class CalendarEventTile extends StatelessWidget {
             if (e.amount != null && e.type == CalendarEventType.forecast)
               // Tahmin: yaklasik, italik ve soluk (gercek kayitlardan ayrilsin).
               Text(
-                '~${e.status == 'out' ? '− ' : ''}${money(e.amount, currency: e.currency)}',
+                '≈ ${e.status == 'out' ? '−' : ''}${money(e.amount, currency: e.currency)}',
                 style: TextStyle(
                     fontSize: 14,
                     fontStyle: FontStyle.italic,

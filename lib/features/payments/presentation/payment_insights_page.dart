@@ -951,7 +951,7 @@ class _ForecastCard extends StatelessWidget {
                 _rightFlex(FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                      '~${f.incoming ? '' : '−'}${money(f.amount, currency: 'TRY')}',
+                      '≈ ${f.incoming ? '' : '−'}${money(f.amount, currency: 'TRY')}',
                       style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
