@@ -98,48 +98,65 @@ class _View extends StatelessWidget {
     return HanioBody(children: [
       HanioCard(
         child: Column(children: [
-          Row(children: [
-            Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  color: senet ? p.accentBg : p.primaryTint,
-                  borderRadius: BorderRadius.circular(14)),
-              child: Icon(
-                  senet ? Icons.description_outlined : Icons.receipt_outlined,
-                  color: senet ? p.accentInk : p.primaryInk),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        '${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
-                    const SizedBox(height: 4),
-                    HanioChip(checkStatusLabels[status] ?? status,
-                        tone: checkStatusTone(status)),
-                  ]),
-            ),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(money(c['amount'], currency: cur),
-                  style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
-              if (status == 'in_portfolio' && days != null)
-                Text(dueText(days),
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: days <= 7 ? p.accentInk : p.ink3,
-                        fontWeight: FontWeight.w700)),
-            ]),
-          ]),
+          LayoutBuilder(
+              builder: (context, box) => Row(children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                          color: senet ? p.accentBg : p.primaryTint,
+                          borderRadius: BorderRadius.circular(14)),
+                      child: Icon(
+                          senet
+                              ? Icons.description_outlined
+                              : Icons.receipt_outlined,
+                          color: senet ? p.accentInk : p.primaryInk),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                '${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: p.onSurface)),
+                            const SizedBox(height: 4),
+                            HanioChip(checkStatusLabels[status] ?? status,
+                                tone: checkStatusTone(status)),
+                          ]),
+                    ),
+                    const SizedBox(width: 8),
+                    // Tutar en fazla %45; buyuk tutar cek no'yu sikistirmaz.
+                    ConstrainedBox(
+                      constraints:
+                          BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(money(c['amount'], currency: cur),
+                                  style: TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w800,
+                                      color: p.onSurface)),
+                            ),
+                            if (status == 'in_portfolio' && days != null)
+                              Text(dueText(days),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: days <= 7 ? p.accentInk : p.ink3,
+                                      fontWeight: FontWeight.w700)),
+                          ]),
+                    ),
+                  ])),
           if (s.canEndorse) ...[
             const SizedBox(height: 14),
             HanioButton('Tedarikçiye ver',

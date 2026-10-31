@@ -164,13 +164,16 @@ class CheckListTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-                money(c['amount'],
-                    currency: (c['currency'] ?? 'TRY').toString()),
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                  money(c['amount'],
+                      currency: (c['currency'] ?? 'TRY').toString()),
+                  style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.onSurface)),
+            ),
             const SizedBox(height: 4),
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (files > 0) ...[
@@ -178,10 +181,12 @@ class CheckListTile extends StatelessWidget {
                 Text('$files', style: TextStyle(fontSize: 11.5, color: p.ink3)),
                 const SizedBox(width: 6),
               ],
-              HanioChip(
-                checkStatusLabels[status] ?? status,
-                tone: soon ? HanioTone.amber : checkStatusTone(status),
-                icon: soon ? Icons.schedule : null,
+              Flexible(
+                child: HanioChip(
+                  checkStatusLabels[status] ?? status,
+                  tone: soon ? HanioTone.amber : checkStatusTone(status),
+                  icon: soon ? Icons.schedule : null,
+                ),
               ),
             ]),
           ]),

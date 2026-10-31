@@ -107,9 +107,15 @@ class _ViewState extends State<_View> {
                 ),
             ];
             body = wide
-                ? Wrap(spacing: 12, runSpacing: 12, children: [
-                    for (final c in cards) SizedBox(width: 460, child: c)
-                  ])
+                ? LayoutBuilder(builder: (context, box) {
+                    // Esit genislikte sutunlar (kart >= ~420px); sabit 460px
+                    // kartlar dar pencerede tek sutunda yarim kaliyordu.
+                    final cols = (box.maxWidth / 420).floor().clamp(1, 4);
+                    final w = (box.maxWidth - 12 * (cols - 1)) / cols;
+                    return Wrap(spacing: 12, runSpacing: 12, children: [
+                      for (final c in cards) SizedBox(width: w, child: c)
+                    ]);
+                  })
                 : Column(children: [
                     for (final c in cards)
                       Padding(
@@ -168,7 +174,10 @@ class _ViewState extends State<_View> {
             value: s.mine,
             onChanged: cubit.setMine),
         const SizedBox(width: 6),
-        Text('Yalnız benim müşterilerim', style: TextStyle(color: p.ink2)),
+        Expanded(
+          child: Text('Yalnız benim müşterilerim',
+              style: TextStyle(color: p.ink2)),
+        ),
       ]),
     ]);
   }

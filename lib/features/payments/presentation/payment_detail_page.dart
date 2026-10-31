@@ -140,6 +140,7 @@ class _DetailView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             paymentTitle(pay),
+            textAlign: TextAlign.center,
             style: TextStyle(
                 fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface),
           ),
@@ -164,18 +165,23 @@ class _DetailView extends StatelessWidget {
               style: TextStyle(
                   fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),
           const SizedBox(height: 2),
-          Text(
-            money(pay['amount'], currency: cur),
-            style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-                color: voided ? p.ink3 : dirColor,
-                decoration: voided ? TextDecoration.lineThrough : null),
+          // Buyuk tutar tek satirda kalir, sigmazsa kuculur.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              money(pay['amount'], currency: cur),
+              style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: voided ? p.ink3 : dirColor,
+                  decoration: voided ? TextDecoration.lineThrough : null),
+            ),
           ),
           if (cur != 'TRY' && fx > 0) ...[
             const SizedBox(height: 6),
             Text('TRY karşılığı: ${money(amount * fx)}  (kur $fx)',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: p.ink3)),
           ],
           const SizedBox(height: 12),
@@ -184,6 +190,8 @@ class _DetailView extends StatelessWidget {
             decoration: BoxDecoration(
                 color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
             child: Text(method,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
           ),
@@ -350,15 +358,17 @@ class _DetailView extends StatelessWidget {
       if (unallocCard != null) ...[unallocCard, const SizedBox(height: 12)],
       if (notesCard != null) ...[notesCard, const SizedBox(height: 12)],
     ];
-    if (wide) {
-      children.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: infoCard),
-        const SizedBox(width: 12),
-        Expanded(child: allocCard),
-      ]));
-    } else {
-      children.addAll([infoCard, const SizedBox(height: 12), allocCard]);
-    }
+    // Yan yana yalniz icerik alani yeterince genisse (sidebar dahil
+    // pencere genisligi degil); dar alanda kartlar alt alta.
+    children.add(LayoutBuilder(
+      builder: (context, c) => c.maxWidth >= 760
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: infoCard),
+              const SizedBox(width: 12),
+              Expanded(child: allocCard),
+            ])
+          : Column(children: [infoCard, const SizedBox(height: 12), allocCard]),
+    ));
 
     return ListView(
       padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
@@ -427,7 +437,7 @@ class _DetailView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 110,
+                width: 96,
                 child: Text(visible[i].$1,
                     style: TextStyle(
                         fontSize: 12,
@@ -461,44 +471,69 @@ class _DetailView extends StatelessWidget {
       decoration: showDivider
           ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
           : null,
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-                color: p.primaryTint, borderRadius: BorderRadius.circular(10)),
-            child: Icon(Icons.receipt_long_outlined,
-                size: 16, color: p.primaryInk),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                  '${a['order_code'] ?? 'Sipariş'} · ${a['seq'] ?? ''}. taksit',
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface)),
-              Text(
-                  [
-                    if (due.isNotEmpty) 'Vade $due',
-                    if (ocur != cur)
-                      'Tahsilattan ${money(a['payment_amount'], currency: cur)}',
-                  ].join(' · '),
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
-            ]),
-          ),
-          Text(money(a['amount'], currency: ocur),
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
-          if (onRelease != null)
-            TextButton(onPressed: onRelease, child: const Text('Çöz')),
-        ],
-      ),
+      child: LayoutBuilder(
+          builder: (context, c) => Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                        color: p.primaryTint,
+                        borderRadius: BorderRadius.circular(10)),
+                    child: Icon(Icons.receipt_long_outlined,
+                        size: 16, color: p.primaryInk),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              '${a['order_code'] ?? 'Sipariş'} · ${a['seq'] ?? ''}. taksit',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.onSurface)),
+                          Text(
+                              [
+                                if (due.isNotEmpty) 'Vade $due',
+                                if (ocur != cur)
+                                  'Tahsilattan ${money(a['payment_amount'], currency: cur)}',
+                              ].join(' · '),
+                              style: TextStyle(fontSize: 12, color: p.ink3)),
+                        ]),
+                  ),
+                  const SizedBox(width: 8),
+                  // Tutar + "Coz" sag blokta, en fazla %45; taksit adini sikistirmaz.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: c.maxWidth * 0.45),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(money(a['amount'], currency: ocur),
+                                style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: p.onSurface)),
+                          ),
+                          if (onRelease != null)
+                            TextButton(
+                                onPressed: onRelease,
+                                style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    minimumSize: const Size(0, 32),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8)),
+                                child: const Text('Çöz')),
+                        ]),
+                  ),
+                ],
+              )),
     );
   }
 

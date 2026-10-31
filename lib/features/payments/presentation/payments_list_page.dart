@@ -249,60 +249,89 @@ class _WebView extends StatelessWidget {
           decoration: BoxDecoration(
               color: p.surface,
               border: Border(bottom: BorderSide(color: p.line))),
-          child: Row(children: [
-            Text('Tahsilat',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: p.onSurface, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 6),
-            BlocBuilder<PaymentListCubit, PaymentListState>(
-                builder: (_, s) => Text('· ${s.total} kayıt',
-                    style: TextStyle(color: p.ink3, fontSize: 12))),
-            const Spacer(),
-            OutlinedButton.icon(
-                onPressed: () => context.goCollections(),
-                icon: const Icon(Icons.event_note_outlined),
-                label: const Text('Tahsilat takibi')),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-                onPressed: () => context.goChecks(),
-                icon: const Icon(Icons.description_outlined),
-                label: const Text('Çek/Senet')),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-                onPressed: () => context.goCashAccounts(),
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text('Kasalar')),
-            const SizedBox(width: 12),
-            FilledButton.icon(
-                onPressed: () => _openCreate(context),
-                icon: const Icon(Icons.add),
-                label: const Text('Yeni tahsilat')),
-          ]),
+          child: LayoutBuilder(builder: (context, c) {
+            // Dar pencerede (sidebar + 900-1100px) ikincil dugmeler yalniz
+            // ikon olur; baslik ve "Yeni tahsilat" yer kaybetmez.
+            final compact = c.maxWidth < 760;
+            Widget link(String label, IconData icon, VoidCallback onTap) =>
+                compact
+                    ? IconButton.outlined(
+                        tooltip: label, onPressed: onTap, icon: Icon(icon))
+                    : OutlinedButton.icon(
+                        onPressed: onTap, icon: Icon(icon), label: Text(label));
+            return Row(children: [
+              Text('Tahsilat',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: p.onSurface, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: BlocBuilder<PaymentListCubit, PaymentListState>(
+                    builder: (_, s) => Text('· ${s.total} kayıt',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: p.ink3, fontSize: 12))),
+              ),
+              const SizedBox(width: 12),
+              // Dugmeler sigmazsa ikinci satira iner, tasmaz.
+              Expanded(
+                flex: 3,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    link('Tahsilat takibi', Icons.event_note_outlined,
+                        () => context.goCollections()),
+                    link('Çek/Senet', Icons.description_outlined,
+                        () => context.goChecks()),
+                    link('Kasalar', Icons.account_balance_wallet_outlined,
+                        () => context.goCashAccounts()),
+                    compact
+                        ? IconButton.filled(
+                            tooltip: 'Yeni tahsilat',
+                            onPressed: () => _openCreate(context),
+                            icon: const Icon(Icons.add))
+                        : FilledButton.icon(
+                            onPressed: () => _openCreate(context),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Yeni tahsilat')),
+                  ],
+                ),
+              ),
+            ]);
+          }),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Expanded(
-              flex: 3,
-              child: Column(children: [
-                _SearchBox(),
-                SizedBox(height: 10),
-                Align(alignment: Alignment.centerLeft, child: _QuickChips()),
-              ]),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              flex: 2,
-              child: BlocBuilder<PaymentListCubit, PaymentListState>(
-                buildWhen: (a, b) => a.summary != b.summary,
-                builder: (context, s) => s.summary == null
-                    ? const SizedBox.shrink()
-                    : PaymentSummaryCard(
-                        summary: s.summary!,
-                        title: _summaryTitle(context.read<PaymentListCubit>())),
-              ),
-            ),
-          ]),
+          child: LayoutBuilder(builder: (context, c) {
+            const filters = Column(children: [
+              _SearchBox(),
+              SizedBox(height: 10),
+              Align(alignment: Alignment.centerLeft, child: _QuickChips()),
+            ]);
+            final summary = BlocBuilder<PaymentListCubit, PaymentListState>(
+              buildWhen: (a, b) => a.summary != b.summary,
+              builder: (context, s) => s.summary == null
+                  ? const SizedBox.shrink()
+                  : PaymentSummaryCard(
+                      summary: s.summary!,
+                      title: _summaryTitle(context.read<PaymentListCubit>())),
+            );
+            // Ozet karti ~360px'ten dar olunca tutarlar okunmuyor: alt alta.
+            if (c.maxWidth < 900) {
+              return Column(children: [
+                filters,
+                const SizedBox(height: 10),
+                summary,
+              ]);
+            }
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Expanded(flex: 3, child: filters),
+              const SizedBox(width: 16),
+              Expanded(flex: 2, child: summary),
+            ]);
+          }),
         ),
         const Expanded(child: _Table()),
         const _Pager(compact: false),
@@ -333,47 +362,53 @@ class _Table extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: p.ink3,
                     letterSpacing: .4)));
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-          child: Container(
-            decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: p.line),
-                boxShadow: p.shadowSm),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [
-              Container(
-                color: p.surfaceAlt,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(children: [
-                  head('KOD', 2),
-                  head('CARİ', 4),
-                  head('YÖNTEM', 2),
-                  head('TARİH', 2),
-                  head('KAYDEDEN', 2),
-                  head('TUTAR', 3, r: true),
-                  const SizedBox(width: 34)
-                ]),
-              ),
-              Expanded(
-                child: state.items.isEmpty
-                    ? _empty(context, state.filter)
-                    : ListView.separated(
-                        itemCount: state.items.length,
-                        separatorBuilder: (_, __) =>
-                            Divider(height: 1, color: p.line),
-                        itemBuilder: (_, i) => _row(context, state.items[i])),
-              ),
-            ]),
-          ),
-        );
+        return LayoutBuilder(builder: (context, c) {
+          // Dar tabloda yontem (ikon zaten gosterir) ve kaydeden gizlenir.
+          final compact = c.maxWidth < 860;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+            child: Container(
+              decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: p.line),
+                  boxShadow: p.shadowSm),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                Container(
+                  color: p.surfaceAlt,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(children: [
+                    head('KOD', 2),
+                    head('CARİ', 4),
+                    if (!compact) head('YÖNTEM', 2),
+                    head('TARİH', 2),
+                    if (!compact) head('KAYDEDEN', 2),
+                    head('TUTAR', 3, r: true),
+                    const SizedBox(width: 34)
+                  ]),
+                ),
+                Expanded(
+                  child: state.items.isEmpty
+                      ? _empty(context, state.filter)
+                      : ListView.separated(
+                          itemCount: state.items.length,
+                          separatorBuilder: (_, __) =>
+                              Divider(height: 1, color: p.line),
+                          itemBuilder: (_, i) =>
+                              _row(context, state.items[i], compact: compact)),
+                ),
+              ]),
+            ),
+          );
+        });
       },
     );
   }
 
-  Widget _row(BuildContext context, Map<String, dynamic> m) {
+  Widget _row(BuildContext context, Map<String, dynamic> m,
+      {required bool compact}) {
     final p = context.palette;
     final method = (m['method'] ?? '').toString();
     final cust = (m['customer_name'] ?? '').toString();
@@ -385,6 +420,8 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 2,
               child: Text(paymentTitle(m),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
@@ -420,24 +457,34 @@ class _Table extends StatelessWidget {
                       ],
                     ])),
               ])),
-          Expanded(
-              flex: 2,
-              child: Text(paymentMethodLabels[method] ?? method,
-                  style: TextStyle(fontSize: 13, color: p.ink2))),
+          if (!compact)
+            Expanded(
+                flex: 2,
+                child: Text(paymentMethodLabels[method] ?? method,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: p.ink2))),
           Expanded(
               flex: 2,
               child: Text((m['received_at'] ?? '').toString().split('T').first,
-                  style: TextStyle(fontSize: 12.5, color: p.ink3))),
-          Expanded(
-              flex: 2,
-              child: Text((m['user_name'] ?? '—').toString(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.5, color: p.ink3))),
+          if (!compact)
+            Expanded(
+                flex: 2,
+                child: Text((m['user_name'] ?? '—').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(
               flex: 3,
-              child: Text(_signedAmount(m),
-                  textAlign: TextAlign.right, style: _amountStyle(p, m, 14))),
+              // Buyuk tutar alt satira kaymasin, sigmazsa kuculsun.
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child:
+                      Text(_signedAmount(m), style: _amountStyle(p, m, 14)))),
           SizedBox(
               width: 34,
               child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
@@ -555,47 +602,59 @@ class _Cards extends StatelessWidget {
               boxShadow: p.shadowSm,
             ),
             child: Column(children: [
-              Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                      color: isVoided(m) ? p.surfaceAlt : p.accentBg,
-                      borderRadius: BorderRadius.circular(13)),
-                  alignment: Alignment.center,
-                  child: Icon(
-                      paymentMethodIcons[method] ?? Icons.payments_outlined,
-                      color: isVoided(m) ? p.ink3 : p.accentInk,
-                      size: 22),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                                color: p.onSurface)),
-                        const SizedBox(height: 3),
-                        Text(
-                            [
-                              paymentTitle(m),
-                              paymentMethodLabels[method] ?? method,
-                              if (date.isNotEmpty) date,
-                              if (user.isNotEmpty) user,
-                            ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5, color: p.ink3)),
-                      ]),
-                ),
-                const SizedBox(width: 10),
-                Text(_signedAmount(m), style: _amountStyle(p, m, 16)),
-              ]),
+              LayoutBuilder(
+                  builder: (context, c) => Row(children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                              color: isVoided(m) ? p.surfaceAlt : p.accentBg,
+                              borderRadius: BorderRadius.circular(13)),
+                          alignment: Alignment.center,
+                          child: Icon(
+                              paymentMethodIcons[method] ??
+                                  Icons.payments_outlined,
+                              color: isVoided(m) ? p.ink3 : p.accentInk,
+                              size: 22),
+                        ),
+                        const SizedBox(width: 13),
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 15,
+                                        color: p.onSurface)),
+                                const SizedBox(height: 3),
+                                Text(
+                                    [
+                                      paymentTitle(m),
+                                      paymentMethodLabels[method] ?? method,
+                                      if (date.isNotEmpty) date,
+                                      if (user.isNotEmpty) user,
+                                    ].join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 12.5, color: p.ink3)),
+                              ]),
+                        ),
+                        const SizedBox(width: 10),
+                        // Uzun tutar cari adini sifira sikistirmasin.
+                        ConstrainedBox(
+                          constraints:
+                              BoxConstraints(maxWidth: c.maxWidth * 0.42),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(_signedAmount(m),
+                                  style: _amountStyle(p, m, 16))),
+                        ),
+                      ])),
               // Rozetler tam genislikte (dar ekranda tutara sikismasin).
               if (badges.isNotEmpty)
                 Padding(

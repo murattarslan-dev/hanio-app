@@ -476,7 +476,12 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       _footer(context),
     ]);
     if (isWide(context)) {
-      return Column(children: [_webHeader(context), Expanded(child: content)]);
+      // Kabuk disinda da (test/onizleme) alanlar Material bulsun.
+      return Material(
+        type: MaterialType.transparency,
+        child:
+            Column(children: [_webHeader(context), Expanded(child: content)]),
+      );
     }
     return Scaffold(
       body: content,
@@ -492,10 +497,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         border: Border(bottom: BorderSide(color: p.line)),
       ),
       child: Row(children: [
-        Text(_direction == 'out' ? 'Yeni ödeme' : 'Yeni tahsilat',
-            style: TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
-        const Spacer(),
+        Expanded(
+          child: Text(_direction == 'out' ? 'Yeni ödeme' : 'Yeni tahsilat',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
+        ),
         IconButton(
           icon: Icon(Icons.close, color: p.ink2),
           onPressed: () => context.goPayments(),
@@ -574,11 +584,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 16, color: selected ? p.onPrimary : p.ink2),
             const SizedBox(width: 6),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? p.onPrimary : p.ink2)),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? p.onPrimary : p.ink2)),
+            ),
           ]),
         ),
       ),
@@ -639,13 +653,19 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Dağıtılan: ${money(_allocated, currency: _cur)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: p.ink3, fontSize: 12)),
             const SizedBox(height: 2),
-            Text(money(_amount, currency: _cur),
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(money(_amount, currency: _cur),
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: p.primaryInk)),
+            ),
           ]),
         ),
         const SizedBox(width: 12),
@@ -681,188 +701,203 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   Widget _formList(BuildContext context) {
     final p = context.palette;
     // Alt cubuk (HanioBottomBar) hub seridini zaten birakir; ek bosluk gerekmez.
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      children: [
-        // Yon secimi (Tahsilat / Odeme)
-        Row(children: [
-          _segChip(
-            icon: Icons.south_west,
-            label: 'Tahsilat',
-            selected: _direction == 'in',
-            onTap: () => _setMode(direction: 'in'),
-          ),
-          const SizedBox(width: 8),
-          _segChip(
-            icon: Icons.north_east,
-            label: 'Ödeme',
-            selected: _direction == 'out',
-            onTap: () => _setMode(direction: 'out'),
-          ),
-        ]),
-        const SizedBox(height: 14),
-
-        // Partner
-        _labeled(
-          _direction == 'out' ? 'Tedarikçi' : 'Müşteri',
-          PartnerPickerField(
-            key: ValueKey('partner-$_direction'),
-            name: _customerName,
-            title: _direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç',
-            search: (q) => _repo.searchPartners(
-                q: q, role: _direction == 'out' ? 'supplier' : 'customer'),
-            onPicked: (m) =>
-                _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Tutar (ciroda secilen senetlerin toplami)
-        if (_endorseMode)
-          _labeled(
-              'Tutar',
-              _readOnlyBox(money(_amount, currency: _cur),
-                  'Seçilen ${_method == 'check' ? 'çeklerin' : 'senetlerin'} toplamı'))
-        else
-          _labeled('Tutar', _numField(_amountC, 'Tutar')),
-        const SizedBox(height: 12),
-
-        // Doviz cipleri
-        if (!_endorseMode)
-          _labeled(
-            'Döviz',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+    return LayoutBuilder(
+        builder: (context, box) => ListView(
+              // Genis ekranda form ortada ve en fazla 720px (alanlar ekrana yayilmaz).
+              padding: EdgeInsets.fromLTRB(
+                  box.maxWidth > 752 ? (box.maxWidth - 720) / 2 : 16,
+                  16,
+                  box.maxWidth > 752 ? (box.maxWidth - 720) / 2 : 16,
+                  24),
               children: [
-                for (final c in const ['TRY', 'USD', 'EUR'])
-                  _pill(
-                      label: c,
-                      selected: _currency == c,
-                      onTap: () => _onCurrency(c)),
-              ],
-            ),
-          ),
-        if (!_endorseMode && _currency != 'TRY') ...[
-          const SizedBox(height: 12),
-          _labeled('Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
-          if (_fxRate > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('TRY karşılığı: ${money(_amount * _fxRate)}',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
-            ),
-        ],
-        const SizedBox(height: 12),
-
-        // Yontem cipleri
-        _sectionLabel('Yöntem'),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final e in paymentMethodLabels.entries)
-              _pill(
-                label: e.value,
-                selected: _method == e.key,
-                onTap: () => _setMode(method: e.key),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Kasa/Hesap (cek/senet kasaya girmez)
-        if (_isNote)
-          _infoBox(_endorseMode
-              ? 'Seçilen ${_method == 'check' ? 'çekler' : 'senetler'} Çek/Senet Portföyü hesabından çıkar, tedarikçinin borcundan düşülür.'
-              : '${_method == 'check' ? 'Çek' : 'Senet'} Çek/Senet Portföyü hesabına girer; vadesinden önce tedarikçiye verilebilir.')
-        else
-          _labeled(
-            'Kasa/Hesap',
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DropdownButtonFormField<String>(
-                  // Hesap programla degisince (Kart -> POS) alan da yenilensin.
-                  key: ValueKey('account-$_accountId'),
-                  initialValue: _accountId,
-                  isExpanded: true,
-                  decoration: _dec(hint: 'Seçilmedi'),
-                  items: [
-                    const DropdownMenuItem(
-                        value: null, child: Text('Seçilmedi')),
-                    for (final a in _accounts)
-                      DropdownMenuItem(
-                          value: a['id'].toString(),
-                          child: Text((a['name'] ?? '').toString())),
-                  ],
-                  onChanged: (v) {
-                    setState(() => _accountId = v);
-                    _loadPosRates();
-                  },
-                ),
-                if (_accounts.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text('Kasa yok — üst menüden ekleyebilirsin',
-                        style: TextStyle(fontSize: 12, color: p.ink3)),
+                // Yon secimi (Tahsilat / Odeme)
+                Row(children: [
+                  _segChip(
+                    icon: Icons.south_west,
+                    label: 'Tahsilat',
+                    selected: _direction == 'in',
+                    onTap: () => _setMode(direction: 'in'),
                   ),
+                  const SizedBox(width: 8),
+                  _segChip(
+                    icon: Icons.north_east,
+                    label: 'Ödeme',
+                    selected: _direction == 'out',
+                    onTap: () => _setMode(direction: 'out'),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+
+                // Partner
+                _labeled(
+                  _direction == 'out' ? 'Tedarikçi' : 'Müşteri',
+                  PartnerPickerField(
+                    key: ValueKey('partner-$_direction'),
+                    name: _customerName,
+                    title:
+                        _direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç',
+                    search: (q) => _repo.searchPartners(
+                        q: q,
+                        role: _direction == 'out' ? 'supplier' : 'customer'),
+                    onPicked: (m) =>
+                        _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Tutar (ciroda secilen senetlerin toplami)
+                if (_endorseMode)
+                  _labeled(
+                      'Tutar',
+                      _readOnlyBox(money(_amount, currency: _cur),
+                          'Seçilen ${_method == 'check' ? 'çeklerin' : 'senetlerin'} toplamı'))
+                else
+                  _labeled('Tutar', _numField(_amountC, 'Tutar')),
+                const SizedBox(height: 12),
+
+                // Doviz cipleri
+                if (!_endorseMode)
+                  _labeled(
+                    'Döviz',
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final c in const ['TRY', 'USD', 'EUR'])
+                          _pill(
+                              label: c,
+                              selected: _currency == c,
+                              onTap: () => _onCurrency(c)),
+                      ],
+                    ),
+                  ),
+                if (!_endorseMode && _currency != 'TRY') ...[
+                  const SizedBox(height: 12),
+                  _labeled(
+                      'Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
+                  if (_fxRate > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('TRY karşılığı: ${money(_amount * _fxRate)}',
+                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                    ),
+                ],
+                const SizedBox(height: 12),
+
+                // Yontem cipleri
+                _sectionLabel('Yöntem'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final e in paymentMethodLabels.entries)
+                      _pill(
+                        label: e.value,
+                        selected: _method == e.key,
+                        onTap: () => _setMode(method: e.key),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Kasa/Hesap (cek/senet kasaya girmez)
+                if (_isNote)
+                  _infoBox(_endorseMode
+                      ? 'Seçilen ${_method == 'check' ? 'çekler' : 'senetler'} Çek/Senet Portföyü hesabından çıkar, tedarikçinin borcundan düşülür.'
+                      : '${_method == 'check' ? 'Çek' : 'Senet'} Çek/Senet Portföyü hesabına girer; vadesinden önce tedarikçiye verilebilir.')
+                else
+                  _labeled(
+                    'Kasa/Hesap',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DropdownButtonFormField<String>(
+                          // Hesap programla degisince (Kart -> POS) alan da yenilensin.
+                          key: ValueKey('account-$_accountId'),
+                          initialValue: _accountId,
+                          isExpanded: true,
+                          decoration: _dec(hint: 'Seçilmedi'),
+                          items: [
+                            const DropdownMenuItem(
+                                value: null, child: Text('Seçilmedi')),
+                            for (final a in _accounts)
+                              DropdownMenuItem(
+                                  value: a['id'].toString(),
+                                  child: Text((a['name'] ?? '').toString(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis)),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _accountId = v);
+                            _loadPosRates();
+                          },
+                        ),
+                        if (_accounts.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('Kasa yok — üst menüden ekleyebilirsin',
+                                style: TextStyle(fontSize: 12, color: p.ink3)),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (_isCardPos) ...[
+                  const SizedBox(height: 12),
+                  _cardSection(),
+                ],
+                const SizedBox(height: 12),
+
+                // Tarih
+                _labeled(
+                    'Tarih',
+                    _dateField(_receivedAt.toIso8601String().split('T').first,
+                        () => _pickDate(false))),
+                const SizedBox(height: 12),
+
+                // Referans
+                _labeled('Referans no',
+                    TextField(controller: _refC, decoration: _dec())),
+                const SizedBox(height: 12),
+
+                // Not
+                _labeled(
+                    'Not',
+                    TextField(
+                        controller: _noteC, maxLines: 3, decoration: _dec())),
+
+                // Cek/Senet: tahsilatta bilgiler + belgeler, odemede portfoyden secim
+                if (_isNote && !_endorseMode) ..._noteFields(),
+                if (_endorseMode) ..._portfolioPicker(),
+
+                // Acik taksitler / dagitim
+                const SizedBox(height: 20),
+                Row(children: [
+                  Expanded(child: _sectionLabel('Açık taksitler')),
+                  if (_allocs.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: _distribute,
+                      icon: const Icon(Icons.auto_fix_high, size: 18),
+                      label: const Text('Tutarı dağıt'),
+                    ),
+                ]),
+                const SizedBox(height: 8),
+                _autoSwitch(),
+                const SizedBox(height: 4),
+                if (_customerId == null)
+                  _hintBox(_direction == 'out'
+                      ? 'Önce tedarikçi seç.'
+                      : 'Önce müşteri seç.')
+                else if (_loadingInst)
+                  const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: LinearProgressIndicator())
+                else if (_allocs.isEmpty)
+                  _hintBox('Açık taksit yok.')
+                else
+                  for (final a in _allocs) _allocCard(a),
               ],
-            ),
-          ),
-        if (_isCardPos) ...[
-          const SizedBox(height: 12),
-          _cardSection(),
-        ],
-        const SizedBox(height: 12),
-
-        // Tarih
-        _labeled(
-            'Tarih',
-            _dateField(_receivedAt.toIso8601String().split('T').first,
-                () => _pickDate(false))),
-        const SizedBox(height: 12),
-
-        // Referans
-        _labeled(
-            'Referans no', TextField(controller: _refC, decoration: _dec())),
-        const SizedBox(height: 12),
-
-        // Not
-        _labeled('Not',
-            TextField(controller: _noteC, maxLines: 3, decoration: _dec())),
-
-        // Cek/Senet: tahsilatta bilgiler + belgeler, odemede portfoyden secim
-        if (_isNote && !_endorseMode) ..._noteFields(),
-        if (_endorseMode) ..._portfolioPicker(),
-
-        // Acik taksitler / dagitim
-        const SizedBox(height: 20),
-        Row(children: [
-          Expanded(child: _sectionLabel('Açık taksitler')),
-          if (_allocs.isNotEmpty)
-            TextButton.icon(
-              onPressed: _distribute,
-              icon: const Icon(Icons.auto_fix_high, size: 18),
-              label: const Text('Tutarı dağıt'),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        _autoSwitch(),
-        const SizedBox(height: 4),
-        if (_customerId == null)
-          _hintBox(
-              _direction == 'out' ? 'Önce tedarikçi seç.' : 'Önce müşteri seç.')
-        else if (_loadingInst)
-          const Padding(
-              padding: EdgeInsets.all(8), child: LinearProgressIndicator())
-        else if (_allocs.isEmpty)
-          _hintBox('Açık taksit yok.')
-        else
-          for (final a in _allocs) _allocCard(a),
-      ],
-    );
+            ));
   }
 
   List<Widget> _noteFields() {
@@ -977,6 +1012,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(no.isEmpty ? (from.isEmpty ? 'Senet' : from) : no,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -993,13 +1030,19 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   ]),
             ),
             const SizedBox(width: 8),
-            Text(
-                money(c['amount'],
-                    currency: (c['currency'] ?? 'TRY').toString()),
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                    money(c['amount'],
+                        currency: (c['currency'] ?? 'TRY').toString()),
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: p.onSurface)),
+              ),
+            ),
           ]),
         ),
       ),
@@ -1125,6 +1168,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 '${code.isEmpty ? 'Sipariş' : code}  ·  ${a.inst['seq'] ?? ''}. taksit',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

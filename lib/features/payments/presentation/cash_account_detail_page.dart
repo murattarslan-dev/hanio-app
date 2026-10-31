@@ -204,6 +204,8 @@ class _View extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text((a['name'] ?? '').toString(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -232,12 +234,16 @@ class _View extends StatelessWidget {
           Text('Bakiye',
               style: TextStyle(
                   fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
-          Text(money(s.balance, currency: cur),
-              style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface,
-                  letterSpacing: -0.5)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(money(s.balance, currency: cur),
+                style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface,
+                    letterSpacing: -0.5)),
+          ),
           if (s.isTerm && s.balance > 0) ...[
             const SizedBox(height: 4),
             Text.rich(
@@ -411,30 +417,42 @@ class _MaturityRow extends StatelessWidget {
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(money(remaining, currency: currency),
-            style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w800,
-                color: p.onSurface)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(money(remaining, currency: currency),
+              style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
+        ),
         if (remaining < amount - 0.005)
-          Text('/ ${money(amount)}',
-              style: TextStyle(fontSize: 11, color: p.ink3)),
-        if (commission > 0.005)
-          Text('net ${money(m['net'])} · kom. ${money(commission)}',
-              key: const ValueKey('maturity-commission'),
-              style: TextStyle(fontSize: 11, color: p.ink3)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('/ ${money(amount)}',
+                style: TextStyle(fontSize: 11, color: p.ink3)),
+          ),
       ]),
       footer: Row(children: [
         Expanded(
-          child: Text(status,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: matured
-                      ? p.primaryInk
-                      : (days <= 7 ? p.accentInk : p.ink3))),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(status,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: matured
+                        ? p.primaryInk
+                        : (days <= 7 ? p.accentInk : p.ink3))),
+            // Komisyon/net uzun: sag blokta tutari sikistirmasin, burada dursun.
+            if (commission > 0.005)
+              Text('net ${money(m['net'])} · kom. ${money(commission)}',
+                  key: const ValueKey('maturity-commission'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: p.ink3)),
+          ]),
         ),
         if (matured && onTransfer != null)
           TextButton.icon(
@@ -526,18 +544,26 @@ class _TxRow extends StatelessWidget {
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(out ? '− $amount' : '+ $amount',
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: ref == 'commission'
-                      ? p.danger
-                      : (out ? p.onSurface : p.primaryInk))),
-          if (tx['balance_after'] != null)
-            Text('bakiye ${money(tx['balance_after'])}',
-                style: TextStyle(fontSize: 11, color: p.ink3)),
-        ]),
+        Flexible(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(out ? '− $amount' : '+ $amount',
+                  style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: ref == 'commission'
+                          ? p.danger
+                          : (out ? p.onSurface : p.primaryInk))),
+            ),
+            if (tx['balance_after'] != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('bakiye ${money(tx['balance_after'])}',
+                    style: TextStyle(fontSize: 11, color: p.ink3)),
+              ),
+          ]),
+        ),
         if (ref == 'transfer' || ref == 'commission')
           PopupMenuButton<String>(
             tooltip: 'İşlemler',
