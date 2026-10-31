@@ -10,6 +10,7 @@ class PaymentFilter {
     this.unallocated = false,
     this.accountId,
     this.userId,
+    this.expenseKind,
   });
 
   /// Kod / cari adi / referans no.
@@ -29,6 +30,9 @@ class PaymentFilter {
   final String? accountId;
   final String? userId;
 
+  /// expense | payroll | tax | any (tum giderler) | none.
+  final String? expenseKind;
+
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -42,6 +46,7 @@ class PaymentFilter {
         if (unallocated) 'unallocated': '1',
         if (accountId != null) 'account_id': accountId,
         if (userId != null) 'user_id': userId,
+        if (expenseKind != null) 'expense_kind': expenseKind,
       };
 
   /// Arama disindaki aktif filtre sayisi (filtre dugmesindeki rozet).
@@ -65,6 +70,7 @@ class PaymentFilter {
     bool? unallocated,
     String? Function()? accountId,
     String? Function()? userId,
+    String? Function()? expenseKind,
   }) =>
       PaymentFilter(
         q: q ?? this.q,
@@ -76,6 +82,7 @@ class PaymentFilter {
         unallocated: unallocated ?? this.unallocated,
         accountId: accountId != null ? accountId() : this.accountId,
         userId: userId != null ? userId() : this.userId,
+        expenseKind: expenseKind != null ? expenseKind() : this.expenseKind,
       );
 
   /// Bugunun kayitlari (gun sonu).

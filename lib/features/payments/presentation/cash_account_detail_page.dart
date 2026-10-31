@@ -259,6 +259,17 @@ class _View extends StatelessWidget {
                 ]),
                 style: const TextStyle(fontSize: 13)),
           ],
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('account-insights'),
+              onPressed: () =>
+                  context.goPaymentInsights(accountId: '${a['id']}'),
+              icon: const Icon(Icons.insights_outlined, size: 18),
+              label: const Text('Bu hesapta nereye / nereden'),
+            ),
+          ),
           if (canHandOver(a, me?.id)) ...[
             const SizedBox(height: 14),
             HanioButton('Kasaya teslim et',

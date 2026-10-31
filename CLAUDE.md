@@ -98,6 +98,13 @@ Kısa özet (bunları bozma):
   `GET/PUT /cash-accounts/:id/pos-rates`); formda "Kart" seçilince POS hesabı seçilir, taksit cipleri ve
   komisyon/net/hesaba geçiş önizlemesi (`logic/card_terms.dart`, API `card_logic.go` ile aynı kural, testli)
   çıkar, gövdeye `card_installments` gider. Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
+- Para çıkışı formu (`PaymentFormPage`, "Ödeme türü"): Tedarikçi/cari | Gider (kategori serbest + öneri, KDV hariç
+  tutar, KDV oranı, stopaj) | Maaş (personel = kullanıcı, dönem, bordro kalemleri elle; kasadan net çıkar) | Vergi/SGK
+  (tür + dönem). Tahsilatta "Diğer gelir" carisiz kategori gönderir. Gövdede `expense` nesnesi; tutar API'de yeniden
+  hesaplanır (`wallet/expense_logic.go`), app önizlemesi `logic/expense_math.dart` (testli, aynı kural). Maaş ve
+  Vergi/SGK yalnız owner'a görünür (API de denetler). KPI ekranı `PaymentRoutes.insights` (`PaymentInsightsPage`,
+  `GET /payments/summary`): nereye harcandı / nereden geldi, gider KDV'si, personel dökümü, vergi/SGK tahakkuk-ödeme
+  ("Öde" vergi formunu dolu açar). Kasa detayından hesap bazlı açılır (`insightsFor`). Hızlı menüde "Gider gir".
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
   ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).

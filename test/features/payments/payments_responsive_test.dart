@@ -10,6 +10,7 @@ import 'package:hanio_app/features/payments/presentation/checks_page.dart';
 import 'package:hanio_app/features/payments/presentation/collections_page.dart';
 import 'package:hanio_app/features/payments/presentation/payment_detail_page.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
+import 'package:hanio_app/features/payments/presentation/payment_insights_page.dart';
 import 'package:hanio_app/features/payments/presentation/payments_list_page.dart';
 
 import 'mock_payment_repository.dart';
@@ -105,6 +106,34 @@ MockPaymentRepository _repo() {
       ],
       'by_account': [],
       'cancelled_count': 12,
+      'spending': [
+        {'label': _longName, 'amount': _big, 'share': 99.9, 'count': 9},
+      ],
+      'income': [
+        {'label': _longName, 'amount': _big, 'share': 100, 'count': 9},
+      ],
+      'expenses': {'vat': _big, 'withholding': _big},
+      'payroll': {
+        'employees': 3,
+        'employer_cost': _big,
+        'gross': _big,
+        'net': _big,
+        'by_employee': [
+          {'name': _longUser, 'count': 12, 'net': _big, 'gross': _big},
+        ],
+      },
+      'taxes': {
+        'due': _big,
+        'lines': [
+          {
+            'period': '2026-10',
+            'tax_type': 'income_tax',
+            'accrued': _big,
+            'paid': _big / 3,
+            'balance': _big,
+          },
+        ],
+      },
     }
     ..details = {
       'p1': {...pay, 'status': 'cleared', 'can_cancel': true},
@@ -266,6 +295,9 @@ void main() {
             email: 'a@b.c',
             role: 'owner')),
     'takip': (r) => CollectionsPage(repository: r),
+    'gelir-gider': (r) => PaymentInsightsPage(repository: r),
+    'gider formu': (r) =>
+        PaymentFormPage(repository: r, direction: 'out', kind: 'payroll'),
   };
 
   for (final e in pages.entries) {

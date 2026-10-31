@@ -143,6 +143,7 @@ bool shellShowsHub(String path) {
     '/home/m/payments/checks',
     '/home/m/payments/cash-accounts',
     '/home/m/payments/collections',
+    '/home/m/payments/insights',
     '/home/stock-movements',
     '/home/notifications',
   };

@@ -140,6 +140,7 @@ String _shellTitleFor(String loc) {
     '/home/privacy-notice': 'KVKK Aydınlatma Metni',
     '/home/m/payments/cash-accounts': 'Kasalar',
     PaymentRoutes.collections: 'Tahsilat Takibi',
+    PaymentRoutes.insights: 'Gelir / Gider',
     '/home/stock-movements': 'Depo Hareketleri',
     StockRoutes.receipts: 'Stok Girişleri',
     StockRoutes.receiptCreate: 'Stok Girişi',
@@ -338,6 +339,7 @@ class _MenuSheet extends StatelessWidget {
       PaymentRoutes.create
     ),
     (Icons.event_note_outlined, 'Tahsilat takibi', PaymentRoutes.collections),
+    (Icons.receipt_outlined, 'Gider gir', PaymentRoutes.createExpense),
     (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
     (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
     (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),

@@ -10,6 +10,7 @@ import 'presentation/cash_account_detail_page.dart';
 import 'presentation/check_detail_page.dart';
 import 'presentation/checks_page.dart';
 import 'presentation/collections_page.dart';
+import 'presentation/payment_insights_page.dart';
 
 /// Tahsilat modulunun disa actigi TEK yuzey (kasalar dahil).
 class PaymentRoutes {
@@ -26,18 +27,39 @@ class PaymentRoutes {
   /// Tahsilat takibi: vadesi gelen/gecen alacaklar, odeme sozleri.
   static const collections = '/home/m/payments/collections';
 
+  /// Bos gider formu (odeme + "Gider" turu secili).
+  static const createExpense =
+      '/home/m/payments/new?direction=out&kind=expense';
+
+  /// Gelir / gider KPI'lari: nereye harcandi, nereden geldi, maas, vergi/SGK.
+  static const insights = '/home/m/payments/insights';
+  static String insightsFor(String accountId) =>
+      Uri(path: insights, queryParameters: {'account': accountId}).toString();
+
   /// Portfoydeki cek/senedi tedarikciye vermek icin dolu odeme formu.
   static String endorse(String checkId) =>
       '/home/m/payments/new?endorse=$checkId';
 
   /// On doldurulmus form: cari ve/veya siparis (taksitleri secili gelir).
   /// [direction]: in (tahsilat) | out (odeme).
+  /// [kind]: partner | income | expense | payroll | tax; vergi/SGK odemesinde
+  /// [taxType], [period] ("2026-10") ve [amount] dolu gelir.
   static String createFor(
-      {String? customerId, String? orderId, String? direction}) {
+      {String? customerId,
+      String? orderId,
+      String? direction,
+      String? kind,
+      String? taxType,
+      String? period,
+      double? amount}) {
     final q = {
       if (customerId != null) 'customer': customerId,
       if (orderId != null) 'order': orderId,
       if (direction != null) 'direction': direction,
+      if (kind != null) 'kind': kind,
+      if (taxType != null) 'tax': taxType,
+      if (period != null) 'period': period,
+      if (amount != null) 'amount': amount.toStringAsFixed(2),
     };
     return Uri(path: create, queryParameters: q.isEmpty ? null : q).toString();
   }
@@ -60,9 +82,22 @@ List<RouteBase> paymentRoutes() => [
                     customerId: q['customer'],
                     orderId: q['order'],
                     direction: q['direction'],
+                    kind: q['kind'],
+                    taxType: q['tax'],
+                    period: q['period'],
+                    amount: double.tryParse(q['amount'] ?? ''),
                   ),
                   key: 'payment-new-${s.uri.query}');
             },
+          ),
+          // Gelir / gider KPI'lari: ':id'den once.
+          GoRoute(
+            path: 'insights',
+            pageBuilder: (_, s) => fadePage(
+                s,
+                PaymentInsightsPage(
+                    accountId: s.uri.queryParameters['account']),
+                key: 'pay-insights-${s.uri.query}'),
           ),
           // Tahsilat takibi: ':id'den once.
           GoRoute(
@@ -116,9 +151,24 @@ extension PaymentNav on BuildContext {
 
   /// Form (await'li). Cari/siparis verilirse form onlarla dolu acilir.
   Future<bool?> pushNewPayment(
-          {String? customerId, String? orderId, String? direction}) =>
+          {String? customerId,
+          String? orderId,
+          String? direction,
+          String? kind,
+          String? taxType,
+          String? period,
+          double? amount}) =>
       push<bool>(PaymentRoutes.createFor(
-          customerId: customerId, orderId: orderId, direction: direction));
+          customerId: customerId,
+          orderId: orderId,
+          direction: direction,
+          kind: kind,
+          taxType: taxType,
+          period: period,
+          amount: amount));
+  void goPaymentInsights({String? accountId}) => go(accountId == null
+      ? PaymentRoutes.insights
+      : PaymentRoutes.insightsFor(accountId));
   void goCollections() => go(PaymentRoutes.collections);
   void goCashAccounts() => go(PaymentRoutes.cashAccounts);
   void goCashAccountDetail(String id) =>

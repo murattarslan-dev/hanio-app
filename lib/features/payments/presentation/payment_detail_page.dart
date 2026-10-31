@@ -9,6 +9,7 @@ import '../../../core/utils/external_url.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
+import '../logic/expense_math.dart';
 import '../logic/payment_detail_cubit.dart';
 import '../logic/payment_rules.dart';
 import '../payments_module.dart';
@@ -151,7 +152,9 @@ class _DetailView extends StatelessWidget {
               spacing: 8,
               runSpacing: 4,
               children: [
-                Text(out ? 'Ödeme (çıkış)' : 'Tahsilat (giriş)',
+                Text(
+                    expenseKindLabels[pay['expense_kind']] ??
+                        (out ? 'Ödeme (çıkış)' : 'Tahsilat (giriş)'),
                     style: TextStyle(fontSize: 12.5, color: p.ink3)),
                 HanioChip(paymentStatusLabels[status] ?? status,
                     tone: switch (status) {
@@ -204,6 +207,7 @@ class _DetailView extends StatelessWidget {
       'Bilgiler',
       _infoRows(context, [
         (out ? 'Tedarikçi' : 'Müşteri', pay['customer_name']),
+        ('Kategori', pay['category']),
         ('Kasa/Hesap', pay['account_name']),
         ('Kaydeden', pay['user_name']),
         ('Tarih', (pay['received_at'] ?? '').toString().split('T').first),
@@ -212,6 +216,8 @@ class _DetailView extends StatelessWidget {
         ('Not', pay['note']),
       ]),
     );
+
+    final expenseCard = _expenseCard(context, pay, cur);
 
     final canRelease = status == 'cleared' && pay['source'] == null;
     final allocCard = _sectionCard(
@@ -357,6 +363,7 @@ class _DetailView extends StatelessWidget {
       if (cancelledBox != null) ...[cancelledBox, const SizedBox(height: 12)],
       if (unallocCard != null) ...[unallocCard, const SizedBox(height: 12)],
       if (notesCard != null) ...[notesCard, const SizedBox(height: 12)],
+      if (expenseCard != null) ...[expenseCard, const SizedBox(height: 12)],
     ];
     // Yan yana yalniz icerik alani yeterince genisse (sidebar dahil
     // pencere genisligi degil); dar alanda kartlar alt alta.
@@ -381,6 +388,60 @@ class _DetailView extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Gider / maas / vergi kalemleri (API'nin kaydettigi degerler).
+  Widget? _expenseCard(
+      BuildContext context, Map<String, dynamic> pay, String cur) {
+    double n(String k) => (pay[k] as num?)?.toDouble() ?? 0;
+    String m(double v) => money(v, currency: cur);
+    final per = periodText(pay['period']);
+    switch (pay['expense_kind']) {
+      case 'expense':
+        final vat = n('vat_amount');
+        final wh = n('withholding_amount');
+        return _sectionCard(context, 'Gider', [
+          ..._infoRows(context, [
+            ('KDV hariç', m(n('amount') - vat + wh)),
+            (
+              'KDV (%${(n('vat_rate')).toStringAsFixed(n('vat_rate') % 1 == 0 ? 0 : 2)})',
+              m(vat)
+            ),
+            if (wh > 0) ('Stopaj', '${m(wh)} (gelir vergisi tahakkuku)'),
+            ('Ödenen', m(n('amount'))),
+          ]),
+        ]);
+      case 'payroll':
+        final cost = employerCost(
+            gross: n('gross_salary'),
+            sgkEmployer: n('sgk_employer'),
+            unemploymentEmployer: n('unemployment_employer'));
+        return _sectionCard(context, 'Bordro', [
+          ..._infoRows(context, [
+            ('Personel', pay['employee_name']),
+            ('Dönem', per),
+            ('Brüt ücret', m(n('gross_salary'))),
+            ('SGK (işçi)', m(n('sgk_employee'))),
+            ('İşsizlik (işçi)', m(n('unemployment_employee'))),
+            ('Gelir vergisi', m(n('income_tax'))),
+            ('Damga vergisi', m(n('stamp_tax'))),
+            if (n('other_deduction') > 0)
+              ('Diğer kesinti', m(n('other_deduction'))),
+            ('Net ödenen', m(n('amount'))),
+            ('SGK (işveren)', m(n('sgk_employer'))),
+            ('İşsizlik (işveren)', m(n('unemployment_employer'))),
+            ('İşveren maliyeti', m(cost)),
+          ]),
+        ]);
+      case 'tax':
+        return _sectionCard(context, 'Vergi / SGK ödemesi', [
+          ..._infoRows(context, [
+            ('Tür', taxTypeLabels[pay['tax_type']] ?? pay['tax_type']),
+            ('Dönem', per),
+          ]),
+        ]);
+    }
+    return null;
   }
 
   Widget _sectionCard(BuildContext context, String title, List<Widget> rows) {

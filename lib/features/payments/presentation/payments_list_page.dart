@@ -11,6 +11,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../data/payment_repository.dart';
+import '../logic/expense_math.dart' show paymentPartyLabel;
 import '../logic/payment_filter.dart';
 import '../logic/payment_list_cubit.dart';
 import '../logic/payment_rules.dart';
@@ -195,6 +196,11 @@ class _QuickChips extends StatelessWidget {
                 direction: () => f.direction == 'out' ? null : 'out')),
         Container(width: 1, height: 24, color: p.line2),
         const SizedBox(width: 8),
+        chip(
+            'Giderler',
+            f.expenseKind == 'any',
+            () => f.copyWith(
+                expenseKind: () => f.expenseKind == 'any' ? null : 'any')),
         chip('Açıkta kalan', f.unallocated,
             () => f.copyWith(unallocated: !f.unallocated)),
         chip(
@@ -281,6 +287,8 @@ class _WebView extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    link('Gelir / Gider', Icons.insights_outlined,
+                        () => context.goPaymentInsights()),
                     link('Tahsilat takibi', Icons.event_note_outlined,
                         () => context.goCollections()),
                     link('Çek/Senet', Icons.description_outlined,
@@ -411,7 +419,7 @@ class _Table extends StatelessWidget {
       {required bool compact}) {
     final p = context.palette;
     final method = (m['method'] ?? '').toString();
-    final cust = (m['customer_name'] ?? '').toString();
+    final cust = paymentPartyLabel(m);
     return InkWell(
       onTap: () => context.goPaymentDetail('${m['id']}'),
       child: Padding(
@@ -507,6 +515,10 @@ class _MobileView extends StatelessWidget {
         child: Column(children: [
           PageActionBar(actions: [
             IconButton(
+                tooltip: 'Gelir / Gider',
+                icon: const Icon(Icons.insights_outlined),
+                onPressed: () => context.goPaymentInsights()),
+            IconButton(
                 tooltip: 'Tahsilat takibi',
                 icon: const Icon(Icons.event_note_outlined),
                 onPressed: () => context.goCollections()),
@@ -581,7 +593,7 @@ class _Cards extends StatelessWidget {
   Widget _card(BuildContext context, Map<String, dynamic> m) {
     final p = context.palette;
     final method = (m['method'] ?? '').toString();
-    final cust = (m['customer_name'] ?? '').toString();
+    final cust = paymentPartyLabel(m);
     final title = cust.isEmpty ? (paymentMethodLabels[method] ?? method) : cust;
     final date = (m['received_at'] ?? '').toString().split('T').first;
     final user = (m['user_name'] ?? '').toString();
