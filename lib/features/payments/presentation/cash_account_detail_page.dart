@@ -536,6 +536,9 @@ class _TxRow extends StatelessWidget {
       if (ref == 'commission' && tx['commission_rate'] != null)
         '%${rateText(((tx['commission_rate'] as num) * 100).round() / 100)}',
       if (ref == 'payment' && customer.isNotEmpty) customer,
+      // Carisiz odeme: gider/gelir kategorisi (Kira, Personel, Vergi / SGK...).
+      if (ref == 'payment' && customer.isEmpty)
+        (tx['payment_category'] ?? '').toString(),
       checkDate(tx['occurred_at']),
     ].where((e) => e.isNotEmpty).join(' · ');
 

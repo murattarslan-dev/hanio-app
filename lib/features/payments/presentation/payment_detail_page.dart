@@ -402,15 +402,22 @@ class _DetailView extends StatelessWidget {
     ];
     // Yan yana yalniz icerik alani yeterince genisse (sidebar dahil
     // pencere genisligi degil); dar alanda kartlar alt alta.
-    children.add(LayoutBuilder(
-      builder: (context, c) => c.maxWidth >= 760
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: infoCard),
-              const SizedBox(width: 12),
-              Expanded(child: allocCard),
-            ])
-          : Column(children: [infoCard, const SizedBox(height: 12), allocCard]),
-    ));
+    // Carisiz kayitta (gider, maas, vergi) siparis dagitimi olmaz: kart yok.
+    final showAllocs = pay['customer_id'] != null || allocs.isNotEmpty;
+    if (!showAllocs) {
+      children.add(infoCard);
+    } else {
+      children.add(LayoutBuilder(
+        builder: (context, c) => c.maxWidth >= 760
+            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: infoCard),
+                const SizedBox(width: 12),
+                Expanded(child: allocCard),
+              ])
+            : Column(
+                children: [infoCard, const SizedBox(height: 12), allocCard]),
+      ));
+    }
 
     return ListView(
       padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),

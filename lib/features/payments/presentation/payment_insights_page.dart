@@ -108,23 +108,28 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
       backgroundColor: Colors.transparent,
       body: RouteReloadListener(
         onReappear: (_) => _load(),
-        child: HanioBody(children: [
-          HanioFilterChips(
-            filters: [for (final r in _ranges) HanioFilter(r.key, r.label)],
-            selected: _range,
-            onSelect: _setRange,
-          ),
-          if (_loading && d == null)
-            const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()))
-          else if (_error != null && d == null)
-            HanioError(message: _error, onRetry: _load)
-          else if (d != null) ...[
-            if (_loading) const LinearProgressIndicator(minHeight: 2),
-            ..._content(d),
-          ],
-        ]),
+        // Genis ekranda kartlar ekrana yayilmasin: ortada en fazla 1100px.
+        child: Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: HanioBody(children: [
+            HanioFilterChips(
+              filters: [for (final r in _ranges) HanioFilter(r.key, r.label)],
+              selected: _range,
+              onSelect: _setRange,
+            ),
+            if (_loading && d == null)
+              const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()))
+            else if (_error != null && d == null)
+              HanioError(message: _error, onRetry: _load)
+            else if (d != null) ...[
+              if (_loading) const LinearProgressIndicator(minHeight: 2),
+              ..._content(d),
+            ],
+          ]),
+        )),
       ),
     );
   }
@@ -167,25 +172,26 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
               value: money(taxes['due'], currency: 'TRY'),
               valueColor: n(taxes['due']) > 0.005 ? p.accentInk : null),
       ]),
-      _BreakdownCard(
-        key: const ValueKey('insight-spending'),
-        title: 'Nereye harcandı',
-        lines: BreakdownLine.listOf(d['spending']),
-        color: p.danger,
-        empty: 'Bu dönemde para çıkışı yok.',
-        action: TextButton.icon(
-          onPressed: () => _newPayment(direction: 'out', kind: 'expense'),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Gider gir'),
-        ),
-      ),
-      _BreakdownCard(
-        key: const ValueKey('insight-income'),
-        title: 'Nereden geldi',
-        lines: BreakdownLine.listOf(d['income']),
-        color: p.primary,
-        empty: 'Bu dönemde para girişi yok.',
-      ),
+      _pairIfWide(
+          _BreakdownCard(
+            key: const ValueKey('insight-spending'),
+            title: 'Nereye harcandı',
+            lines: BreakdownLine.listOf(d['spending']),
+            color: p.danger,
+            empty: 'Bu dönemde para çıkışı yok.',
+            action: TextButton.icon(
+              onPressed: () => _newPayment(direction: 'out', kind: 'expense'),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Gider gir'),
+            ),
+          ),
+          _BreakdownCard(
+            key: const ValueKey('insight-income'),
+            title: 'Nereden geldi',
+            lines: BreakdownLine.listOf(d['income']),
+            color: p.primary,
+            empty: 'Bu dönemde para girişi yok.',
+          )),
       if (n(ex['withholding']) > 0.005)
         _note(
             'Bu dönemde ödenen stopaj: ${money(ex['withholding'], currency: 'TRY')} (gelir vergisi tahakkuku; muhtasarla ödenir).'),
@@ -232,6 +238,17 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
     }
   }
 
+  /// Iki karti genis alanda yan yana, dar alanda alt alta dizer.
+  Widget _pairIfWide(Widget a, Widget b) => LayoutBuilder(
+        builder: (context, c) => c.maxWidth >= 860
+            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: a),
+                const SizedBox(width: 12),
+                Expanded(child: b),
+              ])
+            : Column(children: [a, const SizedBox(height: 12), b]),
+      );
+
   Widget _note(String text) {
     final p = context.palette;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -262,7 +279,6 @@ class _BreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final max = lines.fold<double>(0, (m, l) => l.amount > m ? l.amount : m);
     return HanioSectionCard(
       label: title,
       action: action,
@@ -286,16 +302,19 @@ class _BreakdownCard extends StatelessWidget {
                                     color: p.onSurface)),
                           ),
                           const SizedBox(width: 8),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
+                          _rightFlex(
+                            Align(
                               alignment: Alignment.centerRight,
-                              child: Text(
-                                  '${money(l.amount, currency: 'TRY')}  ·  %${l.share.toStringAsFixed(l.share % 1 == 0 ? 0 : 1)}',
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                      color: p.onSurface)),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                    '${money(l.amount, currency: 'TRY')}  ·  %${l.share.toStringAsFixed(l.share % 1 == 0 ? 0 : 1)}',
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: p.onSurface)),
+                              ),
                             ),
                           ),
                         ]),
@@ -303,7 +322,7 @@ class _BreakdownCard extends StatelessWidget {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(99),
                           child: LinearProgressIndicator(
-                            value: max > 0 ? l.amount / max : 0,
+                            value: (l.share / 100).clamp(0.0, 1.0),
                             minHeight: 6,
                             color: color,
                             backgroundColor: p.surfaceAlt,
@@ -385,8 +404,8 @@ class _PayrollLines extends StatelessWidget {
                         color: bold ? p.onSurface : p.ink2,
                         fontWeight: bold ? FontWeight.w800 : null))),
             const SizedBox(width: 8),
-            Flexible(
-              child: FittedBox(
+            _rightFlex(
+              FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(money(v, currency: 'TRY'),
@@ -465,10 +484,9 @@ class _TaxCard extends StatelessWidget {
                       ]),
                 ),
                 const SizedBox(width: 8),
-                Flexible(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
+                _rightFlex(Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
@@ -608,8 +626,8 @@ class _VatCard extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 8),
-        Flexible(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        _rightFlex(
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(money(payable, currency: 'TRY'),
@@ -719,3 +737,7 @@ class _VatSettingsDialogState extends State<_VatSettingsDialog> {
     );
   }
 }
+
+/// Satir sonundaki tutar blogu: kalan alani alir ama saga yaslanir.
+Widget _rightFlex(Widget child) =>
+    Flexible(child: Align(alignment: Alignment.centerRight, child: child));

@@ -189,12 +189,22 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     setState(() {
       _kind = k;
       if (!_partner && _isNote) _method = 'eft';
+      // Maas ve vergi genelde bankadan: havale + (varsa) banka hesabi.
+      if (k == 'payroll' || k == 'tax') _preferBank();
       if (k == 'payroll' || k == 'tax') {
         _period = defaultPeriod(k, DateTime.now());
       }
     });
     if (!_partner) _onCustomer(null);
     if (k == 'payroll') _loadUsers();
+  }
+
+  void _preferBank() {
+    _method = 'eft';
+    final bank = _accounts.where((a) => a['type'] == 'bank');
+    if (bank.isNotEmpty && _account?['type'] != 'bank') {
+      _accountId = '${bank.first['id']}';
+    }
   }
 
   Future<void> _loadUsers() async {
@@ -309,6 +319,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         } else if (_accounts.isNotEmpty) {
           _accountId = _accounts.first['id'].toString();
         }
+        if (_kind == 'payroll' || _kind == 'tax') _preferBank();
         _loading = false;
       });
       await _prefill();
