@@ -99,6 +99,26 @@ class MockPaymentRepository implements PaymentRepository {
   Future<Map<String, dynamic>> detail(String id) =>
       _run('detail', [id], () => details[id] ?? {'id': id});
 
+  Map<String, dynamic> vatData = {
+    'from': '2026-10',
+    'opening_carry': 0,
+    'periods': [],
+    'totals': {'payable': 0, 'paid': 0, 'remaining': 0},
+  };
+
+  @override
+  Future<Map<String, dynamic>> vat() => _run('vat', [], () => vatData);
+
+  @override
+  Future<Map<String, dynamic>> saveVatSettings(
+          {String? from, double? openingCarry}) =>
+      _run('saveVatSettings', [from, openingCarry], () => vatData);
+
+  @override
+  Future<Map<String, dynamic>> confirm(String id, Map<String, dynamic> body) =>
+      _run('confirm', [id, body],
+          () => {...?details[id], 'status': 'cleared', 'code': 'ODM-0009'});
+
   @override
   Future<Map<String, dynamic>> cancel(String id, {String? reason}) => _run(
       'cancel',

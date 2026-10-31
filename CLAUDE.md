@@ -105,6 +105,11 @@ Kısa özet (bunları bozma):
   Vergi/SGK yalnız owner'a görünür (API de denetler). KPI ekranı `PaymentRoutes.insights` (`PaymentInsightsPage`,
   `GET /payments/summary`): nereye harcandı / nereden geldi, gider KDV'si, personel dökümü, vergi/SGK tahakkuk-ödeme
   ("Öde" vergi formunu dolu açar). Kasa detayından hesap bazlı açılır (`insightsFor`). Hızlı menüde "Gider gir".
+- Otomatik KDV (API `wallet/vat.go`): onaylı satış ve alışlardan aylık KDV hesaplanır, kapanan ay için
+  `status = draft` ödeme açılır (kasaya işlemez). Detayda "Ödemeyi onayla" (`payment_confirm_dialog.dart`,
+  `POST /payments/:id/confirm`); taslakta makbuz/iptal yok. KPI ekranında KDV kartı (`GET /payments/vat`; başlangıç
+  ayı + devreden `PUT /payments/vat/settings`). Bildirim `tax.vat` → `target_type = payment` → ödeme detayı. App KDV
+  hesaplamaz.
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
   ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).
@@ -196,7 +201,7 @@ Kısa özet (bunları bozma):
   cihazlarına başlık + mesaj). Ayrıntı: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme".
 - **Bildirim kutusu** `features/notifications` (`/home/notifications`, tercihler
   `/home/notifications/prefs`). API olay bildirimlerini (teklif imzalandı/reddedildi, günlük rapor,
-  her gün 14:00 tahsilat hatırlatması `collection.reminder`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
+  her gün 14:00 tahsilat hatırlatması `collection.reminder`, KDV taslağı `tax.vat`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
 - **Dokununca yönlendirme:** `PushService.opened` (Android `onMessageOpenedApp` /
   `getInitialMessage`, ön planda SnackBar "Aç") `main.dart`'ta dinlenir ve
   `notificationLocation(...)` ile hedefe gidilir. Kutudaki kayıt da aynı fonksiyonu

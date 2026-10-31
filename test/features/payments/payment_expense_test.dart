@@ -5,6 +5,7 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/auth/data/models/user.dart';
 import 'package:hanio_app/features/payments/logic/payment_filter.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
+import 'package:hanio_app/features/payments/presentation/payment_detail_page.dart';
 import 'package:hanio_app/features/payments/presentation/payment_insights_page.dart';
 
 import 'mock_payment_repository.dart';
@@ -33,6 +34,9 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
               _pushed = s.uri.query;
               return const Text('FORM');
             }),
+        GoRoute(
+            path: ':id',
+            builder: (_, s) => Text('DETAY ${s.pathParameters['id']}')),
       ],
     ),
   ]);
@@ -271,5 +275,103 @@ void main() {
     expect(_pushed, contains('tax=income_tax'));
     expect(_pushed, contains('period=2026-10'));
     expect(_pushed, contains('amount=4500.00'));
+  });
+
+  testWidgets('KDV taslagi: detayda onay, iptal/makbuz yok', (tester) async {
+    final repo = MockPaymentRepository(accounts: [
+      {'id': 'k1', 'name': 'Merkez Kasa', 'type': 'cash'},
+      {'id': 'b1', 'name': 'Banka', 'type': 'bank'},
+    ], details: {
+      'd1': {
+        'id': 'd1',
+        'direction': 'out',
+        'method': 'eft',
+        'amount': 2800,
+        'currency': 'TRY',
+        'status': 'draft',
+        'source': 'vat',
+        'expense_kind': 'tax',
+        'tax_type': 'vat',
+        'category': 'Vergi / SGK',
+        'period': '2026-10-01T00:00:00Z',
+        'received_at': '2026-11-28T00:00:00Z',
+        'can_cancel': false,
+        'cancel_block': 'taslak odeme iptal edilmez',
+        'allocations': [],
+        'checks': [],
+      }
+    });
+    await _pump(tester, PaymentDetailPage(id: 'd1', repository: repo));
+    expect(find.text('Taslak'), findsOneWidget);
+    expect(find.textContaining('Son gün: 2026-11-28'), findsOneWidget);
+    expect(find.text('Makbuz'), findsNothing);
+    expect(find.text('İptal et'), findsNothing);
+    expect(find.textContaining('İptal edilemez'), findsNothing);
+
+    await _tap(tester, find.byKey(const ValueKey('confirm-draft')));
+    // Banka onsecili, tutar taslaktan.
+    expect(find.text('Banka'), findsOneWidget);
+    await _enter(tester, find.byKey(const ValueKey('confirm-amount')), '2000');
+    await _tap(tester, find.byKey(const ValueKey('confirm-submit')));
+    final call = repo.calls['confirm']!;
+    expect(call[0], 'd1');
+    final body = call[1] as Map;
+    expect(body['target_account_id'], 'b1');
+    expect(body['amount'], 2000);
+    expect(body['method'], 'eft');
+    expect(find.text('Kesinleşti'), findsOneWidget);
+  });
+
+  testWidgets('KPI: KDV karti, onayla ve ayarlar', (tester) async {
+    final repo = MockPaymentRepository()
+      ..summaryData = {
+        'totals': {'in': 0, 'out': 0, 'count': 0, 'unallocated': 0},
+        'net': 0,
+        'spending': [],
+        'income': [],
+        'expenses': {},
+        'taxes': {'due': 2800, 'lines': []},
+      }
+      ..vatData = {
+        'from': '2026-10',
+        'opening_carry': 0,
+        'totals': {'payable': 2800, 'paid': 0, 'remaining': 2800},
+        'periods': [
+          {
+            'period': '2026-11',
+            'output': 500,
+            'input': 100,
+            'carry_in': 0,
+            'payable': 400,
+            'carry_out': 0,
+            'closed': false,
+            'paid': 0,
+          },
+          {
+            'period': '2026-10',
+            'output': 4000,
+            'input': 1200,
+            'carry_in': 0,
+            'payable': 2800,
+            'carry_out': 0,
+            'closed': true,
+            'paid': 0,
+            'draft_id': 'd1',
+          },
+        ],
+      };
+    await _pump(tester,
+        PaymentInsightsPage(repository: repo, today: DateTime(2026, 11, 3)));
+    expect(find.byKey(const ValueKey('insight-vat')), findsOneWidget);
+    expect(find.text('Kasım 2026 · devam ediyor'), findsOneWidget);
+    expect(find.text('Ekim 2026 · onay bekliyor'), findsOneWidget);
+
+    await _tap(tester, find.byKey(const ValueKey('vat-settings')));
+    await _enter(tester, find.byKey(const ValueKey('vat-carry')), '150');
+    await _tap(tester, find.byKey(const ValueKey('vat-settings-save')));
+    expect(repo.calls['saveVatSettings'], ['2026-10', 150.0]);
+
+    await _tap(tester, find.byKey(const ValueKey('vat-confirm-2026-10')));
+    expect(find.text('DETAY d1'), findsOneWidget);
   });
 }

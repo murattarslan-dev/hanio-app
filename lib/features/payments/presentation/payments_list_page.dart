@@ -221,6 +221,8 @@ List<Widget> _badges(Map<String, dynamic> m) => [
         HanioChip(
             'Açıkta ${money(m['unallocated_amount'], currency: (m['currency'] ?? '').toString())}',
             tone: HanioTone.amber),
+      if (isDraft(m))
+        const HanioChip('Taslak · onay bekliyor', tone: HanioTone.amber),
       if (isVoided(m))
         HanioChip(m['status'] == 'bounced' ? 'Karşılıksız' : 'İptal',
             tone: HanioTone.danger),

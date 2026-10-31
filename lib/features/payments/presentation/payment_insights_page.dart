@@ -35,6 +35,9 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
   late final _ranges = insightRanges(widget.today ?? DateTime.now());
   String _range = 'month';
   Map<String, dynamic>? _data;
+
+  /// Otomatik KDV (yalniz sahip; GET /payments/vat).
+  Map<String, dynamic>? _vat;
   String? _error;
   bool _loading = true;
 
@@ -56,9 +59,16 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
       final d = await _repo.summary(
           filter: PaymentFilter(
               from: r.from, to: r.to, accountId: widget.accountId));
+      Map<String, dynamic>? vat;
+      if (d['taxes'] != null) {
+        try {
+          vat = await _repo.vat();
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _data = d;
+        _vat = vat;
         _loading = false;
       });
     } catch (e) {
@@ -179,10 +189,17 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
       if (n(ex['withholding']) > 0.005)
         _note(
             'Bu dönemde ödenen stopaj: ${money(ex['withholding'], currency: 'TRY')} (gelir vergisi tahakkuku; muhtasarla ödenir).'),
+      if (_vat != null)
+        _VatCard(
+          vat: _vat!,
+          onOpen: (id) => context.goPaymentDetail(id),
+          onSettings: _vatSettings,
+        ),
       if (payroll != null) _PayrollCard(payroll: payroll),
       if (taxes != null)
         _TaxCard(
           taxes: taxes,
+          onOpenDraft: (id) => context.goPaymentDetail(id),
           onPay: (l) => _newPayment(
               direction: 'out',
               kind: 'tax',
@@ -191,6 +208,28 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
               amount: l.balance),
         ),
     ];
+  }
+
+  Future<void> _vatSettings() async {
+    final v = _vat;
+    if (v == null) return;
+    final res = await showDialog<({String from, double carry})>(
+      context: context,
+      builder: (_) => _VatSettingsDialog(
+          from: (v['from'] ?? '').toString(),
+          carry: (v['opening_carry'] as num?)?.toDouble() ?? 0,
+          today: widget.today ?? DateTime.now()),
+    );
+    if (res == null || !mounted) return;
+    try {
+      await _repo.saveVatSettings(from: res.from, openingCarry: res.carry);
+      if (mounted) _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      }
+    }
   }
 
   Widget _note(String text) {
@@ -377,9 +416,11 @@ typedef _TaxRow = ({String period, String type, double balance});
 
 /// Vergi/SGK: tum zamanlarin tahakkuk - odeme durumu; kalan satirda "Ode".
 class _TaxCard extends StatelessWidget {
-  const _TaxCard({required this.taxes, required this.onPay});
+  const _TaxCard(
+      {required this.taxes, required this.onPay, required this.onOpenDraft});
   final Map<String, dynamic> taxes;
   final void Function(_TaxRow) onPay;
+  final void Function(String id) onOpenDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -451,17 +492,230 @@ class _TaxCard extends StatelessWidget {
                               minimumSize: const Size(0, 30),
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 8)),
-                          onPressed: () => onPay((
-                            period: '${l['period']}',
-                            type: '${l['tax_type']}',
-                            balance: n(l['balance']),
-                          )),
-                          child: const Text('Öde'),
+                          onPressed: () => l['draft_id'] != null
+                              ? onOpenDraft('${l['draft_id']}')
+                              : onPay((
+                                  period: '${l['period']}',
+                                  type: '${l['tax_type']}',
+                                  balance: n(l['balance']),
+                                )),
+                          child: Text(l['draft_id'] != null ? 'Onayla' : 'Öde'),
                         ),
                     ])),
               ]),
             ),
       ]),
+    );
+  }
+}
+
+/// Otomatik KDV: aylik hesaplanan / indirilecek / devreden ve odeme durumu.
+/// Kapanmis ayin kalani taslak odemedir; "Onayla" detayini acar.
+class _VatCard extends StatelessWidget {
+  const _VatCard(
+      {required this.vat, required this.onOpen, required this.onSettings});
+  final Map<String, dynamic> vat;
+  final void Function(String id) onOpen;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    double n(dynamic v) => v is num ? v.toDouble() : 0;
+    final totals = Map<String, dynamic>.from((vat['totals'] as Map?) ?? {});
+    final periods = [
+      for (final e in (vat['periods'] as List?) ?? const [])
+        if (e is Map) Map<String, dynamic>.from(e),
+    ].take(6).toList();
+    return HanioSectionCard(
+      key: const ValueKey('insight-vat'),
+      label: 'KDV',
+      action: TextButton(
+          key: const ValueKey('vat-settings'),
+          onPressed: onSettings,
+          child: const Text('Ayarlar')),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+            'Onaylı satışların KDV\'sinden alış ve gider KDV\'si düşülür. Ay kapanınca ödenecek tutar taslak ödeme olarak eklenir; ödeyince onaylayın. Takip ${periodText(vat['from'])} ayından başlar.',
+            style: TextStyle(fontSize: 12, color: p.ink3)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 16, runSpacing: 6, children: [
+          _kv(context, 'Kalan', money(totals['remaining'], currency: 'TRY'),
+              n(totals['remaining']) > 0.005 ? p.accentInk : p.primaryInk),
+          _kv(context, 'Ödenen', money(totals['paid'], currency: 'TRY'),
+              p.onSurface),
+        ]),
+        const SizedBox(height: 6),
+        if (periods.isEmpty)
+          Text('Henüz dönem yok.',
+              style: TextStyle(fontSize: 13.5, color: p.ink3))
+        else
+          for (final v in periods) _period(context, v),
+      ]),
+    );
+  }
+
+  Widget _kv(BuildContext context, String k, String v, Color c) {
+    final p = context.palette;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(k, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+      Text(v,
+          style:
+              TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c)),
+    ]);
+  }
+
+  Widget _period(BuildContext context, Map<String, dynamic> v) {
+    final p = context.palette;
+    double n(dynamic x) => x is num ? x.toDouble() : 0;
+    final closed = v['closed'] == true;
+    final payable = n(v['payable']);
+    final remaining = payable - n(v['paid']);
+    final draft = v['draft_id'];
+    final String status;
+    Color color = p.onSurface;
+    if (!closed) {
+      status = 'devam ediyor';
+    } else if (draft != null && remaining > 0.005) {
+      status = 'onay bekliyor';
+      color = p.accentInk;
+    } else if (payable > 0.005 && remaining <= 0.005) {
+      status = 'ödendi';
+      color = p.primaryInk;
+    } else if (n(v['carry_out']) > 0.005) {
+      status = 'devreden ${money(v['carry_out'])}';
+    } else {
+      status = 'ödenecek yok';
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(children: [
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${periodText(v['period'])} · $status',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: p.onSurface)),
+            Text(
+                'Hesaplanan ${money(v['output'])} · indirilecek ${money(v['input'])}${n(v['carry_in']) > 0.005 ? ' · devreden ${money(v['carry_in'])}' : ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: p.ink3)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(money(payable, currency: 'TRY'),
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: color)),
+            ),
+            if (closed && draft != null && remaining > 0.005)
+              TextButton(
+                key: ValueKey('vat-confirm-${v['period']}'),
+                style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () => onOpen('$draft'),
+                child: const Text('Onayla'),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// KDV takip baslangici ve o ayin devreden KDV'si.
+class _VatSettingsDialog extends StatefulWidget {
+  const _VatSettingsDialog(
+      {required this.from, required this.carry, required this.today});
+  final String from;
+  final double carry;
+  final DateTime today;
+
+  @override
+  State<_VatSettingsDialog> createState() => _VatSettingsDialogState();
+}
+
+class _VatSettingsDialogState extends State<_VatSettingsDialog> {
+  late DateTime _from = _parse(widget.from) ??
+      DateTime(widget.today.year, widget.today.month - 1);
+  late final _carryC = TextEditingController(text: numToInput(widget.carry));
+
+  static DateTime? _parse(String s) {
+    if (s.length < 7) return null;
+    final y = int.tryParse(s.substring(0, 4));
+    final m = int.tryParse(s.substring(5, 7));
+    return y == null || m == null ? null : DateTime(y, m);
+  }
+
+  @override
+  void dispose() {
+    _carryC.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final options = {
+      for (var i = 0; i < 24; i++)
+        DateTime(widget.today.year, widget.today.month - i),
+      _from,
+    }.toList()
+      ..sort((a, b) => b.compareTo(a));
+    return AlertDialog(
+      title: const Text('KDV takibi'),
+      content: SizedBox(
+        width: 360,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<DateTime>(
+            key: const ValueKey('vat-from'),
+            initialValue: _from,
+            isExpanded: true,
+            decoration: const InputDecoration(
+                labelText: 'Başlangıç ayı',
+                helperText: 'Önceki aylar hesaba katılmaz'),
+            items: [
+              for (final d in options)
+                DropdownMenuItem(value: d, child: Text(periodLabel(d))),
+            ],
+            onChanged: (v) => setState(() => _from = v ?? _from),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('vat-carry'),
+            controller: _carryC,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [ThousandsInputFormatter()],
+            decoration: const InputDecoration(
+                labelText: 'Önceki aydan devreden KDV',
+                suffixText: 'TRY',
+                helperText: 'Beyannamedeki "sonraki döneme devreden KDV"'),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç')),
+        FilledButton(
+            key: const ValueKey('vat-settings-save'),
+            onPressed: () => Navigator.pop(context, (
+                  from: periodParam(_from),
+                  carry: double.tryParse(unformatInput(_carryC.text)) ?? 0,
+                )),
+            child: const Text('Kaydet')),
+      ],
     );
   }
 }

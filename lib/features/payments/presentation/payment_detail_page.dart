@@ -16,6 +16,7 @@ import '../payments_module.dart';
 import 'checks_page.dart' show CheckListTile;
 import 'payments_list_page.dart' show paymentMethodLabels;
 import 'widgets/payment_cancel_dialog.dart';
+import 'widgets/payment_confirm_dialog.dart';
 
 class PaymentDetailPage extends StatelessWidget {
   const PaymentDetailPage({super.key, required this.id, this.repository});
@@ -159,6 +160,7 @@ class _DetailView extends StatelessWidget {
                 HanioChip(paymentStatusLabels[status] ?? status,
                     tone: switch (status) {
                       'cleared' => HanioTone.teal,
+                      'draft' => HanioTone.amber,
                       'cancelled' || 'bounced' => HanioTone.danger,
                       _ => HanioTone.neutral,
                     }),
@@ -309,15 +311,47 @@ class _DetailView extends StatelessWidget {
           );
 
     final block = (pay['cancel_block'] ?? '').toString();
+    final draft = isDraft(pay);
+    // Taslak (otomatik KDV): kasaya islemedi; odeyince onaylanir.
+    final draftBox = !draft
+        ? null
+        : Container(
+            key: const ValueKey('draft-box'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+                color: p.accentBg, borderRadius: BorderRadius.circular(16)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  'Son gün: ${(pay['received_at'] ?? '').toString().split('T').first}',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: p.accentInk)),
+              const SizedBox(height: 4),
+              Text(
+                  'Bu tutar onaylı satış ve alışlarınızdan otomatik hesaplandı; dönemde değişiklik olursa güncellenir. Kasadan henüz düşülmedi. Ödemeyi yaptığınızda onaylayın.',
+                  style: TextStyle(fontSize: 12.5, color: p.accentInk)),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                  key: const ValueKey('confirm-draft'),
+                  onPressed: state.busy ? null : () => _confirm(context, pay),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Ödemeyi onayla')),
+            ]),
+          );
     final actions = Wrap(spacing: 8, runSpacing: 8, children: [
-      OutlinedButton.icon(
-          onPressed: () => _receipt(context),
-          icon: const Icon(Icons.receipt_long_outlined, size: 18),
-          label: const Text('Makbuz')),
-      OutlinedButton.icon(
-          onPressed: () => openWhatsAppChat('', receiptShareText(pay)),
-          icon: const Icon(Icons.chat_outlined, size: 18),
-          label: const Text("WhatsApp'la gönder")),
+      if (!draft) ...[
+        OutlinedButton.icon(
+            onPressed: () => _receipt(context),
+            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+            label: const Text('Makbuz')),
+        OutlinedButton.icon(
+            onPressed: () => openWhatsAppChat('', receiptShareText(pay)),
+            icon: const Icon(Icons.chat_outlined, size: 18),
+            label: const Text("WhatsApp'la gönder")),
+      ],
       if (pay['can_cancel'] == true)
         OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -347,8 +381,9 @@ class _DetailView extends StatelessWidget {
     final List<Widget> children = [
       summaryCard,
       const SizedBox(height: 12),
-      Align(alignment: Alignment.centerLeft, child: actions),
-      if (pay['can_cancel'] != true && block.isNotEmpty && !voided)
+      if (draftBox != null) ...[draftBox, const SizedBox(height: 12)],
+      if (!draft) Align(alignment: Alignment.centerLeft, child: actions),
+      if (pay['can_cancel'] != true && block.isNotEmpty && !voided && !draft)
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(children: [
@@ -607,6 +642,15 @@ class _DetailView extends StatelessWidget {
     final err = await op;
     if (!context.mounted) return;
     _snack(context, err ?? ok);
+  }
+
+  Future<void> _confirm(BuildContext context, Map<String, dynamic> pay) async {
+    final cubit = context.read<PaymentDetailCubit>();
+    final body = await showPaymentConfirmDialog(context,
+        repo: cubit.repository,
+        amount: (pay['amount'] as num?)?.toDouble() ?? 0);
+    if (body == null || !context.mounted) return;
+    await _done(context, cubit.confirm(body), 'Ödeme onaylandı');
   }
 
   Future<void> _cancel(BuildContext context, Map<String, dynamic> pay) async {

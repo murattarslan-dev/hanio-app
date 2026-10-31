@@ -10,7 +10,11 @@ const paymentStatusLabels = {
   'cancelled': 'İptal edildi',
   'bounced': 'Karşılıksız',
   'pending': 'Bekliyor',
+  'draft': 'Taslak',
 };
+
+/// Otomatik KDV taslagi: kasaya islemez, odeyince onaylanir.
+bool isDraft(Map<String, dynamic> p) => p['status'] == 'draft';
 
 const paymentMethodNames = {
   'cash': 'Nakit',

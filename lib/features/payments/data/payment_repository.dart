@@ -63,6 +63,29 @@ class PaymentRepository {
   }
 
   /// Ters kayitla iptal (owner ya da kaydi giren).
+  /// Otomatik KDV: takip baslangici, devreden ve aylik donemler (owner).
+  Future<Map<String, dynamic>> vat() async {
+    final resp = await _dio.get('/payments/vat');
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// KDV takip baslangici ("2026-09") ve o ayin devreden KDV'si.
+  Future<Map<String, dynamic>> saveVatSettings(
+      {String? from, double? openingCarry}) async {
+    final resp = await _dio.put('/payments/vat/settings', data: {
+      if (from != null) 'from': from,
+      if (openingCarry != null) 'opening_carry': openingCarry,
+    });
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
+  /// Taslak odemeyi (otomatik KDV) odendi olarak onaylar.
+  Future<Map<String, dynamic>> confirm(
+      String id, Map<String, dynamic> body) async {
+    final resp = await _dio.post('/payments/$id/confirm', data: body);
+    return Map<String, dynamic>.from(resp.data['data'] as Map);
+  }
+
   Future<Map<String, dynamic>> cancel(String id, {String? reason}) async {
     final resp = await _dio.post('/payments/$id/cancel',
         data: {if (reason != null && reason.isNotEmpty) 'reason': reason});

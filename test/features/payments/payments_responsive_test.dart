@@ -248,6 +248,24 @@ MockPaymentRepository _repo() {
         },
       }
     ]
+    ..vatData = {
+      'from': '2026-01',
+      'opening_carry': _big,
+      'totals': {'payable': _big, 'paid': _big, 'remaining': _big},
+      'periods': [
+        {
+          'period': '2026-10',
+          'output': _big,
+          'input': _big,
+          'carry_in': _big,
+          'payable': _big,
+          'carry_out': 0,
+          'closed': true,
+          'paid': 0,
+          'draft_id': 'd1',
+        },
+      ],
+    }
     ..collectionTotals = {
       'overdue_amount': _big,
       'due_week_amount': _big,

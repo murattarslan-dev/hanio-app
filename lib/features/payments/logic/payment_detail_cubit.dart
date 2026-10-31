@@ -83,6 +83,10 @@ class PaymentDetailCubit extends Cubit<PaymentDetailState> {
   }
 
   /// Ters kayitla iptal.
+  /// Taslak (otomatik KDV) odemeyi onaylar.
+  Future<String?> confirm(Map<String, dynamic> body) =>
+      _run(() => _repo.confirm(id, body));
+
   Future<String?> cancel(String reason) =>
       _run(() => _repo.cancel(id, reason: reason.trim()));
 

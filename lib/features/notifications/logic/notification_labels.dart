@@ -6,6 +6,7 @@ const notificationKindLabels = {
   'sign.declined': 'Teklif reddedildi',
   'report.daily': 'Günlük rapor',
   'collection.reminder': 'Tahsilat hatırlatması',
+  'tax.vat': 'KDV ödemesi',
 };
 
 const notificationKindHints = {
@@ -15,6 +16,8 @@ const notificationKindHints = {
       'Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler',
   'collection.reminder':
       'Her gün 14:00: bugünkü / geçmiş ödeme sözleri ve vadesi gelen çek/senetler (varsa)',
+  'tax.vat':
+      'Ay kapanınca hesaplanan KDV taslağı ve son güne 3 gün kala hatırlatma (şirket sahibi)',
 };
 
 String notificationKindLabel(String kind) =>
@@ -30,6 +33,8 @@ IconData notificationKindIcon(String kind) {
       return Icons.summarize_outlined;
     case 'collection.reminder':
       return Icons.event_note_outlined;
+    case 'tax.vat':
+      return Icons.account_balance_outlined;
     default:
       return Icons.notifications_outlined;
   }
