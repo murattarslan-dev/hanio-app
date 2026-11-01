@@ -14,14 +14,17 @@ import '../payments_module.dart';
 import 'cash_account_detail_page.dart' show accountIcon;
 
 class CashAccountsPage extends StatefulWidget {
-  const CashAccountsPage({super.key});
+  const CashAccountsPage({super.key, this.repository});
+
+  /// Verilmezse API'ye giden [PaymentRepository] (testte mock).
+  final PaymentRepository? repository;
 
   @override
   State<CashAccountsPage> createState() => _CashAccountsPageState();
 }
 
 class _CashAccountsPageState extends State<CashAccountsPage> {
-  final _repo = PaymentRepository();
+  late final _repo = widget.repository ?? PaymentRepository();
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   String? _error;
@@ -54,8 +57,7 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
   }
 
   Future<void> _openCreate() async {
-    final ok = await showDialog<bool>(
-        context: context, builder: (_) => _AccountForm(repo: _repo));
+    final ok = await showNewCashAccountDialog(context, _repo);
     if (ok == true) _load();
   }
 
@@ -139,13 +141,17 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            money(_totalBalance(), currency: _totalCurrency()),
-            style: const TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: Colors.white,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              money(_totalBalance(), currency: _totalCurrency()),
+              style: const TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: Colors.white,
+              ),
             ),
           ),
           const SizedBox(height: 3),
@@ -178,74 +184,86 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
             boxShadow: p.shadowSm,
           ),
           padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: p.primaryTint,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(accountIcon(type), size: 22, color: p.primaryInk),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      (a['name'] ?? '').toString(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: p.onSurface,
+          child: LayoutBuilder(
+              builder: (context, box) => Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: p.primaryTint,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(accountIcon(type),
+                            size: 22, color: p.primaryInk),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        _chip(p, typeLabel,
-                            bg: p.primaryTint, fg: p.primaryInk),
-                        isLiquid
-                            ? _chip(p, 'Vadesiz',
-                                bg: p.accentBg, fg: p.accentInk)
-                            : _chip(p, 'Vadeli', bg: p.surfaceAlt, fg: p.ink2),
-                        if (rate > 0)
-                          _chip(p, 'Komisyon %${rateText(rate)}',
-                              bg: p.dangerBg, fg: p.danger),
-                        if (cashOwnerLabel(a) case final owner?)
-                          _chip(p, owner, bg: p.surfaceAlt, fg: p.ink2),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    money(a['balance'],
-                        currency: (a['currency'] ?? '').toString()),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text('bakiye', style: TextStyle(fontSize: 11, color: p.ink3)),
-                ],
-              ),
-              const SizedBox(width: 4),
-              Icon(Icons.chevron_right, size: 20, color: p.ink3),
-            ],
-          ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              (a['name'] ?? '').toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: p.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                _chip(p, typeLabel,
+                                    bg: p.primaryTint, fg: p.primaryInk),
+                                isLiquid
+                                    ? _chip(p, 'Vadesiz',
+                                        bg: p.accentBg, fg: p.accentInk)
+                                    : _chip(p, 'Vadeli',
+                                        bg: p.surfaceAlt, fg: p.ink2),
+                                if (rate > 0)
+                                  _chip(p, 'Komisyon %${rateText(rate)}',
+                                      bg: p.dangerBg, fg: p.danger),
+                                if (cashOwnerLabel(a) case final owner?)
+                                  _chip(p, owner, bg: p.surfaceAlt, fg: p.ink2),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Bakiye en fazla %40; uzun tutar kasa adini sikistirmaz.
+                      ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxWidth: box.maxWidth * 0.4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                money(a['balance'],
+                                    currency: (a['currency'] ?? '').toString()),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: p.onSurface,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text('bakiye',
+                                style: TextStyle(fontSize: 11, color: p.ink3)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(Icons.chevron_right, size: 20, color: p.ink3),
+                    ],
+                  )),
         ),
       ),
     );
@@ -261,6 +279,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
       ),
       child: Text(
         text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg),
       ),
     );
@@ -329,6 +349,13 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
     );
   }
 }
+
+/// Yeni kasa penceresi (kasa listesi ve odeme formundaki "Kasa ekle").
+/// Kaydedilince true.
+Future<bool?> showNewCashAccountDialog(
+        BuildContext context, PaymentRepository repo) =>
+    showDialog<bool>(
+        context: context, builder: (_) => _AccountForm(repo: repo));
 
 class _AccountForm extends StatefulWidget {
   const _AccountForm({required this.repo});
@@ -402,10 +429,14 @@ class _AccountFormState extends State<_AccountForm> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _type,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Tip'),
                 items: [
                   for (final e in accountTypeLabels.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    DropdownMenuItem(
+                        value: e.key,
+                        child: Text(e.value,
+                            maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ],
                 // Kredi karti tahsilati vadeye kadar harcanamaz: varsayilan vadeli.
                 onChanged: (v) => setState(() {
@@ -419,7 +450,8 @@ class _AccountFormState extends State<_AccountForm> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _currency,
-                decoration: const InputDecoration(labelText: 'Doviz'),
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Döviz'),
                 items: const [
                   DropdownMenuItem(value: 'TRY', child: Text('TRY')),
                   DropdownMenuItem(value: 'USD', child: Text('USD')),

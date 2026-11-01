@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hanio_app/features/payments/logic/payment_filter_labels.dart';
 import 'package:hanio_app/features/payments/logic/check_lifecycle.dart';
 import 'package:hanio_app/features/payments/logic/collection_rules.dart';
 import 'package:hanio_app/features/payments/logic/payment_filter.dart';
@@ -119,5 +120,35 @@ void main() {
       expect(validatePromise(DateTime(2026, 10, 30), 0, today), 'Tutar gir');
       expect(validatePromise(DateTime(2026, 10, 30), 10, today), isNull);
     });
+  });
+
+  test('taslak son gun: kalan / gecikti', () {
+    final t = DateTime(2026, 11, 3);
+    expect(draftDaysLeft('2026-11-28T00:00:00Z', t), 25);
+    expect(draftDueText(draftDaysLeft('2026-11-03', t)), ' · bugün');
+    expect(draftDueText(draftDaysLeft('2026-10-28', t)), ' · 6 gün gecikti');
+    expect(draftDueText(null), '');
+  });
+
+  test('liste filtresi: rota sorgusu, API sorgusu ve etiketler', () {
+    final f = PaymentFilter.fromQuery({
+      'kind': 'payroll',
+      'employee': 'u7',
+      'employee_name': 'Ayşe Kaya',
+    });
+    expect(f.query(), {'expense_kind': 'payroll', 'employee_id': 'u7'});
+    expect(activeFilterLabels(f), ['Maaş', 'Ayşe Kaya']);
+    final t = PaymentFilter.fromQuery(
+        {'kind': 'tax', 'tax': 'sgk', 'period': '2026-10'});
+    expect(t.query(),
+        {'expense_kind': 'tax', 'tax_type': 'sgk', 'period': '2026-10'});
+    expect(activeFilterLabels(t),
+        ['Vergi / SGK ödemesi', 'SGK primi', 'Ekim 2026']);
+    expect(t.activeCount, 3);
+    const c = PaymentFilter(category: '  Kira ', direction: 'out');
+    expect(c.query()['category'], 'Kira');
+    expect(activeFilterLabels(c), ['Kategori: Kira']);
+    expect(
+        activeFilterLabels(const PaymentFilter(expenseKind: 'any')), isEmpty);
   });
 }

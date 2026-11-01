@@ -102,3 +102,17 @@ class ThousandsInputFormatter extends TextInputFormatter {
 /// noktali i'yi I yapar).
 String trUpper(String s) =>
     s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
+/// Tek tarih bicimi: "28.10.2026". DateTime ya da API metni ("2026-10-28",
+/// "2026-10-28T00:00:00Z"); okunamazsa ''.
+String dayText(dynamic v) {
+  final d = v is DateTime ? v : DateTime.tryParse('${v ?? ''}');
+  if (d == null) return '';
+  // Gece yarisi UTC ("2026-10-28T00:00:00Z") takvim gunudur, kaydirilmaz;
+  // saatli zaman damgasi (created_at) yerel gune cevrilir.
+  final dateOnly = v is DateTime ||
+      '$v'.length <= 10 ||
+      (d.isUtc && d.hour == 0 && d.minute == 0 && d.second == 0);
+  final l = dateOnly ? d : d.toLocal();
+  return '${l.day.toString().padLeft(2, '0')}.${l.month.toString().padLeft(2, '0')}.${l.year}';
+}

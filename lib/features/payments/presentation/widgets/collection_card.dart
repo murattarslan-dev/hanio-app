@@ -79,15 +79,19 @@ class CollectionCard extends StatelessWidget {
                     overdueText(days),
                     if (rep.isNotEmpty) rep,
                   ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: 12.5,
                       color: days > 0 ? p.danger : p.ink3,
                       fontWeight: days > 0 ? FontWeight.w700 : null)),
             ]),
           ),
-          if (overdue > 0.005 && agingLabels[bucket] != null)
+          if (overdue > 0.005 && agingLabels[bucket] != null) ...[
+            const SizedBox(width: 8),
             HanioChip(agingLabels[bucket]!,
                 tone: bucket == '0_30' ? HanioTone.amber : HanioTone.danger),
+          ],
         ]),
         const SizedBox(height: 12),
         Row(children: [

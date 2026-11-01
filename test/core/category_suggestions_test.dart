@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hanio_app/features/products/logic/category_suggestions.dart';
+import 'package:hanio_app/core/utils/category_suggestions.dart';
 
 void main() {
   const cats = [

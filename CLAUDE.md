@@ -63,10 +63,10 @@ Kısa özet (bunları bozma):
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.
-- Ürün kategorisi serbest metindir ama formda `CategoryField` (`features/products/
-  presentation/widgets/`) mevcut kategorilerden (`/products/facets`) otomatik tamamlama
-  verir; eşleme kuralı `logic/category_suggestions.dart` (Türkçe I/İ duyarsız, önce
-  başlayanlar). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
+- Ürün kategorisi serbest metindir ama formda `CategoryField` (`core/widgets/category_field.dart`)
+  mevcut kategorilerden (`/products/facets`) otomatik tamamlama verir; eşleme kuralı
+  `core/utils/category_suggestions.dart` (Türkçe I/İ duyarsız, önce başlayanlar). Tahsilat formundaki
+  gider/gelir kategorisi aynı bileşeni kullanır (`GET /payments/categories` + varsayılan öneriler). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
   paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
@@ -98,6 +98,38 @@ Kısa özet (bunları bozma):
   `GET/PUT /cash-accounts/:id/pos-rates`); formda "Kart" seçilince POS hesabı seçilir, taksit cipleri ve
   komisyon/net/hesaba geçiş önizlemesi (`logic/card_terms.dart`, API `card_logic.go` ile aynı kural, testli)
   çıkar, gövdeye `card_installments` gider. Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
+- Para çıkışı formu (`PaymentFormPage`, "Ödeme türü"): Tedarikçi/cari | Gider (kategori serbest + öneri, KDV hariç
+  tutar, KDV oranı, stopaj) | Maaş (personel = kullanıcı, dönem, bordro kalemleri elle; kasadan net çıkar) | Vergi/SGK
+  (tür + dönem). Tahsilatta "Diğer gelir" carisiz kategori gönderir. Gövdede `expense` nesnesi; tutar API'de yeniden
+  hesaplanır (`wallet/expense_logic.go`), app önizlemesi `logic/expense_math.dart` (testli, aynı kural). Maaş ve
+  Vergi/SGK yalnız owner'a görünür (API de denetler). KPI ekranı `PaymentRoutes.insights` (`PaymentInsightsPage`,
+  `GET /payments/summary`): nereye harcandı / nereden geldi, gider KDV'si, personel dökümü, vergi/SGK tahakkuk-ödeme
+  ("Öde" vergi formunu dolu açar). Kasa detayından hesap bazlı açılır (`insightsFor`). Hızlı menüde "Gider gir".
+- Otomatik KDV (API `wallet/vat.go`): onaylı satış ve alışlardan aylık KDV hesaplanır, kapanan ay için
+  `status = draft` ödeme açılır (kasaya işlemez). Detayda "Ödemeyi onayla" (`payment_confirm_dialog.dart`,
+  `POST /payments/:id/confirm`); taslakta makbuz/iptal yok. KPI ekranında KDV kartı (`GET /payments/vat`; başlangıç
+  ayı + devreden `PUT /payments/vat/settings`). Bildirim `tax.vat` → `target_type = payment` → ödeme detayı. App KDV
+  hesaplamaz.
+- Tahsilat/ödeme faturası: formda ve detayda "Fatura / belge" (`CheckAttachmentsField`; kamera, galeri ya da PDF),
+  `uploadInvoice` özel `invoices` klasörüne yükler; formda gövdede `attachments`, detayda
+  `POST/DELETE /payments/:id/attachments`. Listede belge sayısı rozeti.
+- Tahminler (kayıt değil, hiçbir toplama/bakiyeye girmez, ekranda "Tahmin" rozeti): KPI ekranında çeyreklik tahmini kâr ve
+  gelir/kurumlar vergisi (`GET /payments/tax-estimate`, oran `PUT .../settings`; owner) ve yaklaşan düzenli kayıtlar
+  (`GET /payments/forecast`, dokununca form dolu açılır: `pushNewPayment(category:, amount:)`). Tahsilat takibinde
+  "Beklenen düzenli tahsilatlar", takvimde `CalendarEventType.forecast` (`isMoney = false`, gün toplamına girmez).
+  Satırlar `ForecastEntry` (`logic/expense_math.dart`). Tahmin satırına dokununca (KPI, tahsilat takibi, takvim)
+  `showForecastSheet` / `context.openForecast(json)`: "Gerçekleşti" formu son kaydın KDV/stopaj oranıyla dolu açar
+  (`expenseBaseFromTotal`), "Düzenli değil" kalıbı gizler (`POST /payments/forecast/dismiss`, geri alınabilir).
+- Gelir/Gider ekranı: istekler paralel, yan kart hatası kartta "Tekrar dene" ile görünür; ayın ilk 5 günü varsayılan
+  dönem "Geçen ay" (`defaultInsightRange`), dönem açıklaması `rangeCaption`. Kayıt yoksa boş durum (kasa yoksa önce
+  "Kasa ekle"). KDV satır durumu `vatPeriodStatus` (testli; kapanmış ay + kalan = "Ödenecek", son gün geçtiyse
+  "Gecikti"). Kırılım satırı, personel "Maaş geçmişi" ve vergi "Ödemeler" filtreli listeyi açar
+  (`PaymentRoutes.listFiltered` / `goPaymentsFiltered`; listede `_ActiveFilterBar`). Kategori birleştirme
+  `category_manager.dart` (owner). Bölüm gezintisi için `HanioBody(eager: true)`.
+- Ödeme formu: kasa yoksa "Kasa ekle" (`showNewCashAccountDialog`); Vergi/SGK → KDV seçilince o dönemin otomatik
+  taslağı varsa elle kayıt yerine "Taslağı aç ve onayla"; maaşta "Son bordroyu kopyala"; kaydedilmeden çıkılırsa
+  yüklenen faturalar `DELETE /uploads` ile silinir. Tarihler her yerde `dayText` (`28.10.2026`). Kabuk başlığını
+  sayfa `ShellTitle` ile değiştirebilir (ödeme detayı "Ödeme" / "Taslak Ödeme").
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
   ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).
@@ -189,7 +221,7 @@ Kısa özet (bunları bozma):
   cihazlarına başlık + mesaj). Ayrıntı: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme".
 - **Bildirim kutusu** `features/notifications` (`/home/notifications`, tercihler
   `/home/notifications/prefs`). API olay bildirimlerini (teklif imzalandı/reddedildi, günlük rapor,
-  her gün 14:00 tahsilat hatırlatması `collection.reminder`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
+  her gün 14:00 tahsilat hatırlatması `collection.reminder`, KDV taslağı `tax.vat`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
 - **Dokununca yönlendirme:** `PushService.opened` (Android `onMessageOpenedApp` /
   `getInitialMessage`, ön planda SnackBar "Aç") `main.dart`'ta dinlenir ve
   `notificationLocation(...)` ile hedefe gidilir. Kutudaki kayıt da aynı fonksiyonu

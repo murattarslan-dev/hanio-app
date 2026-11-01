@@ -10,6 +10,12 @@ class PaymentFilter {
     this.unallocated = false,
     this.accountId,
     this.userId,
+    this.expenseKind,
+    this.category,
+    this.employeeId,
+    this.employeeName,
+    this.taxType,
+    this.period,
   });
 
   /// Kod / cari adi / referans no.
@@ -29,6 +35,20 @@ class PaymentFilter {
   final String? accountId;
   final String? userId;
 
+  /// expense | payroll | tax | any (tum giderler) | none.
+  final String? expenseKind;
+
+  /// Gider/gelir kategorisi (buyuk/kucuk harf duyarsiz, sunucuda).
+  final String? category;
+
+  /// Maas: personel (kullanici id); ad yalniz etikette gosterilir.
+  final String? employeeId;
+  final String? employeeName;
+
+  /// Vergi/SGK: tur ve donem ("2026-10").
+  final String? taxType;
+  final String? period;
+
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -42,6 +62,11 @@ class PaymentFilter {
         if (unallocated) 'unallocated': '1',
         if (accountId != null) 'account_id': accountId,
         if (userId != null) 'user_id': userId,
+        if (expenseKind != null) 'expense_kind': expenseKind,
+        if ((category ?? '').trim().isNotEmpty) 'category': category!.trim(),
+        if (employeeId != null) 'employee_id': employeeId,
+        if (taxType != null) 'tax_type': taxType,
+        if (period != null) 'period': period,
       };
 
   /// Arama disindaki aktif filtre sayisi (filtre dugmesindeki rozet).
@@ -53,6 +78,11 @@ class PaymentFilter {
         unallocated ? true : null,
         accountId,
         userId,
+        expenseKind == 'any' ? null : expenseKind,
+        (category ?? '').trim().isEmpty ? null : category,
+        employeeId,
+        taxType,
+        period,
       ].where((e) => e != null).length;
 
   PaymentFilter copyWith({
@@ -65,6 +95,12 @@ class PaymentFilter {
     bool? unallocated,
     String? Function()? accountId,
     String? Function()? userId,
+    String? Function()? expenseKind,
+    String? Function()? category,
+    String? Function()? employeeId,
+    String? Function()? employeeName,
+    String? Function()? taxType,
+    String? Function()? period,
   }) =>
       PaymentFilter(
         q: q ?? this.q,
@@ -76,7 +112,27 @@ class PaymentFilter {
         unallocated: unallocated ?? this.unallocated,
         accountId: accountId != null ? accountId() : this.accountId,
         userId: userId != null ? userId() : this.userId,
+        expenseKind: expenseKind != null ? expenseKind() : this.expenseKind,
+        category: category != null ? category() : this.category,
+        employeeId: employeeId != null ? employeeId() : this.employeeId,
+        employeeName: employeeName != null ? employeeName() : this.employeeName,
+        taxType: taxType != null ? taxType() : this.taxType,
+        period: period != null ? period() : this.period,
       );
+
+  /// Rota sorgusundan (PaymentRoutes.listFiltered) filtre.
+  static PaymentFilter fromQuery(Map<String, String> q) {
+    String? v(String k) => (q[k] ?? '').trim().isEmpty ? null : q[k]!.trim();
+    return PaymentFilter(
+      direction: v('direction'),
+      expenseKind: v('kind'),
+      category: v('category'),
+      employeeId: v('employee'),
+      employeeName: v('employee_name'),
+      taxType: v('tax'),
+      period: v('period'),
+    );
+  }
 
   /// Bugunun kayitlari (gun sonu).
   static PaymentFilter today(DateTime now) {

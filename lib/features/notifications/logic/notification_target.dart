@@ -12,7 +12,7 @@ class NotificationTarget {
   const NotificationTarget(this.type, this.id);
 
   final String
-      type; // order | report (id = bildirimin kendi id'si) | collections (id yok)
+      type; // order | report (id = bildirimin kendi id'si) | collections (id yok) | payment
   final String id;
 
   @override
@@ -63,6 +63,9 @@ String notificationLocation(NotificationTarget? t) {
       return NotificationRoutes.detail(t!.id);
     case 'collections':
       return PaymentRoutes.collections;
+    case 'payment':
+      // Otomatik KDV taslagi: detayda "Odemeyi onayla".
+      return PaymentRoutes.detail(t!.id);
     default:
       return NotificationRoutes.list;
   }

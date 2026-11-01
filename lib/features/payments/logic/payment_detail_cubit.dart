@@ -83,11 +83,36 @@ class PaymentDetailCubit extends Cubit<PaymentDetailState> {
   }
 
   /// Ters kayitla iptal.
+  /// Taslak (otomatik KDV) odemeyi onaylar.
+  Future<String?> confirm(Map<String, dynamic> body) =>
+      _run(() => _repo.confirm(id, body));
+
   Future<String?> cancel(String reason) =>
       _run(() => _repo.cancel(id, reason: reason.trim()));
 
   /// Acikta kalan tutari en eski vadeli taksitlere bagla.
   Future<String?> allocateAuto() => _run(() => _repo.allocate(id, auto: true));
+
+  /// Fatura/belge ekle (yuklenmis dosya); basarida kayit yeniden okunur.
+  Future<String?> addAttachment(Map<String, dynamic> file) async {
+    try {
+      await _repo.addPaymentAttachment(id, file);
+      await load();
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
+
+  Future<String?> removeAttachment(String attachmentId) async {
+    try {
+      await _repo.deletePaymentAttachment(id, attachmentId);
+      await load();
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
 
   /// Dagitimi coz (tutar acikta kalir).
   Future<String?> release(String allocationId) =>

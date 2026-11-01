@@ -204,7 +204,9 @@ void main() {
       expect(find.text('Kefil (opsiyonel)'), findsOneWidget);
       expect(find.text('Banka'), findsNothing);
       expect(find.text('Belgeler (fotoğraf / PDF)'), findsOneWidget);
-      expect(find.byType(CheckAttachmentsField), findsOneWidget);
+      // Senet belgeleri + her kayittaki fatura/belge alani.
+      expect(find.byType(CheckAttachmentsField), findsNWidgets(2));
+      expect(find.text('Fatura / belge (isteğe bağlı)'), findsOneWidget);
       expect(find.textContaining('Portföyü hesabına girer'), findsOneWidget);
       expect(find.text('Kasa/Hesap'), findsNothing);
     });

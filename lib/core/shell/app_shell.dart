@@ -54,7 +54,7 @@ class AppShell extends StatelessWidget {
 /// home -> logo + "Hanio" (geri yok). Diger ekranlar -> geri + baslik.
 /// Geri: mumkunse stack pop, degilse /home.
 PreferredSizeWidget _shellAppBar(BuildContext context, String location,
-    {List<Widget> actions = const []}) {
+    {List<Widget> actions = const [], String? title}) {
   final palette = context.palette;
   // Appbar + status bar teal. Home header (dashboard _TopBar) ile birebir ayni
   // renk: palette.primary. Boylece home'da appbar ile teal band arasinda dikis
@@ -115,7 +115,10 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
     ),
     // Ekranin kaydettigi eylemler (orn. liste "Ekle"); bkz. ShellAppBarActions.
     actions: [...actions, if (actions.isNotEmpty) const SizedBox(width: 4)],
-    title: Text(_shellTitleFor(location),
+    title: Text(
+        title ??
+            _shellTitleFor(location,
+                query: GoRouterState.of(context).uri.queryParameters),
         style: const TextStyle(
             color: fg,
             fontWeight: FontWeight.w800,
@@ -125,8 +128,12 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
 }
 
 /// Konumdan baslik uretir (sayfalar artik kendi appbar'ini tasimaz).
-String _shellTitleFor(String loc) {
+String _shellTitleFor(String loc, {Map<String, String> query = const {}}) {
   if (loc == '/home') return 'Hanio';
+  // Tahsilat formu odeme / gider olarak acildiysa basligi da oyle.
+  if (loc == PaymentRoutes.create) {
+    return query['direction'] == 'out' ? 'Yeni Ödeme' : 'Yeni Tahsilat';
+  }
   const exact = {
     '/home/settings': 'Ayarlar',
     '/home/notifications': 'Bildirimler',
@@ -140,6 +147,7 @@ String _shellTitleFor(String loc) {
     '/home/privacy-notice': 'KVKK Aydınlatma Metni',
     '/home/m/payments/cash-accounts': 'Kasalar',
     PaymentRoutes.collections: 'Tahsilat Takibi',
+    PaymentRoutes.insights: 'Gelir / Gider',
     '/home/stock-movements': 'Depo Hareketleri',
     StockRoutes.receipts: 'Stok Girişleri',
     StockRoutes.receiptCreate: 'Stok Girişi',
@@ -255,7 +263,8 @@ class _MobileShellState extends State<_MobileShell> {
       listenable: _actions,
       builder: (context, _) => Scaffold(
         appBar: _shellAppBar(context, widget.location,
-            actions: _actions.actionsFor(widget.location)),
+            actions: _actions.actionsFor(widget.location),
+            title: _actions.titleFor(widget.location)),
         body: Stack(children: [
           Positioned.fill(
             child: ShellActionsScope(
@@ -338,6 +347,7 @@ class _MenuSheet extends StatelessWidget {
       PaymentRoutes.create
     ),
     (Icons.event_note_outlined, 'Tahsilat takibi', PaymentRoutes.collections),
+    (Icons.receipt_outlined, 'Gider gir', PaymentRoutes.createExpense),
     (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
     (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
     (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),

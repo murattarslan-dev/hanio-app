@@ -10,7 +10,28 @@ const paymentStatusLabels = {
   'cancelled': 'İptal edildi',
   'bounced': 'Karşılıksız',
   'pending': 'Bekliyor',
+  'draft': 'Taslak',
 };
+
+/// Otomatik KDV taslagi: kasaya islemez, odeyince onaylanir.
+bool isDraft(Map<String, dynamic> p) => p['status'] == 'draft';
+
+/// Taslak odemenin son gunune kalan gun (gecmisse eksi); tarih yoksa null.
+int? draftDaysLeft(dynamic due, DateTime today) {
+  final d = DateTime.tryParse('${due ?? ''}');
+  if (d == null) return null;
+  final a = DateTime.utc(d.year, d.month, d.day);
+  final b = DateTime.utc(today.year, today.month, today.day);
+  return a.difference(b).inDays;
+}
+
+/// " · 3 gün kaldı", " · bugün", " · 5 gün gecikti" (null ise '').
+String draftDueText(int? days) => switch (days) {
+      null => '',
+      0 => ' · bugün',
+      > 0 => ' · $days gün kaldı',
+      _ => ' · ${-days} gün gecikti',
+    };
 
 const paymentMethodNames = {
   'cash': 'Nakit',

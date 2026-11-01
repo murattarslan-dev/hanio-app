@@ -75,6 +75,40 @@ final _sample = [
 ];
 
 void main() {
+  test('tahmin olayi: etiketlenir, gun toplamina girmez', () {
+    final f = CalendarEvent.fromJson({
+      'date': '2026-11-05',
+      'type': 'forecast',
+      'title': 'Kira',
+      'amount': 30000,
+      'amount_try': 30000,
+      'status': 'out',
+      'ref_type': 'forecast',
+      'forecast': {
+        'date': '2026-11-05',
+        'key': 'cat:out:kira',
+        'label': 'Kira',
+        'direction': 'out',
+        'kind': 'expense',
+        'amount': 30000,
+      },
+    })!;
+    final r = CalendarEvent.fromJson({
+      'date': '2026-11-05',
+      'type': 'payable',
+      'title': 'Ege',
+      'amount': 1000,
+      'amount_try': 1000,
+    })!;
+    expect(f.type, CalendarEventType.forecast);
+    expect(f.statusLabel, 'Tahmin');
+    expect(f.type.isMoney, isFalse);
+    expect(moneyTotals([f, r]), (0.0, 1000.0));
+    // Dokununca kaydet / gizle sayfasi icin tahmin satiri tasinir.
+    expect(f.forecast?['key'], 'cat:out:kira');
+    expect(r.forecast, isNull);
+  });
+
   group('monthGrid', () {
     test('pazartesiden pazara tam haftalar', () {
       final (s, e) = monthGrid(DateTime(2026, 10));

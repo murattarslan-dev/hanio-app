@@ -99,6 +99,26 @@ class MockPaymentRepository implements PaymentRepository {
   Future<Map<String, dynamic>> detail(String id) =>
       _run('detail', [id], () => details[id] ?? {'id': id});
 
+  Map<String, dynamic> vatData = {
+    'from': '2026-10',
+    'opening_carry': 0,
+    'periods': [],
+    'totals': {'payable': 0, 'paid': 0, 'remaining': 0},
+  };
+
+  @override
+  Future<Map<String, dynamic>> vat() => _run('vat', [], () => vatData);
+
+  @override
+  Future<Map<String, dynamic>> saveVatSettings(
+          {String? from, double? openingCarry}) =>
+      _run('saveVatSettings', [from, openingCarry], () => vatData);
+
+  @override
+  Future<Map<String, dynamic>> confirm(String id, Map<String, dynamic> body) =>
+      _run('confirm', [id, body],
+          () => {...?details[id], 'status': 'cleared', 'code': 'ODM-0009'});
+
   @override
   Future<Map<String, dynamic>> cancel(String id, {String? reason}) => _run(
       'cancel',
@@ -224,16 +244,89 @@ class MockPaymentRepository implements PaymentRepository {
 
   @override
   Future<Map<String, dynamic>> uploadFile(
-          Uint8List bytes, String name, String mime) =>
+          Uint8List bytes, String name, String mime,
+          {String folder = 'checks'}) =>
       _run(
           'uploadFile',
-          [name, mime],
+          [name, mime, folder],
           () => {
                 'url': 'https://cdn/$name',
                 'file_name': name,
                 'mime_type': mime,
                 'size_bytes': bytes.length
               });
+
+  @override
+  Future<Map<String, dynamic>> uploadInvoice(
+          Uint8List bytes, String name, String mime) =>
+      uploadFile(bytes, name, mime, folder: 'invoices');
+
+  @override
+  Future<Map<String, dynamic>> addPaymentAttachment(
+          String paymentId, Map<String, dynamic> file) =>
+      _run('addPaymentAttachment', [paymentId, file],
+          () => {'id': 'pa-${countOf('addPaymentAttachment')}', ...file});
+
+  @override
+  Future<void> deletePaymentAttachment(String paymentId, String attachmentId) =>
+      _run('deletePaymentAttachment', [paymentId, attachmentId], () {});
+
+  List<String> categories = [];
+  @override
+  Future<List<String>> paymentCategories({required String direction}) =>
+      _run('paymentCategories', [direction], () => categories);
+
+  Map<String, dynamic> taxEstimateData = {
+    'year': 2026,
+    'rate': 25,
+    'quarters': [],
+    'totals': {'income': 0, 'cost': 0, 'profit': 0, 'tax': 0},
+    'estimate': true,
+  };
+  @override
+  Future<Map<String, dynamic>> taxEstimate({int? year}) =>
+      _run('taxEstimate', [year], () => taxEstimateData);
+
+  @override
+  Future<Map<String, dynamic>> saveTaxEstimateRate(double rate) =>
+      _run('saveTaxEstimateRate', [rate], () => taxEstimateData);
+
+  List<Map<String, dynamic>> forecastItems = [];
+  @override
+  Future<List<Map<String, dynamic>>> forecast(
+          {int days = 60, String? direction}) =>
+      _run(
+          'forecast',
+          [days, direction],
+          () => [
+                for (final f in forecastItems)
+                  if (direction == null || f['direction'] == direction) f
+              ]);
+
+  @override
+  Future<void> dismissForecast(String key) =>
+      _run('dismissForecast', [key], () {
+        forecastItems.removeWhere((f) => f['key'] == key);
+      });
+
+  @override
+  Future<void> restoreForecast(String key) =>
+      _run('restoreForecast', [key], () {});
+
+  @override
+  Future<int> renameCategory(
+          {required String from, required String to, String? direction}) =>
+      _run('renameCategory', [from, to, direction], () {
+        final i = categories.indexOf(from);
+        if (i >= 0) {
+          categories.removeAt(i);
+          if (!categories.contains(to)) categories.insert(i, to);
+        }
+        return 1;
+      });
+
+  @override
+  Future<void> discardUpload(String url) => _run('discardUpload', [url], () {});
 
   @override
   Future<Map<String, dynamic>> addCheckAttachment(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
-import '../../logic/category_suggestions.dart';
+import '../theme/app_theme.dart';
+import '../utils/category_suggestions.dart';
 
 /// Serbest metin kategori alani + mevcut kategorilerden otomatik tamamlama.
 ///

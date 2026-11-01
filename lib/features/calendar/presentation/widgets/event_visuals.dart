@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
@@ -8,6 +9,7 @@ import '../../../payments/payments_module.dart';
 import '../../../tasks/tasks_module.dart';
 import '../../../visits/visits_module.dart';
 import '../../data/calendar_event.dart';
+import '../../logic/calendar_cubit.dart';
 
 /// Tur ikonu. Takvim hucresinde kucuk, gun detayinda kutu icinde kullanilir.
 IconData eventIcon(CalendarEventType t) => switch (t) {
@@ -18,6 +20,7 @@ IconData eventIcon(CalendarEventType t) => switch (t) {
       CalendarEventType.check => Icons.receipt_outlined,
       CalendarEventType.note => Icons.description_outlined,
       CalendarEventType.pos => Icons.credit_card_outlined,
+      CalendarEventType.forecast => Icons.auto_graph,
     };
 
 /// Tur rengi (on plan, arka plan) — yalniz paletten.
@@ -30,10 +33,23 @@ IconData eventIcon(CalendarEventType t) => switch (t) {
       CalendarEventType.note ||
       CalendarEventType.pos =>
         (p.accentInk, p.accentBg),
+      CalendarEventType.forecast => (p.ink3, p.surfaceAlt),
     };
 
 /// Olayin kaydina git (ziyaret, gorev, siparis, cek/senet, kasa).
 void openEvent(BuildContext context, CalendarEvent e) {
+  final fc = e.forecast;
+  if (fc != null) {
+    // Tahmin: gerceklesti -> form dolu acilir; duzenli degil -> gizlenir.
+    CalendarCubit? cubit;
+    try {
+      cubit = context.read<CalendarCubit>();
+    } catch (_) {}
+    context.openForecast(fc).then((changed) {
+      if (changed) cubit?.load();
+    });
+    return;
+  }
   final id = e.refId;
   if (id == null) return;
   switch (e.refType) {
@@ -68,7 +84,9 @@ class CalendarEventTile extends StatelessWidget {
     ].join(' · ');
     final status = e.statusLabel;
     return HanioListCard(
-      onTap: e.refId == null ? null : () => openEvent(context, e),
+      onTap: e.refId == null && e.forecast == null
+          ? null
+          : () => openEvent(context, e),
       leading: Container(
         width: 40,
         height: 40,
@@ -90,7 +108,17 @@ class CalendarEventTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (e.amount != null)
+            if (e.amount != null && e.type == CalendarEventType.forecast)
+              // Tahmin: yaklasik, italik ve soluk (gercek kayitlardan ayrilsin).
+              Text(
+                '≈ ${e.status == 'out' ? '−' : ''}${money(e.amount, currency: e.currency)}',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w700,
+                    color: p.ink3),
+              )
+            else if (e.amount != null)
               Text(
                 '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
                 style: TextStyle(
