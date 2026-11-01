@@ -153,8 +153,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Ödeme tarihi'),
-                    subtitle: Text(
-                        '${_date.day.toString().padLeft(2, '0')}.${_date.month.toString().padLeft(2, '0')}.${_date.year}'),
+                    subtitle: Text(dayText(_date)),
                     trailing: const Icon(Icons.calendar_today_outlined),
                     onTap: () async {
                       final d = await showDatePicker(

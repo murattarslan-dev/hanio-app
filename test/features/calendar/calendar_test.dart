@@ -83,6 +83,15 @@ void main() {
       'amount': 30000,
       'amount_try': 30000,
       'status': 'out',
+      'ref_type': 'forecast',
+      'forecast': {
+        'date': '2026-11-05',
+        'key': 'cat:out:kira',
+        'label': 'Kira',
+        'direction': 'out',
+        'kind': 'expense',
+        'amount': 30000,
+      },
     })!;
     final r = CalendarEvent.fromJson({
       'date': '2026-11-05',
@@ -95,6 +104,9 @@ void main() {
     expect(f.statusLabel, 'Tahmin');
     expect(f.type.isMoney, isFalse);
     expect(moneyTotals([f, r]), (0.0, 1000.0));
+    // Dokununca kaydet / gizle sayfasi icin tahmin satiri tasinir.
+    expect(f.forecast?['key'], 'cat:out:kira');
+    expect(r.forecast, isNull);
   });
 
   group('monthGrid', () {

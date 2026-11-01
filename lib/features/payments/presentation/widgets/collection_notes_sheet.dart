@@ -292,7 +292,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
       'due_today' => HanioTone.amber,
       _ => HanioTone.neutral,
     };
-    final at = (n['created_at'] ?? '').toString().split('T').first;
+    final at = dayText(n['created_at']);
     final user = (n['user_name'] ?? '').toString();
     final note = (n['note'] ?? '').toString();
     return Padding(

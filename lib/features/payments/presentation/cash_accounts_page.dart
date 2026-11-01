@@ -57,8 +57,7 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
   }
 
   Future<void> _openCreate() async {
-    final ok = await showDialog<bool>(
-        context: context, builder: (_) => _AccountForm(repo: _repo));
+    final ok = await showNewCashAccountDialog(context, _repo);
     if (ok == true) _load();
   }
 
@@ -351,6 +350,13 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
   }
 }
 
+/// Yeni kasa penceresi (kasa listesi ve odeme formundaki "Kasa ekle").
+/// Kaydedilince true.
+Future<bool?> showNewCashAccountDialog(
+        BuildContext context, PaymentRepository repo) =>
+    showDialog<bool>(
+        context: context, builder: (_) => _AccountForm(repo: repo));
+
 class _AccountForm extends StatefulWidget {
   const _AccountForm({required this.repo});
   final PaymentRepository repo;
@@ -423,10 +429,14 @@ class _AccountFormState extends State<_AccountForm> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _type,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Tip'),
                 items: [
                   for (final e in accountTypeLabels.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    DropdownMenuItem(
+                        value: e.key,
+                        child: Text(e.value,
+                            maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ],
                 // Kredi karti tahsilati vadeye kadar harcanamaz: varsayilan vadeli.
                 onChanged: (v) => setState(() {
@@ -440,7 +450,8 @@ class _AccountFormState extends State<_AccountForm> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _currency,
-                decoration: const InputDecoration(labelText: 'Doviz'),
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Döviz'),
                 items: const [
                   DropdownMenuItem(value: 'TRY', child: Text('TRY')),
                   DropdownMenuItem(value: 'USD', child: Text('USD')),

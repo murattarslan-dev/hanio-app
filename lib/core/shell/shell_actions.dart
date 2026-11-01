@@ -45,6 +45,79 @@ class ShellActions extends ChangeNotifier {
   }
 
   List<Widget> actionsFor(String path) => _byPath[path]?.build() ?? const [];
+
+  // Ekranin konumdan uretilenden farkli baslik istedigi durumlar (orn. tahsilat
+  // detayi para cikisiysa "Ödeme"). Eylemlerle ayni konum kurali.
+  final Map<String, ({Object owner, String title})> _titles = {};
+
+  void setTitle(String path, Object owner, String title) {
+    if (_titles[path]?.title == title && _titles[path]?.owner == owner) return;
+    _titles[path] = (owner: owner, title: title);
+    _notifyLater();
+  }
+
+  void clearTitle(String path, Object owner) {
+    if (_titles[path]?.owner != owner) return;
+    _titles.remove(path);
+    _notifyLater();
+  }
+
+  String? titleFor(String path) => _titles[path]?.title;
+}
+
+/// [child] ekraninin konumu icin kabuk appbar basligini [title] yapar (null ise
+/// konumdan uretilen baslik kalir). Kabuk disinda yalniz [child] cizilir.
+class ShellTitle extends StatefulWidget {
+  const ShellTitle({super.key, required this.title, required this.child});
+
+  final String? title;
+  final Widget child;
+
+  @override
+  State<ShellTitle> createState() => _ShellTitleState();
+}
+
+class _ShellTitleState extends State<ShellTitle> {
+  ShellActions? _registry;
+  String? _path;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _registry = ShellActionsScope.maybeOf(context);
+    try {
+      _path = GoRouterState.of(context).matchedLocation;
+    } catch (_) {
+      _path = null;
+    }
+    _apply();
+  }
+
+  @override
+  void didUpdateWidget(ShellTitle old) {
+    super.didUpdateWidget(old);
+    if (old.title != widget.title) _apply();
+  }
+
+  void _apply() {
+    final r = _registry, p = _path, t = widget.title;
+    if (r == null || p == null) return;
+    if (t == null) {
+      r.clearTitle(p, this);
+    } else {
+      r.setTitle(p, this, t);
+    }
+  }
+
+  @override
+  void dispose() {
+    final r = _registry, p = _path;
+    if (r != null && p != null) r.clearTitle(p, this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Kabugun sagladigi [ShellActions]. Ekranlar yalniz kayit yapar; degisimi

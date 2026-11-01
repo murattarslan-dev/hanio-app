@@ -12,6 +12,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../data/payment_repository.dart';
 import '../logic/expense_math.dart' show paymentPartyLabel;
+import '../logic/payment_filter_labels.dart';
 import '../logic/payment_filter.dart';
 import '../logic/payment_list_cubit.dart';
 import '../logic/payment_rules.dart';
@@ -36,15 +37,20 @@ const paymentMethodIcons = {
 };
 
 class PaymentsListPage extends StatelessWidget {
-  const PaymentsListPage({super.key, this.repository});
+  const PaymentsListPage(
+      {super.key, this.repository, this.initialFilter = const PaymentFilter()});
 
   /// Verilmezse API'ye giden [PaymentRepository] (testte mock).
   final PaymentRepository? repository;
 
+  /// Rota sorgusundan gelen filtre (KPI ekranindaki satirlardan).
+  final PaymentFilter initialFilter;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => PaymentListCubit(repository ?? PaymentRepository()),
+      create: (_) => PaymentListCubit(repository ?? PaymentRepository(),
+          initialFilter: initialFilter),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<PaymentListCubit>().load(),
         child: isWide(context) ? const _WebView() : const _MobileView(),
@@ -151,6 +157,38 @@ class _SearchBoxState extends State<_SearchBox> {
 }
 
 /// Hizli cipler: yon, acikta kalan, iptal edilen + "Filtre" paneli.
+/// Gelir/Gider ekranindan gelen ozel filtre (kategori, personel, vergi turu,
+/// donem): ne gosterildigi acikca yazilir, tek dokunusla temizlenir.
+class _ActiveFilterBar extends StatelessWidget {
+  const _ActiveFilterBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final cubit = context.watch<PaymentListCubit>();
+    final f = cubit.state.filter;
+    final parts = activeFilterLabels(f);
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      key: const ValueKey('active-filter'),
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        Icon(Icons.filter_alt_outlined, size: 16, color: p.ink3),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(parts.join(' · '),
+              style: TextStyle(
+                  fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        ),
+        TextButton(
+          onPressed: () => cubit.setFilter(PaymentFilter(q: f.q)),
+          child: const Text('Temizle'),
+        ),
+      ]),
+    );
+  }
+}
+
 class _QuickChips extends StatelessWidget {
   const _QuickChips();
   @override
@@ -175,7 +213,12 @@ class _QuickChips extends StatelessWidget {
                 isLabelVisible: f.method != null ||
                     f.from != null ||
                     f.to != null ||
-                    (f.status != null && f.status != 'cancelled'),
+                    (f.status != null && f.status != 'cancelled') ||
+                    (f.expenseKind != null && f.expenseKind != 'any') ||
+                    f.category != null ||
+                    f.employeeId != null ||
+                    f.taxType != null ||
+                    f.period != null,
                 smallSize: 8,
                 child: const Icon(Icons.tune, size: 18)),
             label: const Text('Filtre')),
@@ -322,6 +365,7 @@ class _WebView extends StatelessWidget {
               _SearchBox(),
               SizedBox(height: 10),
               Align(alignment: Alignment.centerLeft, child: _QuickChips()),
+              _ActiveFilterBar(),
             ]);
             final summary = BlocBuilder<PaymentListCubit, PaymentListState>(
               buildWhen: (a, b) => a.summary != b.summary,
@@ -479,7 +523,7 @@ class _Table extends StatelessWidget {
                     style: TextStyle(fontSize: 13, color: p.ink2))),
           Expanded(
               flex: 2,
-              child: Text((m['received_at'] ?? '').toString().split('T').first,
+              child: Text(dayText(m['received_at']),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12.5, color: p.ink3))),
@@ -544,6 +588,10 @@ class _MobileView extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: _QuickChips(),
           ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: _ActiveFilterBar(),
+          ),
           const Expanded(child: _Cards()),
         ]),
       ),
@@ -600,7 +648,7 @@ class _Cards extends StatelessWidget {
     final method = (m['method'] ?? '').toString();
     final cust = paymentPartyLabel(m);
     final title = cust.isEmpty ? (paymentMethodLabels[method] ?? method) : cust;
-    final date = (m['received_at'] ?? '').toString().split('T').first;
+    final date = dayText(m['received_at']);
     final user = (m['user_name'] ?? '').toString();
     final badges = _badges(m);
     return Padding(

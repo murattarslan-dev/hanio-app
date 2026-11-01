@@ -54,7 +54,7 @@ class AppShell extends StatelessWidget {
 /// home -> logo + "Hanio" (geri yok). Diger ekranlar -> geri + baslik.
 /// Geri: mumkunse stack pop, degilse /home.
 PreferredSizeWidget _shellAppBar(BuildContext context, String location,
-    {List<Widget> actions = const []}) {
+    {List<Widget> actions = const [], String? title}) {
   final palette = context.palette;
   // Appbar + status bar teal. Home header (dashboard _TopBar) ile birebir ayni
   // renk: palette.primary. Boylece home'da appbar ile teal band arasinda dikis
@@ -116,8 +116,9 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
     // Ekranin kaydettigi eylemler (orn. liste "Ekle"); bkz. ShellAppBarActions.
     actions: [...actions, if (actions.isNotEmpty) const SizedBox(width: 4)],
     title: Text(
-        _shellTitleFor(location,
-            query: GoRouterState.of(context).uri.queryParameters),
+        title ??
+            _shellTitleFor(location,
+                query: GoRouterState.of(context).uri.queryParameters),
         style: const TextStyle(
             color: fg,
             fontWeight: FontWeight.w800,
@@ -262,7 +263,8 @@ class _MobileShellState extends State<_MobileShell> {
       listenable: _actions,
       builder: (context, _) => Scaffold(
         appBar: _shellAppBar(context, widget.location,
-            actions: _actions.actionsFor(widget.location)),
+            actions: _actions.actionsFor(widget.location),
+            title: _actions.titleFor(widget.location)),
         body: Stack(children: [
           Positioned.fill(
             child: ShellActionsScope(

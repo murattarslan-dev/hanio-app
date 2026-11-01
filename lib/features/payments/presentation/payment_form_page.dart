@@ -13,11 +13,13 @@ import '../../auth/data/models/user.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../logic/card_terms.dart';
 import '../logic/expense_math.dart';
+import '../logic/payment_filter.dart';
 import '../logic/payment_rules.dart' show newIdempotencyKey;
 import '../logic/transfer_math.dart' show rateText;
 import '../payments_module.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
 import '../logic/checks_cubit.dart' show checkDate, dueText;
+import 'cash_accounts_page.dart' show showNewCashAccountDialog;
 import 'widgets/check_attachments.dart';
 
 class PaymentFormPage extends StatefulWidget {
@@ -34,6 +36,8 @@ class PaymentFormPage extends StatefulWidget {
       this.period,
       this.amount,
       this.category,
+      this.vatRate,
+      this.withholdingRate,
       this.repository,
       this.currentUser});
   final String? endorseCheckId;
@@ -54,6 +58,11 @@ class PaymentFormPage extends StatefulWidget {
 
   /// On dolu gider/gelir kategorisi (duzenli odeme tahmininden).
   final String? category;
+
+  /// Tahminden acilan giderde son kaydin KDV / stopaj orani (%): tutar KDV
+  /// haric tabana bunlarla cevrilir.
+  final double? vatRate;
+  final double? withholdingRate;
 
   /// Oturumdaki kullanici (testte verilir; yoksa AuthCubit'ten). Maas ve
   /// vergi/SGK turu yalniz sirket sahibine acilir (API de denetler).
@@ -121,6 +130,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   /// Fatura / belge (her kayitta istege bagli; ozel invoices klasoru).
   final List<Map<String, dynamic>> _invoiceFiles = [];
+
+  /// Kayit tamamlandi mi (degilse yuklenen faturalar cikista silinir).
+  bool _saved = false;
+
+  /// Otomatik KDV taslaklari (donem "2026-10" -> taslak); Vergi/SGK -> KDV
+  /// secilince cift odeme olmasin diye taslaga yonlendirilir.
+  Map<String, Map<String, dynamic>>? _vatDrafts;
+  bool _copyingPayroll = false;
 
   /// Sirketin kullandigi kategoriler (yon basina; otomatik tamamlama).
   List<String> _usedCategories = const [];
@@ -222,6 +239,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     if (!_partner) _onCustomer(null);
     if (k == 'payroll') _loadUsers();
     if (k == 'expense' || k == 'income') _loadCategories();
+    if (k == 'tax' && _taxType == 'vat') _loadVatDrafts();
   }
 
   void _preferBank() {
@@ -318,10 +336,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         }
         if ((widget.amount ?? 0) > 0) {
           _amountC.text = numToInput(widget.amount!);
-          // Gider: tahmin tutari KDV dahildir; KDV haric alana yaklasik %20'siz yaz.
+          // Gider: tahmin tutari odenen tutardir (KDV dahil - stopaj); taban son
+          // kaydin oranlariyla bulunur (oran yoksa %20 KDV varsayilir).
           if (k == 'expense') {
-            _baseC.text = numToInput(
-                double.parse((widget.amount! / 1.2).toStringAsFixed(2)));
+            final vr = widget.vatRate ?? 20;
+            final wr = widget.withholdingRate ?? 0;
+            final b = expenseBaseFromTotal(widget.amount!,
+                vatRate: vr, withholdingRate: wr);
+            if (vatRateOptions.contains(vr)) _vatRate = vr;
+            _baseC.text = numToInput(b.base);
+            if (b.withholding > 0) _withholdC.text = numToInput(b.withholding);
           }
         }
         if ((widget.category ?? '').trim().isNotEmpty) {
@@ -329,6 +353,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         }
         if (k == 'payroll') _loadUsers();
         if (k == 'expense' || k == 'income') _loadCategories();
+        if (k == 'tax' && _taxType == 'vat') _loadVatDrafts();
       }
       final acc = await _repo.cashAccounts();
       // Temsilcinin kendi kasasi varsa o onsecilir.
@@ -453,7 +478,104 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     for (final a in _allocs) {
       a.dispose();
     }
+    // Kaydedilmeden cikildi: yuklenen faturalar kayda baglanmadi, silinsin.
+    if (!_saved) {
+      for (final f in _invoiceFiles) {
+        _discard(f);
+      }
+    }
     super.dispose();
+  }
+
+  void _discard(Map<String, dynamic> f) {
+    final url = (f['url'] ?? '').toString();
+    if (url.isEmpty) return;
+    _repo.discardUpload(url).catchError((_) {});
+  }
+
+  /// Vergi/SGK -> KDV: acik otomatik KDV taslaklari (bir kez).
+  Future<void> _loadVatDrafts() async {
+    if (_vatDrafts != null || !_isOwner) return;
+    _vatDrafts = const {};
+    try {
+      final v = await _repo.vat();
+      final out = <String, Map<String, dynamic>>{};
+      for (final e in (v['periods'] as List?) ?? const []) {
+        if (e is Map && e['draft_id'] != null) {
+          out['${e['period']}'] = Map<String, dynamic>.from(e);
+        }
+      }
+      if (mounted) setState(() => _vatDrafts = out);
+    } catch (_) {}
+  }
+
+  Map<String, dynamic>? get _vatDraft {
+    if (_kind != 'tax' || _taxType != 'vat') return null;
+    return _vatDrafts?[periodParam(_period)];
+  }
+
+  /// Kasa yoksa formdan ekle; yeni kasa secili gelir.
+  Future<void> _addAccount() async {
+    final before = _accounts.map((a) => '${a['id']}').toSet();
+    final ok = await showNewCashAccountDialog(context, _repo);
+    if (ok != true || !mounted) return;
+    try {
+      final acc = await _repo.cashAccounts();
+      if (!mounted) return;
+      setState(() {
+        _accounts = acc.where((a) => a['type'] != 'check_portfolio').toList();
+        final added =
+            _accounts.where((a) => !before.contains('${a['id']}')).toList();
+        if (added.isNotEmpty) {
+          _accountId = '${added.first['id']}';
+        } else if (_accountId == null && _accounts.isNotEmpty) {
+          _accountId = '${_accounts.first['id']}';
+        }
+      });
+    } catch (e) {
+      if (mounted) _snack(apiErrorMessage(e));
+    }
+  }
+
+  /// Secili personelin son bordrosunu forma kopyalar (donem ayni kalir).
+  Future<void> _copyLastPayroll() async {
+    final id = _employeeId;
+    if (id == null) return;
+    setState(() => _copyingPayroll = true);
+    try {
+      final r = await _repo.list(
+          filter: PaymentFilter(
+              expenseKind: 'payroll', employeeId: id, status: 'cleared'),
+          limit: 1);
+      if (r.items.isEmpty) {
+        _snack('Bu personelin önceki bordrosu yok');
+        return;
+      }
+      final d = await _repo.detail('${r.items.first['id']}');
+      if (!mounted) return;
+      final fill = payrollCopy(d);
+      setState(() {
+        for (final e in {
+          'gross_salary': _grossC,
+          'sgk_employee': _sgkEC,
+          'unemployment_employee': _unempEC,
+          'income_tax': _incomeTaxC,
+          'stamp_tax': _stampTaxC,
+          'other_deduction': _otherDedC,
+          'sgk_employer': _sgkErC,
+          'unemployment_employer': _unempErC,
+        }.entries) {
+          final v = fill[e.key] ?? 0;
+          e.value.text = v > 0 ? numToInput(v) : '';
+        }
+      });
+      _snack(
+          '${periodText(d['period'])} bordrosu kopyalandı; değişen kalemleri düzeltin');
+    } catch (e) {
+      if (mounted) _snack(apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _copyingPayroll = false);
+    }
   }
 
   void _snack(String m) =>
@@ -663,6 +785,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     setState(() => _submitting = true);
     try {
       await _repo.create(body, idempotencyKey: _idemKey);
+      _saved = true;
       if (!mounted) return;
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(true);
@@ -1119,8 +1242,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                         if (_accounts.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
-                            child: Text('Kasa yok — üst menüden ekleyebilirsin',
-                                style: TextStyle(fontSize: 12, color: p.ink3)),
+                            child: Row(children: [
+                              Expanded(
+                                child: Text(
+                                    'Henüz kasa ya da banka hesabı yok.',
+                                    style: TextStyle(
+                                        fontSize: 12.5, color: p.ink3)),
+                              ),
+                              TextButton.icon(
+                                key: const ValueKey('form-add-account'),
+                                onPressed: _addAccount,
+                                icon: const Icon(Icons.add, size: 18),
+                                label: const Text('Kasa ekle'),
+                              ),
+                            ]),
                           ),
                       ],
                     ),
@@ -1132,10 +1267,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 const SizedBox(height: 12),
 
                 // Tarih
-                _labeled(
-                    'Tarih',
-                    _dateField(_receivedAt.toIso8601String().split('T').first,
-                        () => _pickDate(false))),
+                _labeled('Tarih',
+                    _dateField(dayText(_receivedAt), () => _pickDate(false))),
                 const SizedBox(height: 12),
 
                 // Referans
@@ -1158,8 +1291,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                     files: _invoiceFiles,
                     upload: _repo.uploadInvoice,
                     onAdded: (f) async => setState(() => _invoiceFiles.add(f)),
-                    onRemove: (f) async =>
-                        setState(() => _invoiceFiles.remove(f)),
+                    onRemove: (f) async {
+                      setState(() => _invoiceFiles.remove(f));
+                      _discard(f);
+                    },
                   ),
                 ),
 
@@ -1309,6 +1444,21 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         ),
         _periodField(),
       ),
+      if (_employeeId != null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('payroll-copy'),
+            onPressed: _copyingPayroll ? null : _copyLastPayroll,
+            icon: _copyingPayroll
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.content_copy, size: 18),
+            label: const Text('Son bordroyu kopyala'),
+          ),
+        ),
       const SizedBox(height: 12),
       _money('Brüt ücret', _grossC, key: const ValueKey('payroll-gross')),
       const SizedBox(height: 14),
@@ -1346,13 +1496,62 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               _pill(
                   label: e.value,
                   selected: _taxType == e.key,
-                  onTap: () => setState(() => _taxType = e.key)),
+                  onTap: () {
+                    setState(() => _taxType = e.key);
+                    if (e.key == 'vat') _loadVatDrafts();
+                  }),
           ]),
         ),
         const SizedBox(height: 12),
         _periodField(),
         const SizedBox(height: 12),
+        if (_taxType == 'vat') ..._vatNotice(),
       ];
+
+  /// KDV: otomatik taslak varsa onu onaylamaya yonlendir (cift odeme olmasin).
+  List<Widget> _vatNotice() {
+    final p = context.palette;
+    final d = _vatDraft;
+    if (d == null) {
+      return [
+        _hintBox(
+            'KDV otomatik hesaplanır: kapanan ay için taslak ödeme açılır. Buradan girilen KDV ödemesi o ayın taslağından düşülür.'),
+        const SizedBox(height: 12),
+      ];
+    }
+    final rem = (parseNum(d['payable']) ?? 0) - (parseNum(d['paid']) ?? 0);
+    return [
+      Container(
+        key: const ValueKey('vat-draft-notice'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: p.accentBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.accent.withValues(alpha: .4)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              '${periodLabel(_period)} için otomatik KDV taslağı var (${money(rem, currency: 'TRY')}).',
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.onSurface)),
+          const SizedBox(height: 4),
+          Text(
+              'Ödediyseniz taslağı onaylayın; ayrıca kayıt girmeyin. Kısmi ödeme de taslaktan onaylanır.',
+              style: TextStyle(fontSize: 12.5, color: p.ink2)),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const ValueKey('vat-draft-open'),
+            onPressed: () => context.goPaymentDetail('${d['draft_id']}'),
+            icon: const Icon(Icons.task_alt, size: 18),
+            label: const Text('Taslağı aç ve onayla'),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+    ];
+  }
 
   List<Widget> _noteFields() {
     final senet = _method == 'promissory_note';
@@ -1388,9 +1587,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       _labeled(
         'Vade',
         _dateField(
-          _checkDue == null
-              ? 'Seçilmedi'
-              : _checkDue!.toIso8601String().split('T').first,
+          _checkDue == null ? 'Seçilmedi' : dayText(_checkDue),
           () => _pickDate(true),
         ),
       ),
@@ -1607,7 +1804,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   Widget _allocCard(_Alloc a) {
     final p = context.palette;
     final code = (a.inst['order_code'] ?? '').toString();
-    final due = (a.inst['due_date'] ?? '').toString().split('T').first;
+    final due = dayText(a.inst['due_date']);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(13),

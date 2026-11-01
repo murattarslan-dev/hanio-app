@@ -58,9 +58,11 @@ class PaymentListState extends Equatable {
 }
 
 class PaymentListCubit extends Cubit<PaymentListState> {
-  PaymentListCubit(this._repo, {DateTime Function()? now})
+  PaymentListCubit(this._repo,
+      {DateTime Function()? now,
+      PaymentFilter initialFilter = const PaymentFilter()})
       : _now = now ?? DateTime.now,
-        super(const PaymentListState()) {
+        super(PaymentListState(filter: initialFilter)) {
     load();
   }
 

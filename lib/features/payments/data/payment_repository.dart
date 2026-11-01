@@ -363,6 +363,28 @@ class PaymentRepository {
     return _maps((resp.data['data'] as Map?)?['items']);
   }
 
+  /// Tahmin kalibini "duzenli degil" diye gizler / geri acar (key: item.key).
+  Future<void> dismissForecast(String key) async =>
+      _dio.post('/payments/forecast/dismiss', data: {'key': key});
+  Future<void> restoreForecast(String key) async =>
+      _dio.post('/payments/forecast/restore', data: {'key': key});
+
+  /// Kategoriyi yeniden adlandirir / var olanla birlestirir (owner). Guncellenen
+  /// kayit sayisi.
+  Future<int> renameCategory(
+      {required String from, required String to, String? direction}) async {
+    final resp = await _dio.post('/payments/categories/rename', data: {
+      'from': from,
+      'to': to,
+      if (direction != null) 'direction': direction,
+    });
+    return ((resp.data['data'] as Map?)?['updated'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Kayda baglanmadan birakilan fatura yuklemesini siler (form vazgecilince).
+  Future<void> discardUpload(String url) async =>
+      _dio.delete('/uploads', data: {'url': url});
+
   Future<Map<String, dynamic>> addCheckAttachment(
       String checkId, Map<String, dynamic> file) async {
     final resp = await _dio.post('/checks/$checkId/attachments', data: file);

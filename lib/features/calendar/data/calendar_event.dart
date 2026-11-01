@@ -51,6 +51,7 @@ class CalendarEvent {
     this.overdue = false,
     this.refType = '',
     this.refId,
+    this.forecast,
   });
 
   final DateTime date;
@@ -65,6 +66,9 @@ class CalendarEvent {
   final bool overdue;
   final String refType;
   final String? refId;
+
+  /// type = forecast: tahmin satiri (dokununca kaydet / gizle sayfasi).
+  final Map<String, dynamic>? forecast;
 
   /// Bilinmeyen tur null doner (yeni API turu eski istemciyi bozmasin).
   static CalendarEvent? fromJson(Map<String, dynamic> j) {
@@ -84,6 +88,9 @@ class CalendarEvent {
       overdue: j['overdue'] == true,
       refType: (j['ref_type'] ?? '').toString(),
       refId: j['ref_id'] as String?,
+      forecast: j['forecast'] is Map
+          ? Map<String, dynamic>.from(j['forecast'] as Map)
+          : null,
     );
   }
 

@@ -117,7 +117,19 @@ Kısa özet (bunları bozma):
   gelir/kurumlar vergisi (`GET /payments/tax-estimate`, oran `PUT .../settings`; owner) ve yaklaşan düzenli kayıtlar
   (`GET /payments/forecast`, dokununca form dolu açılır: `pushNewPayment(category:, amount:)`). Tahsilat takibinde
   "Beklenen düzenli tahsilatlar", takvimde `CalendarEventType.forecast` (`isMoney = false`, gün toplamına girmez).
-  Satırlar `ForecastEntry` (`logic/expense_math.dart`).
+  Satırlar `ForecastEntry` (`logic/expense_math.dart`). Tahmin satırına dokununca (KPI, tahsilat takibi, takvim)
+  `showForecastSheet` / `context.openForecast(json)`: "Gerçekleşti" formu son kaydın KDV/stopaj oranıyla dolu açar
+  (`expenseBaseFromTotal`), "Düzenli değil" kalıbı gizler (`POST /payments/forecast/dismiss`, geri alınabilir).
+- Gelir/Gider ekranı: istekler paralel, yan kart hatası kartta "Tekrar dene" ile görünür; ayın ilk 5 günü varsayılan
+  dönem "Geçen ay" (`defaultInsightRange`), dönem açıklaması `rangeCaption`. Kayıt yoksa boş durum (kasa yoksa önce
+  "Kasa ekle"). KDV satır durumu `vatPeriodStatus` (testli; kapanmış ay + kalan = "Ödenecek", son gün geçtiyse
+  "Gecikti"). Kırılım satırı, personel "Maaş geçmişi" ve vergi "Ödemeler" filtreli listeyi açar
+  (`PaymentRoutes.listFiltered` / `goPaymentsFiltered`; listede `_ActiveFilterBar`). Kategori birleştirme
+  `category_manager.dart` (owner). Bölüm gezintisi için `HanioBody(eager: true)`.
+- Ödeme formu: kasa yoksa "Kasa ekle" (`showNewCashAccountDialog`); Vergi/SGK → KDV seçilince o dönemin otomatik
+  taslağı varsa elle kayıt yerine "Taslağı aç ve onayla"; maaşta "Son bordroyu kopyala"; kaydedilmeden çıkılırsa
+  yüklenen faturalar `DELETE /uploads` ile silinir. Tarihler her yerde `dayText` (`28.10.2026`). Kabuk başlığını
+  sayfa `ShellTitle` ile değiştirebilir (ödeme detayı "Ödeme" / "Taslak Ödeme").
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
   ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).

@@ -281,8 +281,9 @@ void main() {
       };
     await _pump(tester,
         PaymentInsightsPage(repository: repo, today: DateTime(2026, 11, 3)));
+    // Ayin ilk gunlerinde varsayilan donem gecen ay.
     expect((repo.calls['summary']!.single as PaymentFilter).from,
-        DateTime(2026, 11));
+        DateTime(2026, 10));
     expect(find.text('Personel maaşları'), findsOneWidget);
     expect(find.text('Acme'), findsOneWidget);
     expect(find.text('Ali Usta'), findsOneWidget);
@@ -326,7 +327,9 @@ void main() {
     });
     await _pump(tester, PaymentDetailPage(id: 'd1', repository: repo));
     expect(find.text('Taslak'), findsOneWidget);
-    expect(find.textContaining('Son gün: 2026-11-28'), findsOneWidget);
+    expect(find.textContaining('Son ödeme günü: 28.11.2026'), findsOneWidget);
+    // Odenmemis taslakta yontem cipi ve kasa yok.
+    expect(find.text('Havale/EFT'), findsNothing);
     expect(find.text('Makbuz'), findsNothing);
     expect(find.text('İptal et'), findsNothing);
     expect(find.textContaining('İptal edilemez'), findsNothing);
@@ -386,8 +389,9 @@ void main() {
     await _pump(tester,
         PaymentInsightsPage(repository: repo, today: DateTime(2026, 11, 3)));
     expect(find.byKey(const ValueKey('insight-vat')), findsOneWidget);
-    expect(find.text('Kasım 2026 · devam ediyor'), findsOneWidget);
-    expect(find.text('Ekim 2026 · onay bekliyor'), findsOneWidget);
+    expect(find.text('Kasım 2026'), findsOneWidget);
+    expect(find.text('Devam ediyor (ay sonunda kesinleşir)'), findsOneWidget);
+    expect(find.text('Onay bekliyor'), findsOneWidget);
 
     await _tap(tester, find.byKey(const ValueKey('vat-settings')));
     await _enter(tester, find.byKey(const ValueKey('vat-carry')), '150');
@@ -456,8 +460,9 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('estimate-rate-save')));
     expect(repo.calls['saveTaxEstimateRate'], [20.0]);
 
-    // Tahmine dokununca form kategori ve tutarla dolu acilir.
+    // Tahmine dokununca eylem sayfasi; "Gerceklesti" formu dolu acar.
     await _tap(tester, find.byKey(const ValueKey('forecast-Kira-5 Kas')));
+    await _tap(tester, find.byKey(const ValueKey('forecast-save')));
     expect(_pushed, contains('kind=expense'));
     expect(_pushed, contains('category=Kira'));
     expect(_pushed, contains('amount=24000.00'));

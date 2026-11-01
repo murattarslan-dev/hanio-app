@@ -18,6 +18,7 @@ import 'payments_list_page.dart' show paymentMethodLabels;
 import 'widgets/check_attachments.dart';
 import 'widgets/payment_cancel_dialog.dart';
 import 'widgets/payment_confirm_dialog.dart';
+import '../../../core/shell/shell_actions.dart';
 
 class PaymentDetailPage extends StatelessWidget {
   const PaymentDetailPage({super.key, required this.id, this.repository});
@@ -94,8 +95,14 @@ class _DetailView extends StatelessWidget {
                 Expanded(child: body),
               ]));
         }
-        return Scaffold(
-          body: body,
+        // Mobil kabuk basligi: para cikisi "Ödeme", taslak "Taslak ödeme".
+        return ShellTitle(
+          title: state.status != PaymentDetailStatus.loaded
+              ? null
+              : isDraft(state.payment)
+                  ? 'Taslak Ödeme'
+                  : title,
+          child: Scaffold(body: body),
         );
       },
     );
@@ -194,17 +201,23 @@ class _DetailView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: p.ink3)),
           ],
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-                color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-            child: Text(method,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
-          ),
+          // Taslak henuz odenmedi: yontem onayda secilir, gosterilmez.
+          if (!isDraft(pay)) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                  color: p.surfaceAlt,
+                  borderRadius: BorderRadius.circular(999)),
+              child: Text(method,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: p.ink2)),
+            ),
+          ],
         ],
       ),
     );
@@ -215,9 +228,13 @@ class _DetailView extends StatelessWidget {
       _infoRows(context, [
         (out ? 'Tedarikçi' : 'Müşteri', pay['customer_name']),
         ('Kategori', pay['category']),
-        ('Kasa/Hesap', pay['account_name']),
+        if (!isDraft(pay)) ('Kasa/Hesap', pay['account_name']),
         ('Kaydeden', pay['user_name']),
-        ('Tarih', (pay['received_at'] ?? '').toString().split('T').first),
+        // Taslakta tarih odeme son gunudur.
+        (
+          isDraft(pay) ? 'Son ödeme günü' : 'Tarih',
+          dayText(pay['received_at'])
+        ),
         ('Referans', pay['reference_no']),
         if (pay['card_installments'] != null) ('Kart', cardTermsText(pay)),
         ('Not', pay['note']),
@@ -324,7 +341,7 @@ class _DetailView extends StatelessWidget {
               Text(
                   [
                     if ((pay['cancelled_at'] ?? '').toString().isNotEmpty)
-                      (pay['cancelled_at'] ?? '').toString().split('T').first,
+                      dayText(pay['cancelled_at']),
                     if ((pay['cancelled_by_name'] ?? '').toString().isNotEmpty)
                       pay['cancelled_by_name'],
                   ].join(' · '),
@@ -341,6 +358,9 @@ class _DetailView extends StatelessWidget {
     final block = (pay['cancel_block'] ?? '').toString();
     final draft = isDraft(pay);
     // Taslak (otomatik KDV): kasaya islemedi; odeyince onaylanir.
+    final dueIn = draftDaysLeft(pay['received_at'], DateTime.now());
+    final overdue = dueIn != null && dueIn < 0;
+    final boxInk = overdue ? p.danger : p.accentInk;
     final draftBox = !draft
         ? null
         : Container(
@@ -348,19 +368,21 @@ class _DetailView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-                color: p.accentBg, borderRadius: BorderRadius.circular(16)),
+                color: overdue ? p.dangerBg : p.accentBg,
+                borderRadius: BorderRadius.circular(16),
+                border: overdue ? Border.all(color: p.danger) : null),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                  'Son gün: ${(pay['received_at'] ?? '').toString().split('T').first}',
+                  'Son ödeme günü: ${dayText(pay['received_at'])}${draftDueText(dueIn)}',
                   style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: p.accentInk)),
+                      color: boxInk)),
               const SizedBox(height: 4),
               Text(
                   'Bu tutar onaylı satış ve alışlarınızdan otomatik hesaplandı; dönemde değişiklik olursa güncellenir. Kasadan henüz düşülmedi. Ödemeyi yaptığınızda onaylayın.',
-                  style: TextStyle(fontSize: 12.5, color: p.accentInk)),
+                  style: TextStyle(fontSize: 12.5, color: boxInk)),
               const SizedBox(height: 10),
               FilledButton.icon(
                   key: const ValueKey('confirm-draft'),
@@ -598,7 +620,7 @@ class _DetailView extends StatelessWidget {
       VoidCallback? onRelease}) {
     final p = context.palette;
     final ocur = (a['order_currency'] ?? cur).toString();
-    final due = (a['due_date'] ?? '').toString().split('T').first;
+    final due = dayText(a['due_date']);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: showDivider

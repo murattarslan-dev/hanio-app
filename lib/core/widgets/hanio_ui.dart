@@ -48,11 +48,16 @@ class HanioBody extends StatelessWidget {
       {super.key,
       required this.children,
       this.gap = HanioScale.gap,
-      this.controller});
+      this.controller,
+      this.eager = false});
 
   final List<Widget> children;
   final double gap;
   final ScrollController? controller;
+
+  /// Tum cocuklar hemen kurulur (bolume kaydirma: Scrollable.ensureVisible).
+  /// Kisa, kart tabanli sayfalar icin; uzun listelerde kullanma.
+  final bool eager;
 
   @override
   Widget build(BuildContext context) {
@@ -63,12 +68,23 @@ class HanioBody extends StatelessWidget {
     }
     // Hub yalniz liste ekranlarinda: oradaysa altinda kalmamak icin genis
     // bosluk, yoksa (detay/form) yalniz guvenli alan + kucuk bosluk.
-    final bottom = HubInset.of(context) > 0
-        ? HanioScale.bodyBottom
+    // Hub alani (guvenli alan dahil) + 24: son kart hub'in altinda kalmasin.
+    final hub = HubInset.of(context);
+    final bottom = hub > 0
+        ? (hub + 24 > HanioScale.bodyBottom ? hub + 24 : HanioScale.bodyBottom)
         : 24 + MediaQuery.viewPaddingOf(context).bottom;
+    final padding = EdgeInsets.fromLTRB(16, 16, 16, bottom);
+    if (eager) {
+      return SingleChildScrollView(
+        controller: controller,
+        padding: padding,
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced),
+      );
+    }
     return ListView(
       controller: controller,
-      padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
+      padding: padding,
       children: spaced,
     );
   }

@@ -69,6 +69,16 @@ double _r2(double v) => (v * 100).roundToDouble() / 100;
   return (vat: vat, total: _r2(base + vat - withholding));
 }
 
+/// Tahmin/odenecek tutardan (KDV dahil - stopaj) gider formunun KDV haric
+/// tabanini ve stopaj tutarini bulur: toplam = taban x (1 + kdv% - stopaj%).
+({double base, double withholding}) expenseBaseFromTotal(double total,
+    {double vatRate = 0, double withholdingRate = 0}) {
+  final k = 1 + vatRate / 100 - withholdingRate / 100;
+  if (total <= 0 || k <= 0) return (base: 0, withholding: 0);
+  final base = _r2(total / k);
+  return (base: base, withholding: _r2(base * withholdingRate / 100));
+}
+
 /// Maas: brutten isci kesintileri dusulunce net (kasadan cikan).
 double payrollNet({
   required double gross,
@@ -84,6 +94,22 @@ double payrollNet({
         incomeTax -
         stampTax -
         otherDeduction);
+
+/// Bordro kopyalama: onceki maas kaydinin kalemleri (alan -> tutar).
+const payrollFields = [
+  'gross_salary',
+  'sgk_employee',
+  'unemployment_employee',
+  'income_tax',
+  'stamp_tax',
+  'other_deduction',
+  'sgk_employer',
+  'unemployment_employer',
+];
+
+Map<String, double> payrollCopy(Map<String, dynamic> pay) => {
+      for (final k in payrollFields) k: _r2(_n(pay[k])),
+    };
 
 /// Isverenin toplam maliyeti: brut + isveren SGK + isveren issizlik.
 double employerCost(
@@ -168,7 +194,11 @@ double _n(dynamic v) => v is num ? v.toDouble() : (parseNum(v) ?? 0);
 
 /// KPI kirilim satiri (summary.spending / summary.income).
 class BreakdownLine {
-  const BreakdownLine(this.label, this.amount, this.share, this.count);
+  const BreakdownLine(this.label, this.amount, this.share, this.count,
+      {this.key = ''});
+
+  /// API grubu: `cat:<kategori>` | payroll | tax | `cust:<id>` | other.
+  final String key;
   final String label;
   final double amount;
 
@@ -184,6 +214,7 @@ class BreakdownLine {
               _n(e['amount']),
               _n(e['share']),
               _n(e['count']).toInt(),
+              key: (e['key'] ?? '').toString(),
             ),
       ];
 }
@@ -209,6 +240,92 @@ List<InsightRange> insightRanges(DateTime today) {
   ];
 }
 
+/// Varsayilan KPI donemi: ayin ilk 5 gunu "Bu ay" neredeyse bostur, gecen ay.
+String defaultInsightRange(DateTime today) =>
+    today.day <= 5 ? 'last_month' : 'month';
+
+/// Donem aciklamasi: "Bu ay (1–3 Kasım 2026)", "Tümü (tüm kayıtlar)".
+String rangeCaption(InsightRange r, DateTime today) {
+  final f = r.from, t = r.to;
+  if (f == null || t == null) return '${r.label} (tüm kayıtlar)';
+  final m = _months[t.month - 1];
+  final span = f.year == t.year && f.month == t.month
+      ? '${f.day}–${t.day} $m ${t.year}'
+      : '${f.day} ${_months[f.month - 1]}${f.year == t.year ? '' : ' ${f.year}'} – ${t.day} $m ${t.year}';
+  return '${r.label} ($span)';
+}
+
+/// Tahmini vergi kartinda gosterilecek veri var mi (gelir ya da gider)?
+bool estimateHasData(Map<String, dynamic> d) {
+  final t = (d['totals'] as Map?) ?? const {};
+  return _n(t['income']).abs() > 0.005 || _n(t['cost']).abs() > 0.005;
+}
+
+/// KDV kartinda hesap var mi (herhangi bir donemde KDV ya da odeme)?
+bool vatHasData(Map<String, dynamic> v) {
+  for (final e in (v['periods'] as List?) ?? const []) {
+    if (e is! Map) continue;
+    for (final k in const ['output', 'input', 'payable', 'paid', 'carry_in']) {
+      if (_n(e[k]).abs() > 0.005) return true;
+    }
+  }
+  return false;
+}
+
+enum VatTone { open, due, overdue, paid, none }
+
+/// KDV donem satirinin durumu. Kapanmis ayda kalan varsa (taslak olsun ya da
+/// henuz acilmamis olsun) "ödenecek"; son gun gectiyse "gecikti".
+({String label, VatTone tone, double amount, double remaining}) vatPeriodStatus(
+    Map<String, dynamic> v, DateTime today) {
+  final payable = _n(v['payable']);
+  final remaining = _r2(payable - _n(v['paid']));
+  final due = DateTime.tryParse('${v['due_date'] ?? ''}');
+  final day = DateTime(today.year, today.month, today.day);
+  final late =
+      due != null && day.isAfter(DateTime(due.year, due.month, due.day));
+  if (v['closed'] != true) {
+    return (
+      label: 'Devam ediyor (ay sonunda kesinleşir)',
+      tone: VatTone.open,
+      amount: payable,
+      remaining: remaining
+    );
+  }
+  if (remaining > 0.005) {
+    final when = due == null ? '' : ' · son gün ${dayText(due)}';
+    final draft = v['draft_id'] != null;
+    return (
+      label: late
+          ? 'Gecikti$when'
+          : draft
+              ? 'Onay bekliyor$when'
+              : 'Ödenecek$when',
+      tone: late ? VatTone.overdue : VatTone.due,
+      amount: remaining,
+      remaining: remaining
+    );
+  }
+  if (payable > 0.005) {
+    return (label: 'Ödendi', tone: VatTone.paid, amount: payable, remaining: 0);
+  }
+  final carry = _n(v['carry_out']);
+  if (carry > 0.005) {
+    return (
+      label: 'Sonraki aya devreden ${money(carry)}',
+      tone: VatTone.none,
+      amount: 0,
+      remaining: 0
+    );
+  }
+  return (
+    label: 'Ödenecek KDV yok',
+    tone: VatTone.none,
+    amount: 0,
+    remaining: 0
+  );
+}
+
 /// Duzenli odeme tahmini (GET /payments/forecast) satiri. TAHMINDIR: hicbir
 /// toplama/bakiyeye katilmaz, ekranda "Tahmin" etiketiyle gosterilir.
 class ForecastEntry {
@@ -222,6 +339,10 @@ class ForecastEntry {
     this.category,
     this.taxType,
     this.customerId,
+    this.key = '',
+    this.employeeId,
+    this.vatRate,
+    this.withholdingRate,
   });
 
   final DateTime date;
@@ -233,6 +354,14 @@ class ForecastEntry {
   final String? category;
   final String? taxType;
   final String? customerId;
+
+  /// Kalip anahtari (gizleme: POST /payments/forecast/dismiss).
+  final String key;
+  final String? employeeId;
+
+  /// Giderde son kaydin KDV / stopaj orani (%); form tabani bunlarla hesaplar.
+  final double? vatRate;
+  final double? withholdingRate;
 
   bool get incoming => direction == 'in';
 
@@ -249,6 +378,10 @@ class ForecastEntry {
       category: j['category'] as String?,
       taxType: j['tax_type'] as String?,
       customerId: j['customer_id'] as String?,
+      key: (j['key'] ?? '').toString(),
+      employeeId: j['employee_id'] as String?,
+      vatRate: (j['vat_rate'] as num?)?.toDouble(),
+      withholdingRate: (j['withholding_rate'] as num?)?.toDouble(),
     );
   }
 
@@ -259,6 +392,23 @@ class ForecastEntry {
                 case final f?)
               f,
       ];
+
+  Map<String, dynamic> toJson() => {
+        'date':
+            '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+        'label': label,
+        'direction': direction,
+        'kind': kind,
+        'amount': amount,
+        'confidence': confidence,
+        if (category != null) 'category': category,
+        if (taxType != null) 'tax_type': taxType,
+        if (customerId != null) 'customer_id': customerId,
+        if (key.isNotEmpty) 'key': key,
+        if (employeeId != null) 'employee_id': employeeId,
+        if (vatRate != null) 'vat_rate': vatRate,
+        if (withholdingRate != null) 'withholding_rate': withholdingRate,
+      };
 
   /// Formun on doldurma turu: kategori -> gider/gelir, cari -> partner.
   String get formKind => switch (kind) {

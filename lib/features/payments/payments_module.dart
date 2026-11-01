@@ -11,11 +11,36 @@ import 'presentation/check_detail_page.dart';
 import 'presentation/checks_page.dart';
 import 'presentation/collections_page.dart';
 import 'presentation/payment_insights_page.dart';
+import 'presentation/widgets/forecast_sheet.dart';
+import 'logic/payment_filter.dart';
 
 /// Tahsilat modulunun disa actigi TEK yuzey (kasalar dahil).
 class PaymentRoutes {
   PaymentRoutes._();
   static const list = '/home/m/payments';
+
+  /// Liste, filtreli: gider turu (expense|payroll|tax|any), kategori, personel,
+  /// vergi turu + donem ("2026-10"). KPI ekranindaki satirlardan kayitlara gider.
+  static String listFiltered(
+      {String? direction,
+      String? kind,
+      String? category,
+      String? employeeId,
+      String? employeeName,
+      String? taxType,
+      String? period}) {
+    final q = {
+      if (direction != null) 'direction': direction,
+      if (kind != null) 'kind': kind,
+      if (category != null) 'category': category,
+      if (employeeId != null) 'employee': employeeId,
+      if (employeeName != null) 'employee_name': employeeName,
+      if (taxType != null) 'tax': taxType,
+      if (period != null) 'period': period,
+    };
+    return Uri(path: list, queryParameters: q.isEmpty ? null : q).toString();
+  }
+
   static const create = '/home/m/payments/new';
   static String detail(String id) => '/home/m/payments/$id';
   static const cashAccounts = '/home/m/payments/cash-accounts';
@@ -52,7 +77,9 @@ class PaymentRoutes {
       String? taxType,
       String? period,
       double? amount,
-      String? category}) {
+      String? category,
+      double? vatRate,
+      double? withholdingRate}) {
     final q = {
       if (customerId != null) 'customer': customerId,
       if (orderId != null) 'order': orderId,
@@ -62,16 +89,27 @@ class PaymentRoutes {
       if (period != null) 'period': period,
       if (amount != null) 'amount': amount.toStringAsFixed(2),
       if (category != null) 'category': category,
+      if (vatRate != null) 'vat': numParam(vatRate),
+      if (withholdingRate != null) 'wh': numParam(withholdingRate),
     };
     return Uri(path: create, queryParameters: q.isEmpty ? null : q).toString();
   }
 }
 
+/// Sorgu parametresi icin kisa sayi: 20 -> "20", 12.5 -> "12.5".
+String numParam(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
 List<RouteBase> paymentRoutes() => [
       GoRoute(
         path: 'm/payments',
-        pageBuilder: (_, s) =>
-            fadePage(s, const PaymentsListPage(), key: 'm-payments'),
+        pageBuilder: (_, s) => fadePage(
+            s,
+            PaymentsListPage(
+                initialFilter: PaymentFilter.fromQuery(s.uri.queryParameters)),
+            key: s.uri.query.isEmpty
+                ? 'm-payments'
+                : 'm-payments-${s.uri.query}'),
         routes: [
           GoRoute(
             path: 'new',
@@ -89,6 +127,8 @@ List<RouteBase> paymentRoutes() => [
                     period: q['period'],
                     amount: double.tryParse(q['amount'] ?? ''),
                     category: q['category'],
+                    vatRate: double.tryParse(q['vat'] ?? ''),
+                    withholdingRate: double.tryParse(q['wh'] ?? ''),
                   ),
                   key: 'payment-new-${s.uri.query}');
             },
@@ -161,7 +201,9 @@ extension PaymentNav on BuildContext {
           String? taxType,
           String? period,
           double? amount,
-          String? category}) =>
+          String? category,
+          double? vatRate,
+          double? withholdingRate}) =>
       push<bool>(PaymentRoutes.createFor(
           customerId: customerId,
           orderId: orderId,
@@ -170,7 +212,33 @@ extension PaymentNav on BuildContext {
           taxType: taxType,
           period: period,
           amount: amount,
-          category: category));
+          category: category,
+          vatRate: vatRate,
+          withholdingRate: withholdingRate));
+
+  /// Filtreli kayit listesi (bkz. [PaymentRoutes.listFiltered]).
+  void goPaymentsFiltered(
+          {String? direction,
+          String? kind,
+          String? category,
+          String? employeeId,
+          String? employeeName,
+          String? taxType,
+          String? period}) =>
+      go(PaymentRoutes.listFiltered(
+          direction: direction,
+          kind: kind,
+          category: category,
+          employeeId: employeeId,
+          employeeName: employeeName,
+          taxType: taxType,
+          period: period));
+
+  /// Tahmin satiri (GET /payments/forecast item ya da takvim olayinin
+  /// `forecast` nesnesi): "Gerceklesti, kaydet" / "Duzenli degil, gizle".
+  /// Kayit girildi ya da tahmin gizlendiyse true (cagiran yeniler).
+  Future<bool> openForecast(Map<String, dynamic> json) =>
+      showForecastSheet(this, json);
   void goPaymentInsights({String? accountId}) => go(accountId == null
       ? PaymentRoutes.insights
       : PaymentRoutes.insightsFor(accountId));

@@ -304,6 +304,31 @@ class MockPaymentRepository implements PaymentRepository {
               ]);
 
   @override
+  Future<void> dismissForecast(String key) =>
+      _run('dismissForecast', [key], () {
+        forecastItems.removeWhere((f) => f['key'] == key);
+      });
+
+  @override
+  Future<void> restoreForecast(String key) =>
+      _run('restoreForecast', [key], () {});
+
+  @override
+  Future<int> renameCategory(
+          {required String from, required String to, String? direction}) =>
+      _run('renameCategory', [from, to, direction], () {
+        final i = categories.indexOf(from);
+        if (i >= 0) {
+          categories.removeAt(i);
+          if (!categories.contains(to)) categories.insert(i, to);
+        }
+        return 1;
+      });
+
+  @override
+  Future<void> discardUpload(String url) => _run('discardUpload', [url], () {});
+
+  @override
   Future<Map<String, dynamic>> addCheckAttachment(
           String checkId, Map<String, dynamic> file) =>
       _run('addCheckAttachment', [checkId, file],

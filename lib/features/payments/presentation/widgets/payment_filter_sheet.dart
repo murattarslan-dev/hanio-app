@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../logic/expense_math.dart' show taxTypeLabels, periodText;
 import '../../logic/payment_filter.dart';
 import '../../logic/payment_rules.dart';
 
@@ -30,6 +31,18 @@ class _FilterSheet extends StatefulWidget {
 
 class _FilterSheetState extends State<_FilterSheet> {
   late PaymentFilter _f = widget.initial;
+  late final _categoryC = TextEditingController(text: widget.initial.category);
+
+  @override
+  void dispose() {
+    _categoryC.dispose();
+    super.dispose();
+  }
+
+  PaymentFilter get _result {
+    final c = _categoryC.text.trim();
+    return _f.copyWith(category: () => c.isEmpty ? null : c);
+  }
 
   static String _d(DateTime? d) => d == null
       ? 'Seçilmedi'
@@ -73,6 +86,62 @@ class _FilterSheetState extends State<_FilterSheet> {
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: p.onSurface)),
+          _label('Tür'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final e in const [
+              ('expense', 'Gider'),
+              ('payroll', 'Maaş'),
+              ('tax', 'Vergi / SGK'),
+              ('none', 'Cari / diğer'),
+            ])
+              ChoiceChip(
+                key: ValueKey('filter-kind-${e.$1}'),
+                label: Text(e.$2),
+                selected: _f.expenseKind == e.$1,
+                onSelected: (on) => setState(() => _f = _f.copyWith(
+                    expenseKind: () => on ? e.$1 : null,
+                    // Tur degisince ona bagli alt filtreler temizlenir.
+                    employeeId: on && e.$1 == 'payroll' ? null : () => null,
+                    employeeName: on && e.$1 == 'payroll' ? null : () => null,
+                    taxType: on && e.$1 == 'tax' ? null : () => null,
+                    period: on && e.$1 == 'tax' ? null : () => null)),
+              ),
+          ]),
+          if (_f.employeeId != null || _f.taxType != null || _f.period != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                if (_f.employeeId != null)
+                  InputChip(
+                    label: Text(
+                        'Personel: ${(_f.employeeName ?? '').isEmpty ? 'seçili' : _f.employeeName}'),
+                    onDeleted: () => setState(() => _f = _f.copyWith(
+                        employeeId: () => null, employeeName: () => null)),
+                  ),
+                if (_f.taxType != null)
+                  InputChip(
+                    label: Text(taxTypeLabels[_f.taxType] ?? _f.taxType!),
+                    onDeleted: () =>
+                        setState(() => _f = _f.copyWith(taxType: () => null)),
+                  ),
+                if (_f.period != null)
+                  InputChip(
+                    label: Text('Dönem: ${periodText(_f.period)}'),
+                    onDeleted: () =>
+                        setState(() => _f = _f.copyWith(period: () => null)),
+                  ),
+              ]),
+            ),
+          _label('Kategori'),
+          TextField(
+            key: const ValueKey('filter-category'),
+            controller: _categoryC,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+                isDense: true,
+                hintText: 'Ör. Kira, Yakıt (tam ad)',
+                prefixIcon: Icon(Icons.sell_outlined, size: 18)),
+          ),
           _label('Yöntem'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final e in paymentMethodNames.entries)
@@ -148,7 +217,8 @@ class _FilterSheetState extends State<_FilterSheet> {
                 child: const Text('Temizle')),
             const Spacer(),
             FilledButton(
-                onPressed: () => Navigator.of(context).pop(_f),
+                key: const ValueKey('filter-apply'),
+                onPressed: () => Navigator.of(context).pop(_result),
                 child: const Text('Uygula')),
           ]),
         ]),

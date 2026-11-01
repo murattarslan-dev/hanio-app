@@ -12,6 +12,7 @@ import '../logic/expense_math.dart' show ForecastEntry;
 import '../logic/collection_rules.dart';
 import '../logic/collections_cubit.dart';
 import '../payments_module.dart';
+import 'widgets/forecast_sheet.dart';
 import 'widgets/collection_card.dart';
 import 'widgets/collection_notes_sheet.dart';
 
@@ -143,7 +144,15 @@ class _ViewState extends State<_View> {
           return HanioBody(children: [
             ...header,
             // Tahmin: acik alacaklardan once, ayri kartta (toplamlara girmez).
-            if (_forecast.isNotEmpty) _ForecastIncoming(items: _forecast),
+            if (_forecast.isNotEmpty)
+              _ForecastIncoming(
+                items: _forecast,
+                onOpen: (f) async {
+                  final changed = await showForecastSheet(context, f.toJson(),
+                      repository: widget.repo);
+                  if (changed && mounted) _loadForecast();
+                },
+              ),
             body,
           ]);
         },
@@ -235,8 +244,9 @@ class _Totals extends StatelessWidget {
 /// Tahmini duzenli tahsilatlar (son 6 aydan). Acik alacak degildir: ustteki
 /// toplamlara, gecikme dilimlerine ve hatirlatmalara girmez.
 class _ForecastIncoming extends StatelessWidget {
-  const _ForecastIncoming({required this.items});
+  const _ForecastIncoming({required this.items, required this.onOpen});
   final List<ForecastEntry> items;
+  final void Function(ForecastEntry) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -250,26 +260,31 @@ class _ForecastIncoming extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: p.ink3)),
         const SizedBox(height: 6),
         for (final f in items)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              const HanioChip('Tahmin',
-                  tone: HanioTone.amber, icon: Icons.auto_graph),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('${f.shortDate} · ${f.label}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, color: p.onSurface)),
-              ),
-              const SizedBox(width: 8),
-              Text('≈ ${money(f.amount, currency: 'TRY')}',
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink2)),
-            ]),
+          InkWell(
+            key: ValueKey('collections-forecast-${f.key}'),
+            onTap: () => onOpen(f),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                const HanioChip('Tahmin',
+                    tone: HanioTone.amber, icon: Icons.auto_graph),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('${f.shortDate} · ${f.label}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, color: p.onSurface)),
+                ),
+                const SizedBox(width: 8),
+                Text('≈ ${money(f.amount, currency: 'TRY')}',
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w700,
+                        color: p.ink2)),
+              ]),
+            ),
           ),
       ]),
     );
