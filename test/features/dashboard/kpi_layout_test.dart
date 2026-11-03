@@ -112,15 +112,15 @@ void main() {
 
   group('kpi_format', () {
     test('moneyShort', () {
-      expect(moneyShort(0), '0 ₺');
-      expect(moneyShort(9850), '9.850 ₺');
-      expect(moneyShort(12340), '12,3 B ₺');
-      expect(moneyShort(100000), '100 B ₺');
-      expect(moneyShort(1234567), '1,23 Mn ₺');
-      expect(moneyShort(2500000000), '2,5 Mr ₺');
-      expect(moneyShort(-15000), '-15 B ₺');
+      expect(moneyShort(0), '0 TRY');
+      expect(moneyShort(9850), '9.850 TRY');
+      expect(moneyShort(12340), '12,3 B TRY');
+      expect(moneyShort(100000), '100 B TRY');
+      expect(moneyShort(1234567), '1,23 Mn TRY');
+      expect(moneyShort(2500000000), '2,5 Mr TRY');
+      expect(moneyShort(-15000), '-15 B TRY');
       expect(moneyShortCur(12500, 'USD'), '12,5 B USD');
-      expect(moneyShortCur(500, 'TRY'), '500 ₺');
+      expect(moneyShortCur(500, 'TRY'), '500 TRY');
       expect(numShort(12400), '12,4 B');
       expect(numShort(980), '980');
     });

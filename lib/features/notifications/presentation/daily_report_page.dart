@@ -287,7 +287,7 @@ class _PaymentsCard extends StatelessWidget {
       title: 'Vadesi gelen ödemeler',
       trailing: r.dueCount == 0
           ? null
-          : Text(money(r.dueAmount, currency: '₺'),
+          : Text(money(r.dueAmount, currency: 'TRY'),
               style: TextStyle(
                   color: p.onSurface,
                   fontWeight: FontWeight.w800,
@@ -337,7 +337,7 @@ class _PaymentsCard extends StatelessWidget {
                                 fontSize: 12.5)),
                       ]),
                 ),
-                Text(money(pay.amount, currency: '₺'),
+                Text(money(pay.amount, currency: 'TRY'),
                     style: TextStyle(
                         color: pay.overdue ? p.danger : p.onSurface,
                         fontWeight: FontWeight.w700)),
@@ -367,7 +367,7 @@ class _ChecksCard extends StatelessWidget {
       title: 'Vadesi gelen çek/senetler',
       trailing: r.checksDueCount == 0
           ? null
-          : Text(money(r.checksDueAmount, currency: '₺'),
+          : Text(money(r.checksDueAmount, currency: 'TRY'),
               style: TextStyle(
                   color: p.onSurface,
                   fontWeight: FontWeight.w800,
@@ -400,7 +400,7 @@ class _ChecksCard extends StatelessWidget {
                             style: TextStyle(color: p.ink3, fontSize: 12.5)),
                       ]),
                 ),
-                Text(money(c.amount, currency: '₺'),
+                Text(money(c.amount, currency: 'TRY'),
                     style: TextStyle(
                         color: p.onSurface, fontWeight: FontWeight.w700)),
                 const SizedBox(width: 4),
@@ -463,7 +463,7 @@ class _PromisesCard extends StatelessWidget {
                                 fontSize: 12.5)),
                       ]),
                 ),
-                Text(money(pr.amount, currency: '₺'),
+                Text(money(pr.amount, currency: 'TRY'),
                     style: TextStyle(
                         color: pr.late ? p.danger : p.onSurface,
                         fontWeight: FontWeight.w700)),

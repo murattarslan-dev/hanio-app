@@ -59,6 +59,10 @@ Kısa özet (bunları bozma):
 - Durum yönetimi Bloc/Cubit. Ekran cubit'i sayfada `BlocProvider` ile kurulur,
   repository argümansız (`XRepository()`) oluşturulur ve bağımlılığını `sl`'den alır.
 - Kullanıcıya görünen metinler Türkçe.
+- **TL simgesi (U+20BA) kullanma.** Uygulamanın yazı tipi Figtree bu simgeyi içermez, mobilde
+  kutu olarak görünür. Tutarlar her yerde para birimi koduyla yazılır: `1.250,00 TRY`,
+  `12,3 B TRY` (`money(v, currency: 'TRY')`, dashboard `moneyShort`). Etiketlerde de
+  "Birim maliyet (TRY)". `test/core/no_lira_symbol_test.dart` `lib/` altında simgeyi yakalar.
 - Kod yorumları mevcut stile uyar (çoğunlukla Türkçe, ASCII).
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,

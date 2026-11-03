@@ -853,6 +853,12 @@ class KpiListRow extends StatelessWidget {
             .join()
             .toUpperCase();
     final ac = p.chartSeries[title.hashCode.abs() % p.chartSeries.length];
+    return LayoutBuilder(
+        builder: (context, c) => _row(context, p, initials, ac, c.maxWidth));
+  }
+
+  Widget _row(BuildContext context, AppPalette p, String initials, Color ac,
+      double maxWidth) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
@@ -890,11 +896,21 @@ class KpiListRow extends StatelessWidget {
         if (badge != null) ...[const SizedBox(width: 6), badge!],
         if (trailing != null) ...[
           const SizedBox(width: 8),
-          Text(trailing!,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: trailingColor ?? p.onSurface)),
+          // Dar kartta tutar ("1,23 Mn TRY") satiri tasirmasin: en fazla
+          // satirin %40'i, sigmazsa kuculur.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth * 0.4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(trailing!,
+                  maxLines: 1,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: trailingColor ?? p.onSurface)),
+            ),
+          ),
         ],
       ]),
     );

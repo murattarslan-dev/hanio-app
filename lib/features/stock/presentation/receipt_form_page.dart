@@ -378,7 +378,7 @@ class _LineCardState extends State<_LineCard> {
           const SizedBox(width: 10),
           Expanded(
             child: _NumField(
-              label: 'Birim maliyet (₺)',
+              label: 'Birim maliyet (TRY)',
               value: l.unitCost,
               onChanged: (v) {
                 l.unitCost = v;
