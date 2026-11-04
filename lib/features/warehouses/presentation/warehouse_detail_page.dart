@@ -202,7 +202,8 @@ class _DetailView extends StatelessWidget {
               : '${state.expiring}',
           valueColor: state.expiring > 0 ? context.palette.danger : null),
       HanioKpiTile(
-          label: 'Stok Değeri', value: money(state.stockValue, currency: '₺')),
+          label: 'Stok Değeri',
+          value: money(state.stockValue, currency: 'TRY')),
       HanioKpiTile(label: 'Bölge', value: city.isEmpty ? '—' : city),
     ]);
     final ops = _stockOpsCard(context, state);

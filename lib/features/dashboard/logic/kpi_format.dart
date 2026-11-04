@@ -3,10 +3,11 @@ library;
 
 import '../../../core/utils/format.dart';
 
-/// Dar kartlar icin kisa tutar: 9.850 -> "9.850 ₺", 12.340 -> "12,3 B ₺",
-/// 1.234.567 -> "1,23 Mn ₺", 2.500.000.000 -> "2,5 Mr ₺". [symbol] TRY disi
-/// para birimleri icin (ör. "USD").
-String moneyShort(num? v, {String symbol = '₺'}) {
+/// Dar kartlar icin kisa tutar: 9.850 -> "9.850 TRY", 12.340 -> "12,3 B TRY",
+/// 1.234.567 -> "1,23 Mn TRY", 2.500.000.000 -> "2,5 Mr TRY". [symbol] TRY disi
+/// para birimleri icin (ör. "USD"). TL simgesi kullanilmaz: Figtree fontunda
+/// yok, mobilde kutu olarak cikar.
+String moneyShort(num? v, {String symbol = 'TRY'}) {
   final d = (v ?? 0).toDouble();
   final a = d.abs();
   final sign = d < 0 ? '-' : '';
@@ -24,11 +25,9 @@ String moneyShort(num? v, {String symbol = '₺'}) {
   return '$sign${dec(a / 1e9, 2)} Mr $symbol';
 }
 
-/// Para birimi koduna gore kisa tutar (TRY -> ₺).
+/// Para birimi koduna gore kisa tutar (bos -> TRY).
 String moneyShortCur(num? v, String? currency) => moneyShort(v,
-    symbol: currency == null || currency.isEmpty || currency == 'TRY'
-        ? '₺'
-        : currency);
+    symbol: currency == null || currency.isEmpty ? 'TRY' : currency);
 
 /// Kisa sayi: 12.400 -> "12,4 B", 980 -> "980".
 String numShort(num? v) {

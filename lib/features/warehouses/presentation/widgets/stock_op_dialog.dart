@@ -233,7 +233,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
                   decoration: const InputDecoration(
-                      labelText: 'Birim maliyet (₺, isteğe bağlı)',
+                      labelText: 'Birim maliyet (TRY, isteğe bağlı)',
                       helperText: 'Ortalama maliyete katılır'),
                 ),
               ],
