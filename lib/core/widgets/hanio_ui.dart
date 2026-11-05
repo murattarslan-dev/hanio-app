@@ -49,11 +49,16 @@ class HanioBody extends StatelessWidget {
       required this.children,
       this.gap = HanioScale.gap,
       this.controller,
-      this.eager = false});
+      this.eager = false,
+      this.physics = const AlwaysScrollableScrollPhysics()});
 
   final List<Widget> children;
   final double gap;
   final ScrollController? controller;
+
+  /// Varsayilan her zaman kaydirilabilir: kisa icerikte de RefreshIndicator
+  /// (asagi cekip yenileme) calissin.
+  final ScrollPhysics physics;
 
   /// Tum cocuklar hemen kurulur (bolume kaydirma: Scrollable.ensureVisible).
   /// Kisa, kart tabanli sayfalar icin; uzun listelerde kullanma.
@@ -77,6 +82,7 @@ class HanioBody extends StatelessWidget {
     if (eager) {
       return SingleChildScrollView(
         controller: controller,
+        physics: physics,
         padding: padding,
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced),
@@ -84,6 +90,7 @@ class HanioBody extends StatelessWidget {
     }
     return ListView(
       controller: controller,
+      physics: physics,
       padding: padding,
       children: spaced,
     );

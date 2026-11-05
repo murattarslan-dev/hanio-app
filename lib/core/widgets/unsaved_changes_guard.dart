@@ -40,11 +40,20 @@ class UnsavedChangesGuard extends StatefulWidget {
   /// (gidilemiyorsa [fallback] calisir). [force] onaysiz cikar (kayit sonrasi).
   static Future<void> leave(BuildContext context,
       {VoidCallback? fallback, bool force = false}) async {
+    // Form State'inin kendi context'i guard'in USTUNDE kalir (guard'i o
+    // ciziyor); o durumda atadan bulunamaz, acik guard'larin kirliligine bakilir.
     final state = context.findAncestorStateOfType<_UnsavedChangesGuardState>();
-    if (!force && (state?.widget.dirty ?? false)) {
+    final dirty = state?.widget.dirty ?? anyDirty;
+    if (!force && dirty) {
       if (!await confirmDiscardChanges(context)) return;
     }
-    state?._forced = true;
+    if (state != null) {
+      state._forced = true;
+    } else {
+      for (final s in _active) {
+        s._forced = true;
+      }
+    }
     if (!context.mounted) return;
     if (context.canPop()) {
       context.pop();
