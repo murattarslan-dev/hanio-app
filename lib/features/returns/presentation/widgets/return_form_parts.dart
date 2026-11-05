@@ -29,7 +29,7 @@ class OrderItemLine {
 
   String get id => '${item['order_item_id']}';
   String get name => '${item['name'] ?? ''}'.isEmpty
-      ? (item['category'] ?? 'Kalem').toString()
+      ? (item['category'] ?? l10nCurrent.returnsItemFallback).toString()
       : '${item['name']}';
   String get tracking => '${item['tracking'] ?? 'none'}';
   bool get isCategory => item['category'] != null && item['product_id'] == null;

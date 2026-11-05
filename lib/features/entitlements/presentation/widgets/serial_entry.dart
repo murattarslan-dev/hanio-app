@@ -70,21 +70,23 @@ class SerialEntryController {
       final s = serials;
       if (s.isEmpty && !required) return null;
       if (q != q.truncateToDouble()) {
-        return 'Seri takipli üründe miktar tam sayı olmalı';
+        return l10nCurrent.entitlementsSerialWholeQty;
       }
-      if (s.toSet().length != s.length) return 'Aynı seri no iki kez girilmiş';
+      if (s.toSet().length != s.length) {
+        return l10nCurrent.entitlementsSerialTwice;
+      }
       if (s.length != q) {
-        return '${qty(q)} adet için ${qty(q)} seri no gerekli (girilen: ${s.length})';
+        return l10nCurrent.entitlementsSerialCountMismatch(qty(q), s.length);
       }
       return null;
     }
     final filled = _lots.where((l) => l.lotC.text.trim().isNotEmpty).toList();
     if (filled.isEmpty && !required) return null;
-    if (filled.isEmpty) return 'Lot no zorunlu';
+    if (filled.isEmpty) return l10nCurrent.entitlementsLotRequired;
     final total = filled.fold(
         0.0, (s, l) => s + (parseNum(unformatInput(l.qtyC.text)) ?? 0));
     if ((total - q).abs() > 0.00005) {
-      return 'Lot miktarları toplamı (${qty(total)}) teslim miktarına (${qty(q)}) eşit olmalı';
+      return l10nCurrent.entitlementsLotSumMismatch(qty(total), qty(q));
     }
     return null;
   }
@@ -99,21 +101,23 @@ class SerialEntryController {
     if (gs1 != null &&
         productBarcode != null &&
         !sameBarcode(productBarcode, gs1.gtin!)) {
-      return 'Okutulan kutu bu ürüne ait değil (GTIN ${gs1.gtin})';
+      return l10nCurrent.entitlementsScanWrongProduct('${gs1.gtin}');
     }
     if (tracking == 'serial') {
       final s = gs1 == null ? code.trim() : gs1.serial;
-      if (s == null || s.isEmpty) return 'Kodda seri numarası yok';
-      if (serials.contains(s)) return 'Seri no zaten ekli: $s';
+      if (s == null || s.isEmpty) return l10nCurrent.entitlementsScanNoSerial;
+      if (serials.contains(s)) {
+        return l10nCurrent.entitlementsScanSerialExists(s);
+      }
       final t = serialsC.text.trimRight();
       serialsC.text = t.isEmpty ? s : '$t\n$s';
-      return 'Seri no eklendi: $s';
+      return l10nCurrent.entitlementsScanSerialAdded(s);
     }
-    if (tracking != 'lot') return 'Bu ürün seri/lot takipli değil';
+    if (tracking != 'lot') return l10nCurrent.entitlementsScanNotTracked;
     final lot = gs1 == null ? code.trim() : gs1.lot;
-    if (lot == null || lot.isEmpty) return 'Kodda parti numarası yok';
+    if (lot == null || lot.isEmpty) return l10nCurrent.entitlementsScanNoLot;
     if (_lots.any((l) => l.lotC.text.trim() == lot)) {
-      return 'Lot zaten ekli: $lot';
+      return l10nCurrent.entitlementsScanLotExists(lot);
     }
     final empty = _lots.where((l) => l.lotC.text.trim().isEmpty);
     final _LotRow row;
@@ -126,7 +130,7 @@ class SerialEntryController {
     }
     row.lotC.text = lot;
     if (gs1?.expiry != null) row.expiry = gs1!.expiry;
-    return 'Lot eklendi: $lot';
+    return l10nCurrent.entitlementsScanLotAdded(lot);
   }
 
   /// Parti onerisiyle (FEFO) lot satirlarini doldurur; mevcut giris silinir.

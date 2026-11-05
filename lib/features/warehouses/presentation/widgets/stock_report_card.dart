@@ -351,7 +351,7 @@ class StockLineChart extends StatelessWidget {
                 for (final sp in spots)
                   LineTooltipItem(
                     order[sp] == 0
-                        ? '${stockDateLabel(dates[sp.x.round()], interval)}\n'
+                        ? '${stockDateTooltip(dates[sp.x.round()], interval)}\n'
                         : '',
                     context.type.micro.copyWith(
                         fontWeight: FontWeight.w400,

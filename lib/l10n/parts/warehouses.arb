@@ -323,5 +323,56 @@
   },
   "warehousesOpNoTarget": "Transfer için başka aktif depo yok. Önce yeni bir depo ekleyin ya da pasif depoyu aktif edin.",
   "warehousesOpTargetLabel": "Hedef depo",
-  "warehousesOpFefoHint": "Parti girmezseniz önce lotsuz stok, sonra SKT'si en yakın parti (FEFO) düşülür."
+  "warehousesOpFefoHint": "Parti girmezseniz önce lotsuz stok, sonra SKT'si en yakın parti (FEFO) düşülür.",
+  "warehousesOpOverQty": "Depodaki miktarı ({qty}) aşıyor",
+  "@warehousesOpOverQty": {
+    "description": "Cikis/transfer uyarisi: miktar depodaki bakiyeyi asiyor",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesOpTouchesReserved": "Rezerve stoğa dokunuyor (kullanılabilir {qty})",
+  "@warehousesOpTouchesReserved": {
+    "description": "Cikis/transfer uyarisi: rezerve stoga dokunuyor",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesMonthShort": "{month, select, 1{Oca} 2{Şub} 3{Mar} 4{Nis} 5{May} 6{Haz} 7{Tem} 8{Ağu} 9{Eyl} 10{Eki} 11{Kas} 12{Ara} other{}}",
+  "@warehousesMonthShort": {
+    "description": "Stok raporu grafik ekseni icin kisa ay adi (month = 1..12)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesChartAxisMonth": "{month} {year}",
+  "@warehousesChartAxisMonth": {
+    "description": "Grafik ekseni, aylik dilim: \"Eki 26\" (year = iki haneli yil)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesChartAxisDay": "{day} {month}",
+  "@warehousesChartAxisDay": {
+    "description": "Grafik ekseni, gunluk/haftalik dilim: \"5 Eki\"",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  }
 }

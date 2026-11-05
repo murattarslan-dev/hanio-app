@@ -287,5 +287,97 @@
         "type": "String"
       }
     }
+  },
+  "entitlementsTrackingSerial": "Seri no takipli",
+  "@entitlementsTrackingSerial": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsTrackingLot": "Lot takipli",
+  "@entitlementsTrackingLot": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsTrackingNone": "Takipsiz",
+  "@entitlementsTrackingNone": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsUtsNotified": "ÜTS bildirildi",
+  "@entitlementsUtsNotified": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsUtsNotRequired": "ÜTS gerekmez",
+  "@entitlementsUtsNotRequired": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsUtsPending": "ÜTS bekliyor",
+  "@entitlementsUtsPending": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsSerialWholeQty": "Seri takipli üründe miktar tam sayı olmalı",
+  "entitlementsSerialTwice": "Aynı seri no iki kez girilmiş",
+  "entitlementsSerialCountMismatch": "{qty} adet için {qty} seri no gerekli (girilen: {entered})",
+  "@entitlementsSerialCountMismatch": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "entered": {
+        "type": "int"
+      }
+    }
+  },
+  "entitlementsLotRequired": "Lot no zorunlu",
+  "entitlementsLotSumMismatch": "Lot miktarları toplamı ({total}) teslim miktarına ({qty}) eşit olmalı",
+  "@entitlementsLotSumMismatch": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanWrongProduct": "Okutulan kutu bu ürüne ait değil (GTIN {gtin})",
+  "@entitlementsScanWrongProduct": {
+    "placeholders": {
+      "gtin": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanNoSerial": "Kodda seri numarası yok",
+  "entitlementsScanSerialExists": "Seri no zaten ekli: {serial}",
+  "@entitlementsScanSerialExists": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanSerialAdded": "Seri no eklendi: {serial}",
+  "@entitlementsScanSerialAdded": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanNotTracked": "Bu ürün seri/lot takipli değil",
+  "entitlementsScanNoLot": "Kodda parti numarası yok",
+  "entitlementsScanLotExists": "Lot zaten ekli: {lot}",
+  "@entitlementsScanLotExists": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanLotAdded": "Lot eklendi: {lot}",
+  "@entitlementsScanLotAdded": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
   }
 }

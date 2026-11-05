@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Musteri haklari (teslim edilmemis urun/kategori kalemleri), haktan teslimat,
 /// teslimat gecmisi ve seri/lot (UTS) sorgulari.
@@ -115,14 +116,14 @@ String trDate(dynamic v) => dayText(v);
 
 /// Takip turu etiketi.
 String trackingLabel(String? t) => switch (t) {
-      'serial' => 'Seri no takipli',
-      'lot' => 'Lot takipli',
-      _ => 'Takipsiz',
+      'serial' => l10nCurrent.entitlementsTrackingSerial,
+      'lot' => l10nCurrent.entitlementsTrackingLot,
+      _ => l10nCurrent.entitlementsTrackingNone,
     };
 
 /// UTS durum etiketi.
 String utsLabel(String? s) => switch (s) {
-      'notified' => 'ÜTS bildirildi',
-      'not_required' => 'ÜTS gerekmez',
-      _ => 'ÜTS bekliyor',
+      'notified' => l10nCurrent.entitlementsUtsNotified,
+      'not_required' => l10nCurrent.entitlementsUtsNotRequired,
+      _ => l10nCurrent.entitlementsUtsPending,
     };

@@ -167,5 +167,11 @@ void main() {
       expect(stockDateLabel(DateTime(2026, 10, 5), 'week'), '5 Eki');
       expect(stockDateLabel(DateTime(2026, 1, 31), 'day'), '31 Oca');
     });
+
+    test('stockDateTooltip: gun/haftada dayText, ayda ay etiketi', () {
+      expect(stockDateTooltip(DateTime(2026, 10, 5), 'day'), '05.10.2026');
+      expect(stockDateTooltip(DateTime(2026, 10, 5), 'week'), '05.10.2026');
+      expect(stockDateTooltip(DateTime(2026, 10, 1), 'month'), 'Eki 26');
+    });
   });
 }

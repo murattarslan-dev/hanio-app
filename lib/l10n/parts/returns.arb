@@ -579,5 +579,40 @@
     }
   },
   "returnsNoProductForBarcode": "Bu barkodla kayıtlı ürün yok. Ekleyerek devam edebilirsiniz.",
-  "returnsScanHint": "Ürünün barkodunu okutun; teslimat, iade ya da değişim için seçenekler gelecek."
+  "returnsScanHint": "Ürünün barkodunu okutun; teslimat, iade ya da değişim için seçenekler gelecek.",
+  "returnsSettleCash": "Nakit",
+  "@returnsSettleCash": {
+    "description": "Para iadesi/tahsil yontemi"
+  },
+  "returnsSettleEft": "Havale/EFT",
+  "@returnsSettleEft": {
+    "description": "Para iadesi/tahsil yontemi"
+  },
+  "returnsSettleCard": "Kart",
+  "@returnsSettleCard": {
+    "description": "Para iadesi/tahsil yontemi"
+  },
+  "returnsQtyNegative": "Miktar negatif olamaz",
+  "returnsQtyMax": "En fazla {max} iade edilebilir",
+  "@returnsQtyMax": {
+    "description": "Iade miktari hatasi",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsScanNoSerial": "Kodda seri no yok",
+  "returnsScanSerialDuplicate": "Seri no zaten ekli: {serial}",
+  "@returnsScanSerialDuplicate": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsItemFallback": "Kalem",
+  "@returnsItemFallback": {
+    "description": "Adi olmayan siparis kalemi"
+  }
 }

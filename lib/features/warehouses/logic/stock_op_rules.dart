@@ -1,4 +1,5 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Depodaki bir urunun bakiyesi (GET /warehouses/:id/stocks satirindan).
 typedef StockBalance = ({double quantity, double reserved, double available});
@@ -24,10 +25,10 @@ StockBalance stockBalanceOf(
 String? stockOpWarning(StockBalance b, double quantity) {
   if (quantity <= 0) return null;
   if (quantity > b.quantity + 0.00005) {
-    return 'Depodaki miktarı (${qty(b.quantity)}) aşıyor';
+    return l10nCurrent.warehousesOpOverQty(qty(b.quantity));
   }
   if (quantity > b.available + 0.00005) {
-    return 'Rezerve stoğa dokunuyor (kullanılabilir ${qty(b.available)})';
+    return l10nCurrent.warehousesOpTouchesReserved(qty(b.available));
   }
   return null;
 }

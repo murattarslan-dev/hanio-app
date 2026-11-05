@@ -1,6 +1,8 @@
 // Depo parti (lot) / SKT kurallari. Hesaplar yalniz onizleme ve oneri icindir;
 // kesin dagitim ve dogrulama API'dedir (hanio-api stock/lots_logic.go).
 
+import '../../../l10n/l10n.dart';
+
 /// Depodaki bir partinin bakiyesi (GET /stock/lots satiri).
 class LotBalance {
   const LotBalance(
@@ -92,10 +94,11 @@ ExpiryLevel expiryLevel(int days) {
 
 /// Kullaniciya gosterilen SKT metni.
 String expiryLabel(int days) {
-  if (days < 0) return 'SKT ${-days} gün geçti';
-  if (days == 0) return 'SKT bugün';
-  if (days == 1) return 'SKT yarın';
-  return '$days gün kaldı';
+  final l = l10nCurrent;
+  if (days < 0) return l.stockExpiryPassed(-days);
+  if (days == 0) return l.stockExpiryToday;
+  if (days == 1) return l.stockExpiryTomorrow;
+  return l.stockExpiryDaysLeft(days);
 }
 
 /// gg.aa.yyyy
@@ -110,29 +113,36 @@ String dayParam(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// Cikis/sayim nedenleri (API: sayim|fire|kayip|kirik|skt|diger).
-const stockReasonLabels = {
-  'sayim': 'Sayım farkı',
-  'fire': 'Fire',
-  'kirik': 'Kırık / hasarlı',
-  'kayip': 'Kayıp',
-  'skt': 'SKT geçti',
-  'diger': 'Diğer',
-};
+/// Anahtarlar API degeridir; metinler etkin dilde.
+Map<String, String> get stockReasonLabels {
+  final l = l10nCurrent;
+  return {
+    'sayim': l.stockReasonCount,
+    'fire': l.stockReasonWaste,
+    'kirik': l.stockReasonBroken,
+    'kayip': l.stockReasonLost,
+    'skt': l.stockReasonExpired,
+    'diger': l.stockReasonOther,
+  };
+}
 
 /// Stok hareketi turu etiketleri (hareket listesi ve depo detayi ayni metni
 /// kullanir).
-const stockMoveTypeLabels = {
-  'in': 'Giriş',
-  'out': 'Çıkış',
-  'transfer': 'Transfer',
-  'adjustment': 'Düzeltme',
-};
+Map<String, String> get stockMoveTypeLabels {
+  final l = l10nCurrent;
+  return {
+    'in': l.stockMoveIn,
+    'out': l.stockMoveOut,
+    'transfer': l.stockMoveTransfer,
+    'adjustment': l.stockMoveAdjustment,
+  };
+}
 
 /// Hareketin gosterilecek tur etiketi: sayimdan gelen duzeltme "Sayım" olur.
 String stockMoveLabel(Map<String, dynamic> m) {
   final type = '${m['type'] ?? ''}';
   if (type == 'adjustment' && '${m['ref_type'] ?? ''}' == 'count') {
-    return 'Sayım';
+    return l10nCurrent.stockMoveCount;
   }
   return stockMoveTypeLabels[type] ?? type;
 }

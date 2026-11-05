@@ -2482,6 +2482,18 @@
       }
     }
   },
+  "entitlementsLotRequired": "Lot no zorunlu",
+  "entitlementsLotSumMismatch": "Lot miktarları toplamı ({total}) teslim miktarına ({qty}) eşit olmalı",
+  "@entitlementsLotSumMismatch": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "entitlementsLotTotal": "Toplam {total} / {qty}",
   "@entitlementsLotTotal": {
     "description": "Lot miktarlari toplami / teslim miktari",
@@ -2604,6 +2616,49 @@
     }
   },
   "entitlementsScanBarcode": "Barkod okut",
+  "entitlementsScanLotAdded": "Lot eklendi: {lot}",
+  "@entitlementsScanLotAdded": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanLotExists": "Lot zaten ekli: {lot}",
+  "@entitlementsScanLotExists": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanNoLot": "Kodda parti numarası yok",
+  "entitlementsScanNoSerial": "Kodda seri numarası yok",
+  "entitlementsScanNotTracked": "Bu ürün seri/lot takipli değil",
+  "entitlementsScanSerialAdded": "Seri no eklendi: {serial}",
+  "@entitlementsScanSerialAdded": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanSerialExists": "Seri no zaten ekli: {serial}",
+  "@entitlementsScanSerialExists": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanWrongProduct": "Okutulan kutu bu ürüne ait değil (GTIN {gtin})",
+  "@entitlementsScanWrongProduct": {
+    "placeholders": {
+      "gtin": {
+        "type": "String"
+      }
+    }
+  },
   "entitlementsSerialCount": "{count} / {qty} seri no",
   "@entitlementsSerialCount": {
     "description": "Girilen / gereken seri sayisi",
@@ -2616,12 +2671,25 @@
       }
     }
   },
+  "entitlementsSerialCountMismatch": "{qty} adet için {qty} seri no gerekli (girilen: {entered})",
+  "@entitlementsSerialCountMismatch": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "entered": {
+        "type": "int"
+      }
+    }
+  },
   "entitlementsSerialHeader": "Seri numaraları (ÜTS)",
   "entitlementsSerialHint": "Her satıra bir seri no",
   "entitlementsSerialTrackingLink": "Seri takip",
   "@entitlementsSerialTrackingLink": {
     "description": "Seri/lot takip sayfasina baglanti"
   },
+  "entitlementsSerialTwice": "Aynı seri no iki kez girilmiş",
+  "entitlementsSerialWholeQty": "Seri takipli üründe miktar tam sayı olmalı",
   "entitlementsSerialsEmptySubtitle": "Seri ya da lot takipli ürün teslim edildikçe kayıtlar burada görünür.",
   "entitlementsSerialsEmptyTitle": "Henüz seri/lot kaydı yok",
   "entitlementsSerialsSearchHint": "Seri no / lot no ara",
@@ -2631,6 +2699,30 @@
   "entitlementsThisCustomer": "Bu müşteri",
   "@entitlementsThisCustomer": {
     "description": "Musteri filtresi cipi (ad bilinmiyorsa)"
+  },
+  "entitlementsTrackingLot": "Lot takipli",
+  "@entitlementsTrackingLot": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsTrackingNone": "Takipsiz",
+  "@entitlementsTrackingNone": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsTrackingSerial": "Seri no takipli",
+  "@entitlementsTrackingSerial": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsUtsNotRequired": "ÜTS gerekmez",
+  "@entitlementsUtsNotRequired": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsUtsNotified": "ÜTS bildirildi",
+  "@entitlementsUtsNotified": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsUtsPending": "ÜTS bekliyor",
+  "@entitlementsUtsPending": {
+    "description": "UTS durumu (rozet)"
   },
   "entitlementsUtsUpdated": "{count} kayıt: {status}",
   "@entitlementsUtsUpdated": {
@@ -6560,6 +6652,10 @@
       }
     }
   },
+  "returnsItemFallback": "Kalem",
+  "@returnsItemFallback": {
+    "description": "Adi olmayan siparis kalemi"
+  },
   "returnsLineEnterLot": "{name}: lot no girin",
   "@returnsLineEnterLot": {
     "placeholders": {
@@ -6757,6 +6853,16 @@
   "@returnsQty": {
     "description": "Form alani"
   },
+  "returnsQtyMax": "En fazla {max} iade edilebilir",
+  "@returnsQtyMax": {
+    "description": "Iade miktari hatasi",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsQtyNegative": "Miktar negatif olamaz",
   "returnsRatesLoadError": "Döviz kurları alınamadı, döviz fiyatlı ürünlerde birim fiyatı kontrol edin ({error})",
   "@returnsRatesLoadError": {
     "placeholders": {
@@ -6824,7 +6930,16 @@
       }
     }
   },
+  "returnsScanNoSerial": "Kodda seri no yok",
   "returnsScanPendingOrders": "Teslimat bekleyen siparişler",
+  "returnsScanSerialDuplicate": "Seri no zaten ekli: {serial}",
+  "@returnsScanSerialDuplicate": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
   "returnsScanSerialTitle": "Seri no okut",
   "returnsScanTakenTitle": "Alınan ürünü okut",
   "returnsScanWhatNext": "Ne yapmak istiyorsunuz?",
@@ -6849,9 +6964,21 @@
   "returnsSerialNo": "Seri no",
   "returnsSerialTracked": "Seri takipli",
   "returnsSettleAccount": "Kasa / hesap",
+  "returnsSettleCard": "Kart",
+  "@returnsSettleCard": {
+    "description": "Para iadesi/tahsil yontemi"
+  },
+  "returnsSettleCash": "Nakit",
+  "@returnsSettleCash": {
+    "description": "Para iadesi/tahsil yontemi"
+  },
   "returnsSettleCollectHint": "Kapatılmazsa fark müşterinin carisine borç yazılır.",
   "returnsSettleCollectNow": "Farkı şimdi tahsil et",
   "returnsSettleCollectedAmount": "Tahsil edilen tutar",
+  "returnsSettleEft": "Havale/EFT",
+  "@returnsSettleEft": {
+    "description": "Para iadesi/tahsil yontemi"
+  },
   "returnsSettleMax": "En fazla {amount}",
   "@returnsSettleMax": {
     "placeholders": {
@@ -7975,13 +8102,33 @@
     }
   },
   "stockExpiringShortcut": "SKT yaklaşan",
+  "stockExpiryDaysLeft": "{days} gün kaldı",
+  "@stockExpiryDaysLeft": {
+    "description": "SKT'ye kalan gun",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "stockExpiryHelp": "Son kullanma tarihi",
   "stockExpiryOptional": "SKT (isteğe bağlı)",
+  "stockExpiryPassed": "SKT {days} gün geçti",
+  "@stockExpiryPassed": {
+    "description": "SKT gecmis parti",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "stockExpiryRequired": "SKT zorunlu",
   "stockExpiryShort": "SKT",
   "@stockExpiryShort": {
     "description": "Son kullanma tarihi kisaltmasi (dugme)"
   },
+  "stockExpiryToday": "SKT bugün",
+  "stockExpiryTomorrow": "SKT yarın",
   "stockFilterAll": "Tümü",
   "@stockFilterAll": {
     "description": "Filtre cipi: tum kayitlar"
@@ -8057,6 +8204,26 @@
       }
     }
   },
+  "stockMoveAdjustment": "Düzeltme",
+  "@stockMoveAdjustment": {
+    "description": "Stok hareketi turu (elle duzeltme)"
+  },
+  "stockMoveCount": "Sayım",
+  "@stockMoveCount": {
+    "description": "Stok hareketi turu: sayimdan gelen duzeltme"
+  },
+  "stockMoveIn": "Giriş",
+  "@stockMoveIn": {
+    "description": "Stok hareketi turu"
+  },
+  "stockMoveOut": "Çıkış",
+  "@stockMoveOut": {
+    "description": "Stok hareketi turu"
+  },
+  "stockMoveTransfer": "Transfer",
+  "@stockMoveTransfer": {
+    "description": "Stok hareketi turu"
+  },
   "stockMovementsEmptySubtitle": "Stok girişi, çıkış, transfer ve sayımlar burada listelenir.",
   "stockMovementsEmptyTitle": "Henüz stok hareketi yok",
   "stockMovementsNoResultsSubtitle": "Bu türde stok hareketi bulunmuyor.",
@@ -8098,6 +8265,30 @@
         "type": "String"
       }
     }
+  },
+  "stockReasonBroken": "Kırık / hasarlı",
+  "@stockReasonBroken": {
+    "description": "Stok cikis/sayim nedeni (API: kirik)"
+  },
+  "stockReasonCount": "Sayım farkı",
+  "@stockReasonCount": {
+    "description": "Stok cikis/sayim nedeni (API: sayim)"
+  },
+  "stockReasonExpired": "SKT geçti",
+  "@stockReasonExpired": {
+    "description": "Stok cikis/sayim nedeni (API: skt)"
+  },
+  "stockReasonLost": "Kayıp",
+  "@stockReasonLost": {
+    "description": "Stok cikis/sayim nedeni (API: kayip)"
+  },
+  "stockReasonOther": "Diğer",
+  "@stockReasonOther": {
+    "description": "Stok cikis/sayim nedeni (API: diger)"
+  },
+  "stockReasonWaste": "Fire",
+  "@stockReasonWaste": {
+    "description": "Stok cikis/sayim nedeni (API: fire)"
   },
   "stockReceiptAddProducts": "Girişe ürün ekle",
   "stockReceiptCancelButton": "Girişi iptal et",
@@ -8154,6 +8345,93 @@
         "type": "int"
       },
       "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineEnterQty": "{name}: miktar girin",
+  "@stockReceiptLineEnterQty": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineExpiryRequired": "{name}: {label} için SKT zorunlu",
+  "@stockReceiptLineExpiryRequired": {
+    "description": "Giris belgesi satir hatasi (label = seri ya da lot no)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineLotEmpty": "{name}: lot no boş",
+  "@stockReceiptLineLotEmpty": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineLotEnterQty": "{name}: {lot} için miktar girin",
+  "@stockReceiptLineLotEnterQty": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineOverQty": "{name}: lot/seri toplamı ({total}) miktarı ({qty}) aşıyor",
+  "@stockReceiptLineOverQty": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineSerialEmpty": "{name}: seri no boş",
+  "@stockReceiptLineSerialEmpty": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineSerialRepeated": "{name}: seri no tekrar ediyor ({serial})",
+  "@stockReceiptLineSerialRepeated": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptLineSerialWhole": "{name}: seri takipli üründe miktar tam sayı olmalı",
+  "@stockReceiptLineSerialWhole": {
+    "description": "Giris belgesi satir hatasi",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -8234,7 +8512,37 @@
   },
   "stockScanBarcode": "Barkod okut",
   "stockScanEmptyCode": "Boş kod",
+  "stockScanExpirySuffix": " · SKT {date}",
+  "@stockScanExpirySuffix": {
+    "description": "Okutma sonucuna eklenen SKT (bastaki bosluk bilerek)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stockScanLotAdded": "{name} · lot {lot}",
+  "@stockScanLotAdded": {
+    "description": "Giris belgesine okutma sonucu",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
   "stockScanMultipleProducts": "Bu barkod birden çok üründe var",
+  "stockScanNoLotInCode": "{name} +1 (kodda parti yok)",
+  "@stockScanNoLotInCode": {
+    "description": "Giris belgesine okutma sonucu",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "stockScanNoProduct": "Bu barkoda ait ürün yok ({code})",
   "@stockScanNoProduct": {
     "placeholders": {
@@ -8244,6 +8552,45 @@
     }
   },
   "stockScanNoProductPicked": "Ürün seçilmedi",
+  "stockScanNoSerialInCode": "{name}: kodda seri no yok, elle girin",
+  "@stockScanNoSerialInCode": {
+    "description": "Giris belgesine okutma sonucu",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockScanPlusOne": "{name} +1",
+  "@stockScanPlusOne": {
+    "description": "Takipsiz urun okutuldu, miktar 1 artti",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockScanSerialAdded": "{name} · seri {serial}",
+  "@stockScanSerialAdded": {
+    "description": "Giris belgesine okutma sonucu",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "stockScanSerialDuplicate": "Seri no zaten ekli: {serial}",
+  "@stockScanSerialDuplicate": {
+    "description": "Okutma reddedildi (ayni seri). Yer tutucu metnin SONUNDA kalmali: hata onek ile taninir.",
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
   "stockScansProcessed": "{count} okutma işlendi",
   "@stockScansProcessed": {
     "placeholders": {
@@ -8553,6 +8900,30 @@
   "@warehousesAddShort": {
     "description": "Genis ekranda yeni depo dugmesi"
   },
+  "warehousesChartAxisDay": "{day} {month}",
+  "@warehousesChartAxisDay": {
+    "description": "Grafik ekseni, gunluk/haftalik dilim: \"5 Eki\"",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesChartAxisMonth": "{month} {year}",
+  "@warehousesChartAxisMonth": {
+    "description": "Grafik ekseni, aylik dilim: \"Eki 26\" (year = iki haneli yil)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "warehousesColCity": "ŞEHİR",
   "@warehousesColCity": {
     "description": "Tablo sutun basligi"
@@ -8627,6 +8998,15 @@
   "@warehousesListTitle": {
     "description": "Depo listesi basligi (genis ekran)"
   },
+  "warehousesMonthShort": "{month, select, 1{Oca} 2{Şub} 3{Mar} 4{Nis} 5{May} 6{Haz} 7{Tem} 8{Ağu} 9{Eyl} 10{Eki} 11{Kas} 12{Ara} other{}}",
+  "@warehousesMonthShort": {
+    "description": "Stok raporu grafik ekseni icin kisa ay adi (month = 1..12)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "warehousesMovementsButton": "Hareketler",
   "@warehousesMovementsButton": {
     "description": "Stok hareketleri sayfasina giden dugme"
@@ -8665,6 +9045,15 @@
   "@warehousesOpOut": {
     "description": "Stok islemi dugmesi: cikis"
   },
+  "warehousesOpOverQty": "Depodaki miktarı ({qty}) aşıyor",
+  "@warehousesOpOverQty": {
+    "description": "Cikis/transfer uyarisi: miktar depodaki bakiyeyi asiyor",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "warehousesOpPickProduct": "Ürün seç",
   "@warehousesOpPickProduct": {
     "description": "Urun secici basligi ve dogrulama mesaji"
@@ -8688,6 +9077,15 @@
   },
   "warehousesOpTargetLabel": "Hedef depo",
   "warehousesOpTitle": "Stok işlemi",
+  "warehousesOpTouchesReserved": "Rezerve stoğa dokunuyor (kullanılabilir {qty})",
+  "@warehousesOpTouchesReserved": {
+    "description": "Cikis/transfer uyarisi: rezerve stoga dokunuyor",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "warehousesOpTransfer": "Transfer",
   "@warehousesOpTransfer": {
     "description": "Stok islemi dugmesi: depolar arasi transfer"
