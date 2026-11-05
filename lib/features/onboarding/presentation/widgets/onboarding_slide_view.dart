@@ -105,24 +105,17 @@ class _TextBlock extends StatelessWidget {
             decoration: BoxDecoration(
                 color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
             child: Text(slide.eyebrow.toUpperCase(),
-                style: TextStyle(
-                    fontSize: 11.5,
+                style: context.type.caption.copyWith(
                     fontWeight: FontWeight.w800,
                     letterSpacing: .6,
                     color: p.primaryInk)),
           ),
           SizedBox(height: wide ? 18 : 12),
-          Text(slide.title,
-              style: TextStyle(
-                  fontSize: wide ? 38 : 27,
-                  fontWeight: FontWeight.w800,
-                  height: 1.08,
-                  letterSpacing: -1,
-                  color: p.onSurface)),
+          Text(slide.title, style: context.type.display.copyWith(height: 1.08)),
           SizedBox(height: wide ? 16 : 10),
           Text(slide.body,
-              style: TextStyle(
-                  fontSize: wide ? 16 : 14.5, height: 1.6, color: p.ink2)),
+              style: (wide ? context.type.title : context.type.button).copyWith(
+                  fontWeight: FontWeight.w400, height: 1.6, color: p.ink2)),
           SizedBox(height: wide ? 22 : 16),
           for (final b in slide.bullets)
             Padding(
@@ -139,10 +132,8 @@ class _TextBlock extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                     child: Text(b.$2,
-                        style: TextStyle(
-                            fontSize: wide ? 15 : 14,
-                            fontWeight: FontWeight.w600,
-                            color: p.onSurface))),
+                        style: (wide ? context.type.title : context.type.body)
+                            .copyWith(fontWeight: FontWeight.w600))),
               ]),
             ),
         ]);
@@ -168,13 +159,11 @@ class _BrandPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const BrandMarkRow(box: 48, fontSize: 26),
+            const BrandMarkRow(box: 48),
             const Spacer(),
             Text('Saha satış, CRM\nve ön muhasebe.',
-                style: TextStyle(
+                style: context.type.display.copyWith(
                     color: p.onPrimary.withValues(alpha: .95),
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
                     height: 1.15,
                     letterSpacing: -.6)),
             const SizedBox(height: 22),

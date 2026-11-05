@@ -117,11 +117,9 @@ Widget _statusChip(BuildContext context, bool open) {
     ),
     child: Text(
       open ? 'Açık' : 'Kapalı',
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w800,
-        color: open ? p.accentInk : p.primaryInk,
-      ),
+      style: context.type.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          color: open ? p.accentInk : p.primaryInk),
     ),
   );
 }
@@ -222,15 +220,11 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Ziyaretler',
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Ziyaretler', style: context.type.kpi),
           const SizedBox(width: 6),
           BlocBuilder<VisitListCubit, VisitListState>(
-              builder: (_, s) => Text('· ${s.total}',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total}', style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 280, child: _Search()),
           const SizedBox(width: 8),
@@ -274,11 +268,8 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -358,17 +349,18 @@ class _Table extends StatelessWidget {
                         Text(m['purpose'].toString(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                            style: context.type.caption),
                     ])),
               ])),
           Expanded(
               flex: 2,
               child: Text(visitTypeLabels[(m['type'] ?? '').toString()] ?? '—',
-                  style: TextStyle(fontSize: 13, color: p.ink3))),
+                  style: context.type.bodySm.copyWith(color: p.ink3))),
           Expanded(
               flex: 3,
               child: Text(visitWhenText(m),
-                  style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3))),
           Expanded(
               flex: 2,
               child: Align(
@@ -487,15 +479,12 @@ class _Cards extends StatelessWidget {
                       Text(title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              color: p.onSurface)),
+                          style: context.type.title),
                       const SizedBox(height: 3),
                       Text(sub,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                          style: context.type.caption),
                     ]),
               ),
               const SizedBox(width: 12),

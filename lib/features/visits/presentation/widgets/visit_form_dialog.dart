@@ -146,11 +146,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                   }),
                 ),
                 const SizedBox(height: 16),
-                Text('Müşteri *',
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink2)),
+                Text('Müşteri *', style: context.type.label),
                 const SizedBox(height: 6),
                 PartnerPickerField(
                   name: _customerName,
@@ -166,7 +162,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4, left: 4),
                     child: Text(_customerError!,
-                        style: TextStyle(fontSize: 12, color: p.danger)),
+                        style: context.type.caption.copyWith(color: p.danger)),
                   ),
                 const SizedBox(height: 12),
                 TextField(
@@ -216,7 +212,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Text(_error!,
-                      style: TextStyle(color: p.danger, fontSize: 13)),
+                      style: context.type.bodySm.copyWith(color: p.danger)),
                 ],
               ],
             ),

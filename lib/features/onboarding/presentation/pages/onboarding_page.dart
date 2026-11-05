@@ -134,12 +134,7 @@ class _Header extends StatelessWidget {
       child: Row(children: [
         const HanioLogo(size: 30),
         const SizedBox(width: 10),
-        Text('Hanio',
-            style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.4,
-                color: p.onSurface)),
+        Text('Hanio', style: context.type.kpi.copyWith(letterSpacing: -.4)),
         const Spacer(),
         AnimatedOpacity(
           opacity: onSkip == null ? 0 : 1,

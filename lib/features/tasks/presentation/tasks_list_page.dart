@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
@@ -171,8 +172,8 @@ class _WebView extends StatelessWidget {
           Text('Görevler', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<TaskListCubit, TaskListState>(
-              builder: (_, s) => Text('· ${s.total}',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total}', style: context.type.caption)),
           const Spacer(),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
@@ -206,11 +207,8 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -274,15 +272,12 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 2,
               child: Text(taskPriorityLabels[t.priority] ?? t.priority,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: pr.$2))),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w600, color: pr.$2))),
           Expanded(
             flex: 2,
             child: Text(t.due == null ? '—' : formatTaskDue(t.due!),
-                style: TextStyle(
-                    fontSize: 12.5,
+                style: context.type.label.copyWith(
                     color: isTaskOverdue(t.due, t.status) ? p.danger : p.ink3,
                     fontWeight: isTaskOverdue(t.due, t.status)
                         ? FontWeight.w700
@@ -292,8 +287,8 @@ class _Table extends StatelessWidget {
               flex: 2,
               child: Align(
                   alignment: Alignment.centerRight,
-                  child: _tag(
-                      taskStatusLabels[t.status] ?? t.status, st.$1, st.$2))),
+                  child: _tag(context, taskStatusLabels[t.status] ?? t.status,
+                      st.$1, st.$2))),
           SizedBox(
               width: 34,
               child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
@@ -368,7 +363,7 @@ class _Cards extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 18),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _groupHeader(p, key, items.length),
+              _groupHeader(context, p, key, items.length),
               const SizedBox(height: 10),
               for (final t in items) _row(context, p, t),
             ]),
@@ -381,21 +376,19 @@ class _Cards extends StatelessWidget {
     );
   }
 
-  Widget _groupHeader(AppPalette p, String key, int count) => Row(children: [
+  Widget _groupHeader(
+          BuildContext context, AppPalette p, String key, int count) =>
+      Row(children: [
         Text(
           _dayLabel(key).toUpperCase(),
-          style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: p.ink3),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
         ),
         const SizedBox(width: 10),
         Expanded(child: Container(height: 1, color: p.line)),
         const SizedBox(width: 10),
         Text('$count',
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
       ]);
 
   Widget _row(BuildContext context, AppPalette p, Task t) {
@@ -431,30 +424,26 @@ class _Cards extends StatelessWidget {
                         t.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14.5,
-                          color: p.onSurface,
-                          decoration: done
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
-                        ),
+                        style: context.type.button.copyWith(
+                            fontWeight: FontWeight.w700,
+                            decoration: done
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none),
                       ),
                       const SizedBox(height: 3),
                       Row(children: [
                         Icon(Icons.flag_outlined, size: 13, color: pr.$2),
                         const SizedBox(width: 5),
                         Text(taskPriorityLabels[t.priority] ?? t.priority,
-                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                            style: context.type.caption),
                         if (t.due != null && taskDueHasTime(t.due!)) ...[
                           const SizedBox(width: 10),
                           Icon(Icons.schedule,
                               size: 13, color: overdue ? p.danger : p.ink3),
                           const SizedBox(width: 4),
                           Text(
-                            '${t.due!.hour.toString().padLeft(2, '0')}:${t.due!.minute.toString().padLeft(2, '0')}',
-                            style: TextStyle(
-                                fontSize: 12,
+                            timeText(t.due),
+                            style: context.type.caption.copyWith(
                                 color: overdue ? p.danger : p.ink3,
                                 fontWeight: overdue ? FontWeight.w700 : null),
                           ),
@@ -462,8 +451,7 @@ class _Cards extends StatelessWidget {
                         if (overdue) ...[
                           const SizedBox(width: 8),
                           Text('Gecikti',
-                              style: TextStyle(
-                                  fontSize: 12,
+                              style: context.type.caption.copyWith(
                                   color: p.danger,
                                   fontWeight: FontWeight.w800)),
                         ],
@@ -471,7 +459,8 @@ class _Cards extends StatelessWidget {
                     ]),
               ),
               const SizedBox(width: 8),
-              _tag(taskStatusLabels[t.status] ?? t.status, st.$1, st.$2),
+              _tag(context, taskStatusLabels[t.status] ?? t.status, st.$1,
+                  st.$2),
             ]),
           ),
         ),
@@ -480,13 +469,13 @@ class _Cards extends StatelessWidget {
   }
 }
 
-Widget _tag(String t, Color bg, Color fg) => Container(
+Widget _tag(BuildContext context, String t, Color bg, Color fg) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(t,
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, color: fg)),
     );
 
 /// Listedeki tamamlandi kutusu: dokununca durumu degistirir (istek surerken

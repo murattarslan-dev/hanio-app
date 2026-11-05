@@ -69,7 +69,8 @@ class _InviteFormState extends State<InviteForm> {
 
   InputDecoration _decoration(AppPalette p, String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 14.5, color: p.ink3),
+        hintStyle: context.type.button
+            .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
         filled: true,
         fillColor: p.surfaceAlt,
         contentPadding:
@@ -86,9 +87,7 @@ class _InviteFormState extends State<InviteForm> {
 
   Widget _label(AppPalette p, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text,
-            style: TextStyle(
-                fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        child: Text(text, style: context.type.label),
       );
 
   @override
@@ -109,7 +108,8 @@ class _InviteFormState extends State<InviteForm> {
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.next,
-                style: TextStyle(fontSize: 14.5, color: p.onSurface),
+                style:
+                    context.type.button.copyWith(fontWeight: FontWeight.w400),
                 decoration: _decoration(p, 'ad@firma.com'),
               ),
               const SizedBox(height: 14),
@@ -124,11 +124,7 @@ class _InviteFormState extends State<InviteForm> {
                 ],
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => loading ? null : _submit(),
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 6,
-                    color: p.onSurface),
+                style: context.type.kpi.copyWith(letterSpacing: 6),
                 decoration: _decoration(p, '••••••'),
               ),
               const SizedBox(height: 16),
@@ -141,10 +137,7 @@ class _InviteFormState extends State<InviteForm> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle: context.type.title,
                   ),
                   onPressed: loading ? null : _submit,
                   child: loading
@@ -170,11 +163,8 @@ class _InviteFormState extends State<InviteForm> {
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(
                           'Kodun süresi mi doldu? Yeni kod gönder',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: p.ink3,
-                          ),
+                          style: context.type.bodySm.copyWith(
+                              fontWeight: FontWeight.w700, color: p.ink3),
                         ),
                 ),
               ),
@@ -187,8 +177,10 @@ class _InviteFormState extends State<InviteForm> {
                     child: Text(
                       'Kod, ekip arkadaşının gönderdiği davet e-postasındadır. '
                       'Giriş yapınca davet eden şirketin hesabına katılırsın.',
-                      style:
-                          TextStyle(fontSize: 12.5, height: 1.4, color: p.ink3),
+                      style: context.type.label.copyWith(
+                          fontWeight: FontWeight.w400,
+                          height: 1.4,
+                          color: p.ink3),
                     ),
                   ),
                 ],
@@ -200,11 +192,8 @@ class _InviteFormState extends State<InviteForm> {
                   onPressed: () => context.goLogin(),
                   child: Text(
                     'Normal girişe dön',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.primary,
-                    ),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800, color: p.primary),
                   ),
                 ),
               ),

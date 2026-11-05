@@ -20,18 +20,14 @@ class AuthBrandPanel extends StatelessWidget {
           const BrandMarkRow(),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Sahanın nabzı,\ntek ekranda.',
-                style: TextStyle(
-                    color: p.onPrimary,
-                    fontSize: 38,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                    letterSpacing: -1)),
+                style: context.type.display.copyWith(
+                    color: p.onPrimary, height: 1.1, letterSpacing: -1)),
             const SizedBox(height: 18),
             Text(
               'Partner, ürün, sipariş ve tahsilatı; saha ekiplerin için sıcak ve sade bir CRM-ERP deneyiminde topladık.',
-              style: TextStyle(
+              style: context.type.title.copyWith(
+                  fontWeight: FontWeight.w400,
                   color: p.onPrimary.withValues(alpha: 0.85),
-                  fontSize: 16,
                   height: 1.6),
             ),
           ]),

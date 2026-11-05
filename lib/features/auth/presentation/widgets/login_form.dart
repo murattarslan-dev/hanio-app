@@ -52,11 +52,7 @@ class _LoginFormState extends State<LoginForm> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   'E-posta',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink2,
-                  ),
+                  style: context.type.label,
                 ),
               ),
               TextFormField(
@@ -68,10 +64,12 @@ class _LoginFormState extends State<LoginForm> {
                 enabled: !loading,
                 validator: (v) => emailText(v, required: true),
                 onFieldSubmitted: (_) => _submit(),
-                style: TextStyle(fontSize: 14.5, color: p.onSurface),
+                style:
+                    context.type.button.copyWith(fontWeight: FontWeight.w400),
                 decoration: InputDecoration(
                   hintText: 'ad@firma.com',
-                  hintStyle: TextStyle(fontSize: 14.5, color: p.ink3),
+                  hintStyle: context.type.button
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
                   filled: true,
                   fillColor: p.surfaceAlt,
                   contentPadding:
@@ -105,10 +103,7 @@ class _LoginFormState extends State<LoginForm> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle: context.type.title,
                   ),
                   onPressed: loading ? null : _submit,
                   child: loading
@@ -132,7 +127,8 @@ class _LoginFormState extends State<LoginForm> {
                   Expanded(
                     child: Text(
                       'Şifre yok — güvenli kod ile giriş.',
-                      style: TextStyle(fontSize: 12.5, color: p.ink3),
+                      style: context.type.label
+                          .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
                     ),
                   ),
                 ],
@@ -150,10 +146,8 @@ class _LoginFormState extends State<LoginForm> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle:
+                        context.type.body.copyWith(fontWeight: FontWeight.w800),
                   ),
                   onPressed: loading
                       ? null
@@ -172,17 +166,14 @@ class _LoginFormState extends State<LoginForm> {
                   children: [
                     Text(
                       'Hesabın yok mu? ',
-                      style: TextStyle(fontSize: 13.5, color: p.ink3),
+                      style: context.type.bodySm.copyWith(color: p.ink3),
                     ),
                     // Register'i login'in ustune push ediyoruz (auth modul nav API'si).
                     _link(
                       'Kayıt ol',
                       () => context.pushRegister(from: context.resumeFrom),
-                      TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: p.primary,
-                      ),
+                      context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w800, color: p.primary),
                     ),
                   ],
                 ),
@@ -193,30 +184,25 @@ class _LoginFormState extends State<LoginForm> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('Devam ederek ',
-                      style:
-                          TextStyle(fontSize: 12, height: 1.5, color: p.ink3)),
+                      style: context.type.caption.copyWith(height: 1.5)),
                   _link(
                       'Gizlilik Politikası',
                       () => openLegal(kPrivacyUrl),
-                      TextStyle(
-                          fontSize: 12,
+                      context.type.caption.copyWith(
                           height: 1.5,
                           fontWeight: FontWeight.w700,
                           color: p.primary)),
                   Text(' ve ',
-                      style:
-                          TextStyle(fontSize: 12, height: 1.5, color: p.ink3)),
+                      style: context.type.caption.copyWith(height: 1.5)),
                   _link(
                       'Kullanıcı Sözleşmesi',
                       () => openLegal(kTermsUrl),
-                      TextStyle(
-                          fontSize: 12,
+                      context.type.caption.copyWith(
                           height: 1.5,
                           fontWeight: FontWeight.w700,
                           color: p.primary)),
                   Text("'ni kabul etmiş olursunuz.",
-                      style:
-                          TextStyle(fontSize: 12, height: 1.5, color: p.ink3)),
+                      style: context.type.caption.copyWith(height: 1.5)),
                 ],
               ),
             ],

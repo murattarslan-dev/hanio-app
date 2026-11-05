@@ -85,7 +85,7 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
               children: [
                 Text(
                     'Çıkış yapılınca ziyaret kapanır ve anket yanıtları kilitlenir.',
-                    style: TextStyle(fontSize: 13, color: p.ink2)),
+                    style: context.type.bodySm),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _outcome,
@@ -120,7 +120,7 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Text(_error!,
-                      style: TextStyle(color: p.danger, fontSize: 13)),
+                      style: context.type.bodySm.copyWith(color: p.danger)),
                 ],
               ],
             ),

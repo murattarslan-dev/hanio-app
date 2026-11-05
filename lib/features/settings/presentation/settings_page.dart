@@ -262,11 +262,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icon(Icons.arrow_back, color: p.onSurface),
                   onPressed: () => Navigator.of(pageCtx).maybePop(),
                 ),
-                Text(title,
-                    style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                Text(title, style: context.type.subtitle),
               ]),
             ),
             Expanded(
@@ -325,7 +321,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ]);
 
   Widget _rightPanel() {
-    final p = context.palette;
     if (!_isOwner) {
       // Calisan: sadece profil (sirket duzenleme owner'a ozel)
       return Column(children: [
@@ -334,10 +329,8 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text('Profili düzenle',
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: p.onSurface)),
+                style:
+                    context.type.title.copyWith(fontWeight: FontWeight.w700)),
           ),
         ),
         Expanded(child: _profileForm()),
@@ -368,7 +361,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // ---- gövde listesi (mobil tasarım) ----
   Widget _leftList() {
-    final p = context.palette;
     return RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -402,7 +394,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Center(
                 child: Text(
                     _version == null ? 'Hanio' : 'Hanio · sürüm $_version',
-                    style: TextStyle(color: p.ink3, fontSize: 12))),
+                    style: context.type.caption)),
           ],
         ));
   }
@@ -442,14 +434,10 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _label(String t) {
-    final p = context.palette;
     return Text(
       t.toUpperCase(),
-      style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.6,
-          color: p.ink3),
+      style: context.type.caption
+          .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
     );
   }
 
@@ -458,8 +446,8 @@ class _SettingsPageState extends State<SettingsPage> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(text,
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   /// Profil/şirket görseli: beyaz zemin (logo ve fotoğraflar renkli zeminle
@@ -508,16 +496,14 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(name.isEmpty ? 'Kullanıcı' : name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.subtitle),
               if (email.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
               ],
               const SizedBox(height: 6),
               _chip(_isOwner ? 'Şirket sahibi' : 'Çalışan', p.primaryTint,
@@ -549,16 +535,14 @@ class _SettingsPageState extends State<SettingsPage> {
             Text(name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.subtitle),
             if (email.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
             ],
             const SizedBox(height: 6),
             // Dokunma hedefi 44 dp; cip gorunumu ayni kalir.
@@ -597,7 +581,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _label('Tema'),
       const SizedBox(height: 4),
       Text('Sistem ayarını izle ya da kendin seç',
-          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 11),
       BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, s) => Row(children: [
@@ -631,7 +616,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // ---- dil kartı ----
   Widget _langCard() {
-    final p = context.palette;
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label('Dil'),
@@ -654,7 +638,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       const SizedBox(height: 8),
       Text('İngilizce çeviri yakında etkinleşecek.',
-          style: TextStyle(fontSize: 11.5, color: p.ink3)),
+          style: context.type.caption),
     ]));
   }
 
@@ -698,8 +682,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13,
+                      style: context.type.bodySm.copyWith(
                           fontWeight: FontWeight.w700,
                           color: selected ? p.onPrimary : p.ink2),
                     ),
@@ -771,7 +754,8 @@ class _SettingsPageState extends State<SettingsPage> {
       const SizedBox(height: 4),
       Text(
           'Uzaktan imzaya gönderdiğiniz tekliflere firma adına otomatik eklenir',
-          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 12),
       if (bytes == null && _hasSignature && _signatureError != null)
         Container(
@@ -782,7 +766,8 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Row(children: [
             Expanded(
               child: Text('İmzan yüklenemedi. $_signatureError',
-                  style: TextStyle(fontSize: 12.5, color: p.danger)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.danger)),
             ),
             TextButton(
                 onPressed: _loadSignature, child: const Text('Tekrar dene')),
@@ -797,6 +782,7 @@ class _SettingsPageState extends State<SettingsPage> {
           height: 96,
           width: double.infinity,
           padding: const EdgeInsets.all(8),
+          // Beyaz zemin bilerek: koyu temada da saydam imza PNG'si okunur.
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
@@ -812,7 +798,7 @@ class _SettingsPageState extends State<SettingsPage> {
               color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
           child: Text(
               'Henüz imza eklemediniz. Teklifleri uzaktan imzaya göndermek için gerekli.',
-              style: TextStyle(fontSize: 12.5, color: p.ink2)),
+              style: context.type.label.copyWith(fontWeight: FontWeight.w400)),
         ),
       const SizedBox(height: 10),
       Row(children: [
@@ -845,7 +831,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _label('Belgeler'),
       const SizedBox(height: 4),
       Text('Sözleşme metinleri, PDF görünümü ve KVKK metni',
-          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
       _navRow(Icons.description_outlined, 'Sözleşmeler',
           sub: 'Tekliflere eklenecek sözleşme metinleri',
@@ -869,7 +856,8 @@ class _SettingsPageState extends State<SettingsPage> {
       const SizedBox(height: 4),
       Text(
           'Teklif imzaları, günlük rapor, tahsilat hatırlatması ve KDV taslağı',
-          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
       _navRow(Icons.notifications_outlined, 'Bildirim kutusu',
           sub: 'Tüm bildirimleri gör', onTap: () => context.goNotifications()),
@@ -897,7 +885,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _label('Güvenlik'),
       const SizedBox(height: 4),
       Text('Giriş yapmış cihazlar ve oturumlar',
-          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
       ...rows,
     ]));
@@ -945,16 +934,14 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface)),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700)),
               if (sub != null) ...[
                 const SizedBox(height: 2),
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                    style: context.type.caption),
               ],
             ]),
           ),
@@ -1046,8 +1033,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Icon(Icons.delete_forever_outlined, size: 18, color: p.danger),
           const SizedBox(width: 9),
           Text('Hesabı Sil',
-              style: TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w800, color: p.danger)),
+              style: context.type.title.copyWith(color: p.danger)),
         ]),
       ),
     );
@@ -1212,7 +1198,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (info != null) ...[
                   const SizedBox(height: 6),
                   Text(info!,
-                      style: TextStyle(fontSize: 12.5, color: p.primaryInk)),
+                      style: context.type.label.copyWith(
+                          fontWeight: FontWeight.w400, color: p.primaryInk)),
                 ],
                 Align(
                   alignment: Alignment.centerLeft,

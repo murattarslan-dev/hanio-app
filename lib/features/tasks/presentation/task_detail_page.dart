@@ -278,11 +278,7 @@ class _DetailViewState extends State<_DetailView> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               (task['title'] ?? '').toString(),
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface,
-                  height: 1.25),
+              style: context.type.subtitle.copyWith(height: 1.25),
             ),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -328,7 +324,8 @@ class _DetailViewState extends State<_DetailView> {
         if (requiresMedia && state.attachments.isEmpty && status != 'done') ...[
           const SizedBox(height: 8),
           Text('Tamamlamak için en az bir fotoğraf eklenmeli.',
-              style: TextStyle(fontSize: 12.5, color: p.accentInk)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.accentInk)),
         ],
       ]),
     );
@@ -356,8 +353,7 @@ class _DetailViewState extends State<_DetailView> {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _sectionLabel(p, 'Açıklama'),
               const SizedBox(height: 8),
-              Text(desc,
-                  style: TextStyle(fontSize: 13.5, color: p.ink2, height: 1.6)),
+              Text(desc, style: context.type.bodySm.copyWith(height: 1.6)),
             ]),
           );
 
@@ -394,10 +390,8 @@ class _DetailViewState extends State<_DetailView> {
                           size: 22, color: p.ink3),
                   const SizedBox(height: 5),
                   Text(_uploading ? 'Yükleniyor…' : 'Fotoğraf ekle',
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w700, color: p.onSurface)),
                 ]),
               ),
             ),
@@ -453,7 +447,7 @@ class _DetailViewState extends State<_DetailView> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text('Henüz yorum yok.',
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           ),
         for (final c in state.comments)
           Container(
@@ -476,11 +470,9 @@ class _DetailViewState extends State<_DetailView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text((c['body'] ?? '').toString(),
-                          style: TextStyle(
-                              fontSize: 13, color: p.ink2, height: 1.5)),
+                          style: context.type.bodySm.copyWith(height: 1.5)),
                       if (_commentMeta(c).isNotEmpty)
-                        Text(_commentMeta(c),
-                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                        Text(_commentMeta(c), style: context.type.caption),
                     ]),
               ),
             ]),
@@ -575,11 +567,8 @@ class _DetailViewState extends State<_DetailView> {
 
   Widget _sectionLabel(AppPalette p, String t) => Text(
         t.toUpperCase(),
-        style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.ink3),
+        style: context.type.caption
+            .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
       );
 
   Widget _infoRow(AppPalette p, String label, String value,
@@ -590,14 +579,15 @@ class _DetailViewState extends State<_DetailView> {
           border: last ? null : Border(bottom: BorderSide(color: p.line)),
         ),
         child: Row(children: [
-          Text(label, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+          Text(label,
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           const Spacer(),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(
-                  fontSize: 13.5,
+              style: context.type.bodySm.copyWith(
                   fontWeight: FontWeight.w700,
                   color: valueColor ?? p.onSurface),
             ),
@@ -610,8 +600,8 @@ class _DetailViewState extends State<_DetailView> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   Widget _statusChip(AppPalette p, String status) {

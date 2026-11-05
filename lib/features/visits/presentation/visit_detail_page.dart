@@ -165,11 +165,7 @@ class _DetailViewState extends State<_DetailView> {
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () => context.goVisits()),
                     const SizedBox(width: 6),
-                    Text('Ziyaret',
-                        style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                    Text('Ziyaret', style: context.type.kpi),
                     const Spacer(),
                     ...actions,
                   ]),
@@ -235,10 +231,7 @@ class _DetailViewState extends State<_DetailView> {
               cust.isEmpty ? 'Ziyaret' : cust,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface),
+              style: context.type.subtitle,
             ),
             if (subtitleParts.isNotEmpty) ...[
               const SizedBox(height: 3),
@@ -246,7 +239,7 @@ class _DetailViewState extends State<_DetailView> {
                 subtitleParts.join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: p.ink3),
+                style: context.type.caption,
               ),
             ],
           ]),
@@ -271,8 +264,7 @@ class _DetailViewState extends State<_DetailView> {
         : _card(context,
             title: 'Not',
             child: Text(v['notes'].toString(),
-                style:
-                    TextStyle(height: 1.5, fontSize: 14, color: p.onSurface)));
+                style: context.type.body.copyWith(height: 1.5)));
     // Soru yoksa kart hic cizilmez.
     final surveyCard = VisitSurveySection(
         visitId: id,
@@ -307,8 +299,8 @@ class _DetailViewState extends State<_DetailView> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: p.onPrimary))
                   : const Icon(Icons.logout, size: 18),
-              label: const Text('Çıkış yap',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              label: Text('Çıkış yap',
+                  style: context.type.title.copyWith(color: p.onPrimary)),
               style: FilledButton.styleFrom(
                 backgroundColor: p.primary,
                 foregroundColor: p.onPrimary,
@@ -333,13 +325,11 @@ class _DetailViewState extends State<_DetailView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Ziyaret tamamlandı',
-                          style: TextStyle(
+                          style: context.type.body.copyWith(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14,
                               color: p.primaryInk)),
                       const SizedBox(height: 2),
-                      Text('Yanıtlar kilitlendi.',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                      Text('Yanıtlar kilitlendi.', style: context.type.caption),
                     ]),
               ),
             ]),
@@ -398,11 +388,8 @@ class _DetailViewState extends State<_DetailView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           title.toUpperCase(),
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: p.ink3),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
         ),
         const SizedBox(height: 12),
         child,
@@ -427,13 +414,11 @@ class _DetailViewState extends State<_DetailView> {
                 SizedBox(
                     width: 120,
                     child: Text(visible[i].$1,
-                        style: TextStyle(color: p.ink3, fontSize: 13))),
+                        style: context.type.bodySm.copyWith(color: p.ink3))),
                 Expanded(
                     child: Text(visible[i].$2.toString(),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: p.onSurface))),
+                        style: context.type.bodySm.copyWith(
+                            fontWeight: FontWeight.w600, color: p.onSurface))),
               ]),
             ),
         ]));
@@ -444,8 +429,8 @@ class _DetailViewState extends State<_DetailView> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   double? _d(dynamic v) {

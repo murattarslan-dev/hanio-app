@@ -148,14 +148,12 @@ class _TeamPageState extends State<TeamPage> {
                 const SizedBox(height: 8),
                 Text(
                     'Davet e-postası ve giriş kodu gönderilir. Kişi kodla ilk girişini yapınca ekibe katılır.',
-                    style: TextStyle(fontSize: 12, color: p.ink3)),
+                    style: context.type.caption),
                 if (error != null) ...[
                   const SizedBox(height: 10),
                   Text(error!,
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          color: p.danger,
-                          fontWeight: FontWeight.w600)),
+                      style: context.type.label.copyWith(
+                          color: p.danger, fontWeight: FontWeight.w600)),
                 ],
               ]),
             ),
@@ -278,12 +276,9 @@ class _TeamPageState extends State<TeamPage> {
                                 padding: const EdgeInsets.only(bottom: 2),
                                 child: Text(
                                   'EKİP ÜYELERİ'.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.6,
-                                    color: p.ink3,
-                                  ),
+                                  style: context.type.caption.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.6),
                                 ),
                               );
                             }
@@ -317,13 +312,10 @@ class _TeamPageState extends State<TeamPage> {
                                     ),
                                     child: Text(
                                       _initials(name),
-                                      style: TextStyle(
-                                        color: isOwner
-                                            ? p.onPrimary
-                                            : p.primaryInk,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
-                                      ),
+                                      style: context.type.title.copyWith(
+                                          color: isOwner
+                                              ? p.onPrimary
+                                              : p.primaryInk),
                                     ),
                                   ),
                                   const SizedBox(width: 13),
@@ -339,19 +331,13 @@ class _TeamPageState extends State<TeamPage> {
                                               child: Text(
                                                 name,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: p.onSurface,
-                                                ),
+                                                style: context.type.title,
                                               ),
                                             ),
                                             if (isMe) ...[
                                               const SizedBox(width: 6),
                                               Text('(sen)',
-                                                  style: TextStyle(
-                                                      fontSize: 12,
-                                                      color: p.ink3)),
+                                                  style: context.type.caption),
                                             ],
                                           ],
                                         ),
@@ -359,8 +345,9 @@ class _TeamPageState extends State<TeamPage> {
                                         Text(
                                           email,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                              fontSize: 12.5, color: p.ink3),
+                                          style: context.type.label.copyWith(
+                                              fontWeight: FontWeight.w400,
+                                              color: p.ink3),
                                         ),
                                         const SizedBox(height: 8),
                                         Wrap(
@@ -431,8 +418,8 @@ class _TeamPageState extends State<TeamPage> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w800, color: color)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: color)),
       );
 
   String _initials(String name) {

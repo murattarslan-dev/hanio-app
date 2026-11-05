@@ -51,8 +51,13 @@ class AuthRepository {
       final resp = await _dio.get('/auth/me');
       final data = resp.data['data'] as Map<String, dynamic>;
       return User.fromJson(data['user'] as Map<String, dynamic>);
-    } catch (_) {
-      return null;
+    } on DioException catch (e) {
+      // Yalniz yetki hatasi (401/403, yenileme basarisiz) oturumu yok sayar.
+      // Ag/sunucu hatasinda oturum gecerli olabilir: cagirana iletilir,
+      // acilis ekrani "Tekrar dene" gosterir (girise atmaz).
+      final code = e.response?.statusCode;
+      if (code == 401 || code == 403) return null;
+      rethrow;
     }
   }
 

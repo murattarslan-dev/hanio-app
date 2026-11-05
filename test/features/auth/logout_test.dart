@@ -76,4 +76,53 @@ void main() {
       expect(await storage.accessToken, isNull);
     });
   });
+
+  group('AuthCubit.check', () {
+    late TokenStorage storage;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      storage = TokenStorage(secureEnabled: false);
+      await storage.save(access: 'a', refresh: 'r');
+    });
+
+    AuthRepository repoWith(
+        void Function(RequestOptions, RequestInterceptorHandler) on) {
+      final client = DioClient(storage);
+      client.dio.interceptors.add(InterceptorsWrapper(onRequest: on));
+      return AuthRepository(client, storage);
+    }
+
+    test('ag hatasi: girise atilmaz, hata + tekrar dene', () async {
+      var fail = true;
+      final cubit = AuthCubit(repoWith((o, h) {
+        if (fail) {
+          h.reject(DioException(
+              requestOptions: o, type: DioExceptionType.connectionError));
+        } else {
+          h.resolve(Response(requestOptions: o, statusCode: 200, data: {
+            'data': {
+              'user': {'id': 'u1', 'email': 'a@b.example', 'name': 'A'}
+            }
+          }));
+        }
+      }));
+      await cubit.check();
+      expect(cubit.state.status, AuthStatus.unknown);
+      expect(cubit.state.error, isNotNull);
+
+      fail = false;
+      await cubit.check();
+      expect(cubit.state.status, AuthStatus.authenticated);
+      expect(cubit.state.error, isNull);
+    });
+
+    test('yetki hatasi (403): oturum yok', () async {
+      final cubit = AuthCubit(repoWith((o, h) => h.reject(DioException(
+          requestOptions: o,
+          response: Response(requestOptions: o, statusCode: 403)))));
+      await cubit.check();
+      expect(cubit.state.status, AuthStatus.unauthenticated);
+    });
+  });
 }

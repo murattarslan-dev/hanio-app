@@ -88,7 +88,7 @@ class _WebView extends StatelessWidget {
             buildWhen: (a, b) => a.unread != b.unread,
             builder: (_, s) => Text(
                 s.unread > 0 ? '· ${s.unread} okunmamış' : '',
-                style: TextStyle(color: p.ink3, fontSize: 12)),
+                style: context.type.caption),
           ),
           const Spacer(),
           OutlinedButton.icon(
@@ -181,8 +181,7 @@ class _List extends StatelessWidget {
                             Flexible(
                               child: Text(
                                   'Devamı yüklenemedi. ${s.loadMoreError}',
-                                  style:
-                                      TextStyle(color: p.ink2, fontSize: 13)),
+                                  style: context.type.bodySm),
                             ),
                             TextButton(
                                 onPressed: () => context
@@ -268,21 +267,18 @@ class _Tile extends StatelessWidget {
                           child: Text(item.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: p.onSurface,
+                              style: context.type.button.copyWith(
                                   fontWeight: unread
                                       ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  fontSize: 14.5)),
+                                      : FontWeight.w600)),
                         ),
                         const SizedBox(width: 8),
                         Text(notificationTimeLabel(item.createdAt, now),
-                            style: TextStyle(color: p.ink3, fontSize: 12)),
+                            style: context.type.caption),
                       ]),
                       const SizedBox(height: 4),
                       Text(item.body,
-                          style: TextStyle(
-                              color: p.ink2, fontSize: 13.5, height: 1.35)),
+                          style: context.type.bodySm.copyWith(height: 1.35)),
                     ]),
               ),
               if (unread) ...[

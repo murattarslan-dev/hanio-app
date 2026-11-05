@@ -73,15 +73,13 @@ class _Body extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(item.title,
-                          style: TextStyle(
-                              color: p.onSurface,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 20,
-                              letterSpacing: -0.3)),
+                          style:
+                              context.type.kpi.copyWith(letterSpacing: -0.3)),
                       const SizedBox(height: 4),
                       Text(
                           'Gönderildi: ${notificationTimeLabel(item.createdAt, DateTime.now())}',
-                          style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w400, color: p.ink3)),
                       const SizedBox(height: 16),
                       _RatesCard(rates: r.rates),
                       const SizedBox(height: 14),
@@ -133,11 +131,7 @@ class _Card extends StatelessWidget {
           Icon(icon, size: 18, color: p.primary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(title,
-                style: TextStyle(
-                    color: p.onSurface,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15)),
+            child: Text(title, style: context.type.title),
           ),
           if (trailing != null) trailing!,
         ]),
@@ -151,7 +145,7 @@ class _Card extends StatelessWidget {
 Widget _empty(BuildContext context, String text) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(text,
-          style: TextStyle(color: context.palette.ink3, fontSize: 13.5)),
+          style: context.type.bodySm.copyWith(color: context.palette.ink3)),
     );
 
 Widget _more(BuildContext context, String text, VoidCallback onTap) => Align(
@@ -159,9 +153,7 @@ Widget _more(BuildContext context, String text, VoidCallback onTap) => Align(
       child: TextButton(onPressed: onTap, child: Text(text)),
     );
 
-String _date(DateTime? d) => d == null
-    ? ''
-    : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+String _date(DateTime? d) => d == null ? '' : dayText(d);
 
 class _RatesCard extends StatelessWidget {
   const _RatesCard({required this.rates});
@@ -170,7 +162,6 @@ class _RatesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return _Card(
       icon: Icons.currency_exchange,
       title: 'Döviz kurları',
@@ -186,19 +177,17 @@ class _RatesCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${r.currency}/TRY',
-                            style: TextStyle(
-                                color: p.ink3,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700)),
+                            style: context.type.caption
+                                .copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
-                        Text(money(r.rate),
-                            style: TextStyle(
-                                color: p.onSurface,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(money(r.rate, currency: 'TRY'),
+                              maxLines: 1, style: context.type.kpi),
+                        ),
                         if (r.date != null)
-                          Text(_date(r.date),
-                              style: TextStyle(color: p.ink3, fontSize: 11.5)),
+                          Text(_date(r.date), style: context.type.caption),
                       ]),
                 ),
             ]),
@@ -223,7 +212,8 @@ class _VisitsCard extends StatelessWidget {
       trailing: r.visitsTotal == 0
           ? null
           : Text('${r.visitsDone}/${r.visitsTotal} yapıldı',
-              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       children: [
         if (r.visits.isEmpty) _empty(context, 'Bugün planlı ziyaret yok'),
         for (final v in r.visits)
@@ -251,7 +241,8 @@ class _VisitsCard extends StatelessWidget {
                                 fontWeight: FontWeight.w600)),
                         if (v.user.isNotEmpty)
                           Text(v.user,
-                              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                              style: context.type.label.copyWith(
+                                  fontWeight: FontWeight.w400, color: p.ink3)),
                       ]),
                 ),
                 if (v.done)
@@ -288,10 +279,7 @@ class _PaymentsCard extends StatelessWidget {
       trailing: r.dueCount == 0
           ? null
           : Text(money(r.dueAmount, currency: 'TRY'),
-              style: TextStyle(
-                  color: p.onSurface,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14)),
+              style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
       children: [
         if (r.dueCount == 0)
           _empty(context, 'Vadesi gelmiş ödenmemiş ödeme yok'),
@@ -302,9 +290,9 @@ class _PaymentsCard extends StatelessWidget {
                 r.overdueCount > 0
                     ? '${r.dueCount} taksit · ${r.overdueCount} tanesi gecikmiş'
                     : '${r.dueCount} taksitin vadesi bugün',
-                style: TextStyle(
-                    color: r.overdueCount > 0 ? p.danger : p.ink3,
-                    fontSize: 12.5)),
+                style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: r.overdueCount > 0 ? p.danger : p.ink3)),
           ),
         for (final pay in r.payments)
           InkWell(
@@ -332,9 +320,9 @@ class _PaymentsCard extends StatelessWidget {
                             pay.overdue
                                 ? 'Vade ${_date(pay.dueDate)} · gecikmiş'
                                 : 'Vade bugün',
-                            style: TextStyle(
-                                color: pay.overdue ? p.danger : p.ink3,
-                                fontSize: 12.5)),
+                            style: context.type.label.copyWith(
+                                fontWeight: FontWeight.w400,
+                                color: pay.overdue ? p.danger : p.ink3)),
                       ]),
                 ),
                 Text(money(pay.amount, currency: 'TRY'),
@@ -370,10 +358,7 @@ class _ChecksCard extends StatelessWidget {
       trailing: r.checksDueCount == 0
           ? null
           : Text(money(r.checksDueAmount, currency: 'TRY'),
-              style: TextStyle(
-                  color: p.onSurface,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14)),
+              style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
       children: [
         if (r.checks.isEmpty) _empty(context, 'Vadesi gelen çek/senet yok'),
         for (final c in r.checks)
@@ -399,7 +384,8 @@ class _ChecksCard extends StatelessWidget {
                                 fontWeight: FontWeight.w600)),
                         Text(
                             'Vade ${_date(c.dueDate)}${c.status == 'deposited' ? ' · bankada tahsilde' : ' · portföyde'}',
-                            style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                            style: context.type.label.copyWith(
+                                fontWeight: FontWeight.w400, color: p.ink3)),
                       ]),
                 ),
                 Text(money(c.amount, currency: 'TRY'),
@@ -460,9 +446,9 @@ class _PromisesCard extends StatelessWidget {
                                   : 'Söz bugün',
                               pr.user,
                             ].where((s) => s.isNotEmpty).join(' · '),
-                            style: TextStyle(
-                                color: pr.late ? p.danger : p.ink3,
-                                fontSize: 12.5)),
+                            style: context.type.label.copyWith(
+                                fontWeight: FontWeight.w400,
+                                color: pr.late ? p.danger : p.ink3)),
                       ]),
                 ),
                 Text(money(pr.amount, currency: 'TRY'),
@@ -498,16 +484,16 @@ class _ExpiringCard extends StatelessWidget {
           r.expiredCount > 0
               ? '${r.expiringCount} · ${r.expiredCount} geçmiş'
               : '${r.expiringCount}',
-          style: TextStyle(
+          style: context.type.body.copyWith(
               color: r.expiredCount > 0 ? p.danger : p.onSurface,
-              fontWeight: FontWeight.w800,
-              fontSize: 14)),
+              fontWeight: FontWeight.w800)),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(
               '30 gün içinde son kullanma tarihi dolan parti ve seriler',
-              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         ),
         for (final x in r.expiring)
           InkWell(
@@ -532,7 +518,8 @@ class _ExpiringCard extends StatelessWidget {
                               if (x.lotNo.isNotEmpty) 'Lot ${x.lotNo}',
                               if (x.serialNo.isNotEmpty) 'Seri ${x.serialNo}',
                             ].join(' · '),
-                            style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                            style: context.type.label.copyWith(
+                                fontWeight: FontWeight.w400, color: p.ink3)),
                         if (x.expiry != null) ...[
                           const SizedBox(height: 4),
                           ExpiryChip(x.expiry!),

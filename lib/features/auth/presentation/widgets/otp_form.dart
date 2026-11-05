@@ -187,11 +187,7 @@ class _OtpFormState extends State<OtpForm> {
         textAlign: TextAlign.center,
         onChanged: (v) => _onBoxChanged(i, v),
         onSubmitted: (_) => _submit(),
-        style: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          color: p.onSurface,
-        ),
+        style: context.type.kpi,
         decoration: InputDecoration(
           counterText: '',
           filled: true,
@@ -253,10 +249,7 @@ class _OtpFormState extends State<OtpForm> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle: context.type.title,
                   ),
                   onPressed: canVerify ? _submit : null,
                   child: loading
@@ -281,11 +274,9 @@ class _OtpFormState extends State<OtpForm> {
                           _cooldown > 0
                               ? 'Kod gelmedi mi? $_cooldown sn sonra tekrar gönder'
                               : 'Kod gelmedi mi? Tekrar gönder',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: _cooldown > 0 ? p.ink3 : p.primary,
-                          ),
+                          style: context.type.bodySm.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: _cooldown > 0 ? p.ink3 : p.primary),
                         ),
                 ),
               ),

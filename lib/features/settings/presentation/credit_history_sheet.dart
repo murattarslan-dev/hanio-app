@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart';
 import '../../orders/orders_module.dart';
 import '../data/settings_repository.dart';
 import '../logic/credit_entry.dart';
@@ -89,15 +90,12 @@ class _CreditHistoryState extends State<_CreditHistory> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Teklif hakları',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Teklif hakları', style: context.type.subtitle),
           const SizedBox(height: 4),
           Text(
               'Kalan: ${widget.balance} teklif · her yeni satış teklifi 1 hak kullanır',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         ]),
       ),
       Divider(height: 1, color: p.line),
@@ -118,7 +116,8 @@ class _CreditHistoryState extends State<_CreditHistory> {
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Text(_error!,
-                          style: TextStyle(color: p.danger, fontSize: 12.5)),
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w400, color: p.danger)),
                     ),
                   if (hasMore)
                     Padding(
@@ -143,11 +142,7 @@ class _CreditHistoryState extends State<_CreditHistory> {
     final usage = creditLinksOrder(m); // teklif kullanimi ya da iptal iadesi
     final (bg, fg) =
         delta > 0 ? (p.primaryTint, p.primaryInk) : (p.accentBg, p.accentInk);
-    final at = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    final when = at == null
-        ? ''
-        : '${two(at.day)}.${two(at.month)}.${at.year} ${two(at.hour)}:${two(at.minute)}';
+    final when = dateTimeText(m['created_at']);
     final note = (m['note'] ?? '').toString();
     final sub = [
       if (usage) creditKindLabel(m['kind'] as String?),
@@ -180,21 +175,18 @@ class _CreditHistoryState extends State<_CreditHistory> {
             Text(creditEntryTitle(m),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
             const SizedBox(height: 2),
             Text(sub,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                style: context.type.caption),
           ]),
         ),
         const SizedBox(width: 10),
         Text(creditDeltaText(delta),
-            style: TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
         if (orderId != null) ...[
           const SizedBox(width: 4),
           Icon(Icons.chevron_right, size: 18, color: p.ink3),

@@ -64,17 +64,14 @@ class _Body extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Anlık bildirimler',
-                            style: TextStyle(
-                                color: p.onSurface,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15)),
+                        Text('Anlık bildirimler', style: context.type.title),
                         const SizedBox(height: 4),
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: Text(
                               'Kapattığın türler telefona ya da tarayıcıya gönderilmez, bildirim kutusunda yine görünür.',
-                              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                              style: context.type.label.copyWith(
+                                  fontWeight: FontWeight.w400, color: p.ink3)),
                         ),
                         const SizedBox(height: 6),
                         for (final pref in s.prefs)
@@ -100,8 +97,9 @@ class _Body extends StatelessWidget {
                             subtitle: notificationKindHints[pref.kind] == null
                                 ? null
                                 : Text(notificationKindHints[pref.kind]!,
-                                    style: TextStyle(
-                                        color: p.ink3, fontSize: 12.5)),
+                                    style: context.type.label.copyWith(
+                                        fontWeight: FontWeight.w400,
+                                        color: p.ink3)),
                           ),
                       ]),
                 ),

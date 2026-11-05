@@ -179,7 +179,7 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
         'Müşterilerinize ait bilgilerin (ad, telefon, e-posta, imza) veri sorumlusu firmanızdır. '
         'Bu metin imza sayfasında, imza e-postasında ve teklif PDF\'inde bağlantı olarak müşteriye sunulur. '
         'Varsayılan şablon genel bir taslaktır; yayına almadan önce hukuk danışmanınıza onaylatmanızı öneririz.',
-        style: TextStyle(fontSize: 13, height: 1.5, color: p.ink2),
+        style: context.type.bodySm.copyWith(color: p.onSurface, height: 1.5),
       );
 
   Widget _missing(AppPalette p, List<String> fields) => Container(
@@ -193,8 +193,8 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
             child: Text(
               'Şirket bilgilerinde eksik: ${missingFieldLabels(fields).join(', ')}. '
               'Metinde bu alanlar "(belirtilmemiş)" olarak görünür. Ayarlar\'daki şirket kartından tamamlayın.',
-              style:
-                  TextStyle(fontSize: 12.8, height: 1.45, color: p.onSurface),
+              style: context.type.bodySm
+                  .copyWith(height: 1.45, color: p.onSurface),
             ),
           ),
         ]),
@@ -208,11 +208,10 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Herkese açık bağlantı',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+              Text('Herkese açık bağlantı', style: context.type.caption),
               const SizedBox(height: 2),
               SelectableText(i.publicUrl,
-                  style: TextStyle(fontSize: 13, color: p.onSurface)),
+                  style: context.type.bodySm.copyWith(color: p.onSurface)),
             ]),
           ),
           IconButton(
@@ -232,10 +231,8 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
                   color: p.primaryTint,
                   borderRadius: BorderRadius.circular(999)),
               child: Text(i.isDefault ? 'Varsayılan şablon' : 'Özel metin',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: p.primaryInk)),
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w700, color: p.primaryInk)),
             ),
             const Spacer(),
             if (isOwner)
@@ -246,12 +243,12 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
           ]),
           const SizedBox(height: 12),
           SelectableText(i.text,
-              style:
-                  TextStyle(fontSize: 13.5, height: 1.55, color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(height: 1.55, color: p.onSurface)),
           if (!isOwner) ...[
             const SizedBox(height: 12),
             Text('Metni yalnızca şirket sahibi düzenleyebilir.',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.caption),
           ],
         ]),
       );
@@ -262,7 +259,8 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
           Text(
             'Yer tutucular şirket bilgilerinizle otomatik doldurulur: '
             '{{UNVAN}}, {{ADRES}}, {{EPOSTA}}, {{TELEFON}}',
-            style: TextStyle(fontSize: 12.5, height: 1.45, color: p.ink3),
+            style: context.type.label.copyWith(
+                fontWeight: FontWeight.w400, height: 1.45, color: p.ink3),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -272,7 +270,7 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
             maxLength: kPrivacyNoticeMaxChars,
             // Kirli durumu (geri/vazgec onayi) guncellensin.
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 13.5, height: 1.5),
+            style: context.type.bodySm.copyWith(height: 1.5),
           ),
           const SizedBox(height: 8),
           Wrap(

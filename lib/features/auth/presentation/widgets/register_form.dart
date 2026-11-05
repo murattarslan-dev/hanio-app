@@ -64,16 +64,12 @@ class _RegisterFormState extends State<RegisterForm> {
               if (widget.showTitle) ...[
                 Text(
                   'Şirket hesabı oluştur',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                  ),
+                  style: context.type.kpi,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Firma bilgilerini gir, e-postana gelen kodla doğrula.',
-                  style: TextStyle(fontSize: 13.5, color: p.ink3),
+                  style: context.type.bodySm.copyWith(color: p.ink3),
                 ),
                 const SizedBox(height: 16),
               ],
@@ -139,10 +135,7 @@ class _RegisterFormState extends State<RegisterForm> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle: context.type.title,
                   ),
                   onPressed: loading ? null : _submit,
                   child: loading
@@ -168,15 +161,13 @@ class _RegisterFormState extends State<RegisterForm> {
                     child: RichText(
                       text: TextSpan(
                         text: 'Zaten hesabın var mı? ',
-                        style: TextStyle(fontSize: 13.5, color: p.ink3),
+                        style: context.type.bodySm.copyWith(color: p.ink3),
                         children: [
                           TextSpan(
                             text: 'Giriş yap',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface,
-                            ),
+                            style: context.type.bodySm.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: p.onSurface),
                           ),
                         ],
                       ),
@@ -207,11 +198,7 @@ class _RegisterFormState extends State<RegisterForm> {
       children: [
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: p.ink2,
-          ),
+          style: context.type.label,
         ),
         const SizedBox(height: 6),
         TextFormField(
@@ -223,11 +210,12 @@ class _RegisterFormState extends State<RegisterForm> {
           textInputAction: last ? TextInputAction.done : TextInputAction.next,
           onFieldSubmitted: last ? (_) => _submit() : null,
           validator: validator,
-          style: TextStyle(fontSize: 14.5, color: p.onSurface),
+          style: context.type.button.copyWith(fontWeight: FontWeight.w400),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            hintStyle: TextStyle(fontSize: 14.5, color: p.ink3),
+            hintStyle: context.type.button
+                .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
             filled: true,
             fillColor: p.surfaceAlt,
             contentPadding:
@@ -269,13 +257,9 @@ class _KvkkNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final base = TextStyle(fontSize: 12.5, height: 1.6, color: p.ink3);
-    final link = TextStyle(
-      fontSize: 12.5,
-      height: 1.6,
-      fontWeight: FontWeight.w700,
-      color: p.primary,
-    );
+    final base = context.type.label
+        .copyWith(fontWeight: FontWeight.w400, height: 1.6, color: p.ink3);
+    final link = context.type.label.copyWith(height: 1.6, color: p.primary);
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
