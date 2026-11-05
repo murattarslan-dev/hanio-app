@@ -280,4 +280,8 @@ Kısa özet (bunları bozma):
 - `master`'a push → web otomatik olarak Cloudflare Pages'e deploy olur. `v*`
   tag'i → Play internal. Bu yüzden doğrudan `master`'a push etme, PR aç.
 - Push'tan önce `flutter analyze` ve `flutter test` temiz olmalı.
+- CI (`.github/workflows/ci.yml`) her PR'da format, analiz ve tüm testleri (UX kural testi, `test/layout` düzen
+  matrisi: 320/360/1280 px × açık/koyu × 1.0/1.3 yazı ölçeği, golden'lar) ve `widgetbook/`'u çalıştırır. Yeni ekran
+  `test/layout`'a eklenir; ortak bileşen değişince golden'ları `flutter test --update-goldens test/layout` ile yenile.
+  Yeni ortak bileşen `widgetbook/`'a kullanım örneği alır.
 - `android/key.properties`, `*.jks` ve diğer gizli dosyaları asla commit'leme.
