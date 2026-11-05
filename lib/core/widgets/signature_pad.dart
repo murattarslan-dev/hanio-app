@@ -121,14 +121,14 @@ class SignaturePad extends StatelessWidget {
                 child: Container(height: 1, color: const Color(0xFFD1D5DB)),
               ),
               if (controller.isEmpty)
-                const Positioned(
+                Positioned(
                   left: 0,
                   right: 0,
                   bottom: 16,
                   child: Text('Buraya imzalayın',
                       textAlign: TextAlign.center,
-                      style:
-                          TextStyle(fontSize: 12.5, color: Color(0xFF9CA3AF))),
+                      style: context.type.label
+                          .copyWith(color: const Color(0xFF9CA3AF))),
                 ),
               Positioned.fill(
                   child: CustomPaint(
@@ -235,13 +235,11 @@ class _SignatureSheetState extends State<_SignatureSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(widget.title,
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.subtitle
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
             const SizedBox(height: 4),
             Text(widget.subtitle,
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: context.type.label.copyWith(color: p.ink3)),
             const SizedBox(height: 14),
             SignaturePad(controller: _pad),
             const SizedBox(height: 12),

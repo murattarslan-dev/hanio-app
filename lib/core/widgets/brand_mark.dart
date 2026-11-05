@@ -52,13 +52,11 @@ class BrandStat extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(value,
-              style: TextStyle(
-                  color: p.onPrimary,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800)),
+              style: context.type.kpi
+                  .copyWith(color: p.onPrimary, fontWeight: FontWeight.w800)),
           Text(label,
-              style: TextStyle(
-                  color: p.onPrimary.withValues(alpha: .78), fontSize: 13)),
+              style: context.type.bodySm
+                  .copyWith(color: p.onPrimary.withValues(alpha: .78))),
         ]);
   }
 }

@@ -45,8 +45,8 @@ class PartnerPickerField extends StatelessWidget {
               name ?? hint,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14, color: name == null ? p.ink3 : p.onSurface),
+              style: context.type.body
+                  .copyWith(color: name == null ? p.ink3 : p.onSurface),
             ),
           ),
           Icon(Icons.search, size: 20, color: p.ink3),
@@ -139,8 +139,8 @@ class _PartnerPickerState extends State<_PartnerPicker> {
           16, 0, 16, MediaQuery.viewInsetsOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.title,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.subtitle
+                .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
         const SizedBox(height: 10),
         TextField(
           key: const ValueKey('partner-search'),

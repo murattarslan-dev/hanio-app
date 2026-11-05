@@ -126,7 +126,9 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
     releaseCameraStreams();
     try {
       await _controller.stop();
-    } catch (_) {}
+    } catch (_) {
+      // Bilincli: kamera zaten durmus olabilir; dialog yine kapanir.
+    }
     if (!mounted) return;
     if (widget.onCode != null) {
       Navigator.pop(context, _count);

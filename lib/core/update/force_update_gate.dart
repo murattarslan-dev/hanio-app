@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart' show AppPaletteX;
+import '../theme/app_theme.dart' show AppPaletteX, HanioTypeX;
 import '../widgets/hanio_logo.dart';
 import 'force_update.dart';
 
@@ -92,10 +92,8 @@ class _ForceUpdateViewState extends State<_ForceUpdateView> {
                     const SizedBox(height: 16),
                     Text('Güncelleme gerekli',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: p.onSurface)),
+                        style: context.type.kpi.copyWith(
+                            fontWeight: FontWeight.w700, color: p.onSurface)),
                     const SizedBox(height: 8),
                     Text(text,
                         textAlign: TextAlign.center,

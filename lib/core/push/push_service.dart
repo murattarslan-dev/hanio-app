@@ -134,7 +134,9 @@ class PushService {
     } else {
       try {
         await FirebaseMessaging.instance.requestPermission();
-      } catch (_) {}
+      } catch (_) {
+        // Bilincli: izin penceresi acilamazsa durum asagida yeniden okunur.
+      }
     }
     return notificationsAllowed();
   }

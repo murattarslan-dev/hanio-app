@@ -206,8 +206,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
               child: Text(trUpper(e.key.title),
-                  style: TextStyle(
-                      fontSize: 12,
+                  style: context.type.caption.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
                       color: p.ink3)),

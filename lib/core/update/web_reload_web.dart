@@ -24,20 +24,26 @@ Future<void> clearCachesAndReload() async {
   try {
     web.window.sessionStorage
         .setItem(_key, '${DateTime.now().millisecondsSinceEpoch}');
-  } catch (_) {}
+  } catch (_) {
+    // Bilincli: tarayici depolamasi kapali olabilir; yenileme yine yapilir.
+  }
   try {
     final regs =
         await web.window.navigator.serviceWorker.getRegistrations().toDart;
     for (final r in regs.toDart) {
       await r.unregister().toDart;
     }
-  } catch (_) {}
+  } catch (_) {
+    // Bilincli: tarayici depolamasi kapali olabilir; yenileme yine yapilir.
+  }
   try {
     final caches = web.window.caches;
     final keys = await caches.keys().toDart;
     for (final k in keys.toDart) {
       await caches.delete(k.toDart).toDart;
     }
-  } catch (_) {}
+  } catch (_) {
+    // Bilincli: tarayici depolamasi kapali olabilir; yenileme yine yapilir.
+  }
   web.window.location.reload();
 }

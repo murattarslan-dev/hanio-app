@@ -174,12 +174,10 @@ class HanioSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.6,
-        color: context.palette.ink3,
-      ),
+      style: context.type.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+          color: context.palette.ink3),
     );
   }
 }
@@ -221,8 +219,8 @@ class HanioChip extends StatelessWidget {
           child: Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+              style: context.type.caption
+                  .copyWith(fontWeight: FontWeight.w800, color: fg)),
         ),
       ]),
     );
@@ -300,8 +298,7 @@ class HanioListCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           DefaultTextStyle.merge(
-                            style: TextStyle(
-                                fontSize: 15,
+                            style: context.type.title.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: p.onSurface),
                             child: title,
@@ -309,7 +306,7 @@ class HanioListCard extends StatelessWidget {
                           if (subtitle != null) ...[
                             const SizedBox(height: 2),
                             DefaultTextStyle.merge(
-                              style: TextStyle(fontSize: 12.5, color: p.ink3),
+                              style: context.type.label.copyWith(color: p.ink3),
                               child: subtitle!,
                             ),
                           ],
@@ -376,10 +373,8 @@ class HanioInfoRow extends StatelessWidget {
                     context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             const SizedBox(height: 1),
             Text(value,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
           ]),
         ),
       ]),
@@ -405,8 +400,8 @@ class HanioKpiTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label,
-            style: TextStyle(
-                fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+            style: context.type.caption
+                .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -578,15 +573,13 @@ class HanioFilterChips extends StatelessWidget {
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(f.label,
-                  style: TextStyle(
-                      fontSize: 13.5,
+                  style: context.type.bodySm.copyWith(
                       fontWeight: FontWeight.w700,
                       color: on ? p.onPrimary : p.ink2)),
               if (f.count != null) ...[
                 const SizedBox(width: 6),
                 Text('${f.count}',
-                    style: TextStyle(
-                        fontSize: 12,
+                    style: context.type.caption.copyWith(
                         fontWeight: FontWeight.w800,
                         color:
                             on ? p.onPrimary.withValues(alpha: 0.85) : p.ink3)),

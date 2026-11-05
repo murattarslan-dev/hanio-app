@@ -120,8 +120,7 @@ class _OptionsList extends StatelessWidget {
                         child: Text(c,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 14,
+                            style: context.type.body.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: p.onSurface)),
                       ),

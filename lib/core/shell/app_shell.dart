@@ -114,12 +114,9 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
           child: const HanioLogo(size: 18, color: fg),
         ),
         const SizedBox(width: 10),
-        const Text('Hanio',
-            style: TextStyle(
-                color: fg,
-                fontWeight: FontWeight.w800,
-                fontSize: 19,
-                letterSpacing: -0.3)),
+        Text('Hanio',
+            style: context.type.headline.copyWith(
+                color: fg, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
       ]),
     );
   }
@@ -139,11 +136,8 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
         title ??
             _shellTitleFor(location,
                 query: GoRouterState.of(context).uri.queryParameters),
-        style: const TextStyle(
-            color: fg,
-            fontWeight: FontWeight.w800,
-            fontSize: 19,
-            letterSpacing: -0.3)),
+        style: context.type.headline.copyWith(
+            color: fg, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
   );
 }
 
@@ -338,16 +332,14 @@ class _MobileShellState extends State<_MobileShell> {
           InkWell(
             borderRadius: BorderRadius.circular(999),
             onTap: () => _go(HomeRoutes.home),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(17, 8, 14, 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(17, 8, 14, 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.home_outlined, color: Colors.white, size: 18),
-                SizedBox(width: 9),
+                const Icon(Icons.home_outlined, color: Colors.white, size: 18),
+                const SizedBox(width: 9),
                 Text('Anasayfa',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5)),
+                    style: context.type.button.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
@@ -408,8 +400,7 @@ class _MenuSheet extends StatelessWidget {
     Widget sectionLabel(String t) => Padding(
           padding: const EdgeInsets.only(bottom: 11),
           child: Text(t.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 12,
+              style: context.type.caption.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.5,
                   color: scheme.outline)),
@@ -464,11 +455,11 @@ class _MenuSheet extends StatelessWidget {
                           Text(user?.name ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800, fontSize: 15.5)),
+                              style: context.type.title
+                                  .copyWith(fontWeight: FontWeight.w800)),
                           Text('Rol: ${user?.role ?? '-'}',
-                              style: TextStyle(
-                                  fontSize: 12.5, color: scheme.outline)),
+                              style: context.type.label
+                                  .copyWith(color: scheme.outline)),
                         ])),
                     Icon(Icons.chevron_right, color: scheme.outline),
                   ]),
@@ -523,8 +514,8 @@ class _MenuSheet extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
                 child: Text(label,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 13),
+                    style: context.type.bodySm
+                        .copyWith(fontWeight: FontWeight.w700),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis)),
           ]),
@@ -551,8 +542,8 @@ class _MenuSheet extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 11.5, fontWeight: FontWeight.w700)),
+                style:
+                    context.type.caption.copyWith(fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
@@ -603,10 +594,9 @@ class _TopBand extends StatelessWidget {
                     color: Colors.white.withValues(alpha: sel ? 1 : 0.82)),
                 const SizedBox(width: 7),
                 Text(label,
-                    style: TextStyle(
+                    style: context.type.bodySm.copyWith(
                         color: Colors.white.withValues(alpha: sel ? 1 : 0.82),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5)),
+                        fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
@@ -648,10 +638,9 @@ class _TopBand extends StatelessWidget {
           child: const HanioLogo(size: 22, color: Color(0xFF57C79A)),
         ),
         const SizedBox(width: 11),
-        const Text('Hanio',
-            style: TextStyle(
+        Text('Hanio',
+            style: context.type.headline.copyWith(
                 color: Colors.white,
-                fontSize: 19,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3)),
         const SizedBox(width: 16),
@@ -683,10 +672,8 @@ class _TopBand extends StatelessWidget {
                 height: 42,
                 child: Center(
                     child: Text(initialsOf(user?.name),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14))),
+                        style: context.type.body.copyWith(
+                            color: Colors.white, fontWeight: FontWeight.w800))),
               ),
             ),
           ),

@@ -65,8 +65,7 @@ class VatHint extends StatelessWidget {
         ? 'Kaydedilecek KDV hariç fiyat: ${money(vatExclusive(amount, ratePct), currency: currency)}  ·  KDV $rate'
         : 'KDV dahil: ${money(vatInclusive(amount, ratePct), currency: currency)}  ·  KDV $rate';
     return Text(text,
-        style: TextStyle(
-            fontSize: 11.5,
+        style: context.type.caption.copyWith(
             fontWeight:
                 mode == VatMode.incl ? FontWeight.w700 : FontWeight.w500,
             color: mode == VatMode.incl ? p.primaryInk : p.ink3));
