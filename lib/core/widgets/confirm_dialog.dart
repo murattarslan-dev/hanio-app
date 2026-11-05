@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../analytics/ux_metrics.dart';
 import '../theme/app_theme.dart';
 
@@ -20,7 +21,7 @@ Future<bool> confirmAction(
   String? message,
   Widget? content,
   required String confirmLabel,
-  String cancelLabel = 'Vazgeç',
+  String? cancelLabel,
   bool destructive = true,
 }) async {
   final p = context.palette;
@@ -37,7 +38,7 @@ Future<bool> confirmAction(
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(cancelLabel)),
+            child: Text(cancelLabel ?? context.l10n.commonCancelForm)),
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(
@@ -55,12 +56,13 @@ Future<bool> confirmAction(
 
 /// Kaydedilmemis degisiklikleri atma onayi (form "Vazgeç"/geri).
 Future<bool> confirmDiscardChanges(BuildContext context) async {
+  final l = context.l10n;
   final left = await confirmAction(
     context,
-    title: 'Değişiklikler kaydedilmedi',
-    message: 'Girdiğin bilgiler kaybolacak. Çıkmak istiyor musun?',
-    confirmLabel: 'Çık',
-    cancelLabel: 'Düzenlemeye dön',
+    title: l.commonDiscardTitle,
+    message: l.commonDiscardMessage,
+    confirmLabel: l.commonDiscardLeave,
+    cancelLabel: l.commonDiscardStay,
   );
   UxMetrics.formDiscard(left: left);
   return left;

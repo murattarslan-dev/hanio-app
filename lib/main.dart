@@ -116,7 +116,8 @@ class HanioApp extends StatelessWidget {
         builder: (context, settings) {
           return MaterialApp.router(
             // Web'de tab basligi zengin (SEO); mobilde gorev yoneticisi sade.
-            title: kIsWeb ? 'Hanio — Saha Satış, CRM ve Ön Muhasebe' : 'Hanio',
+            onGenerateTitle: (ctx) =>
+                kIsWeb ? ctx.l10n.coreAppTitleWeb : 'Hanio',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
@@ -136,6 +137,10 @@ class HanioApp extends StatelessWidget {
             // (scaffold'lar saydam; doku her ekranda gorunur). Koyu temada
             // doku yok, duz koyu gri zemin.
             builder: (context, child) {
+              // Context'siz kod (form dogrulayicilari, apiErrorMessage) etkin
+              // dili buradan okur.
+              setL10nCurrent(Localizations.of<AppLocalizations>(
+                  context, AppLocalizations));
               final palette = context.palette;
               final isDark = Theme.of(context).brightness == Brightness.dark;
               return DecoratedBox(

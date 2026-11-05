@@ -896,6 +896,318 @@
   "configRoleCustomer": "Müşteri",
   "configRoleSupplier": "Tedarikçi",
   "configVisitFallback": "Ziyaret",
+  "coreAdd": "Ekle",
+  "@coreAdd": {
+    "description": "Ekleme dugmesi/ipucu (ikon dugme tooltip'i)"
+  },
+  "coreAppTitleWeb": "Hanio — Saha Satış, CRM ve Ön Muhasebe",
+  "@coreAppTitleWeb": {
+    "description": "Web sekme basligi (SEO)"
+  },
+  "coreErrorConnection": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
+  "coreErrorExpiredLot": "Son kullanma tarihi geçmiş parti: {names}",
+  "@coreErrorExpiredLot": {
+    "description": "API 400 expired_lot; names bos olabilir",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "coreErrorNoCredits": "Teklif hakkınız bitti. Yeni teklif oluşturmak için hak paketi alın.",
+  "@coreErrorNoCredits": {
+    "description": "API 402 no_credits"
+  },
+  "coreErrorServer": "Sunucuya şu an ulaşılamıyor. Biraz sonra tekrar dene.",
+  "coreErrorSkuTaken": "Bu stok kodu başka bir üründe kullanılıyor.",
+  "coreErrorUnknown": "Bir şeyler ters gitti. Tekrar dene.",
+  "coreErrorUpgradeRequired": "Uygulamanın yeni bir sürümü var. Devam etmek için güncelleyin.",
+  "coreErrorWarehouseHasStock": "Depoda stok var. Önce başka depoya transfer edin ya da sayımla sıfırlayın.",
+  "coreExpiredLotConfirm": "Yine de ver",
+  "@coreExpiredLotConfirm": {
+    "description": "SKT gecmis partiden cikisi onaylayan dugme"
+  },
+  "coreExpiredLotMessage": "{names} partisinin son kullanma tarihi geçmiş. Yine de bu partiden çıkış yapılsın mı? İşlem kayıtlara onaylı olarak geçer.",
+  "@coreExpiredLotMessage": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "coreExpiredLotTitle": "SKT geçmiş parti",
+  "@coreExpiredLotTitle": {
+    "description": "Son kullanma tarihi gecmis parti onay diyalogu basligi"
+  },
+  "coreImportDone": "{count} kayıt içe aktarıldı",
+  "@coreImportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreImportDownloaded": "İndirildi: {file}",
+  "@coreImportDownloaded": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "coreImportDownloading": "İndiriliyor…",
+  "coreImportExport": "Dışa aktar (Excel)",
+  "coreImportImport": "İçe aktar (Excel)",
+  "coreImportMenuTooltip": "İçe / Dışa aktar",
+  "coreImportReadFailed": "Dosya okunamadı",
+  "coreImportTemplate": "Şablon indir",
+  "coreImportUploading": "Yükleniyor…",
+  "coreLocationChange": "Değiştir",
+  "coreLocationDialogTitle": "Konum seç",
+  "coreLocationFailed": "Konum alınamadı",
+  "coreLocationLabel": "Konum",
+  "coreLocationNotSet": "Seçilmedi",
+  "@coreLocationNotSet": {
+    "description": "Konum alani bos"
+  },
+  "coreLocationPermissionDenied": "Konum izni verilmedi",
+  "coreLocationPick": "Haritadan seç",
+  "coreLocationRemove": "Kaldır",
+  "@coreLocationRemove": {
+    "description": "Secili konumu kaldiran ikon dugme"
+  },
+  "coreLocationSelect": "Seç",
+  "@coreLocationSelect": {
+    "description": "Haritada isaretli konumu onaylar"
+  },
+  "coreLocationServiceOff": "Konum servisi kapalı",
+  "coreLocationUseMine": "Konumumu kullan",
+  "@coreLocationUseMine": {
+    "description": "Haritada cihazin konumuna giden ikon dugme"
+  },
+  "corePartnerPickerSearchHint": "Ada göre ara",
+  "corePartnerPickerTitle": "Müşteri seç",
+  "corePickerHint": "Seçin…",
+  "@corePickerHint": {
+    "description": "Secim alani bosken yer tutucu"
+  },
+  "corePushOpen": "Aç",
+  "@corePushOpen": {
+    "description": "On planda gelen bildirim SnackBar'inda hedefi acar"
+  },
+  "coreQuickCollections": "Tahsilat takibi",
+  "coreQuickExchange": "Değişim gir",
+  "coreQuickExpense": "Gider gir",
+  "coreQuickExpiring": "SKT yaklaşan",
+  "coreQuickLead": "Aday öner",
+  "coreQuickOffer": "Teklif oluştur",
+  "coreQuickPayment": "Tahsilat al",
+  "coreQuickReturn": "İade oluştur",
+  "coreQuickScan": "Barkod tara",
+  "coreQuickStockReceipt": "Stok girişi",
+  "coreQuickVisit": "Ziyaret gir",
+  "coreScannerAdded": "Eklendi: {code}",
+  "@coreScannerAdded": {
+    "description": "Surekli okutmada son basarili kod",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "coreScannerCameraFailed": "Kamera açılamadı. Tekrar deneyin.",
+  "coreScannerCodeFailed": "Kod işlenemedi: {error}",
+  "@coreScannerCodeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coreScannerDone": "Bitti ({count})",
+  "@coreScannerDone": {
+    "description": "Surekli okutmayi bitirir; okutulan kod sayisi",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreScannerHintContinuous": "Okutmaya devam edin; her kod listeye eklenir.",
+  "coreScannerHintSingle": "Barkodu çerçeve içine hizalayın, otomatik okunacak.",
+  "coreScannerManualHint": "Kodu elle yaz",
+  "coreScannerPermissionDenied": "Kamera izni verilmedi. Ayarlardan izin verip tekrar deneyin.",
+  "coreScannerTitle": "Barkod okut",
+  "@coreScannerTitle": {
+    "description": "Barkod tarayici diyalogu varsayilan basligi"
+  },
+  "coreScannerUnsupported": "Bu cihazda kamera taraması desteklenmiyor.",
+  "coreSearchGroupOrders": "Siparişler",
+  "coreSearchGroupPartners": "Müşteri / Tedarikçi",
+  "@coreSearchGroupPartners": {
+    "description": "Global arama sonuc grubu basligi"
+  },
+  "coreSearchGroupPayments": "Tahsilat / Ödeme",
+  "coreSearchGroupProducts": "Ürünler",
+  "coreSearchHint": "Ara",
+  "@coreSearchHint": {
+    "description": "Arama alani yer tutucusu / arama dugmesi"
+  },
+  "coreSearchIntro": "Müşteri adı, sipariş kodu, ürün adı / stok kodu ya da tahsilat kodu yaz.",
+  "coreSearchNoResults": "\"{query}\" için sonuç yok.",
+  "@coreSearchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "coreSearchPaymentFallback": "Ödeme",
+  "@coreSearchPaymentFallback": {
+    "description": "Kodu olmayan tahsilat/odeme satirinin basligi"
+  },
+  "coreShellBack": "Geri",
+  "coreShellCalendar": "Takvim",
+  "coreShellHome": "Anasayfa",
+  "@coreShellHome": {
+    "description": "Alt hub ve menude ana sayfa"
+  },
+  "coreShellMenu": "Menü",
+  "coreShellModules": "Modüller",
+  "coreShellNotifications": "Bildirimler",
+  "coreShellOverview": "Genel Bakış",
+  "@coreShellOverview": {
+    "description": "Genis ekran menude ana sayfa"
+  },
+  "coreShellQuickActions": "Hızlı işlemler",
+  "coreShellRole": "Rol: {role}",
+  "@coreShellRole": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "coreShellSearchShortcut": "Ara (Ctrl+K)",
+  "coreShellTitleAccountDetail": "Hesap Detayı",
+  "coreShellTitleCashAccounts": "Kasalar",
+  "coreShellTitleCheck": "Çek/Senet",
+  "coreShellTitleCheckPortfolio": "Çek/Senet Portföyü",
+  "coreShellTitleCollections": "Tahsilat Takibi",
+  "coreShellTitleContract": "Sözleşme",
+  "coreShellTitleContracts": "Sözleşmeler",
+  "coreShellTitleCount": "Sayım",
+  "coreShellTitleDailyReport": "Günlük Rapor",
+  "coreShellTitleDocumentTemplate": "Belge Şablonu",
+  "coreShellTitleEdit": "{module} · Düzenle",
+  "@coreShellTitleEdit": {
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "coreShellTitleExchange": "Değişim Gir",
+  "coreShellTitleExpiring": "SKT Yaklaşan",
+  "coreShellTitleInsights": "Gelir / Gider",
+  "coreShellTitleNew": "{module} · Yeni",
+  "@coreShellTitleNew": {
+    "description": "Modul yeni kayit formu basligi",
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "coreShellTitleNewContract": "Yeni Sözleşme",
+  "coreShellTitleNewPaymentIn": "Yeni Tahsilat",
+  "coreShellTitleNewPaymentOut": "Yeni Ödeme",
+  "coreShellTitleNotificationPrefs": "Bildirim Tercihleri",
+  "coreShellTitlePrivacyNotice": "KVKK Aydınlatma Metni",
+  "coreShellTitleReceiptDoc": "Giriş Belgesi",
+  "coreShellTitleReturnCreate": "İade Oluştur",
+  "coreShellTitleScan": "Barkod Tara",
+  "coreShellTitleSessions": "Oturumlar",
+  "coreShellTitleSettings": "Ayarlar",
+  "coreShellTitleStockCounts": "Sayımlar",
+  "coreShellTitleStockMovements": "Depo Hareketleri",
+  "coreShellTitleStockReceipt": "Stok Girişi",
+  "coreShellTitleStockReceipts": "Stok Girişleri",
+  "coreShellTitleSurveyQuestions": "Anket Soruları",
+  "coreShellTitleTeam": "Ekip / Çalışanlar",
+  "coreSignatureClear": "Temizle",
+  "@coreSignatureClear": {
+    "description": "Imza alanini temizler"
+  },
+  "coreSignatureEmpty": "Önce imzanızı çizin",
+  "coreSignatureHere": "Buraya imzalayın",
+  "@coreSignatureHere": {
+    "description": "Bos imza alanindaki ipucu"
+  },
+  "coreSignatureSubtitle": "Parmağınızla ya da farenizle imzanızı çizin.",
+  "coreSignatureTitle": "İmzanız",
+  "coreUpdateInstall": "Güncelle",
+  "@coreUpdateInstall": {
+    "description": "Android: magazadan guncelleme"
+  },
+  "coreUpdateMessageApp": "Hanio'nun yeni bir sürümü var. Devam etmek için uygulamayı güncelleyin.",
+  "coreUpdateMessageWeb": "Hanio'nun yeni bir sürümü yayında. Sayfayı yenileyerek güncel sürüme geçebilirsiniz.",
+  "coreUpdateReload": "Yenile",
+  "@coreUpdateReload": {
+    "description": "Web: sayfayi yenileyip yeni surume gecer"
+  },
+  "coreUpdateTitle": "Güncelleme gerekli",
+  "coreValidationAmountRequired": "Tutar zorunlu",
+  "coreValidationDigitsOnly": "Yalnız rakam yaz",
+  "coreValidationEmailInvalid": "Geçerli bir e-posta yaz",
+  "coreValidationEmailRequired": "E-posta zorunlu",
+  "coreValidationMin": "En az {min} olmalı",
+  "@coreValidationMin": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "coreValidationNumberInvalid": "Geçerli bir sayı yaz",
+  "coreValidationPercentRange": "0 ile 100 arasında olmalı",
+  "coreValidationPhoneInvalid": "Geçerli bir telefon yaz",
+  "coreValidationPhoneRequired": "Telefon zorunlu",
+  "coreValidationPhoneShort": "Telefon en az 10 haneli olmalı",
+  "coreValidationPositive": "Sıfırdan büyük olmalı",
+  "coreValidationRangeOrder": "En az, en çoktan büyük olamaz",
+  "@coreValidationRangeOrder": {
+    "description": "Aralik filtresinde en az > en cok"
+  },
+  "coreValidationRateRequired": "Oran zorunlu",
+  "coreValidationRequired": "Bu alan zorunlu",
+  "coreValidationTaxLength": "Vergi no 10, TC kimlik no 11 hanedir",
+  "coreValidationTaxRequired": "Vergi / TC no zorunlu",
+  "coreVatExcl": "KDV hariç",
+  "coreVatHintExcl": "Kaydedilecek KDV hariç fiyat: {amount}  ·  KDV {rate}",
+  "@coreVatHintExcl": {
+    "description": "KDV dahil girilen tutarin kaydedilecek KDV haric karsiligi",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "coreVatHintIncl": "KDV dahil: {amount}  ·  KDV {rate}",
+  "@coreVatHintIncl": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "coreVatIncl": "KDV dahil",
   "crudAdd": "Ekle",
   "crudAddRecord": "Kayıt ekle",
   "crudClearField": "Temizle",

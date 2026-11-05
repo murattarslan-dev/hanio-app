@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../l10n/l10n.dart';
 import 'camera_release.dart';
 
 /// Kamerayi acip barkod okutmak icin dialog acar. Okunan kodu dondurur (iptalde/izin
@@ -25,7 +26,7 @@ Future<String?> showBarcodeScanner(BuildContext context) {
 Future<int> showContinuousScanner(
   BuildContext context, {
   required Future<String?> Function(String code) onCode,
-  String title = 'Barkod okut',
+  String? title,
 }) async {
   final fake = debugBarcodeScanner;
   if (fake != null) {
@@ -54,23 +55,25 @@ String? firstValidBarcode(List<Barcode> barcodes) {
   return null;
 }
 
-String _errorMessage(MobileScannerException error) {
+String _errorMessage(AppLocalizations l, MobileScannerException error) {
   switch (error.errorCode) {
     case MobileScannerErrorCode.permissionDenied:
-      return 'Kamera izni verilmedi. Ayarlardan izin verip tekrar deneyin.';
+      return l.coreScannerPermissionDenied;
     case MobileScannerErrorCode.unsupported:
-      return 'Bu cihazda kamera taraması desteklenmiyor.';
+      return l.coreScannerUnsupported;
     default:
-      return 'Kamera açılamadı. Tekrar deneyin.';
+      return l.coreScannerCameraFailed;
   }
 }
 
 class _BarcodeScannerDialog extends StatefulWidget {
-  const _BarcodeScannerDialog({this.onCode, this.title = 'Barkod okut'});
+  const _BarcodeScannerDialog({this.onCode, this.title});
 
   /// null: tek okutma (ilk kodda kapanir). Doluysa surekli okutma.
   final Future<String?> Function(String code)? onCode;
-  final String title;
+
+  /// Bos ise "Barkod okut".
+  final String? title;
 
   @override
   State<_BarcodeScannerDialog> createState() => _BarcodeScannerDialogState();
@@ -166,7 +169,7 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
     try {
       err = await onCode(code);
     } catch (e) {
-      err = 'Kod işlenemedi: $e';
+      err = mounted ? context.l10n.coreScannerCodeFailed('$e') : '$e';
     }
     if (!mounted) return;
     if (err == null) {
@@ -185,9 +188,10 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
 
   void _onControllerError(Object error) {
     if (!mounted) return;
+    final l = context.l10n;
     setState(() => _error = error is MobileScannerException
-        ? _errorMessage(error)
-        : 'Kamera açılamadı. Tekrar deneyin.');
+        ? _errorMessage(l, error)
+        : l.coreScannerCameraFailed);
   }
 
   Future<void> _retry() async {
@@ -234,8 +238,12 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
             size: 18, color: ok ? scheme.primary : scheme.error),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(ok ? 'Eklendi: $_last' : '$_last · $_lastError',
-              maxLines: 2, overflow: TextOverflow.ellipsis),
+          child: Text(
+              ok
+                  ? context.l10n.coreScannerAdded(_last ?? '')
+                  : '$_last · $_lastError',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis),
         ),
         if (_busy)
           const SizedBox(
@@ -260,6 +268,7 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
   }
 
   Widget _dialog(BuildContext context, Size size) {
+    final l = context.l10n;
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -275,14 +284,15 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(children: [
                 Expanded(
-                    child: Text(widget.title,
+                    child: Text(widget.title ?? l.coreScannerTitle,
                         style: Theme.of(context).textTheme.titleLarge)),
                 if (widget.onCode != null)
                   FilledButton(
-                      onPressed: () => _close(), child: Text('Bitti ($_count)'))
+                      onPressed: () => _close(),
+                      child: Text(l.coreScannerDone(_count)))
                 else
                   IconButton(
-                      tooltip: 'Kapat',
+                      tooltip: l.commonClose,
                       icon: const Icon(Icons.close),
                       onPressed: () => _close()),
               ]),
@@ -323,7 +333,7 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
                           OutlinedButton.icon(
                             onPressed: _retry,
                             icon: const Icon(Icons.refresh),
-                            label: const Text('Tekrar dene'),
+                            label: Text(l.commonRetry),
                           ),
                         ]),
                       ),
@@ -336,8 +346,8 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Text(
                 widget.onCode == null
-                    ? 'Barkodu çerçeve içine hizalayın, otomatik okunacak.'
-                    : 'Okutmaya devam edin; her kod listeye eklenir.',
+                    ? l.coreScannerHintSingle
+                    : l.coreScannerHintContinuous,
                 style: TextStyle(color: Theme.of(context).colorScheme.outline),
                 textAlign: TextAlign.center,
               ),
@@ -349,9 +359,9 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog>
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Kodu elle yaz',
+                  hintText: l.coreScannerManualHint,
                   suffixIcon: IconButton(
-                    tooltip: 'Ekle',
+                    tooltip: l.coreAdd,
                     icon: const Icon(Icons.keyboard_return),
                     onPressed: _submitManual,
                   ),

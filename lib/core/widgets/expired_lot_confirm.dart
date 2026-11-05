@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../network/api_error.dart';
 import '../theme/app_theme.dart';
 
@@ -15,22 +16,21 @@ Future<T?> runWithExpiredConfirm<T>(
     final names = expiredLotNames(e);
     if (names == null || !context.mounted) rethrow;
     final p = context.palette;
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(Icons.event_busy_outlined, color: p.danger),
-        title: const Text('SKT geçmiş parti'),
-        content: Text(
-            '$names partisinin son kullanma tarihi geçmiş. Yine de bu partiden '
-            'çıkış yapılsın mı? İşlem kayıtlara onaylı olarak geçer.'),
+        title: Text(l.coreExpiredLotTitle),
+        content: Text(l.coreExpiredLotMessage(names)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
+              child: Text(l.commonCancelForm)),
           FilledButton(
               style: FilledButton.styleFrom(backgroundColor: p.danger),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Yine de ver')),
+              child: Text(l.coreExpiredLotConfirm)),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../network/dio_client.dart';
 import 'firebase_config.dart';
 
@@ -175,7 +176,9 @@ class PushService {
       duration: const Duration(seconds: 6),
       action: data.isEmpty
           ? null
-          : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
+          : SnackBarAction(
+              label: l10nCurrent.corePushOpen,
+              onPressed: () => _opened.add(data)),
     ));
   }
 }

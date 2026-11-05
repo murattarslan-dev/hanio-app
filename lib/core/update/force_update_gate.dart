@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/app_theme.dart' show AppPaletteX, HanioTypeX;
 import '../widgets/hanio_logo.dart';
 import 'force_update.dart';
@@ -66,10 +67,9 @@ class _ForceUpdateViewState extends State<_ForceUpdateView> {
     final p = context.palette;
     const web = kIsWeb;
     final android = !web && defaultTargetPlatform == TargetPlatform.android;
-    final text = web
-        ? 'Hanio\'nun yeni bir sürümü yayında. Sayfayı yenileyerek güncel sürüme geçebilirsiniz.'
-        : 'Hanio\'nun yeni bir sürümü var. Devam etmek için uygulamayı güncelleyin.';
-    final label = web ? 'Yenile' : 'Güncelle';
+    final l = context.l10n;
+    final text = web ? l.coreUpdateMessageWeb : l.coreUpdateMessageApp;
+    final label = web ? l.coreUpdateReload : l.coreUpdateInstall;
     return Material(
       type: MaterialType.transparency,
       child: SafeArea(
@@ -90,7 +90,7 @@ class _ForceUpdateViewState extends State<_ForceUpdateView> {
                   children: [
                     const HanioLogo(size: 56),
                     const SizedBox(height: 16),
-                    Text('Güncelleme gerekli',
+                    Text(l.coreUpdateTitle,
                         textAlign: TextAlign.center,
                         style: context.type.kpi.copyWith(
                             fontWeight: FontWeight.w700, color: p.onSurface)),

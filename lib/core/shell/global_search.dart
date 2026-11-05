@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../features/orders/orders_module.dart';
+import '../../l10n/l10n.dart';
 import '../../features/partners/partners_module.dart';
 import '../../features/payments/payments_module.dart';
 import '../../features/products/products_module.dart';
@@ -28,7 +29,7 @@ Future<void> showGlobalSearch(BuildContext context) {
 class _Group {
   const _Group(
       this.title, this.icon, this.path, this.titleOf, this.subOf, this.open);
-  final String title;
+  final String Function(AppLocalizations) title;
   final IconData icon;
   final String path;
   final String Function(Map<String, dynamic>) titleOf;
@@ -40,7 +41,7 @@ String _s(Object? v) => (v ?? '').toString();
 
 final _groups = <_Group>[
   _Group(
-    'Müşteri / Tedarikçi',
+    (l) => l.coreSearchGroupPartners,
     Icons.people_alt_outlined,
     '/customers',
     (m) => _s(m['name']),
@@ -49,7 +50,7 @@ final _groups = <_Group>[
     (c, id) => c.goPartnerDetail(id),
   ),
   _Group(
-    'Siparişler',
+    (l) => l.coreSearchGroupOrders,
     Icons.receipt_long_outlined,
     '/orders',
     (m) => _s(m['code']),
@@ -62,7 +63,7 @@ final _groups = <_Group>[
     (c, id) => c.goOrderDetail(id),
   ),
   _Group(
-    'Ürünler',
+    (l) => l.coreSearchGroupProducts,
     Icons.inventory_2_outlined,
     '/products',
     (m) => _s(m['name']),
@@ -70,10 +71,12 @@ final _groups = <_Group>[
     (c, id) => c.goProductDetail(id),
   ),
   _Group(
-    'Tahsilat / Ödeme',
+    (l) => l.coreSearchGroupPayments,
     Icons.account_balance_wallet_outlined,
     '/payments',
-    (m) => _s(m['code']).isEmpty ? 'Ödeme' : _s(m['code']),
+    (m) => _s(m['code']).isEmpty
+        ? l10nCurrent.coreSearchPaymentFallback
+        : _s(m['code']),
     (m) => [
       _s(m['customer_name']),
       if (m['amount'] != null)
@@ -172,6 +175,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
     final p = context.palette;
     final size = MediaQuery.sizeOf(context);
     final q = _q.text.trim();
+    final l = context.l10n;
     Widget body;
     if (_error != null) {
       body = Padding(
@@ -180,21 +184,19 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
           Text(_error!,
               textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
           const SizedBox(height: 10),
-          OutlinedButton(onPressed: _search, child: const Text('Tekrar dene')),
+          OutlinedButton(onPressed: _search, child: Text(l.commonRetry)),
         ]),
       );
     } else if (q.length < 2) {
       body = Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
-            'Müşteri adı, sipariş kodu, ürün adı / stok kodu ya da tahsilat kodu yaz.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: p.ink3)),
+        child: Text(l.coreSearchIntro,
+            textAlign: TextAlign.center, style: TextStyle(color: p.ink3)),
       );
     } else if (!_loading && _results.isEmpty) {
       body = Padding(
         padding: const EdgeInsets.all(24),
-        child: Text('"$q" için sonuç yok.',
+        child: Text(l.coreSearchNoResults(q),
             textAlign: TextAlign.center, style: TextStyle(color: p.ink3)),
       );
     } else {
@@ -205,7 +207,7 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
           for (final e in _results.entries) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Text(trUpper(e.key.title),
+              child: Text(trUpper(e.key.title(l)),
                   style: context.type.caption.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -249,14 +251,14 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
                   textInputAction: TextInputAction.search,
                   onChanged: _onChanged,
                   onSubmitted: (_) => _search(),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Ara',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: l.coreSearchHint,
                   ),
                 ),
               ),
               IconButton(
-                tooltip: 'Kapat',
+                tooltip: l.commonClose,
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.pop(context),
               ),

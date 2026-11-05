@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Ekranlarin mobil kabuk appbar'ina ekledigi eylemler (orn. liste ekraninin
 /// "Ekle" dugmesi). Ekranlar AppBar tasimaz; eylemlerini buraya kaydeder,
 /// kabuk yalniz GECERLI konumun eylemlerini cizer.
@@ -192,16 +194,18 @@ class ShellAddAction extends StatelessWidget {
   const ShellAddAction(
       {super.key,
       required this.onPressed,
-      this.tooltip = 'Ekle',
+      this.tooltip,
       this.icon = Icons.add});
 
   final VoidCallback onPressed;
-  final String tooltip;
+
+  /// Bos ise "Ekle".
+  final String? tooltip;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: tooltip,
+        tooltip: tooltip ?? context.l10n.coreAdd,
         onPressed: onPressed,
         icon: Icon(icon),
       );

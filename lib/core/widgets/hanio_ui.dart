@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../analytics/ux_metrics.dart';
 import '../shell/hub_inset.dart';
 import '../theme/app_theme.dart';
@@ -501,7 +502,7 @@ class HanioError extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.error_outline, color: p.danger, size: 30),
         const SizedBox(height: 10),
-        Text(message ?? 'Bir hata oluştu',
+        Text(message ?? context.l10n.commonGenericError,
             textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
         if (onRetry != null) ...[
           const SizedBox(height: 12),
@@ -510,7 +511,7 @@ class HanioError extends StatelessWidget {
                 UxMetrics.errorRetry();
                 onRetry!();
               },
-              child: const Text('Tekrar dene')),
+              child: Text(context.l10n.commonRetry)),
         ],
       ]),
     );
@@ -674,14 +675,13 @@ class HanioButton extends StatelessWidget {
 
 /// Filtre/arama aktifken sonuc yoksa: "ilk kaydi ekle" yerine bunu goster.
 class HanioNoResults extends StatelessWidget {
-  const HanioNoResults(
-      {super.key,
-      this.title = 'Sonuç yok',
-      this.subtitle = 'Arama ya da filtrelere uyan kayıt bulunamadı.',
-      this.onClear});
+  const HanioNoResults({super.key, this.title, this.subtitle, this.onClear});
 
-  final String title;
-  final String subtitle;
+  /// Bos ise "Sonuc yok" (commonNoResults).
+  final String? title;
+
+  /// Bos ise commonNoResultsHint.
+  final String? subtitle;
 
   /// "Filtreleri temizle" eylemi; null ise dugme cikmaz.
   final VoidCallback? onClear;
@@ -689,8 +689,8 @@ class HanioNoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HanioEmptyState(
         icon: Icons.search_off,
-        title: title,
-        subtitle: subtitle,
+        title: title ?? context.l10n.commonNoResults,
+        subtitle: subtitle ?? context.l10n.commonNoResultsHint,
         action: onClear == null
             ? null
             : OutlinedButton.icon(
@@ -699,7 +699,7 @@ class HanioNoResults extends StatelessWidget {
                   onClear!();
                 },
                 icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-                label: const Text('Filtreleri temizle')),
+                label: Text(context.l10n.commonClearFilters)),
       );
 }
 
@@ -789,6 +789,7 @@ class HanioPager extends StatelessWidget {
   Widget build(BuildContext context) {
     if (total == 0) return const SizedBox.shrink();
     final p = context.palette;
+    final l = context.l10n;
     final from = (page - 1) * pageSize + 1;
     final to = (page * pageSize).clamp(0, total);
     Widget nav(IconData ic, bool on, int target, String tip) => IconButton(
@@ -799,15 +800,17 @@ class HanioPager extends StatelessWidget {
     // Sayac esnek: dar ekran + buyuk yazida kisalir, oklar hep gorunur.
     final row = Row(children: [
       Expanded(
-        child: Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
+        child: Text(
+            '${l.commonPagerCount(from, to, total)}'
+            '${noun.isEmpty ? '' : ' $noun'}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.type.caption),
       ),
-      nav(Icons.chevron_left, page > 1, page - 1, 'Önceki sayfa'),
+      nav(Icons.chevron_left, page > 1, page - 1, l.commonPrevPage),
       Text('$page / $totalPages',
           style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-      nav(Icons.chevron_right, page < totalPages, page + 1, 'Sonraki sayfa'),
+      nav(Icons.chevron_right, page < totalPages, page + 1, l.commonNextPage),
     ]);
     if (inline) {
       return Container(
