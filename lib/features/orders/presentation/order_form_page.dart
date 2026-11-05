@@ -6,9 +6,13 @@ import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/utils/form_values.dart';
+import '../../../core/widgets/partner_picker.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/utils/barcode.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
+import '../../../l10n/l10n.dart';
 import '../../bundles/bundles_module.dart';
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
@@ -34,6 +38,8 @@ class _ItemRow {
   final qtyC = TextEditingController(text: '1');
   final discC = TextEditingController(); // İskonto (%)
   final discQtyC = TextEditingController(); // İskontolu adet (boş = tümü)
+  // Dogrulama hatasinda karta kaydirmak icin.
+  final cardKey = GlobalKey();
 
   double get qty => double.tryParse(unformatInput(qtyC.text)) ?? 0;
   double get lineDisc => double.tryParse(unformatInput(discC.text)) ?? 0;
@@ -109,17 +115,35 @@ class _BundleGroup {
 class _OrderFormPageState extends State<OrderFormPage> {
   late final OrderRepository _repo = widget.repository ?? OrderRepository();
 
-  List<Map<String, dynamic>> _allPartners = const [];
   List<Map<String, dynamic>> _products = const [];
   bool _loading = true;
+  String? _loadError;
+
+  final _formKey = GlobalKey<FormState>();
+  final _partnerKey = GlobalKey();
+  final _productsKey = GlobalKey();
+  final _fxKey = GlobalKey();
+  final _planKey = GlobalKey();
 
   String _direction = 'sale'; // sale | purchase
   String? _customerId;
+  String _customerName = '';
+  // Secili partnerin kaydi (is_customer / is_supplier): yon degisince
+  // uygunlugu bilinsin.
+  Map<String, dynamic>? _partner;
+  String? _partnerError;
 
-  // Yetkili kişi (baglanti)
+  // Yetkili kişi (baglanti); null = belirtilmedi.
   List<Map<String, dynamic>> _contacts = const [];
   bool _contactsLoading = false;
-  int _contactIdx = 0;
+  String? _contactsError;
+  String? _contactId;
+
+  // Kaydedilmemis degisiklik: yuklemedeki form imzasiyla karsilastirilir.
+  String? _initialSig;
+  bool _saved = false;
+  // "Geri al" icin kaldirilan kalemler; sayfa kapaninca dispose edilir.
+  final List<Object> _trash = [];
 
   DateTime _orderDate = DateTime.now();
   String _currency = 'TRY';
@@ -163,41 +187,80 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   Future<void> _load() async {
+    if (_loadError != null) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
+    }
     try {
-      final partners = await _repo.partnersFull();
       final pr = await _repo.products();
       Map<String, double> rates = const {};
       try {
         rates = await _repo.latestRates();
-      } catch (_) {}
+      } catch (_) {
+        // Kur alinamazsa doviz secildiginde kur elle girilir (alan zorunlu).
+      }
       Map<String, dynamic>? order;
       if (_isEdit) order = await _repo.detail(widget.id!);
-      // Duzenlenen teklifin partneri sonradan pasife alinmis olabilir: secici
-      // yalniz aktifleri getirdiginden kendi partnerini listeye ekle.
+      // Duzenlenen teklifin partner adi: siparis yanitindan, yoksa tek kayittan.
+      Map<String, dynamic>? partner;
+      var name = (order?['customer_name'] ?? '').toString();
       final ocid = (order?['customer_id'] ?? '').toString();
-      if (ocid.isNotEmpty && !partners.any((m) => '${m['id']}' == ocid)) {
+      if (ocid.isNotEmpty) {
         try {
-          partners.add(await _repo.customerDetail(ocid));
-        } catch (_) {}
+          partner = await _repo.customerDetail(ocid);
+          if (name.isEmpty) name = (partner['name'] ?? '').toString();
+        } catch (_) {
+          // Ad cozulemezse alan "Kayıtlı partner" gosterir; secim korunur.
+        }
       }
       if (!mounted) return;
       setState(() {
-        _allPartners = partners;
         _products = pr;
         _rates = rates;
         if (order != null) _applyOrder(order);
+        _customerName = name;
+        _partner = partner;
         _loading = false;
+        _initialSig = _sig();
       });
-      if (order != null && _customerId != null) {
-        _loadContacts(_customerId!,
-            selectId: (order['contact_id'] ?? '').toString());
+      if (order != null && _customerId != null && _customerId!.isNotEmpty) {
+        _loadContacts(_customerId!);
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
-      _snack(apiErrorMessage(e));
+      setState(() {
+        _loading = false;
+        _loadError = apiErrorMessage(e);
+      });
     }
   }
+
+  /// Formun kayda giden durumunun ozeti: yuklemedekinden farkliysa kirli.
+  String _sig() => [
+        _direction,
+        _customerId,
+        _contactId,
+        _orderDate.toIso8601String(),
+        _currency,
+        _fxC.text,
+        for (final e in _ordered)
+          if (e is _ItemRow)
+            'i:${e.productId}:${e.qtyC.text}:${e.discC.text}:${e.discQtyC.text}'
+          else if (e is _BundleGroup)
+            'g:${e.key}:${e.count}:${e.priceC.text}:${e.vat}:'
+                '${e.lines.map((l) => '${l.productId}x${l.perPackage}').join(',')}',
+        _pay,
+        _instC.text,
+        _firstDue?.toIso8601String(),
+        _dueOverrides.toString(),
+        _amountOverrides.toString(),
+        _noteOpen ? _notes.text : '',
+        _contractId,
+      ].join('|');
+
+  bool get _dirty => !_saved && _initialSig != null && _sig() != _initialSig;
 
   @override
   void dispose() {
@@ -216,6 +279,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     for (final g in _groups) {
       g.dispose();
     }
+    for (final e in _trash) {
+      if (e is _ItemRow) e.dispose();
+      if (e is _BundleGroup) e.dispose();
+    }
     super.dispose();
   }
 
@@ -227,6 +294,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
   void _applyOrder(Map<String, dynamic> o) {
     _direction = (o['direction'] ?? 'sale') == 'purchase' ? 'purchase' : 'sale';
     _customerId = (o['customer_id'] ?? '').toString();
+    final ct = (o['contact_id'] ?? '').toString();
+    _contactId = ct.isEmpty ? null : ct;
     final d = DateTime.tryParse('${o['order_date']}')?.toUtc();
     if (d != null) _orderDate = DateTime(d.year, d.month, d.day);
     _currency = (o['currency'] ?? 'TRY').toString();
@@ -341,87 +410,90 @@ class _OrderFormPageState extends State<OrderFormPage> {
       )..count = count);
     }
     if (skipped > 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _snack(
-          '$skipped serbest kalem (ürünsüz) bu ekranda düzenlenemez; kayıtta çıkarılacak'));
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _snack(context.l10n.ordersFormSkippedFreeLines(skipped)));
     }
   }
 
-  Future<void> _loadContacts(String customerId, {String? selectId}) async {
-    setState(() => _contactsLoading = true);
+  /// Partnerin yetkilileri. [pickFirst]: yeni secilen partnerde ilk kisi
+  /// onerilir (kullanici "Belirtilmedi" secebilir). Duzenlemede kayittaki
+  /// kisi korunur; listede yoksa belirtilmedi sayilir.
+  Future<void> _loadContacts(String customerId,
+      {bool pickFirst = false}) async {
+    setState(() {
+      _contactsLoading = true;
+      _contactsError = null;
+    });
     try {
       final c = await _repo.contacts(customerId);
-      if (!mounted) return;
+      if (!mounted || _customerId != customerId) return;
       setState(() {
         _contacts = c;
-        final i = c.indexWhere((m) => '${m['id']}' == selectId);
-        _contactIdx = i < 0 ? 0 : i;
+        if (pickFirst && _contactId == null && c.isNotEmpty) {
+          _contactId = '${c.first['id']}';
+        } else if (_contactId != null &&
+            !c.any((m) => '${m['id']}' == _contactId)) {
+          _contactId = null;
+        }
         _contactsLoading = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _contactsLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _contactsLoading = false;
+          _contactsError = apiErrorMessage(e);
+        });
+      }
     }
   }
 
-  /// Iptal/kapat: duzenlemede teklif detayina, yeni kayitta listeye.
-  void _close() =>
-      _isEdit ? context.goOrderDetail(widget.id!) : context.goOrders();
+  /// Vazgec/kapat: duzenlemede teklif detayina, yeni kayitta listeye.
+  /// Kaydedilmemis degisiklik varsa once sorar.
+  void _close() => UnsavedChangesGuard.leave(context,
+      fallback: () =>
+          _isEdit ? context.goOrderDetail(widget.id!) : context.goOrders());
 
   // ---------- partner / kişi ----------
 
-  /// Yöne göre partner listesi: Satış → müşteri, Alış → tedarikçi.
-  List<Map<String, dynamic>> get _dirPartners {
-    final wantCustomer = _direction == 'sale';
-    final filtered = _allPartners.where((m) {
-      final isC = m['is_customer'] == true;
-      final isS = m['is_supplier'] == true;
-      if (!isC && !isS) return true; // etiketsiz kayıtları gizleme
-      return wantCustomer ? isC : isS;
-    }).toList();
-    return filtered;
+  /// Partner yone uygun mu: Satış → müşteri, Alış → tedarikçi. Etiketsiz
+  /// kayitlar iki yonde de kullanilabilir.
+  static bool _partnerFits(Map<String, dynamic> m, String direction) {
+    final isC = m['is_customer'] == true;
+    final isS = m['is_supplier'] == true;
+    if (!isC && !isS) return true;
+    return direction == 'sale' ? isC : isS;
   }
 
   void _setDirection(String v) {
     if (_direction == v) return;
     setState(() {
       _direction = v;
-      // Seçili partner yeni yönde yoksa sıfırla.
-      final stillThere =
-          _dirPartners.any((m) => m['id'].toString() == _customerId);
-      if (!stillThere) {
+      _partnerError = null;
+      // Seçili partner yeni yöne uymuyorsa sıfırla.
+      final m = _partner;
+      if (m == null || !_partnerFits(m, v)) {
         _customerId = null;
+        _customerName = '';
+        _partner = null;
         _contacts = const [];
-        _contactIdx = 0;
+        _contactId = null;
+        _contactsError = null;
       }
     });
   }
 
-  /// Seçili yetkili kişinin güvenli indeksi (liste değişince taşmasın).
-  int get _ci => _contacts.isEmpty
-      ? 0
-      : (_contactIdx < 0
-          ? 0
-          : (_contactIdx >= _contacts.length
-              ? _contacts.length - 1
-              : _contactIdx));
-
-  Future<void> _onPartner(String? id) async {
+  Future<void> _onPartner(Map<String, dynamic> m) async {
+    final id = '${m['id']}';
+    if (id == _customerId) return;
     setState(() {
       _customerId = id;
+      _customerName = (m['name'] ?? '').toString();
+      _partner = m;
+      _partnerError = null;
       _contacts = const [];
-      _contactIdx = 0;
+      _contactId = null;
     });
-    if (id == null) return;
-    setState(() => _contactsLoading = true);
-    try {
-      final c = await _repo.contacts(id);
-      if (!mounted) return;
-      setState(() {
-        _contacts = c;
-        _contactsLoading = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _contactsLoading = false);
-    }
+    await _loadContacts(id, pickFirst: true);
   }
 
   // ---------- para / kur ----------
@@ -595,7 +667,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final lines = [
       for (final l in bundleLinesOf(b)) _GroupLine(l.product, l.quantity)
     ];
-    if (lines.isEmpty) return _snack('Paketin içeriği boş');
+    if (lines.isEmpty) return _snack(context.l10n.ordersFormBundleEmpty);
 
     // İndirim oranı TRY bazında: bileşenler değişirse yeni liste toplamına uygulanır.
     final price = parseNum(b['price']) ?? 0;
@@ -705,17 +777,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
         g.priceC.clear();
       });
 
-  void _removeGroup(_BundleGroup g) => setState(() {
-        _lines.remove(g);
-        g.dispose();
-      });
-
   /// Paketi çöz: bileşenler normal satırlara döner; satır iskontosu paket
   /// fiyatını koruyacak şekilde hesaplanır (kampanya dahil).
   void _dissolveGroup(_BundleGroup g) {
     if (g.lines.any((l) => l.category != null)) {
-      return _snack(
-          'Kategori kalemi olan paket çözülemez; kategori hakkı yalnız paket içinde satılır');
+      return _snack(context.l10n.ordersFormCannotDissolve);
     }
     final a = _groupAlloc(g);
     final rows = <_ItemRow>[];
@@ -740,7 +806,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       _lines.replaceRange(at, at + 1, rows);
       g.dispose();
     });
-    _snack('Paket çözüldü; ürünler ayrı kalem olarak düzenlenebilir');
+    _snack(context.l10n.ordersFormDissolved);
   }
 
   Future<double?> _askNumber(String title, double current,
@@ -759,15 +825,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
           ],
-          decoration: InputDecoration(labelText: 'Miktar', suffixText: suffix),
+          decoration: InputDecoration(
+              labelText: context.l10n.ordersQuantity, suffixText: suffix),
           onSubmitted: (_) => Navigator.pop(ctx, parseNum(c.text)),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.l10n.commonCancelForm)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, parseNum(c.text)),
-              child: const Text('Tamam')),
+              child: Text(context.l10n.ordersFormOk)),
         ],
       ),
     );
@@ -882,7 +950,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Future<void> _changeRowProduct(_ItemRow row) async {
     final picked = await showProductPicker(context,
         single: true,
-        title: 'Ürün seç',
+        title: context.l10n.ordersFormPickProduct,
         customerId: _customerId,
         direction: _direction);
     if (picked == null || picked.isEmpty || !mounted) return;
@@ -901,51 +969,105 @@ class _OrderFormPageState extends State<OrderFormPage> {
     if (match.isEmpty) {
       try {
         match = await _repo.productByBarcode(code) ?? const {};
-      } catch (_) {}
+      } catch (e) {
+        if (mounted) _snack(apiErrorMessage(e));
+        return;
+      }
     }
     if (!mounted) return;
     if (match.isEmpty) {
-      return _snack('Barkod eşleşmedi: ${productBarcodeOf(code)}');
+      return _snack(
+          context.l10n.ordersFormBarcodeNoMatch(productBarcodeOf(code)));
     }
     _addProductRows([match]);
-    _snack('${match['name']} eklendi');
+    _snack(context.l10n.ordersFormProductAdded('${match['name']}'));
   }
 
   // ---------- kaydet ----------
 
-  void _snack(String m) =>
+  final _barKey = GlobalKey();
+
+  /// Form ici bildirim: sabit alt cubugun (Kaydet) USTUNDE yuzer, dugmeyi
+  /// ortmez. Cubuk yoksa (yukleme) normal SnackBar.
+  SnackBar _bar(String m, {SnackBarAction? action}) {
+    final box = _barKey.currentContext?.findRenderObject() as RenderBox?;
+    final h = box != null && box.hasSize ? box.size.height : null;
+    return SnackBar(
+      content: Text(m),
+      action: action,
+      behavior: h == null ? null : SnackBarBehavior.floating,
+      margin: h == null ? null : EdgeInsets.fromLTRB(16, 0, 16, h + 8),
+    );
+  }
+
+  void _snack(String m) {
+    final s = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    s.showSnackBar(_bar(m));
+  }
+
+  /// Sayfadan cikarken (kayit sonrasi) gosterilen bildirim: hedef sayfada
+  /// gorunur, form cubuguna gore konumlanmaz.
+  void _toast(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   String _iso(DateTime d) =>
       '${d.toIso8601String().split('T').first}T00:00:00Z';
 
+  /// Hatali alana kaydirir.
+  void _scrollTo(GlobalKey k) {
+    final c = k.currentContext;
+    if (c != null) {
+      Scrollable.ensureVisible(c,
+          duration: const Duration(milliseconds: 300), alignment: .1);
+    }
+  }
+
   Future<void> _submit() async {
+    final l = context.l10n;
+    final formOk = _formKey.currentState?.validate() ?? true;
     if (_customerId == null) {
-      return _snack(_direction == 'purchase' ? 'Tedarikçi seç' : 'Müşteri seç');
+      setState(() => _partnerError = _direction == 'purchase'
+          ? l.ordersFormPickSupplier
+          : l.ordersFormPickCustomer);
+      _snack(l.ordersFormMissingFields);
+      return _scrollTo(_partnerKey);
+    }
+    if (!formOk) {
+      _snack(l.ordersFormInvalidFields);
+      if (_currency != 'TRY' && _fxRate <= 0) return _scrollTo(_fxKey);
+      for (final it in _items) {
+        if (_lineError(it)) return _scrollTo(it.cardKey);
+      }
+      return;
     }
     bool validItem(_ItemRow it) => it.qty > 0 && it.productId != null;
     final groups =
         _groups.where((g) => g.lines.isNotEmpty && g.count > 0).toList();
     if (!_items.any(validItem) && groups.isEmpty) {
-      return _snack('En az bir ürün ya da paket ekle');
+      _snack(l.ordersFormNoLines);
+      return _scrollTo(_productsKey);
     }
-    if (_currency != 'TRY' && _fxRate <= 0) return _snack('Kur girin');
+    if (_currency != 'TRY' && _fxRate <= 0) {
+      _snack(l.ordersFormEnterRate);
+      return _scrollTo(_fxKey);
+    }
     if (_groups.any((g) => g.lines.isEmpty)) {
-      return _snack('İçeriği boş paketi kaldır');
+      _snack(l.ordersFormRemoveEmptyBundle);
+      return _scrollTo(_productsKey);
     }
     final planErr = _paymentPlan.error;
-    if (planErr != null) return _snack(planErr);
+    if (planErr != null) {
+      _snack(planErr);
+      return _scrollTo(_planKey);
+    }
 
     final body = <String, dynamic>{
       'customer_id': _customerId,
-      if (_contacts.isNotEmpty) 'contact_id': _contacts[_ci]['id'],
       'direction': _direction,
       'currency': _currency,
       if (_currency != 'TRY') 'fx_rate_to_try': _fxRate,
       'order_date': _iso(_orderDate),
       'status': _status,
-      if (_noteOpen && _notes.text.trim().isNotEmpty)
-        'notes': _notes.text.trim(),
       'contract_template_id': _direction == 'sale' ? _contractId : null,
       // Kalemler gösterim sırasıyla (tekliler, sonra paketler); paket
       // bileşenleri group_key ile bağlanır.
@@ -996,17 +1118,28 @@ class _OrderFormPageState extends State<OrderFormPage> {
           {'seq': p.no, 'due_date': _iso(p.due), 'amount': p.amount},
       ],
     };
+    // Duzenlemede bos birakilan kisi/aciklama temizlensin diye null gider.
+    putValue(body, 'contact_id', _contactId, editing: _isEdit);
+    putText(body, 'notes', _noteOpen ? _notes.text : '', editing: _isEdit);
 
     setState(() => _submitting = true);
     try {
       if (_isEdit) {
         await _repo.update(widget.id!, body);
         if (!mounted) return;
-        _snack('Teklif güncellendi');
+        setState(() => _saved = true);
+        _toast(l.ordersFormOfferUpdated);
         context.goOrderDetail(widget.id!);
       } else {
-        await _repo.create(body);
-        if (mounted) context.goOrders();
+        final created = await _repo.create(body);
+        if (!mounted) return;
+        setState(() => _saved = true);
+        // Yeni teklifin detayina: kullanici oradan imzaya gonderebilir.
+        _toast(_direction == 'purchase'
+            ? l.ordersFormOrderCreated
+            : l.ordersFormOfferCreated);
+        final id = '${created['id'] ?? ''}';
+        id.isEmpty ? context.goOrders() : context.goOrderDetail(id);
       }
     } catch (e) {
       if (mounted) {
@@ -1018,25 +1151,38 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   // ---------- build ----------
 
+  /// Satirin alanlarindan biri gecersiz mi (kaydirma hedefi icin).
+  bool _lineError(_ItemRow it) =>
+      percentText(it.discC.text) != null ||
+      amountText(it.qtyC.text) != null ||
+      amountText(it.discQtyC.text) != null;
+
   @override
   Widget build(BuildContext context) {
+    final wide = isWide(context);
+    final Widget body;
     if (_loading) {
-      return isWide(context)
-          ? const Center(child: CircularProgressIndicator())
-          : const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    if (isWide(context)) {
-      return Column(children: [
-        _webHeader(context),
-        Expanded(
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_loadError != null) {
+      // Taslak yuklenemezse form acilmaz (bos form taslagin ustune yazabilir).
+      body = Padding(
+        padding: const EdgeInsets.all(24),
+        child: HanioError(message: _loadError, onRetry: _load),
+      );
+    } else {
+      body = UnsavedChangesGuard(
+        dirty: _dirty,
+        child: Form(
+          key: _formKey,
           child: Column(children: [
+            if (wide) _webHeader(context),
             Expanded(child: _formList(context)),
             _footer(context),
           ]),
         ),
-      ]);
+      );
     }
-    return Scaffold(body: _formList(context));
+    return wide ? body : Scaffold(body: body);
   }
 
   Widget _webHeader(BuildContext context) {
@@ -1050,42 +1196,37 @@ class _OrderFormPageState extends State<OrderFormPage> {
       child: Row(children: [
         Text(
             _isEdit
-                ? 'Teklifi düzenle'
+                ? context.l10n.ordersFormEditTitle
                 : (_direction == 'purchase'
-                    ? 'Yeni alış siparişi'
-                    : 'Yeni satış siparişi'),
-            style: TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+                    ? context.l10n.ordersFormNewPurchaseTitle
+                    : context.l10n.ordersFormNewSaleTitle),
+            style: context.type.kpi),
         const Spacer(),
-        IconButton(icon: Icon(Icons.close, color: p.ink3), onPressed: _close),
+        IconButton(
+            tooltip: context.l10n.commonCancelForm,
+            icon: Icon(Icons.close, color: p.ink3),
+            onPressed: _close),
       ]),
     );
   }
 
   Widget _footer(BuildContext context) {
-    final p = context.palette;
     return HanioBottomBar(
+      key: _barKey,
       child: Row(children: [
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Genel toplam', style: TextStyle(color: p.ink3, fontSize: 12)),
-            Text(money(_grand, currency: _currency),
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Text(context.l10n.ordersGrandTotal, style: context.type.caption),
+            Text(money(_grand, currency: _currency), style: context.type.kpi),
           ]),
         ),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: _submitting
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
-        ),
+        TextButton(
+            onPressed: _submitting ? null : _close,
+            child: Text(context.l10n.commonCancelForm)),
+        const SizedBox(width: 6),
+        HanioButton(context.l10n.commonSave,
+            loading: _submitting, onPressed: _submit),
       ]),
     );
   }
@@ -1093,8 +1234,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
   // ---------- form gövdesi ----------
 
   Widget _formList(BuildContext context) {
+    final l = context.l10n;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+      // Alt bosluk HanioBottomBar'da (hub dahil) birakilir.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Center(
           child: ConstrainedBox(
@@ -1105,45 +1248,39 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   // İşlem türü: Satış / Alış
                   Row(children: [
                     _dirButton(
-                        icon: Icons.trending_up, label: 'Satış', value: 'sale'),
+                        icon: Icons.trending_up,
+                        label: l.ordersDirectionSale,
+                        value: 'sale'),
                     const SizedBox(width: 8),
                     _dirButton(
                         icon: Icons.trending_down,
-                        label: 'Alış',
+                        label: l.ordersDirectionPurchase,
                         value: 'purchase'),
                   ]),
                   const SizedBox(height: 14),
 
                   // Partner
-                  _labeled(
-                    _direction == 'purchase' ? 'Tedarikçi' : 'Müşteri',
-                    _dropdown<String>(
-                      value: _customerId,
-                      hint: 'Seçin…',
-                      items: [
-                        for (final m in _dirPartners)
-                          DropdownMenuItem(
-                            value: m['id'].toString(),
-                            child: Text((m['name'] ?? '').toString(),
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                      ],
-                      onChanged: _onPartner,
-                    ),
+                  KeyedSubtree(
+                    key: _partnerKey,
+                    child: _labeled(
+                        _direction == 'purchase'
+                            ? l.ordersFormSupplier
+                            : l.ordersCustomer,
+                        _partnerField()),
                   ),
                   const SizedBox(height: 12),
 
                   // Yetkili kişi
-                  _labeled('Yetkili kişi', _contactField()),
+                  _labeled(l.ordersFormContact, _contactField()),
                   const SizedBox(height: 12),
 
                   // Tarih
-                  _labeled('Tarih', _dateField()),
+                  _labeled(l.ordersFormDate, _dateField()),
                   const SizedBox(height: 18),
 
                   // Ürünler başlığı + döviz seçimi
                   Row(children: [
-                    Expanded(child: _sectionLabel('Ürünler')),
+                    Expanded(child: _sectionLabel(l.ordersFormProducts)),
                     _curButton('TRY'),
                     const SizedBox(width: 6),
                     _curButton('USD'),
@@ -1154,17 +1291,26 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   // Kur alanı (yalnız döviz seçiliyse)
                   if (_currency != 'TRY') ...[
                     const SizedBox(height: 12),
-                    _labeled(
-                        'Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
+                    KeyedSubtree(
+                      key: _fxKey,
+                      child: _labeled(
+                          l.ordersFormRateLabel(_currency),
+                          _numField(_fxC, l.ordersFormRate,
+                              validator: (v) =>
+                                  _currency == 'TRY' || (parseNum(v) ?? 0) > 0
+                                      ? null
+                                      : l.ordersFormEnterRate)),
+                    ),
                     if (_fxRate > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Text('TRY karşılığı: ${money(_grand * _fxRate)}',
-                            style: TextStyle(
-                                fontSize: 12, color: context.palette.ink3)),
+                        child: Text(
+                            l.ordersFormTryEquivalent(
+                                money(_grand * _fxRate, currency: 'TRY')),
+                            style: context.type.caption),
                       ),
                   ],
-                  const SizedBox(height: 12),
+                  SizedBox(key: _productsKey, height: 12),
 
                   if (_lines.isEmpty) _emptyProducts(),
                   // ObjectKey: satır eklenip/çıkınca dropdown durumları yanlış kalemde kalmasın.
@@ -1192,28 +1338,28 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   const SizedBox(height: 18),
 
                   // Ödeme planı
-                  _sectionLabel('Ödeme planı'),
+                  _sectionLabel(l.ordersFormPaymentPlan),
                   const SizedBox(height: 10),
                   Row(children: [
                     _payButton(
                         icon: Icons.account_balance_wallet_outlined,
-                        label: 'Tek çekim',
+                        label: l.ordersFormSinglePayment,
                         value: 'tek'),
                     const SizedBox(width: 8),
                     _payButton(
                         icon: Icons.event_repeat_outlined,
-                        label: 'Vadeli',
+                        label: l.ordersFormInstallmentsMode,
                         value: 'vadeli'),
                   ]),
                   if (_pay == 'vadeli') ...[
                     const SizedBox(height: 12),
-                    _labeled('Taksit sayısı', _installmentField()),
+                    _labeled(l.ordersFormInstallmentCount, _installmentField()),
                     const SizedBox(height: 10),
                     _installmentChips(),
                   ],
                   const SizedBox(height: 12),
                   _labeled(
-                    _pay == 'vadeli' ? 'İlk ödeme tarihi' : 'Ödeme tarihi',
+                    _pay == 'vadeli' ? l.ordersFormFirstDue : l.ordersFormDue,
                     _dueField(_paymentPlan.effectiveFirstDue, () async {
                       final d = await _pickDay(_paymentPlan.effectiveFirstDue);
                       if (d != null) {
@@ -1228,31 +1374,27 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   if (_pay == 'vadeli')
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                          'Sonraki taksitler her ay aynı güne düşer. Tarih ve tutarları aşağıdan tek tek değiştirebilirsin.',
-                          style: TextStyle(
-                              fontSize: 11.5, color: context.palette.ink3)),
+                      child: Text(l.ordersFormInstallmentHint,
+                          style: context.type.caption),
                     ),
                   const SizedBox(height: 14),
 
                   // Ödeme takvimi
                   Row(children: [
                     Expanded(
-                      child: Text('Ödeme takvimi',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: context.palette.ink3)),
+                      child: Text(l.ordersFormSchedule,
+                          style: context.type.caption
+                              .copyWith(fontWeight: FontWeight.w700)),
                     ),
                     if (_dueOverrides.isNotEmpty || _amountOverrides.isNotEmpty)
                       TextButton.icon(
                         onPressed: () => setState(_resetPlanEdits),
                         icon: const Icon(Icons.restart_alt, size: 16),
-                        label: const Text('Sıfırla'),
+                        label: Text(l.ordersFormReset),
                       ),
                   ]),
                   const SizedBox(height: 8),
-                  _planList(),
+                  KeyedSubtree(key: _planKey, child: _planList()),
                   const SizedBox(height: 16),
 
                   // Sözleşme (yalnız satış teklifi)
@@ -1263,16 +1405,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
                   // Açıklama (aç/kapa)
                   _noteSection(),
-
-                  // Mobil aksiyon: İptal / Kaydet
-                  if (!isWide(context)) ...[
-                    const SizedBox(height: 18),
-                    Row(children: [
-                      Expanded(child: _cancelButton()),
-                      const SizedBox(width: 10),
-                      Expanded(child: _saveButton()),
-                    ]),
-                  ],
                 ]),
           ),
         ),
@@ -1282,36 +1414,95 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   // ---------- alt widget'lar ----------
 
-  Widget _dirButton(
-      {required IconData icon, required String label, required String value}) {
-    final p = context.palette;
-    final sel = _direction == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => _setDirection(value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          decoration: BoxDecoration(
-            color: sel ? p.primary : p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: sel ? p.primary : p.line2),
+  /// Dokunulabilir secim kutusu (GestureDetector yerine): InkWell geri
+  /// bildirimi, ekran okuyucu icin dugme/secili bilgisi ve >= 44 dp hedef.
+  Widget _tapBox({
+    required VoidCallback? onTap,
+    required Widget child,
+    required Color color,
+    Color? border,
+    bool? selected,
+    double radius = 12,
+    bool expand = false,
+    EdgeInsets padding = const EdgeInsets.symmetric(horizontal: 14),
+  }) {
+    final r = BorderRadius.circular(radius);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: color,
+        borderRadius: r,
+        child: InkWell(
+          borderRadius: r,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: r,
+              border: border == null ? null : Border.all(color: border),
+            ),
+            child: Center(widthFactor: expand ? null : 1, child: child),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 17, color: sel ? Colors.white : p.ink2),
-            const SizedBox(width: 8),
-            Text(label,
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: sel ? Colors.white : p.ink2)),
-          ]),
         ),
       ),
     );
   }
 
+  Widget _dirButton(
+      {required IconData icon, required String label, required String value}) {
+    final p = context.palette;
+    final sel = _direction == value;
+    return Expanded(
+      child: _tapBox(
+        onTap: () => _setDirection(value),
+        selected: sel,
+        expand: true,
+        color: sel ? p.primary : p.surface,
+        border: sel ? p.primary : p.line2,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 17, color: sel ? p.onPrimary : p.ink2),
+          const SizedBox(width: 8),
+          Text(label,
+              style: context.type.body.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: sel ? p.onPrimary : p.ink2)),
+        ]),
+      ),
+    );
+  }
+
+  /// Sunucuda aramali partner secici; yone gore musteri/tedarikci listeler.
+  Widget _partnerField() {
+    final p = context.palette;
+    final purchase = _direction == 'purchase';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      PartnerPickerField(
+        name: _customerId == null
+            ? null
+            : (_customerName.isEmpty
+                ? context.l10n.ordersFormSavedPartner
+                : _customerName),
+        title: purchase
+            ? context.l10n.ordersFormPickSupplier
+            : context.l10n.ordersFormPickCustomer,
+        search: (q) => _repo.searchPartners(q,
+            role: purchase ? 'supplier' : 'customer', activeOnly: true),
+        onPicked: _onPartner,
+      ),
+      if (_partnerError != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6, left: 4),
+          child: Text(_partnerError!,
+              style: context.type.caption.copyWith(color: p.danger)),
+        ),
+    ]);
+  }
+
   Widget _contactField() {
     final p = context.palette;
+    final l = context.l10n;
     if (_customerId == null) {
       return Container(
         width: double.infinity,
@@ -1320,8 +1511,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           borderRadius: BorderRadius.circular(11),
           border: Border.all(color: p.line2, style: BorderStyle.solid),
         ),
-        child: Text('Önce firma seçin',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text(l.ordersFormPickCompanyFirst,
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
     if (_contactsLoading) {
@@ -1338,9 +1529,21 @@ class _OrderFormPageState extends State<OrderFormPage> {
               width: 15,
               child: CircularProgressIndicator(strokeWidth: 2, color: p.ink3)),
           const SizedBox(width: 10),
-          Text('Yükleniyor…', style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text(l.ordersFormLoading,
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ]),
       );
+    }
+    if (_contactsError != null) {
+      return Row(children: [
+        Expanded(
+          child: Text(l.ordersFormContactsError('$_contactsError'),
+              style: context.type.bodySm.copyWith(color: p.danger)),
+        ),
+        TextButton(
+            onPressed: () => _loadContacts(_customerId!),
+            child: Text(l.commonRetry)),
+      ]);
     }
     if (_contacts.isEmpty) {
       return Container(
@@ -1350,21 +1553,30 @@ class _OrderFormPageState extends State<OrderFormPage> {
           borderRadius: BorderRadius.circular(11),
           border: Border.all(color: p.line2),
         ),
-        child: Text('Kayıtlı yetkili yok',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text(l.ordersFormNoContacts,
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
-    return _dropdown<int>(
-      value: _ci,
-      items: [
-        for (var i = 0; i < _contacts.length; i++)
+    // '' = Belirtilmedi (yetkili secmeden de teklif kaydedilebilir).
+    return KeyedSubtree(
+      key: ValueKey('ct-$_customerId-${_contacts.length}-$_contactId'),
+      child: _dropdown<String>(
+        value: _contactId ?? '',
+        items: [
           DropdownMenuItem(
-            value: i,
-            child: Text(_contactLabel(_contacts[i]),
-                overflow: TextOverflow.ellipsis),
+            value: '',
+            child: Text(l.ordersDeliverNotSpecified,
+                style: TextStyle(color: p.ink3)),
           ),
-      ],
-      onChanged: (v) => setState(() => _contactIdx = v ?? 0),
+          for (final c in _contacts)
+            DropdownMenuItem(
+              value: '${c['id']}',
+              child: Text(_contactLabel(c), overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) =>
+            setState(() => _contactId = (v == null || v.isEmpty) ? null : v),
+      ),
     );
   }
 
@@ -1388,8 +1600,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         ),
         child: Row(children: [
           Expanded(
-            child: Text(_planDate(_orderDate),
-                style: TextStyle(fontSize: 14, color: p.onSurface)),
+            child: Text(_planDate(_orderDate), style: context.type.body),
           ),
           Icon(Icons.calendar_today_outlined, size: 17, color: p.ink3),
         ]),
@@ -1400,22 +1611,35 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _curButton(String c) {
     final p = context.palette;
     final sel = _currency == c;
-    return GestureDetector(
-      onTap: () => _onCurrency(c),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: sel ? p.primaryTint : p.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: sel ? p.primary : p.line2),
-        ),
+    return _tapBox(
+        onTap: () => _onCurrency(c),
+        selected: sel,
+        radius: 10,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        color: sel ? p.primaryTint : p.surface,
+        border: sel ? p.primary : p.line2,
         child: Text(c,
-            style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: sel ? p.primaryInk : p.ink2)),
+            style: context.type.label.copyWith(fontWeight: FontWeight.w800)));
+  }
+
+  /// Kalem/paket kaldirma: hemen kalkar, SnackBar'daki "Geri al" ile doner.
+  void _removeLine(Object e, String message) {
+    final at = _lines.indexOf(e);
+    if (at < 0) return;
+    setState(() => _lines.removeAt(at));
+    _trash.add(e);
+    final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    m.showSnackBar(_bar(
+      message,
+      action: SnackBarAction(
+        label: context.l10n.commonUndo,
+        onPressed: () {
+          if (!mounted || _lines.contains(e)) return;
+          _trash.remove(e);
+          setState(() => _lines.insert(at.clamp(0, _lines.length), e));
+        },
       ),
-    );
+    ));
   }
 
   Widget _emptyProducts() {
@@ -1428,17 +1652,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: p.line2),
       ),
-      child: Text('Henüz ürün eklenmedi',
-          style: TextStyle(fontSize: 13, color: p.ink3)),
+      child: Text(context.l10n.ordersFormNoProducts,
+          style: context.type.bodySm.copyWith(color: p.ink3)),
     );
   }
 
   Widget _itemCard(_ItemRow row) {
     final p = context.palette;
+    final l = context.l10n;
     final hasProduct = row.productId != null;
     final campaign = _campaign(row);
     final hasCampaign = hasProduct && campaign > 0;
     return Container(
+      key: row.cardKey,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1455,23 +1681,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
             _campaignBadge(campaign),
           ],
           if (_lines.length > 1) ...[
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => setState(() {
-                _lines.remove(row);
-                row.dispose();
-              }),
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: p.line2),
-                ),
-                child: Icon(Icons.delete_outline, size: 18, color: p.ink3),
-              ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: l.ordersFormRemoveLine,
+              onPressed: () => _removeLine(row, l.ordersFormLineRemoved),
+              icon: Icon(Icons.delete_outline, size: 20, color: p.ink3),
             ),
           ],
         ]),
@@ -1479,29 +1693,23 @@ class _OrderFormPageState extends State<OrderFormPage> {
         if (hasProduct) ...[
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Birim fiyat',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    color: p.ink3,
-                    fontWeight: FontWeight.w600)),
+            Text(l.ordersFormUnitPrice,
+                style: context.type.label
+                    .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
             Row(children: [
               if (hasCampaign)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     money(_unit(row), currency: _currency),
-                    style: TextStyle(
-                        fontSize: 13,
+                    style: context.type.bodySm.copyWith(
                         color: p.ink3,
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.lineThrough),
                   ),
                 ),
               Text(money(_discountedUnit(row), currency: _currency),
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.button),
             ]),
           ]),
         ],
@@ -1510,26 +1718,31 @@ class _OrderFormPageState extends State<OrderFormPage> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
               child: _labeledSm(
-                  'Miktar', _numField(row.qtyC, 'Miktar', dense: true))),
+                  l.ordersQuantity,
+                  _numField(row.qtyC, l.ordersQuantity,
+                      dense: true, validator: (v) => amountText(v)))),
           const SizedBox(width: 10),
           Expanded(
               child: _labeledSm(
-                  'İskonto (%)', _numField(row.discC, '0', dense: true))),
+                  l.ordersFormDiscount,
+                  _numField(row.discC, '0',
+                      dense: true, validator: (v) => percentText(v)))),
           const SizedBox(width: 10),
           Expanded(
-              child: _labeledSm('İskontolu adet',
-                  _numField(row.discQtyC, 'Tümü', dense: true))),
+              child: _labeledSm(
+                  l.ordersFormDiscountQty,
+                  _numField(row.discQtyC, l.ordersFormDiscountQtyHint,
+                      dense: true, validator: (v) => amountText(v)))),
         ]),
         if (row.partialDisc) ...[
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '${qty(row.qty)} adetin ${qty(row.discQty)} tanesine %${qty(row.lineDisc)} iskonto',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  color: p.accentInk,
-                  fontWeight: FontWeight.w600),
+              l.ordersFormPartialDiscount(
+                  qty(row.qty), qty(row.discQty), qty(row.lineDisc)),
+              style: context.type.caption
+                  .copyWith(color: p.accentInk, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -1541,12 +1754,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               BoxDecoration(border: Border(top: BorderSide(color: p.line))),
           child:
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Satır tutarı', style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text(l.ordersFormLineTotal, style: context.type.caption),
             Text(money(_base(row) + _tax(row), currency: _currency),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: p.onSurface)),
+                style: context.type.title),
           ]),
         ),
       ]),
@@ -1574,10 +1784,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              has ? name : 'Ürün ara veya seç',
+              has ? name : context.l10n.ordersFormSearchProduct,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: has ? p.onSurface : p.ink3),
+              style:
+                  context.type.body.copyWith(color: has ? p.onSurface : p.ink3),
             ),
           ),
           Icon(Icons.expand_more, size: 20, color: p.ink3),
@@ -1595,73 +1806,66 @@ class _OrderFormPageState extends State<OrderFormPage> {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.sell_outlined, size: 12, color: p.accentInk),
         const SizedBox(width: 4),
-        Text('%${qty(rate)} kampanya',
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: p.accentInk)),
+        Text(context.l10n.ordersFormCampaign(qty(rate)),
+            style: context.type.micro
+                .copyWith(fontWeight: FontWeight.w800, color: p.accentInk)),
       ]),
     );
   }
 
   Widget _addProductButton() {
     final p = context.palette;
-    return GestureDetector(
+    return _tapBox(
       onTap: _pickProducts,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: p.primaryTint, borderRadius: BorderRadius.circular(11)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.add, size: 16, color: p.primaryInk),
-          const SizedBox(width: 7),
-          Text('Ürün ekle',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: p.primaryInk)),
-        ]),
-      ),
+      expand: true,
+      radius: 11,
+      color: p.primaryTint,
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(Icons.add, size: 16, color: p.primaryInk),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(context.l10n.ordersFormAddProduct,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w800, color: p.primaryInk)),
+        ),
+      ]),
     );
   }
 
   Widget _addBundleButton() {
     final p = context.palette;
-    return GestureDetector(
+    return _tapBox(
       onTap: _addBundle,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: p.accentBg, borderRadius: BorderRadius.circular(11)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.inventory_2_outlined, size: 16, color: p.accentInk),
-          const SizedBox(width: 7),
-          Text('Paket ekle',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: p.accentInk)),
-        ]),
-      ),
+      expand: true,
+      radius: 11,
+      color: p.accentBg,
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(Icons.inventory_2_outlined, size: 16, color: p.accentInk),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(context.l10n.ordersFormAddBundle,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w800, color: p.accentInk)),
+        ),
+      ]),
     );
   }
 
   Widget _barcodeButton() {
     final p = context.palette;
     return Tooltip(
-      message: 'Barkod ile ekle',
-      child: GestureDetector(
-        onTap: _scanBarcode,
-        child: Container(
-          width: 46,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: p.line2),
-          ),
-          child: Icon(Icons.qr_code_scanner, size: 17, color: p.ink2),
+      message: context.l10n.ordersFormAddByBarcode,
+      child: Semantics(
+        label: context.l10n.ordersFormAddByBarcode,
+        child: _tapBox(
+          onTap: _scanBarcode,
+          radius: 11,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          color: p.surface,
+          border: p.line2,
+          child: Icon(Icons.qr_code_scanner, size: 18, color: p.ink2),
         ),
       ),
     );
@@ -1671,17 +1875,18 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Widget _groupCard(_BundleGroup g) {
     final p = context.palette;
+    final l = context.l10n;
     final list = _groupList(g);
     final price = _groupPrice(g);
     final saving = list > 0 ? (1 - price / list) * 100 : 0.0;
     final total = _groupBase(g) + _groupTax(g);
 
     String priceNote() {
-      if (g.overridePrice != null) return 'Elle girildi';
+      if (g.overridePrice != null) return l.ordersFormPriceManual;
       if (g.linesEdited && g.ratio != null) {
-        return 'İçerik değişti, paket indirim oranı korunuyor';
+        return l.ordersFormPriceRatioKept;
       }
-      return 'Paket fiyatı';
+      return l.ordersFormBundlePrice;
     }
 
     return Container(
@@ -1714,43 +1919,40 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     Text(g.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: p.onSurface)),
+                        style: context.type.button),
                     const SizedBox(height: 2),
                     Wrap(
                         spacing: 6,
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('Paket · ${g.lines.length} ürün',
-                              style: TextStyle(
-                                  fontSize: 11.5,
+                          Text(l.ordersFormBundleCount(g.lines.length),
+                              style: context.type.caption.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: p.accentInk)),
                           if (g.customized)
-                            _tinyBadge('Özelleştirildi', p.surface, p.ink2),
+                            _tinyBadge(
+                                l.ordersFormCustomized, p.surface, p.ink2),
                         ]),
                   ]),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Paket işlemleri',
+              tooltip: l.ordersFormBundleActions,
               icon: Icon(Icons.more_vert, color: p.ink2),
               color: p.surface,
               onSelected: (v) {
                 if (v == 'dissolve') _dissolveGroup(g);
-                if (v == 'remove') _removeGroup(g);
+                if (v == 'remove') _removeLine(g, l.ordersFormBundleRemoved);
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'dissolve',
                   child: ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.call_split, size: 20),
-                    title: Text('Paketi çöz'),
-                    subtitle: Text('Ürünler ayrı kalem olur'),
+                    leading: const Icon(Icons.call_split, size: 20),
+                    title: Text(l.ordersFormDissolve),
+                    subtitle: Text(l.ordersFormDissolveHint),
                   ),
                 ),
                 PopupMenuItem(
@@ -1760,7 +1962,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     contentPadding: EdgeInsets.zero,
                     leading:
                         Icon(Icons.delete_outline, size: 20, color: p.danger),
-                    title: Text('Paketi kaldır',
+                    title: Text(l.ordersFormRemoveBundle,
                         style: TextStyle(color: p.danger)),
                   ),
                 ),
@@ -1772,12 +1974,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _labeledSm(
-              'Paket adedi',
+              l.ordersFormBundleQty,
               _stepper(
                 g.count,
                 onChanged: (v) => setState(() => g.count = v),
                 onTap: () async {
-                  final v = await _askNumber('Paket adedi', g.count);
+                  final v = await _askNumber(l.ordersFormBundleQty, g.count);
                   if (v != null) setState(() => g.count = v);
                 },
               ),
@@ -1786,28 +1988,24 @@ class _OrderFormPageState extends State<OrderFormPage> {
             Expanded(
               child: _labeledSm(
                 g.vat == VatMode.incl
-                    ? 'Paket fiyatı (KDV dahil)'
-                    : 'Paket fiyatı (KDV hariç)',
+                    ? l.ordersFormBundlePriceIncl
+                    : l.ordersFormBundlePriceExcl,
                 TextField(
                   controller: g.priceC,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
                   onChanged: (t) => _groupSetPrice(g, t),
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700),
                   decoration: _inputDec(
                           money(g.vat == VatMode.incl
                               ? vatInclusive(price, _groupVatRate(g))
                               : price),
                           fill: p.surface)
                       .copyWith(
-                    hintStyle: TextStyle(
-                        color: p.onSurface,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700),
+                    hintStyle:
+                        context.type.body.copyWith(fontWeight: FontWeight.w700),
                     suffixText: _currency,
                   ),
                 ),
@@ -1823,11 +2021,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
             Expanded(
               child: Text(
                 g.vat == VatMode.incl
-                    ? 'KDV hariç ${money(price, currency: _currency)} kaydedilir'
-                    : 'KDV dahil ${money(vatInclusive(price, _groupVatRate(g)), currency: _currency)}',
-                style: TextStyle(
-                    fontSize: 11.5,
-                    color: g.vat == VatMode.incl ? p.primaryInk : p.ink3),
+                    ? l.ordersFormExclSaved(money(price, currency: _currency))
+                    : l.ordersFormInclAmount(money(
+                        vatInclusive(price, _groupVatRate(g)),
+                        currency: _currency)),
+                style: context.type.caption,
               ),
             ),
           ]),
@@ -1837,15 +2035,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
           child: Row(children: [
             Expanded(
               child: Text(
-                '${priceNote()} · Liste ${money(list, currency: _currency)}',
-                style: TextStyle(fontSize: 11.5, color: p.ink3),
+                l.ordersFormPriceNote(
+                    priceNote(), money(list, currency: _currency)),
+                style: context.type.caption,
               ),
             ),
             if (saving.abs() >= 0.05)
               _tinyBadge(
                 saving > 0
-                    ? '%${qty(double.parse(saving.toStringAsFixed(1)))} avantaj'
-                    : 'Liste üzeri',
+                    ? l.ordersFormSaving(
+                        qty(double.parse(saving.toStringAsFixed(1))))
+                    : l.ordersFormAboveList,
                 saving > 0 ? p.primaryTint : p.dangerBg,
                 saving > 0 ? p.primaryInk : p.danger,
               ),
@@ -1858,35 +2058,36 @@ class _OrderFormPageState extends State<OrderFormPage> {
               padding: const EdgeInsets.only(left: 6),
               child: TextButton(
                   onPressed: () => _groupResetPrice(g),
-                  child: const Text('Paket fiyatına dön')),
+                  child: Text(l.ordersFormResetBundlePrice)),
             ),
           ),
         // İçerik aç/kapa
         InkWell(
           onTap: () => setState(() => g.expanded = !g.expanded),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(children: [
               Icon(g.expanded ? Icons.expand_less : Icons.expand_more,
                   size: 20, color: p.primary),
               const SizedBox(width: 6),
-              Text(g.expanded ? 'İçeriği gizle' : 'İçeriği göster ve düzenle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: p.primary)),
+              Text(
+                  g.expanded
+                      ? l.ordersFormHideContents
+                      : l.ordersFormShowContents,
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w800, color: p.primary)),
               const Spacer(),
               if (!g.expanded)
                 Flexible(
                   flex: 2,
                   child: Text(
                     g.lines
-                        .map((l) => '${qty(l.perPackage * g.count)}× ${l.name}')
+                        .map((e) => '${qty(e.perPackage * g.count)}× ${e.name}')
                         .join(', '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 11.5, color: p.ink3),
+                    style: context.type.caption,
                   ),
                 ),
             ]),
@@ -1901,12 +2102,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               BoxDecoration(border: Border(top: BorderSide(color: p.line))),
           child:
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Paket tutarı', style: TextStyle(fontSize: 12, color: p.ink3)),
-            Text(money(total, currency: _currency),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: p.onSurface)),
+            Text(l.ordersFormBundleTotal, style: context.type.caption),
+            Text(money(total, currency: _currency), style: context.type.title),
           ]),
         ),
       ]),
@@ -1915,6 +2112,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Widget _groupLines(_BundleGroup g) {
     final p = context.palette;
+    final t = context.l10n;
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       decoration: BoxDecoration(
@@ -1942,8 +2140,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           child: Text(g.lines[i].name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
+                              style: context.type.bodySm.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: p.onSurface)),
                         ),
@@ -1952,8 +2149,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       Text(
                         g.count == 1
                             ? '${money(_lineUnit(g.lines[i]), currency: _currency)} / ${g.lines[i].unit}'
-                            : 'Paket başına · toplam ${qty(g.lines[i].perPackage * g.count)} ${g.lines[i].unit}',
-                        style: TextStyle(fontSize: 11.5, color: p.ink3),
+                            : t.ordersFormPerPackage(
+                                qty(g.lines[i].perPackage * g.count),
+                                g.lines[i].unit),
+                        style: context.type.caption,
                       ),
                     ]),
               ),
@@ -1970,8 +2169,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               ),
               IconButton(
                 tooltip: g.lines.length > 1
-                    ? 'Paketten çıkar'
-                    : 'Son ürün; paketi menüden kaldır',
+                    ? t.ordersFormRemoveFromBundle
+                    : t.ordersFormLastLine,
                 visualDensity: VisualDensity.compact,
                 icon: Icon(Icons.close,
                     size: 17, color: g.lines.length > 1 ? p.ink3 : p.line2),
@@ -1985,13 +2184,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
           TextButton.icon(
             onPressed: () => _groupAddProducts(g),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Pakete ürün ekle'),
+            label: Text(t.ordersFormAddToBundle),
           ),
           if (_direction == 'sale')
             TextButton.icon(
               onPressed: () => _groupAddCategories(g),
               icon: const Icon(Icons.category_outlined, size: 18),
-              label: const Text('Kategori ekle'),
+              label: Text(t.ordersFormAddCategory),
             ),
         ]),
       ]),
@@ -2001,13 +2200,18 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _stepper(double value,
       {required ValueChanged<double> onChanged, VoidCallback? onTap}) {
     final p = context.palette;
-    Widget btn(IconData ic, VoidCallback? on) => InkWell(
-          onTap: on,
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-              width: 32,
-              height: 34,
-              child: Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+    // Dokunma hedefi >= 44 dp; ikon-yalniz dugme tooltip tasir.
+    Widget btn(IconData ic, String tip, VoidCallback? on) => Tooltip(
+          message: tip,
+          child: InkWell(
+            onTap: on,
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+                width: 44,
+                height: 44,
+                child:
+                    Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+          ),
         );
     return Container(
       decoration: BoxDecoration(
@@ -2016,7 +2220,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        btn(Icons.remove, value > 1 ? () => onChanged(value - 1) : null),
+        btn(Icons.remove, context.l10n.ordersFormDecrease,
+            value > 1 ? () => onChanged(value - 1) : null),
         InkWell(
           onTap: onTap,
           child: Container(
@@ -2024,13 +2229,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(qty(value),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           ),
         ),
-        btn(Icons.add, () => onChanged(value + 1)),
+        btn(Icons.add, context.l10n.ordersFormIncrease,
+            () => onChanged(value + 1)),
       ]),
     );
   }
@@ -2040,8 +2244,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 10.5, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.micro
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   Widget _totalsCard() {
@@ -2055,28 +2259,35 @@ class _OrderFormPageState extends State<OrderFormPage> {
       ),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(children: [
-        _totRow('Ara toplam', _subtotal),
+        _totRow(context.l10n.ordersSubtotal, _subtotal),
         const SizedBox(height: 6),
-        _totRow('KDV', _taxTotal),
+        _totRow(context.l10n.ordersVat, _taxTotal),
         Divider(color: p.line, height: 20),
-        _totRow('Genel toplam', _grand, bold: true),
+        _totRow(context.l10n.ordersGrandTotal, _grand, bold: true),
       ]),
     );
   }
 
   Widget _totRow(String label, double value, {bool bold = false}) {
     final p = context.palette;
+    // Buyuk tutar + dar ekranda tutar kucultulerek sigdirilir (tasma yok).
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Text(label,
-          style: TextStyle(
-              color: bold ? p.onSurface : p.ink3,
-              fontSize: bold ? 14.5 : 13.5,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w400)),
-      Text(money(value, currency: _currency),
-          style: TextStyle(
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
-              fontSize: bold ? 19 : 14,
-              color: bold ? p.primaryInk : p.onSurface)),
+          style: bold
+              ? context.type.button
+              : context.type.bodySm.copyWith(color: p.ink3)),
+      const SizedBox(width: 12),
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text(money(value, currency: _currency),
+              style: bold
+                  ? context.type.headline
+                      .copyWith(letterSpacing: 0, color: p.primaryInk)
+                  : context.type.body.copyWith(fontWeight: FontWeight.w700)),
+        ),
+      ),
     ]);
   }
 
@@ -2085,41 +2296,33 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final p = context.palette;
     final sel = _pay == value;
     return Expanded(
-      child: GestureDetector(
+      child: _tapBox(
         onTap: () => setState(() {
           if (_pay == value) return;
           _pay = value;
           _resetPlanEdits(firstDue: true); // tek: siparis gunu, vadeli: +1 ay
         }),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: sel ? p.primary : p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: sel ? p.primary : p.line2),
-          ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 16, color: sel ? Colors.white : p.ink2),
-            const SizedBox(width: 7),
-            Text(label,
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    color: sel ? Colors.white : p.ink2)),
-          ]),
-        ),
+        selected: sel,
+        expand: true,
+        color: sel ? p.primary : p.surface,
+        border: sel ? p.primary : p.line2,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 16, color: sel ? p.onPrimary : p.ink2),
+          const SizedBox(width: 7),
+          Text(label,
+              style: context.type.bodySm.copyWith(fontWeight: FontWeight.w800)),
+        ]),
       ),
     );
   }
 
   Widget _installmentField() {
-    final p = context.palette;
     return TextField(
       controller: _instC,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: TextStyle(fontSize: 14, color: p.onSurface),
-      decoration: _inputDec('Taksit sayısı'),
+      style: context.type.body,
+      decoration: _inputDec(context.l10n.ordersFormInstallmentCount),
       onChanged: (v) => setState(() {
         _installments = int.tryParse(v) ?? 1;
         _resetPlanEdits();
@@ -2140,26 +2343,20 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _instChip(int n) {
     final p = context.palette;
     final sel = _installments == n;
-    return GestureDetector(
+    return _tapBox(
       onTap: () => setState(() {
         _installments = n;
         _resetPlanEdits();
         _instC.text = '$n';
         _instC.selection = TextSelection.collapsed(offset: _instC.text.length);
       }),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-        decoration: BoxDecoration(
-          color: sel ? p.primary : p.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: sel ? p.primary : p.line2),
-        ),
-        child: Text('$n taksit',
-            style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: sel ? Colors.white : p.ink2)),
-      ),
+      selected: sel,
+      radius: 999,
+      padding: const EdgeInsets.symmetric(horizontal: 13),
+      color: sel ? p.primary : p.surface,
+      border: sel ? p.primary : p.line2,
+      child: Text(context.l10n.ordersFormInstallments(n),
+          style: context.type.label),
     );
   }
 
@@ -2198,10 +2395,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       color: p.primaryTint,
                       borderRadius: BorderRadius.circular(8)),
                   child: Text('${rows[i].no}',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
-                          color: p.primaryInk)),
+                      style: context.type.caption.copyWith(
+                          fontWeight: FontWeight.w800, color: p.primaryInk)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -2213,17 +2408,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       setState(() =>
                           i == 0 ? (_firstDue = d) : (_dueOverrides[i] = d));
                     },
-                    child: Padding(
+                    // Dokunma hedefi >= 44 dp.
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.symmetric(
                           vertical: 6, horizontal: 4),
                       child: Row(children: [
                         Flexible(
                           child: Text(_planDate(rows[i].due),
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: rows[i].customDate
-                                      ? p.primaryInk
-                                      : p.ink2,
+                              style: context.type.bodySm.copyWith(
                                   fontWeight: rows[i].customDate
                                       ? FontWeight.w700
                                       : FontWeight.w400)),
@@ -2246,8 +2440,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: [ThousandsInputFormatter()],
                       textAlign: TextAlign.right,
-                      style: TextStyle(
-                          fontSize: 13.5,
+                      style: context.type.bodySm.copyWith(
                           fontWeight: FontWeight.w800,
                           color: rows[i].customAmount
                               ? p.primaryInk
@@ -2259,8 +2452,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           .copyWith(
                               isDense: true,
                               suffixText: _currency,
-                              suffixStyle:
-                                  TextStyle(fontSize: 11, color: p.ink3)),
+                              suffixStyle: context.type.micro
+                                  .copyWith(fontWeight: FontWeight.w400)),
                       onChanged: (v) => setState(() {
                         final n = double.tryParse(unformatInput(v));
                         if (n == null) {
@@ -2273,10 +2466,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   )
                 else
                   Text(money(rows[i].amount, currency: _currency),
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                          color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w800, color: p.onSurface)),
               ]),
             ),
         ]),
@@ -2288,16 +2479,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-                '$err (${money(plan.scheduledTotal, currency: _currency)} / ${money(_grand, currency: _currency)})',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: p.danger,
-                    fontWeight: FontWeight.w600)),
+                context.l10n.ordersFormPlanMismatch(
+                    err,
+                    money(plan.scheduledTotal, currency: _currency),
+                    money(_grand, currency: _currency)),
+                style: context.type.caption
+                    .copyWith(color: p.danger, fontWeight: FontWeight.w600)),
           ),
           if (_amountOverrides.isNotEmpty)
             TextButton(
                 onPressed: () => setState(_amountOverrides.clear),
-                child: const Text('Eşitle')),
+                child: Text(context.l10n.ordersFormEqualize)),
         ]),
       ],
     ]);
@@ -2330,31 +2522,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
           border: Border.all(color: p.line2),
         ),
         child: Row(children: [
-          Expanded(
-              child: Text(_planDate(d),
-                  style: TextStyle(fontSize: 14, color: p.onSurface))),
+          Expanded(child: Text(_planDate(d), style: context.type.body)),
           Icon(Icons.calendar_today_outlined, size: 17, color: p.ink3),
         ]),
       ),
     );
   }
 
-  static const _months = [
-    'Oca',
-    'Şub',
-    'Mar',
-    'Nis',
-    'May',
-    'Haz',
-    'Tem',
-    'Ağu',
-    'Eyl',
-    'Eki',
-    'Kas',
-    'Ara'
-  ];
-  String _planDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
+  String _planDate(DateTime d) => dayText(d);
 
   Future<void> _loadContractName(String id) async {
     try {
@@ -2362,7 +2537,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
       if (mounted && _contractId == id) {
         setState(() => _contractName = (t['name'] ?? '').toString());
       }
-    } catch (_) {}
+    } catch (_) {
+      // Ad alinamazsa kart "Sözleşme" yazar; secim (id) korunur ve kaydedilir.
+    }
   }
 
   Future<void> _pickContract() async {
@@ -2376,33 +2553,27 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Widget _contractSection() {
     final p = context.palette;
+    final l = context.l10n;
     if (_contractId == null) {
       return Align(
         alignment: Alignment.centerLeft,
-        child: GestureDetector(
-          onTap: _pickContract,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: p.line2),
-            ),
+        child: _tapBox(
+            onTap: _pickContract,
+            radius: 999,
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            color: p.surface,
+            border: p.line2,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.description_outlined, size: 15, color: p.ink2),
               const SizedBox(width: 8),
-              Text('Sözleşme ekle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink2)),
-            ]),
-          ),
-        ),
+              Text(l.ordersFormAddContract,
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700)),
+            ])),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _sectionLabel('Sözleşme'),
+      _sectionLabel(l.ordersFormContract),
       const SizedBox(height: 8),
       Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
@@ -2417,18 +2588,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_contractName.isEmpty ? 'Sözleşme' : _contractName,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
-              Text('Teklifle birlikte imzaya gönderilir',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+              Text(_contractName.isEmpty ? l.ordersFormContract : _contractName,
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w800)),
+              Text(l.ordersFormContractHint, style: context.type.caption),
             ]),
           ),
-          TextButton(onPressed: _pickContract, child: const Text('Değiştir')),
+          TextButton(onPressed: _pickContract, child: Text(l.ordersFormChange)),
           IconButton(
-            tooltip: 'Kaldır',
+            tooltip: l.ordersFormRemove,
             onPressed: () => setState(() {
               _contractId = null;
               _contractName = '';
@@ -2442,135 +2610,93 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Widget _noteSection() {
     final p = context.palette;
+    final l = context.l10n;
     if (!_noteOpen) {
       return Align(
         alignment: Alignment.centerLeft,
-        child: GestureDetector(
-          onTap: () => setState(() => _noteOpen = true),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: p.line2),
-            ),
+        child: _tapBox(
+            onTap: () => setState(() => _noteOpen = true),
+            radius: 999,
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            color: p.surface,
+            border: p.line2,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.add, size: 15, color: p.ink2),
               const SizedBox(width: 8),
-              Text('Açıklama ekle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink2)),
-            ]),
-          ),
-        ),
+              Text(l.ordersFormAddNote,
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700)),
+            ])),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: _sectionLabel('Açıklama')),
-        GestureDetector(
-          onTap: () => setState(() {
-            _noteOpen = false;
-            _notes.clear();
-          }),
-          child: Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: p.surfaceAlt, borderRadius: BorderRadius.circular(8)),
-            child: Icon(Icons.close, size: 15, color: p.ink3),
-          ),
+        Expanded(child: _sectionLabel(l.ordersFormNote)),
+        IconButton(
+          tooltip: l.ordersFormRemoveNote,
+          onPressed: _closeNote,
+          icon: Icon(Icons.close, size: 18, color: p.ink3),
         ),
       ]),
       const SizedBox(height: 8),
       TextField(
         controller: _notes,
         maxLines: 3,
-        style: TextStyle(fontSize: 14, color: p.onSurface),
-        decoration: _inputDec('Sipariş için açıklama'),
+        style: context.type.body,
+        decoration: _inputDec(l.ordersFormNoteHint),
+        onChanged: (_) => setState(() {}),
       ),
     ]);
   }
 
-  Widget _cancelButton() {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: _close,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: p.surfaceAlt,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: p.line2),
-        ),
-        child: Text('İptal',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, fontSize: 14.5, color: p.ink2)),
+  /// Aciklamayi kapatir; yazili metin "Geri al" ile geri gelir.
+  void _closeNote() {
+    final old = _notes.text;
+    setState(() {
+      _noteOpen = false;
+      _notes.clear();
+    });
+    if (old.trim().isEmpty) return;
+    final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    m.showSnackBar(_bar(
+      context.l10n.ordersFormNoteRemoved,
+      action: SnackBarAction(
+        label: context.l10n.commonUndo,
+        onPressed: () {
+          if (!mounted) return;
+          setState(() {
+            _noteOpen = true;
+            _notes.text = old;
+          });
+        },
       ),
-    );
-  }
-
-  Widget _saveButton() {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: _submitting ? null : _submit,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: p.primary, borderRadius: BorderRadius.circular(12)),
-        child: _submitting
-            ? const SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white))
-            : const Text('Kaydet',
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14.5,
-                    color: Colors.white)),
-      ),
-    );
+    ));
   }
 
   // ---------- ortak küçük parçalar ----------
 
   Widget _sectionLabel(String t) {
-    final p = context.palette;
     return Text(t.toUpperCase(),
-        style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.ink3));
+        style: context.type.caption
+            .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6));
   }
 
   Widget _labeled(String label, Widget field) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        child: Text(label, style: context.type.label),
       ),
       field,
     ]);
   }
 
   Widget _labeledSm(String label, Widget field) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 5),
         child: Text(label,
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
       ),
       field,
     ]);
@@ -2583,7 +2709,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: p.ink3, fontSize: 14),
+      hintStyle: context.type.body.copyWith(color: p.ink3),
       filled: true,
       fillColor: fill ?? p.surfaceAlt,
       isDense: true,
@@ -2606,24 +2732,28 @@ class _OrderFormPageState extends State<OrderFormPage> {
       initialValue: value,
       isExpanded: true,
       icon: Icon(Icons.expand_more, size: 20, color: p.ink3),
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       dropdownColor: p.surface,
       decoration: _inputDec(null, fill: filled),
       hint: hint == null
           ? null
-          : Text(hint, style: TextStyle(color: p.ink3, fontSize: 14)),
+          : Text(hint, style: context.type.body.copyWith(color: p.ink3)),
       items: items,
       onChanged: onChanged,
     );
   }
 
-  Widget _numField(TextEditingController c, String hint, {bool dense = false}) {
+  Widget _numField(TextEditingController c, String hint,
+      {bool dense = false, FormFieldValidator<String>? validator}) {
     final p = context.palette;
-    return TextField(
+    return TextFormField(
       controller: c,
+      validator: validator,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      textInputAction: TextInputAction.next,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [ThousandsInputFormatter()],
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       decoration: _inputDec(hint, fill: dense ? p.surface : null),
       onChanged: (_) => setState(() {}),
     );

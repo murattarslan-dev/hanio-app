@@ -16,3 +16,6 @@ android/key.properties
 *.jks
 # Misc
 .DS_Store
+
+# gen-l10n ciktisi (flutter pub get / flutter gen-l10n uretir)
+/lib/l10n/app_localizations*.dart

@@ -4,6 +4,7 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/check_lifecycle.dart';
+import '../../../../l10n/l10n.dart';
 import '../../logic/checks_cubit.dart' show checkDate;
 
 /// Cek/senet aksiyonu icin kullanicidan alinan bilgiler.
@@ -110,7 +111,7 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
 
   void _submit() {
     if (_needsAccount && _accountId == null) {
-      setState(() => _error = 'Kasa/hesap seç');
+      setState(() => _error = context.l10n.paymentsCheckActionPickAccount);
       return;
     }
     Navigator.pop<CheckActionInput>(context, (
@@ -137,14 +138,14 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
                 Text(
                     checkActionConfirm(action,
                         endorsed: widget.check['status'] == 'endorsed'),
-                    style: TextStyle(fontSize: 13.5, color: p.ink2)),
+                    style: context.type.bodySm),
                 const SizedBox(height: 14),
                 if (_needsAccount) ...[
                   if (_loading)
                     const LinearProgressIndicator()
                   else if (_accounts.isEmpty)
-                    Text('Uygun kasa/hesap yok — Kasalar sayfasından ekleyin.',
-                        style: TextStyle(fontSize: 13, color: p.danger))
+                    Text(context.l10n.paymentsCheckActionNoAccount,
+                        style: context.type.bodySm.copyWith(color: p.danger))
                   else
                     DropdownButtonFormField<String>(
                       key: const ValueKey('check-action-account'),
@@ -152,8 +153,8 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
                       isExpanded: true,
                       decoration: InputDecoration(
                           labelText: action == 'deposit'
-                              ? 'Tahsile verilen banka'
-                              : 'Paranın gireceği hesap'),
+                              ? context.l10n.paymentsCheckActionDepositBank
+                              : context.l10n.paymentsCheckActionTargetAccount),
                       items: [
                         for (final a in _accounts)
                           DropdownMenuItem(
@@ -168,8 +169,9 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
                 InkWell(
                   onTap: _pickDate,
                   child: InputDecorator(
-                    decoration: const InputDecoration(
-                        labelText: 'Tarih', isDense: true),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.paymentsDateLabel,
+                        isDense: true),
                     child: Row(children: [
                       Expanded(child: Text(checkDate(_date.toIso8601String()))),
                       Icon(Icons.event_outlined, size: 18, color: p.ink3),
@@ -180,8 +182,9 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
                 TextField(
                   controller: _note,
                   maxLines: 2,
-                  decoration:
-                      const InputDecoration(labelText: 'Not (opsiyonel)'),
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                      labelText: context.l10n.paymentsNoteOptionalLabel),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 10),
@@ -193,12 +196,15 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
-          style:
-              danger ? FilledButton.styleFrom(backgroundColor: p.danger) : null,
+          style: danger
+              ? FilledButton.styleFrom(
+                  backgroundColor: p.danger, foregroundColor: p.onPrimary)
+              : null,
           onPressed: _loading ? null : _submit,
-          child: Text(checkActionLabels[action] ?? 'Onayla'),
+          child: Text(checkActionLabels[action] ??
+              context.l10n.paymentsConfirmFallback),
         ),
       ],
     );

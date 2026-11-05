@@ -1,3 +1,5 @@
+import '../../../l10n/l10n.dart';
+
 /// Sipariş kalemlerini gösterim sırasına dizer: önce tekli kalemler, ardından
 /// paketler (paket bileşenleri items[].group_id ile kendi başlığı altında).
 /// Paketin altına tekli kalem gelmez. Her grup kendi içinde sort_order
@@ -11,7 +13,9 @@ class OrderLineBlock {
   final List<Map<String, dynamic>> items;
 
   bool get isGroup => group != null;
-  String get groupName => (group?['name_snapshot'] ?? 'Paket').toString();
+  String get groupName =>
+      (group?['name_snapshot'] ?? l10nCurrent.documentsPackageFallback)
+          .toString();
   double get groupQty => _d(group?['quantity'], 1);
 
   /// Paketin KDV hariç toplamı (bileşen satır toplamları).

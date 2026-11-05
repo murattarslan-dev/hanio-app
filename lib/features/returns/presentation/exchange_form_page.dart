@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/barcode.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/barcode_scanner.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../bundles/bundles_module.dart' show showProductPicker;
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
@@ -11,6 +15,7 @@ import '../returns_module.dart';
 import '../../../core/widgets/expired_lot_confirm.dart';
 import '../../../core/widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
+import '../../../l10n/l10n.dart';
 
 /// Degisim gir: musteriden alinan urun(ler) + musteriye verilen urun(ler) ve
 /// aradaki fiyat farki. Alinan urun bir siparisten secilebilir (fiyat
@@ -58,11 +63,124 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
   final _noteC = TextEditingController();
   final _settle = SettleState();
   bool _submitting = false;
+  bool _saved = false;
+
+  /// Acilista barkoddan eklenen satir kullanicinin girdisi sayilmaz.
+  int _initialLines = 0;
 
   @override
   void initState() {
     super.initState();
+    _noteC.addListener(_onNote);
     _load();
+  }
+
+  void _onNote() => setState(() {});
+
+  /// Siparis kalemlerine miktar/seri girildi mi (musteri/siparis degisirse silinir).
+  bool get _orderEntries => _orderLines.any(
+      (l) => l.qtyC.text.trim().isNotEmpty || l.serialC.text.trim().isNotEmpty);
+
+  bool get _dirty =>
+      !_saved &&
+      (_orderEntries ||
+          _inLines.length + _outLines.length > _initialLines ||
+          _settle.enabled ||
+          _noteC.text.trim().isNotEmpty);
+
+  /// Siparis kalemlerine girilenler silinecekse once onay ister.
+  Future<bool> _confirmClearOrderLines() async {
+    if (!_orderEntries) return true;
+    return confirmAction(context,
+        title: context.l10n.returnsClearLinesTitle,
+        message: context.l10n.returnsExchangeClearLinesMessage,
+        confirmLabel: context.l10n.returnsClearLinesConfirm);
+  }
+
+  Future<void> _pickCustomer(String id, String name) async {
+    if (id == _customerId) return;
+    if (!await _confirmClearOrderLines() || !mounted) return;
+    await _onCustomer(id, name: name);
+  }
+
+  Future<void> _pickOrder(String? id) async {
+    if (id == _orderId) return;
+    if (!await _confirmClearOrderLines() || !mounted) {
+      setState(() {}); // dropdown eski secime donsun
+      return;
+    }
+    await _onOrder(id);
+  }
+
+  /// Surekli okutma: okutulan urun [out] tarafina eklenir; ayni urun varsa
+  /// miktar +1. Alinan tarafta secili siparisin kalemiyse kaleme yazilir.
+  /// GS1 seri/parti varsa seri/lot alanina islenir.
+  Future<void> _scan({required bool out}) async {
+    final l10n = context.l10n;
+    await showContinuousScanner(context,
+        title: out ? l10n.returnsScanGivenTitle : l10n.returnsScanTakenTitle,
+        onCode: (code) async {
+      try {
+        final prod = await _repo.productByBarcode(code);
+        if (!mounted) return null;
+        if (prod == null) {
+          return l10n.returnsScanNoProduct(productBarcodeOf(code));
+        }
+        final pid = '${prod['id']}';
+        String? err;
+        setState(() => err = _applyScan(prod, pid, code, out: out));
+        return err;
+      } catch (e) {
+        return apiErrorMessage(e);
+      }
+    });
+  }
+
+  String? _applyScan(Map<String, dynamic> prod, String pid, String code,
+      {required bool out}) {
+    TextEditingController qtyC;
+    TextEditingController serialC;
+    String tracking;
+    final orderLine = out
+        ? null
+        : _orderLines
+            .where((l) => l.returnable > 0 && l.matches(pid))
+            .firstOrNull;
+    if (orderLine != null) {
+      qtyC = orderLine.qtyC;
+      serialC = orderLine.serialC;
+      tracking = orderLine.tracking;
+      if (orderLine.isCategory) orderLine.productId ??= pid;
+    } else {
+      final list = out ? _outLines : _inLines;
+      final ex = list.where((l) => '${l.product['id']}' == pid).firstOrNull;
+      if (ex == null) {
+        _addProduct(prod, out: out);
+        final line = list.last;
+        qtyC = line.qtyC;
+        serialC = line.serialC;
+        tracking = line.tracking;
+        qtyC.text = '0';
+      } else {
+        qtyC = ex.qtyC;
+        serialC = ex.serialC;
+        tracking = ex.tracking;
+      }
+    }
+    // Yalniz GS1 kodundaki seri/parti islenir (duz barkod urunun kendisidir).
+    final gs1 = parseGs1(code);
+    if (tracking == 'serial' && gs1?.serial != null) {
+      final r = appendSerial(serialC.text, gs1!.serial!);
+      if (r.error != null) return r.error;
+      serialC.text = r.text;
+    } else if (tracking == 'lot' &&
+        serialC.text.trim().isEmpty &&
+        gs1?.lot != null) {
+      serialC.text = gs1!.lot!;
+    }
+    final cur = double.tryParse(unformatInput(qtyC.text)) ?? 0;
+    qtyC.text = numToInput(cur + 1);
+    return null;
   }
 
   @override
@@ -82,10 +200,17 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
     try {
       final res = await Future.wait(
           [_repo.warehouseNames(activeOnly: true), _repo.cashAccounts()]);
+      // initState'ten cagrilir: l10n ilk await'ten sonra okunur.
+      if (!mounted) return;
+      final l10n = context.l10n;
       Map<String, double> rates = const {};
+      String? warn;
       try {
         rates = await _repo.latestRates();
-      } catch (_) {}
+      } catch (e) {
+        // Kur yoksa dovizli urunun fiyati 0 gelir; kullanici uyarilir.
+        warn = l10n.returnsRatesLoadError(apiErrorMessage(e));
+      }
       Map<String, dynamic>? product;
       if (widget.productId != null) {
         product = await _repo.product(widget.productId!);
@@ -95,7 +220,11 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
       if (cid != null) {
         try {
           name = '${(await _repo.partner(cid))['name'] ?? ''}';
-        } catch (_) {}
+        } catch (e) {
+          // Secim id ile yapilir; ad alinamadiysa kullanici bilgilendirilir.
+          name = l10n.returnsCustomer;
+          warn ??= l10n.returnsCustomerLoadError(apiErrorMessage(e));
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -104,8 +233,13 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
         _rates = rates;
         _warehouseId = _warehouses.isNotEmpty ? _warehouses.keys.first : null;
         if (product != null) _addProduct(product, out: widget.side == 'out');
+        _initialLines = _inLines.length + _outLines.length;
         _loading = false;
       });
+      if (warn != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warn)));
+      }
       if (cid != null) await _onCustomer(cid, name: name);
     } catch (e) {
       if (mounted) {
@@ -197,7 +331,9 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
   Future<void> _pick({required bool out}) async {
     final picked = await showProductPicker(
       context,
-      title: out ? 'Verilen ürün' : 'Alınan ürün',
+      title: out
+          ? context.l10n.returnsPickGivenTitle
+          : context.l10n.returnsPickTakenTitle,
       customerId: _customerId,
     );
     if (picked == null || picked.isEmpty || !mounted) return;
@@ -227,37 +363,40 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('Müşteri seçin');
+    final l10n = context.l10n;
+    if (_customerId == null) return _snack(l10n.returnsPickCustomer);
     final orderLines = _pickedOrderLines;
     if (orderLines.isEmpty && _inLines.isEmpty) {
-      return _snack('Müşteriden alınan ürünü ekleyin');
+      return _snack(l10n.returnsAddTakenProduct);
     }
-    if (_outLines.isEmpty) return _snack('Müşteriye verilen ürünü ekleyin');
+    if (_outLines.isEmpty) return _snack(l10n.returnsAddGivenProduct);
     for (final l in orderLines) {
-      if (l.error != null) return _snack('${l.name}: ${l.error}');
+      if (l.error != null) {
+        return _snack(l10n.returnsLineError(l.name, l.error!));
+      }
       if (l.isCategory && l.productId == null) {
-        return _snack('${l.name}: alınan ürünü seçin');
+        return _snack(l10n.returnsLinePickTaken(l.name));
       }
     }
     for (final l in [..._inLines, ..._outLines]) {
-      if (l.qty <= 0) return _snack('${l.name}: miktar girin');
+      if (l.qty <= 0) return _snack(l10n.returnsLineEnterQty(l.name));
       if (l.out &&
           l.tracking == 'serial' &&
           serialsFromText(l.serialC.text, 'serial', l.qty).length != l.qty) {
-        return _snack('${l.name}: her adet için seri no girin');
+        return _snack(l10n.returnsLineSerialEach(l.name));
       }
       if (l.out && l.tracking == 'lot' && l.serialC.text.trim().isEmpty) {
-        return _snack('${l.name}: lot no girin');
+        return _snack(l10n.returnsLineEnterLot(l.name));
       }
     }
-    if (_warehouseId == null) return _snack('Depo seçin');
+    if (_warehouseId == null) return _snack(l10n.returnsPickWarehouse);
     if (_settle.enabled && _max > 0) {
-      if (_settle.amount <= 0) return _snack('Tutar girin');
+      if (_settle.amount <= 0) return _snack(l10n.returnsEnterAmount);
       if (_settle.amount > _max + 0.005) {
         return _snack(
-            'Kasaya en fazla ${money(_max, currency: _currency)} işlenebilir');
+            l10n.returnsSettleTooMuch(money(_max, currency: _currency)));
       }
-      if (_settle.accountId == null) return _snack('Kasa seçin');
+      if (_settle.accountId == null) return _snack(l10n.returnsPickCash);
     }
     final body = <String, dynamic>{
       'kind': 'exchange',
@@ -285,7 +424,9 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
           (allow) => _repo.create({...body, if (allow) 'allow_expired': true}));
       if (!mounted) return;
       if (r == null) return setState(() => _submitting = false);
-      _snack('${r['code'] ?? 'Değişim'} kaydedildi');
+      setState(() => _saved = true);
+      _snack(l10n
+          .returnsSaved('${r['code'] ?? l10n.returnsExchangeSavedFallback}'));
       context.goReturnDetail('${r['id']}');
     } catch (e) {
       if (mounted) {
@@ -314,17 +455,20 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
         ),
       );
     }
-    return Scaffold(
-      body: Column(children: [
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: _form(context)),
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Scaffold(
+        body: Column(children: [
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: _form(context)),
+            ),
           ),
-        ),
-        _footer(context),
-      ]),
+          _footer(context),
+        ]),
+      ),
     );
   }
 
@@ -332,49 +476,49 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
     final p = context.palette;
     final net = _totals.net;
     final cur = _currency;
+    final l10n = context.l10n;
     return ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           HanioSectionCard(
-            label: 'Müşteri',
+            label: l10n.returnsCustomer,
             child: Column(children: [
               HanioField(
-                label: 'Müşteri',
+                label: l10n.returnsCustomer,
                 child: PartnerPickerField(
                   key: const ValueKey('customer'),
                   name: _customerName,
                   search: (q) => _repo.searchPartners(q: q),
                   onPicked: (m) =>
-                      _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                      _pickCustomer('${m['id']}', '${m['name'] ?? ''}'),
                 ),
               ),
               if (_customerId != null && _orders.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 HanioField(
-                  label: 'İlgili sipariş (opsiyonel)',
+                  label: l10n.returnsRelatedOrder,
                   child: DropdownButtonFormField<String?>(
-                    key: ValueKey('order-$_customerId'),
+                    key: ValueKey('order-$_customerId-$_orderId'),
                     initialValue: _orderId,
                     isExpanded: true,
-                    style: TextStyle(
-                        fontSize: 14, color: context.palette.onSurface),
+                    style: context.type.body,
                     icon: Icon(Icons.expand_more,
                         size: 20, color: context.palette.ink3),
                     decoration: const InputDecoration(isDense: true),
                     items: [
-                      const DropdownMenuItem<String?>(
-                          value: null, child: Text('Siparişsiz')),
+                      DropdownMenuItem<String?>(
+                          value: null, child: Text(l10n.returnsNoOrder)),
                       for (final o in _orders)
                         DropdownMenuItem<String?>(
                           value: '${o['id']}',
                           child: Text(
-                            '${(o['code'] ?? '').toString().isEmpty ? 'Sipariş' : o['code']} · '
-                            '${(o['order_date'] ?? '').toString().split('T').first}',
+                            '${(o['code'] ?? '').toString().isEmpty ? l10n.returnsOrder : o['code']} · '
+                            '${dayText(o['order_date'])}',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],
-                    onChanged: _onOrder,
+                    onChanged: _pickOrder,
                   ),
                 ),
               ],
@@ -382,13 +526,21 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
           ),
           const SizedBox(height: 12),
           HanioSectionCard(
-            label: 'Müşteriden alınan',
-            action: TextButton.icon(
-              key: const ValueKey('add-in'),
-              onPressed: () => _pick(out: false),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Ürün ekle'),
-            ),
+            label: l10n.returnsSectionTakenFromCustomer,
+            action: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                key: const ValueKey('scan-in'),
+                tooltip: l10n.returnsScanBarcodeTooltip,
+                icon: const Icon(Icons.qr_code_scanner, size: 20),
+                onPressed: () => _scan(out: false),
+              ),
+              TextButton.icon(
+                key: const ValueKey('add-in'),
+                onPressed: () => _pick(out: false),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.returnsAddProduct),
+              ),
+            ]),
             child: Column(children: [
               for (final l in _orderLines)
                 OrderItemLineCard(
@@ -402,19 +554,29 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                 ),
               if (_orderLines.isEmpty && _inLines.isEmpty)
                 Text(
-                    'Geri alınan ürünü ekleyin${_orders.isNotEmpty ? ' ya da sipariş seçin' : ''}.',
-                    style: TextStyle(fontSize: 13, color: p.ink3)),
+                    _orders.isNotEmpty
+                        ? l10n.returnsAddTakenOrOrderHint
+                        : l10n.returnsAddTakenHint,
+                    style: context.type.bodySm.copyWith(color: p.ink3)),
             ]),
           ),
           const SizedBox(height: 12),
           HanioSectionCard(
-            label: 'Müşteriye verilen',
-            action: TextButton.icon(
-              key: const ValueKey('add-out'),
-              onPressed: () => _pick(out: true),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Ürün ekle'),
-            ),
+            label: l10n.returnsSectionGivenToCustomer,
+            action: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                key: const ValueKey('scan-out'),
+                tooltip: l10n.returnsScanBarcodeTooltip,
+                icon: const Icon(Icons.qr_code_scanner, size: 20),
+                onPressed: () => _scan(out: true),
+              ),
+              TextButton.icon(
+                key: const ValueKey('add-out'),
+                onPressed: () => _pick(out: true),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.returnsAddProduct),
+              ),
+            ]),
             child: Column(children: [
               for (final l in _outLines)
                 FreeLineCard(
@@ -425,23 +587,22 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                       setState(() => _outLines.remove(l..dispose())),
                 ),
               if (_outLines.isEmpty)
-                Text('Yerine verilen ürünü ekleyin.',
-                    style: TextStyle(fontSize: 13, color: p.ink3)),
+                Text(l10n.returnsAddGivenHint,
+                    style: context.type.bodySm.copyWith(color: p.ink3)),
             ]),
           ),
           const SizedBox(height: 12),
           HanioSectionCard(
-            label: 'Depo ve ayrıntı',
+            label: l10n.returnsSectionWarehouseDetails,
             child: Column(children: [
               Row(children: [
                 Expanded(
                   child: HanioField(
-                    label: 'Depo',
+                    label: l10n.returnsWarehouse,
                     child: DropdownButtonFormField<String>(
                       initialValue: _warehouseId,
                       isExpanded: true,
-                      style: TextStyle(
-                          fontSize: 14, color: context.palette.onSurface),
+                      style: context.type.body,
                       icon: Icon(Icons.expand_more,
                           size: 20, color: context.palette.ink3),
                       decoration: const InputDecoration(isDense: true),
@@ -459,43 +620,45 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                 const SizedBox(width: 10),
                 Expanded(
                     child: HanioField(
-                        label: 'Tarih',
+                        label: l10n.returnsDate,
                         child: DateField(
                             value: _date,
                             onChanged: (d) => setState(() => _date = d)))),
               ]),
               const SizedBox(height: 12),
               HanioField(
-                label: 'Not',
+                label: l10n.returnsNote,
                 child: TextField(
                     controller: _noteC,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                        hintText: 'Opsiyonel', isDense: true)),
+                    decoration: InputDecoration(
+                        hintText: l10n.returnsOptional, isDense: true)),
               ),
             ]),
           ),
           const SizedBox(height: 12),
           HanioSectionCard(
-            label: 'Fiyat farkı',
+            label: l10n.returnsPriceDiff,
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              summaryRow(context, 'Alınan ürünler',
+              summaryRow(context, l10n.returnsTakenProducts,
                   money(_totals.returned, currency: cur)),
-              summaryRow(context, 'Verilen ürünler',
+              summaryRow(context, l10n.returnsGivenProducts,
                   money(_totals.given, currency: cur)),
               const Divider(),
               summaryRow(
                 context,
                 net > 0
-                    ? 'Müşteri öder'
-                    : (net < 0 ? 'Müşteriye iade' : 'Fark yok'),
+                    ? l10n.returnsCustomerPays
+                    : (net < 0
+                        ? l10n.returnsRefundToCustomer
+                        : l10n.returnsNoDiff),
                 money(net.abs(), currency: cur),
                 strong: true,
                 color: net > 0 ? p.accentInk : p.primaryInk,
               ),
               if (net < 0 && _credit > 0)
-                summaryRow(context, 'Siparişin açık borcundan düşülecek',
+                summaryRow(context, l10n.returnsDeductFromOrderDebt,
                     money(_credit, currency: cur)),
               if (_max > 0) ...[
                 const SizedBox(height: 6),
@@ -516,6 +679,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
   Widget _footer(BuildContext context) {
     final p = context.palette;
     final net = _totals.net;
+    final l10n = context.l10n;
     return HanioBottomBar(
       child: Row(children: [
         Expanded(
@@ -525,19 +689,23 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
               children: [
                 Text(
                     net > 0
-                        ? 'Müşteri öder'
-                        : (net < 0 ? 'Müşteriye iade' : 'Fiyat farkı'),
-                    style: TextStyle(color: p.ink3, fontSize: 12)),
+                        ? l10n.returnsCustomerPays
+                        : (net < 0
+                            ? l10n.returnsRefundToCustomer
+                            : l10n.returnsPriceDiff),
+                    style: context.type.caption),
                 const SizedBox(height: 2),
                 Text(money(net.abs(), currency: _currency),
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: net > 0 ? p.accentInk : p.primaryInk)),
+                    style: context.type.kpi
+                        .copyWith(color: net > 0 ? p.accentInk : p.primaryInk)),
               ]),
         ),
-        OutlinedButton(
-            onPressed: () => context.goReturns(), child: const Text('İptal')),
+        // leave() guard'i bulsun diye guard'in altindaki context.
+        Builder(
+            builder: (ctx) => OutlinedButton(
+                onPressed: () =>
+                    UnsavedChangesGuard.leave(ctx, fallback: context.goReturns),
+                child: Text(l10n.commonCancelForm))),
         const SizedBox(width: 8),
         FilledButton(
           key: const ValueKey('save-exchange'),
@@ -547,7 +715,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
+              : Text(l10n.commonSave),
         ),
       ]),
     );

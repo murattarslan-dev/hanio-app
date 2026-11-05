@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../../../core/utils/format.dart';
 import '../../../../bundles/bundles_module.dart';
 import '../../../../leads/leads_module.dart';
 import '../../../../partners/partners_module.dart';
+import '../../../../products/products_module.dart';
 import '../../../../stock/stock_module.dart';
 import '../../../../survey/survey_module.dart';
 import '../../../../tasks/tasks_module.dart';
@@ -16,13 +18,13 @@ import 'kpi_card_parts.dart';
 import 'kpi_def.dart';
 import 'kpi_visuals.dart';
 
-const _leadStatus = [
-  ('new', 'Yeni'),
-  ('contacted', 'İletişimde'),
-  ('qualified', 'Nitelikli'),
-  ('proposal', 'Teklif'),
-  ('won', 'Kazanıldı'),
-];
+List<(String, String)> _leadStatus(AppLocalizations l) => [
+      ('new', l.dashboardKpiLeadNew),
+      ('contacted', l.dashboardKpiLeadContacted),
+      ('qualified', l.dashboardKpiLeadQualified),
+      ('proposal', l.dashboardKpiLeadProposal),
+      ('won', l.dashboardKpiLeadWon),
+    ];
 
 /// Stok, CRM, saha ve gorev kartlari.
 List<KpiDef> opsKpis() => [
@@ -30,12 +32,12 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'stock.critical',
         module: KpiModule.stock,
-        title: 'Kritik stok',
-        description: 'Minimum stok seviyesinin altına düşen ürünler',
+        title: (l) => l.dashboardKpiStockCriticalTitle,
+        description: (l) => l.dashboardKpiStockCriticalDesc,
         icon: Icons.warning_amber_rounded,
         snapshot: true,
         sizes: const [KpiSize.s, KpiSize.w, KpiSize.l],
-        onTap: (c) => c.goWarehouses(),
+        onTap: (c) => c.goProductsLowStock(),
         builder: (c, s, d) {
           final p = c.palette;
           if (s == KpiSize.s) {
@@ -43,11 +45,11 @@ List<KpiDef> opsKpis() => [
                 value: '${d.i('count')}',
                 color: d.i('count') > 0 ? p.danger : null,
                 caption: d.i('count') == 0
-                    ? 'Tüm ürünler eşiğin üstünde'
-                    : 'ürün eşiğin altında');
+                    ? c.l10n.dashboardKpiCriticalNone
+                    : c.l10n.dashboardKpiCriticalCaption);
           }
           return KpiFitList(
-              empty: 'Eşiğin altında ürün yok',
+              empty: c.l10n.dashboardKpiCriticalEmpty,
               rowHeight: 36,
               children: [
                 for (final e in d.items())
@@ -57,6 +59,10 @@ List<KpiDef> opsKpis() => [
                     subtitle: '${e['warehouse'] ?? ''}',
                     trailing: '${qty(e['quantity'])} / ${qty(e['min'])}',
                     trailingColor: p.danger,
+                    // Satir urun detayini acar (API product_id veriyorsa).
+                    onTap: '${e['product_id'] ?? ''}'.isEmpty
+                        ? null
+                        : () => c.goProductDetail('${e['product_id']}'),
                   ),
               ]);
         },
@@ -64,9 +70,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'stock.summary',
         module: KpiModule.stock,
-        title: 'Stok özeti',
-        description:
-            'Toplam miktar, kalem sayısı, maliyet değeri ve en çok bulunanlar',
+        title: (l) => l.dashboardKpiStockSummaryTitle,
+        description: (l) => l.dashboardKpiStockSummaryDesc,
         icon: Icons.inventory_2_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.s, KpiSize.l],
@@ -75,8 +80,8 @@ List<KpiDef> opsKpis() => [
           if (s == KpiSize.s) {
             return kBigBody(c,
                 value: numShort(d.d('total_quantity')),
-                caption:
-                    '${d.i('product_count')} kalem · ${moneyShort(d.d('value_try'))}');
+                caption: c.l10n.dashboardKpiStockSummarySmall(
+                    d.i('product_count'), moneyShort(d.d('value_try'))));
           }
           final top = d.items('top');
           final mx = top
@@ -87,10 +92,13 @@ List<KpiDef> opsKpis() => [
               children: [
                 kMiniRow([
                   KpiMini(
-                      label: 'Miktar', value: numShort(d.d('total_quantity'))),
-                  KpiMini(label: 'Kalem', value: '${d.i('product_count')}'),
+                      label: c.l10n.dashboardKpiQuantity,
+                      value: numShort(d.d('total_quantity'))),
                   KpiMini(
-                      label: 'Maliyet değeri',
+                      label: c.l10n.dashboardKpiItems,
+                      value: '${d.i('product_count')}'),
+                  KpiMini(
+                      label: c.l10n.dashboardKpiCostValue,
                       value: moneyShort(d.d('value_try')),
                       color: c.palette.primary),
                 ]),
@@ -115,8 +123,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'stock.by_warehouse',
         module: KpiModule.stock,
-        title: 'Depo dağılımı',
-        description: 'Depolardaki toplam stok miktarı',
+        title: (l) => l.dashboardKpiStockByWarehouseTitle,
+        description: (l) => l.dashboardKpiStockByWarehouseDesc,
         icon: Icons.warehouse_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
@@ -127,8 +135,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'stock.movements',
         module: KpiModule.stock,
-        title: 'Stok hareketleri',
-        description: 'Dönem içindeki stok girişleri ve çıkışları',
+        title: (l) => l.dashboardKpiStockMovementsTitle,
+        description: (l) => l.dashboardKpiStockMovementsDesc,
         icon: Icons.swap_vert,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goStockMovements(),
@@ -140,16 +148,12 @@ List<KpiDef> opsKpis() => [
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Wrap(spacing: 12, children: [
-                  Text('● Giriş ${numShort(sum(inS))}',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: p.primary)),
-                  Text('● Çıkış ${numShort(sum(outS))}',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: p.accentInk)),
+                  Text('● ${c.l10n.dashboardKpiStockIn(numShort(sum(inS)))}',
+                      style: c.type.micro.copyWith(
+                          fontWeight: FontWeight.w700, color: p.primary)),
+                  Text('● ${c.l10n.dashboardKpiStockOut(numShort(sum(outS)))}',
+                      style: c.type.micro.copyWith(
+                          fontWeight: FontWeight.w700, color: p.accentInk)),
                 ]),
                 const SizedBox(height: 6),
                 Expanded(
@@ -162,8 +166,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'stock.bundles',
         module: KpiModule.stock,
-        title: 'Paket satışları',
-        description: 'Dönemde en çok satılan ürün paketleri',
+        title: (l) => l.dashboardKpiStockBundlesTitle,
+        description: (l) => l.dashboardKpiStockBundlesDesc,
         icon: Icons.widgets_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goBundles(),
@@ -174,8 +178,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'crm.partners',
         module: KpiModule.crm,
-        title: 'Partnerler',
-        description: 'Müşteri, tedarikçi ve açık aday sayıları',
+        title: (l) => l.dashboardKpiCrmPartnersTitle,
+        description: (l) => l.dashboardKpiCrmPartnersDesc,
         icon: Icons.groups_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.s, KpiSize.l],
@@ -186,24 +190,30 @@ List<KpiDef> opsKpis() => [
           if (s == KpiSize.s) {
             return kBigBody(c,
                 value: '${cu + su + le}',
-                caption: '$cu müşteri · $su tedarikçi · $le aday');
+                caption: c.l10n.dashboardKpiPartnersSmall(cu, su, le));
           }
           return kDonutLegend(
               c,
               s,
               [
-                ('Müşteri', cu.toDouble(), '$cu', p.primary),
-                ('Tedarikçi', su.toDouble(), '$su', p.primaryVariant),
-                ('Aday', le.toDouble(), '$le', p.accent),
+                (c.l10n.dashboardKpiCustomer, cu.toDouble(), '$cu', p.primary),
+                (
+                  c.l10n.dashboardKpiSupplier,
+                  su.toDouble(),
+                  '$su',
+                  p.primaryVariant
+                ),
+                (c.l10n.dashboardKpiLead, le.toDouble(), '$le', p.accent),
               ],
-              center: kCenter(c, '${cu + su + le}', 'toplam'));
+              center: kCenter(
+                  c, '${cu + su + le}', c.l10n.dashboardKpiCenterTotal));
         },
       ),
       KpiDef(
         id: 'crm.new_customers',
         module: KpiModule.crm,
-        title: 'Yeni müşteriler',
-        description: 'Dönemde eklenen müşteri sayısı',
+        title: (l) => l.dashboardKpiCrmNewCustomersTitle,
+        description: (l) => l.dashboardKpiCrmNewCustomersDesc,
         icon: Icons.person_add_alt,
         sizes: const [KpiSize.s, KpiSize.w],
         onTap: (c) => c.goPartners(),
@@ -212,16 +222,17 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'crm.lead_funnel',
         module: KpiModule.crm,
-        title: 'Aday hunisi',
-        description: 'Adayların satış aşamalarına göre dağılımı',
+        title: (l) => l.dashboardKpiCrmLeadFunnelTitle,
+        description: (l) => l.dashboardKpiCrmLeadFunnelDesc,
         icon: Icons.filter_list,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goLeads(),
         builder: (c, s, d) {
+          final all = _leadStatus(c.l10n);
           final steps = s == KpiSize.l
-              ? _leadStatus
-              : _leadStatus.where((e) => e.$1 != 'contacted').toList();
+              ? all
+              : all.where((e) => e.$1 != 'contacted').toList();
           return Column(children: [
             Expanded(
                 child: KpiFunnel(
@@ -230,8 +241,8 @@ List<KpiDef> opsKpis() => [
             if (d.i('lost') > 0)
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text('${d.i('lost')} aday kaybedildi',
-                    style: TextStyle(fontSize: 11, color: c.palette.ink3)),
+                child: Text(c.l10n.dashboardKpiLeadsLost(d.i('lost')),
+                    style: c.type.micro.copyWith(fontWeight: FontWeight.w400)),
               ),
           ]);
         },
@@ -239,15 +250,17 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'crm.lead_sources',
         module: KpiModule.crm,
-        title: 'Aday kaynakları',
-        description: 'Dönemde gelen adayların kaynağa göre dağılımı',
+        title: (l) => l.dashboardKpiCrmLeadSourcesTitle,
+        description: (l) => l.dashboardKpiCrmLeadSourcesDesc,
         icon: Icons.campaign_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goLeads(),
         builder: (c, s, d) {
           final p = c.palette;
           final items = d.items();
-          if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde aday yok');
+          if (items.isEmpty) {
+            return KpiEmpty(text: c.l10n.dashboardKpiNoLeads);
+          }
           final total = items.fold<int>(0, (a, e) => a + ki(e['count']));
           return kDonutLegend(
               c,
@@ -261,14 +274,14 @@ List<KpiDef> opsKpis() => [
                     p.chartSeries[i % p.chartSeries.length]
                   ),
               ],
-              center: kCenter(c, '$total', 'aday'));
+              center: kCenter(c, '$total', c.l10n.dashboardKpiCenterLeads));
         },
       ),
       KpiDef(
         id: 'crm.dormant',
         module: KpiModule.crm,
-        title: 'Uyuyan müşteriler',
-        description: '60 günden uzun süredir sipariş vermeyen müşteriler',
+        title: (l) => l.dashboardKpiCrmDormantTitle,
+        description: (l) => l.dashboardKpiCrmDormantDesc,
         icon: Icons.bedtime_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l, KpiSize.s],
@@ -277,26 +290,28 @@ List<KpiDef> opsKpis() => [
           if (s == KpiSize.s) {
             return kBigBody(c,
                 value: '${d.i('count')}',
-                caption: '${d.i('days')} gündür sipariş yok');
+                caption: c.l10n.dashboardKpiDormantSmall(d.i('days')));
           }
           return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                    '${d.i('count')} müşteri ${d.i('days')}+ gündür sipariş vermedi',
-                    style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+                    c.l10n
+                        .dashboardKpiDormantCaption(d.i('count'), d.i('days')),
+                    style: c.type.caption.copyWith(color: c.palette.ink2)),
                 const SizedBox(height: 4),
                 Expanded(
                   child: KpiFitList(
-                      empty: 'Uyuyan müşteri yok',
+                      empty: c.l10n.dashboardKpiDormantNone,
                       rowHeight: 38,
                       children: [
                         for (final e in d.items())
                           KpiListRow(
                             title: '${e['name'] ?? ''}',
-                            subtitle:
-                                'Son sipariş ${shortDate(e['last_order_date'])}',
-                            trailing: '${daysSince(e['last_order_date'])} gün',
+                            subtitle: c.l10n.dashboardKpiLastOrder(
+                                shortDate(e['last_order_date'])),
+                            trailing: c.l10n.dashboardKpiDays(
+                                daysSince(e['last_order_date'])),
                             trailingColor: c.palette.accentInk,
                           ),
                       ]),
@@ -308,21 +323,22 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'field.visits',
         module: KpiModule.field,
-        title: 'Ziyaretler',
-        description: 'Dönemdeki ziyaret sayısı ve şu an açık ziyaretler',
+        title: (l) => l.dashboardKpiFieldVisitsTitle,
+        description: (l) => l.dashboardKpiFieldVisitsDesc,
         icon: Icons.directions_walk,
         sizes: const [KpiSize.s, KpiSize.w],
         onTap: (c) => c.goVisits(),
         builder: (c, s, d) => kStatBody(c, s, d,
             fmt: (v) => '${v.round()}',
-            extra:
-                d.i('open') > 0 ? '${d.i('open')} ziyaret şu an açık' : null),
+            extra: d.i('open') > 0
+                ? c.l10n.dashboardKpiVisitsOpen(d.i('open'))
+                : null),
       ),
       KpiDef(
         id: 'field.heatmap',
         module: KpiModule.field,
-        title: 'Ziyaret yoğunluğu',
-        description: 'Ziyaretlerin gün ve saate göre dağılımı',
+        title: (l) => l.dashboardKpiFieldHeatmapTitle,
+        description: (l) => l.dashboardKpiFieldHeatmapDesc,
         icon: Icons.grid_on,
         sizes: const [KpiSize.l, KpiSize.w],
         onTap: (c) => c.goVisits(),
@@ -333,8 +349,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'field.by_user',
         module: KpiModule.field,
-        title: 'Temsilci performansı',
-        description: 'Dönemde temsilci başına yapılan ziyaret sayısı',
+        title: (l) => l.dashboardKpiFieldByUserTitle,
+        description: (l) => l.dashboardKpiFieldByUserDesc,
         icon: Icons.badge_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goVisits(),
@@ -344,15 +360,15 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'field.survey',
         module: KpiModule.field,
-        title: 'Ziyaret anketi',
-        description: 'Puan ve evet/hayır sorularının dönem ortalaması',
+        title: (l) => l.dashboardKpiFieldSurveyTitle,
+        description: (l) => l.dashboardKpiFieldSurveyDesc,
         icon: Icons.fact_check_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goSurveyQuestions(),
         builder: (c, s, d) {
           final items = d.items();
           if (items.isEmpty) {
-            return const KpiEmpty(text: 'Bu dönemde anket cevabı yok');
+            return KpiEmpty(text: c.l10n.dashboardKpiNoSurvey);
           }
           return KpiBarList(
             dense: s != KpiSize.l,
@@ -362,7 +378,7 @@ List<KpiDef> opsKpis() => [
                 e['type'] == 'boolean'
                     ? (
                         '${e['question']}',
-                        '${pct(kd(e['avg']))} evet',
+                        c.l10n.dashboardKpiSurveyYes(pct(kd(e['avg']))),
                         kd(e['avg'])
                       )
                     : (
@@ -378,8 +394,8 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'tasks.status',
         module: KpiModule.tasks,
-        title: 'Görev durumu',
-        description: 'Yapılacak, devam eden ve tamamlanan görevler',
+        title: (l) => l.dashboardKpiTasksStatusTitle,
+        description: (l) => l.dashboardKpiTasksStatusDesc,
         icon: Icons.donut_large,
         snapshot: true,
         sizes: const [KpiSize.s, KpiSize.w],
@@ -395,14 +411,11 @@ List<KpiDef> opsKpis() => [
             fraction: f,
             color: p.primary,
             stroke: 9,
-            center: Text(pct(f),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    color: p.onSurface)),
+            center: Text(pct(f), style: c.type.subtitle),
           );
           if (s == KpiSize.s) {
-            return kRingSmall(c, ring, '$done / $total tamamlandı');
+            return kRingSmall(
+                c, ring, c.l10n.dashboardKpiTasksDone(done, total));
           }
           return Row(children: [
             ring,
@@ -413,17 +426,17 @@ List<KpiDef> opsKpis() => [
                   children: [
                     KpiLegendRow(
                         color: p.ink3,
-                        label: 'Yapılacak',
+                        label: c.l10n.dashboardKpiTaskTodo,
                         value: '$todo',
                         dense: true),
                     KpiLegendRow(
                         color: p.accent,
-                        label: 'Devam ediyor',
+                        label: c.l10n.dashboardKpiTaskInProgress,
                         value: '$prog',
                         dense: true),
                     KpiLegendRow(
                         color: p.primary,
-                        label: 'Tamamlandı',
+                        label: c.l10n.dashboardKpiTaskDone,
                         value: '$done',
                         dense: true),
                   ]),
@@ -434,56 +447,67 @@ List<KpiDef> opsKpis() => [
       KpiDef(
         id: 'tasks.mine',
         module: KpiModule.tasks,
-        title: 'Görevlerim',
-        description: 'Vadesine göre sıralı açık görevler',
+        title: (l) => l.dashboardKpiTasksMineTitle,
+        description: (l) => l.dashboardKpiTasksMineDesc,
         icon: Icons.checklist_rtl,
         snapshot: true,
         sizes: const [KpiSize.l, KpiSize.w],
         onTap: (c) => c.goTasks(),
         builder: (c, s, d) {
           final p = c.palette;
-          return KpiFitList(empty: 'Açık görev yok', rowHeight: 38, children: [
-            for (final t in d.items())
-              KpiListRow(
-                avatar: false,
-                title: '${t['title'] ?? ''}',
-                subtitle: t['due_date'] == null
-                    ? 'Vadesiz'
-                    : (daysSince(t['due_date']) > 0
-                        ? 'Gecikti · ${shortDate(t['due_date'])}'
-                        : shortDate(t['due_date'])),
-                badge: switch ('${t['priority']}') {
-                  'high' =>
-                    KpiPill(text: 'Yüksek', fg: p.danger, bg: p.dangerBg),
-                  'low' => KpiPill(text: 'Düşük', fg: p.ink2, bg: p.surfaceAlt),
-                  _ =>
-                    KpiPill(text: 'Orta', fg: p.primaryInk, bg: p.primaryTint),
-                },
-              ),
-          ]);
+          final l = c.l10n;
+          return KpiFitList(
+              empty: l.dashboardKpiNoOpenTasks,
+              rowHeight: 38,
+              children: [
+                for (final t in d.items())
+                  KpiListRow(
+                    avatar: false,
+                    title: '${t['title'] ?? ''}',
+                    subtitle: t['due_date'] == null
+                        ? l.dashboardKpiNoDue
+                        : (daysSince(t['due_date']) > 0
+                            ? l.dashboardKpiOverdueOn(shortDate(t['due_date']))
+                            : shortDate(t['due_date'])),
+                    badge: switch ('${t['priority']}') {
+                      'high' => KpiPill(
+                          text: l.dashboardKpiPriorityHigh,
+                          fg: p.danger,
+                          bg: p.dangerBg),
+                      'low' => KpiPill(
+                          text: l.dashboardKpiPriorityLow,
+                          fg: p.ink2,
+                          bg: p.surfaceAlt),
+                      _ => KpiPill(
+                          text: l.dashboardKpiPriorityMedium,
+                          fg: p.primaryInk,
+                          bg: p.primaryTint),
+                    },
+                  ),
+              ]);
         },
       ),
       KpiDef(
         id: 'tasks.overdue',
         module: KpiModule.tasks,
-        title: 'Gecikmiş görevler',
-        description: 'Vadesi geçmiş, tamamlanmamış görevler',
+        title: (l) => l.dashboardKpiTasksOverdueTitle,
+        description: (l) => l.dashboardKpiTasksOverdueDesc,
         icon: Icons.alarm_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
-        onTap: (c) => c.goTasks(),
+        onTap: (c) => c.goTasksOverdue(),
         builder: (c, s, d) => kBigBody(c,
             value: '${d.i('count')}',
             color: d.i('count') > 0 ? c.palette.danger : null,
             caption: d.i('count') == 0
-                ? 'Gecikmiş görev yok'
-                : '${d.i('high')} tanesi yüksek öncelikli'),
+                ? c.l10n.dashboardKpiOverdueTasksNone
+                : c.l10n.dashboardKpiOverdueTasksHigh(d.i('high'))),
       ),
       KpiDef(
         id: 'tasks.completed',
         module: KpiModule.tasks,
-        title: 'Tamamlanan görevler',
-        description: 'Dönemde tamamlanan görev sayısı',
+        title: (l) => l.dashboardKpiTasksCompletedTitle,
+        description: (l) => l.dashboardKpiTasksCompletedDesc,
         icon: Icons.task_alt,
         sizes: const [KpiSize.s, KpiSize.w],
         onTap: (c) => c.goTasks(),

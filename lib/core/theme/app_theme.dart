@@ -93,7 +93,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onPrimary: Colors.white,
     onSurface: Color(0xFF23201A),
     ink2: Color(0xFF6B6455),
-    ink3: Color(0xFF9A917C),
+    // ink3: kagit zeminde >= 4.5:1 kontrast (WCAG AA); eskisi 9A917C (2.9:1).
+    ink3: Color(0xFF736B5B),
     line: Color(0x1E786E50),
     line2: Color(0x33786E50),
     primaryTint: Color(0xFFE1F0EC),
@@ -281,7 +282,7 @@ class AppTheme {
       surface: Color(0xFFFFFFFF),
       onSurface: Color(0xFF23201A),
       onSurfaceVariant: Color(0xFF6B6455),
-      outline: Color(0xFF9A917C),
+      outline: Color(0xFF736B5B), // palette.ink3 ile ayni (AA kontrast)
       outlineVariant: Color(0x1F786E50),
       surfaceContainerHighest: Color(0xFFF1ECDE),
     );
@@ -396,4 +397,76 @@ class AppTheme {
       ),
     );
   }
+}
+
+/// TEK yazi olcegi. Ekranlarda `fontSize:` gommek yerine bunu kullan:
+/// `Text('x', style: context.type.caption)`; renk gerekiyorsa
+/// `context.type.caption.copyWith(color: p.danger)`.
+///
+/// Olcek (pt): micro 11 · caption 12 · label 12.5 (kalin) · bodySm 13 ·
+/// body 14 · button 14.5 · title 15.5 · subtitle 17 · headline 19 · kpi 20 ·
+/// display 24. 11'in altina inilmez; ekranlarda `fontSize:` yazilmaz
+/// (`ux_rules_test`). Yazi buyutme (textScaler) her token'a uygulanir.
+/// Context olmayan yerde (CustomPainter) `HanioType(palette)`.
+class HanioType {
+  const HanioType(this._p);
+  final AppPalette _p;
+
+  /// Rozet, grafik etiketi, sayfalayici gibi en kucuk metin (ikincil renk).
+  TextStyle get micro =>
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _p.ink3);
+
+  /// Aciklama / alt satir (ikincil renk).
+  TextStyle get caption => TextStyle(fontSize: 12, color: _p.ink3);
+
+  /// Bolum etiketi, cip metni.
+  TextStyle get label =>
+      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _p.ink2);
+
+  /// Kart icindeki ikincil govde metni.
+  TextStyle get bodySm => TextStyle(fontSize: 13, color: _p.ink2);
+
+  /// Varsayilan govde metni.
+  TextStyle get body => TextStyle(fontSize: 14, color: _p.onSurface);
+
+  /// Dugme ve vurgulu satir basligi.
+  TextStyle get button => TextStyle(
+      fontSize: 14.5, fontWeight: FontWeight.w800, color: _p.onSurface);
+
+  /// Kart / satir basligi.
+  TextStyle get title => TextStyle(
+      fontSize: 15.5, fontWeight: FontWeight.w800, color: _p.onSurface);
+
+  /// Bolum / diyalog basligi.
+  TextStyle get subtitle => TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.2,
+      color: _p.onSurface);
+
+  /// Sayfa ici buyuk baslik.
+  TextStyle get headline => TextStyle(
+      fontSize: 19,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.3,
+      color: _p.onSurface);
+
+  /// KPI rakami.
+  TextStyle get kpi => TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.4,
+      color: _p.onSurface);
+
+  /// Karsilama / pazarlama basligi (onboarding, giris paneli, buyuk tutar).
+  TextStyle get display => TextStyle(
+      fontSize: 24,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.5,
+      color: _p.onSurface);
+}
+
+/// Kisayol: `context.type.caption`.
+extension HanioTypeX on BuildContext {
+  HanioType get type => HanioType(palette);
 }

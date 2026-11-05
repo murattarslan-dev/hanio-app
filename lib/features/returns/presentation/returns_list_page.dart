@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,6 +10,7 @@ import '../data/return_repository.dart';
 import '../logic/return_list_cubit.dart';
 import '../logic/return_math.dart' show returnLabel;
 import '../returns_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Iade ve degisim kayitlari. Ustte hizli eylemler (iade, degisim, barkod).
 class ReturnsListPage extends StatelessWidget {
@@ -30,27 +33,29 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ReturnListCubit, ReturnListState>(builder: (context, s) {
       final cubit = context.read<ReturnListCubit>();
+      final l = context.l10n;
       final children = <Widget>[
         Wrap(spacing: 8, runSpacing: 8, children: [
-          HanioButton('İade oluştur',
+          HanioButton(l.returnsCreateReturn,
               icon: Icons.assignment_return_outlined,
               onPressed: () => context.goNewReturn()),
-          HanioButton('Değişim gir',
+          HanioButton(l.returnsEnterExchange,
               icon: Icons.swap_horiz,
               tone: HanioTone.neutral,
               onPressed: () => context.goNewExchange()),
-          HanioButton('Barkod tara',
+          HanioButton(l.returnsScanBarcode,
               icon: Icons.qr_code_scanner,
               tone: HanioTone.neutral,
               onPressed: () => context.goScan()),
         ]),
+        const _SearchBox(),
         HanioFilterChips(
-          filters: const [
-            HanioFilter('', 'Tümü'),
-            HanioFilter('return', 'İade'),
-            HanioFilter('exchange', 'Değişim'),
-            HanioFilter('purchase', 'Alış iadesi'),
-            HanioFilter('cancelled', 'İptal edilen'),
+          filters: [
+            HanioFilter('', l.returnsFilterAll),
+            HanioFilter('return', l.returnsFilterReturn),
+            HanioFilter('exchange', l.returnsFilterExchange),
+            HanioFilter('purchase', l.returnsFilterPurchase),
+            HanioFilter('cancelled', l.returnsFilterCancelled),
           ],
           selected: s.filter,
           onSelect: cubit.setFilter,
@@ -62,12 +67,16 @@ class _Body extends StatelessWidget {
             child: Center(child: CircularProgressIndicator())));
       } else if (s.status == ReturnListStatus.error) {
         children.add(HanioError(message: s.error, onRetry: cubit.load));
+      } else if (s.items.isEmpty &&
+          (s.filter.isNotEmpty || s.query.isNotEmpty)) {
+        children.add(HanioNoResults(onClear: cubit.clearAll));
       } else if (s.items.isEmpty) {
-        children.add(const HanioEmptyState(
+        children.add(HanioEmptyState(
           icon: Icons.assignment_return_outlined,
-          title: 'Henüz iade ya da değişim yok',
-          subtitle:
-              'Müşteriden geri alınan ürünler stoğa, ciroya ve cariye otomatik işlenir.',
+          title: l.returnsEmptyTitle,
+          subtitle: l.returnsEmptySubtitle,
+          action: HanioButton(l.returnsCreateReturn,
+              icon: Icons.add, onPressed: () => context.goNewReturn()),
         ));
       } else {
         for (final m in s.items) {
@@ -78,7 +87,7 @@ class _Body extends StatelessWidget {
           pageSize: s.pageSize,
           total: s.total,
           onPage: (p) => cubit.load(page: p),
-          noun: 'kayıt',
+          noun: l.returnsPagerNoun,
         ));
       }
       return RefreshIndicator(
@@ -89,13 +98,14 @@ class _Body extends StatelessWidget {
   Widget _card(
       BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
     final p = context.palette;
+    final l = context.l10n;
     final kind = (m['kind'] ?? '').toString();
     final cur = (m['currency'] ?? '').toString();
     final net = (m['net_amount'] as num?)?.toDouble() ?? 0;
     final items = (m['items'] as List?) ?? const [];
     final inQty = items.where((e) => e['direction'] != 'out').length;
     final outQty = items.length - inQty;
-    final date = (m['return_date'] ?? '').toString().split('T').first;
+    final date = dayText(m['return_date']);
     final purchase = m['direction'] == 'purchase';
     final cancelled = m['status'] == 'cancelled';
     final name = '${m['customer_name'] ?? ''}'.isNotEmpty
@@ -119,11 +129,11 @@ class _Body extends StatelessWidget {
               : (purchase
                   ? Icons.north_east
                   : Icons.assignment_return_outlined)),
-      title: Text(name ?? (purchase ? 'Tedarikçi' : 'Müşteri'),
+      title: Text(name ?? (purchase ? l.returnsSupplier : l.returnsCustomer),
           maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text('${m['code'] ?? ''} · $date', maxLines: 1),
       trailing: cancelled
-          ? const HanioChip('İptal', tone: HanioTone.danger)
+          ? HanioChip(l.returnsCancelledChip, tone: HanioTone.danger)
           : HanioChip(returnLabel(m),
               tone: kind == 'exchange'
                   ? HanioTone.amber
@@ -132,23 +142,83 @@ class _Body extends StatelessWidget {
         Expanded(
           child: Text(
             kind == 'exchange'
-                ? '$inQty alınan · $outQty verilen kalem'
+                ? l.returnsCardExchange(inQty, outQty)
                 : (purchase
-                    ? '$inQty kalem tedarikçiye iade'
-                    : '$inQty kalem geri alındı'),
-            style: TextStyle(fontSize: 12.5, color: p.ink3),
+                    ? l.returnsCardPurchase(inQty)
+                    : l.returnsCardReturn(inQty)),
+            style: context.type.label
+                .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
           ),
         ),
         Text(
           amount,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: color,
-            decoration: cancelled ? TextDecoration.lineThrough : null,
-          ),
+          style: context.type.body.copyWith(
+              fontWeight: FontWeight.w800,
+              color: color,
+              decoration: cancelled ? TextDecoration.lineThrough : null),
         ),
       ]),
+    );
+  }
+}
+
+/// Iade kodu ya da musteri adiyla arama (sunucuda `q`, 350 ms gecikmeli).
+class _SearchBox extends StatefulWidget {
+  const _SearchBox();
+
+  @override
+  State<_SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<_SearchBox> {
+  final _c = TextEditingController();
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350),
+        () => context.read<ReturnListCubit>().setQuery(v));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // "Filtreleri temizle" aramayi da sifirlarsa kutu da bosalsin.
+    final q = context.select((ReturnListCubit c) => c.state.query);
+    if (q.isEmpty && _c.text.isNotEmpty && _debounce?.isActive != true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(_c.clear);
+      });
+    }
+    return TextField(
+      controller: _c,
+      textInputAction: TextInputAction.search,
+      onChanged: _changed,
+      onSubmitted: (v) {
+        _debounce?.cancel();
+        context.read<ReturnListCubit>().setQuery(v);
+      },
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
+        hintText: context.l10n.returnsSearchHint,
+        suffixIcon: _c.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: context.l10n.returnsClearSearch,
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _c.clear();
+                  _changed('');
+                },
+              ),
+      ),
     );
   }
 }

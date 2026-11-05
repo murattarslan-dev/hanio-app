@@ -1,0 +1,378 @@
+{
+  "warehousesTypeMain": "Merkez",
+  "@warehousesTypeMain": {
+    "description": "Depo tipi: merkez depo"
+  },
+  "warehousesTypeVehicle": "Araç",
+  "@warehousesTypeVehicle": {
+    "description": "Depo tipi: arac (plasiyer)"
+  },
+  "warehousesTypeStore": "Mağaza",
+  "@warehousesTypeStore": {
+    "description": "Depo tipi: magaza"
+  },
+  "warehousesFilterAll": "Tümü",
+  "@warehousesFilterAll": {
+    "description": "Depo listesi filtre cipi: tum depolar"
+  },
+  "warehousesInactive": "Pasif",
+  "@warehousesInactive": {
+    "description": "Pasife alinmis depo etiketi / filtresi"
+  },
+  "warehousesEmptyTitle": "Henüz depo yok",
+  "warehousesEmptySubtitle": "Stok girişi, sayım ve teslimat için en az bir depo gerekir.",
+  "warehousesAddButton": "Depo ekle",
+  "warehousesListTitle": "Depolar",
+  "@warehousesListTitle": {
+    "description": "Depo listesi basligi (genis ekran)"
+  },
+  "warehousesMovementsButton": "Hareketler",
+  "@warehousesMovementsButton": {
+    "description": "Stok hareketleri sayfasina giden dugme"
+  },
+  "warehousesAddShort": "Ekle",
+  "@warehousesAddShort": {
+    "description": "Genis ekranda yeni depo dugmesi"
+  },
+  "warehousesColName": "DEPO",
+  "@warehousesColName": {
+    "description": "Tablo sutun basligi"
+  },
+  "warehousesColType": "TİP",
+  "@warehousesColType": {
+    "description": "Tablo sutun basligi"
+  },
+  "warehousesColCity": "ŞEHİR",
+  "@warehousesColCity": {
+    "description": "Tablo sutun basligi"
+  },
+  "warehousesColPlate": "PLAKA",
+  "@warehousesColPlate": {
+    "description": "Tablo sutun basligi: arac plakasi"
+  },
+  "warehousesMovementsTooltip": "Depo hareketleri",
+  "warehousesPagerNoun": "depo",
+  "@warehousesPagerNoun": {
+    "description": "Sayfalayicida sayi sonrasi isim: 1-20 / 45 depo"
+  },
+  "warehousesDeactivateTitle": "Depo pasife alınsın mı?",
+  "warehousesDeactivateMessage": "Pasif depoya giriş, çıkış, transfer ve sayım yapılamaz; teslimat, iade ve transfer seçicilerinde görünmez. Stok ve hareket geçmişi korunur, istediğiniz zaman yeniden aktif edebilirsiniz. Stoğu olan depo pasife alınamaz.",
+  "warehousesDeactivate": "Pasife al",
+  "@warehousesDeactivate": {
+    "description": "Depoyu pasife alma eylemi"
+  },
+  "warehousesActivate": "Aktif et",
+  "@warehousesActivate": {
+    "description": "Pasif depoyu yeniden aktif etme eylemi"
+  },
+  "warehousesDeactivated": "Depo pasife alındı",
+  "warehousesReactivated": "Depo yeniden aktif",
+  "warehousesEdit": "Düzenle",
+  "@warehousesEdit": {
+    "description": "Depo detayinda duzenle ikon dugmesi"
+  },
+  "warehousesKpiProductKinds": "Ürün Çeşidi",
+  "warehousesKpiTotalQty": "Toplam Miktar",
+  "warehousesKpiCritical": "Kritik Stok",
+  "warehousesKpiExpiring": "SKT ≤ 30 gün",
+  "@warehousesKpiExpiring": {
+    "description": "SKT si 30 gun icinde dolacak parti sayisi"
+  },
+  "warehousesKpiExpiringWithExpired": "{expiring} ({expired} geçmiş)",
+  "@warehousesKpiExpiringWithExpired": {
+    "description": "Yaklasan SKT sayisi ve gecmis olanlar",
+    "placeholders": {
+      "expiring": {
+        "type": "int"
+      },
+      "expired": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesKpiStockValue": "Stok Değeri",
+  "warehousesKpiRegion": "Bölge",
+  "warehousesEditButton": "Depoyu Düzenle",
+  "warehousesInactiveOpsHint": "Depo pasif: stok işlemi yapılamaz.",
+  "warehousesStockOpsTitle": "Stok İşlemleri",
+  "warehousesOpIn": "Giriş",
+  "@warehousesOpIn": {
+    "description": "Stok islemi dugmesi: giris belgesi"
+  },
+  "warehousesOpOut": "Çıkış",
+  "@warehousesOpOut": {
+    "description": "Stok islemi dugmesi: cikis"
+  },
+  "warehousesOpTransfer": "Transfer",
+  "@warehousesOpTransfer": {
+    "description": "Stok islemi dugmesi: depolar arasi transfer"
+  },
+  "warehousesOpCount": "Sayım",
+  "@warehousesOpCount": {
+    "description": "Stok islemi dugmesi: sayim ac"
+  },
+  "warehousesExpiringLink": "SKT yaklaşan",
+  "warehousesReceiptsLink": "Giriş belgeleri",
+  "warehousesInfoType": "Depo türü",
+  "warehousesInfoCity": "Şehir",
+  "warehousesInfoAddress": "Adres",
+  "warehousesInfoPhone": "Telefon",
+  "warehousesInfoPlate": "Plaka",
+  "warehousesInfoTitle": "DEPO BİLGİLERİ",
+  "@warehousesInfoTitle": {
+    "description": "Kart basligi (buyuk harf)"
+  },
+  "warehousesReportTitle": "Raporlar",
+  "@warehousesReportTitle": {
+    "description": "Depo detayi rapor karti basligi"
+  },
+  "warehousesReportSubtitle": "Zamana göre stok miktarı",
+  "warehousesReportGroupProduct": "Ürün",
+  "@warehousesReportGroupProduct": {
+    "description": "Rapor gruplama: urun bazinda"
+  },
+  "warehousesReportGroupCategory": "Kategori",
+  "@warehousesReportGroupCategory": {
+    "description": "Rapor gruplama: kategori bazinda"
+  },
+  "warehousesReportGroupBrand": "Marka",
+  "@warehousesReportGroupBrand": {
+    "description": "Rapor gruplama: marka bazinda"
+  },
+  "warehousesReportRange30": "30 gün",
+  "@warehousesReportRange30": {
+    "description": "Rapor araligi: son 30 gun"
+  },
+  "warehousesReportRange90": "90 gün",
+  "@warehousesReportRange90": {
+    "description": "Rapor araligi: son 90 gun"
+  },
+  "warehousesReportRange1y": "12 ay",
+  "@warehousesReportRange1y": {
+    "description": "Rapor araligi: son 12 ay"
+  },
+  "warehousesReportLoadError": "Rapor alınamadı",
+  "warehousesReportNoMovement": "Bu dönemde stok hareketi yok",
+  "warehousesReportSelectedNoMovement": "Seçili ürünlerin bu dönemde hareketi yok",
+  "warehousesReportTopShown": "En yüksek stoklu {shown} {group} gösteriliyor · toplam {total}",
+  "@warehousesReportTopShown": {
+    "description": "{group}: kucuk harfle gruplama adi (urun/kategori/marka)",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "group": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesReportFilter": "Filtrele",
+  "@warehousesReportFilter": {
+    "description": "Grafik serilerini secme dugmesi"
+  },
+  "warehousesReportFilterCount": "Filtrele ({count})",
+  "@warehousesReportFilterCount": {
+    "description": "Secili seri sayisiyla filtre dugmesi",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesReportPickTitle": "{group} seç",
+  "@warehousesReportPickTitle": {
+    "description": "Seri secim sayfasi basligi: Urun sec",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesReportSearchHint": "Ara",
+  "warehousesReportMaxSeries": "Grafikte en fazla {max} seri gösterilir.",
+  "@warehousesReportMaxSeries": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesReportDefault": "Varsayılan",
+  "@warehousesReportDefault": {
+    "description": "Seri secimini varsayilana dondur"
+  },
+  "warehousesReportApply": "Uygula",
+  "@warehousesReportApply": {
+    "description": "Seri secimini uygula"
+  },
+  "warehousesRecentMovements": "Son Hareketler",
+  "warehousesSeeAll": "Tümü",
+  "@warehousesSeeAll": {
+    "description": "Kartta tumunu gor baglantisi"
+  },
+  "warehousesNoMovements": "Henüz hareket yok",
+  "warehousesProductFallback": "Ürün",
+  "@warehousesProductFallback": {
+    "description": "Urun adi bilinmiyorsa gosterilen ad"
+  },
+  "warehousesStocksTitle": "Stoktaki Ürünler · {count}",
+  "@warehousesStocksTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesStocksSearchHint": "Ürün, stok kodu, kategori veya marka ara",
+  "warehousesStocksLowFilter": "Kritik stok ({count})",
+  "@warehousesStocksLowFilter": {
+    "description": "Yalniz kritik stoklari goster cipi",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesStocksEmpty": "Bu depoda henüz ürün yok. Giriş yaparak stok ekleyin.",
+  "warehousesStocksNoMatch": "Aramaya uyan ürün yok",
+  "warehousesStockLowChip": "Kritik · min {min}",
+  "@warehousesStockLowChip": {
+    "description": "Kritik stok cipi; min = minimum seviye",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesStockReservedChip": "Rezerve {qty}",
+  "@warehousesStockReservedChip": {
+    "description": "Onayli sipariste ayrilmis miktar",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesStockLotCount": "{count} parti",
+  "@warehousesStockLotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warehousesStockAvailable": "Kullanılabilir {qty}",
+  "@warehousesStockAvailable": {
+    "description": "Rezerve dusulmus kullanilabilir miktar",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesOpPickProduct": "Ürün seç",
+  "@warehousesOpPickProduct": {
+    "description": "Urun secici basligi ve dogrulama mesaji"
+  },
+  "warehousesOpInvalidQty": "Geçerli miktar gir",
+  "warehousesOpPickTarget": "Hedef depo seç",
+  "warehousesOpDateHelp": "Hareket tarihi",
+  "warehousesOpTitle": "Stok işlemi",
+  "warehousesOpProductLabel": "Ürün",
+  "warehousesOpProductHint": "Ara ya da barkod okut…",
+  "warehousesOpQtyLabel": "Miktar",
+  "warehousesOpQtyUnitLabel": "Miktar ({unit})",
+  "@warehousesOpQtyUnitLabel": {
+    "description": "Birimli miktar alani etiketi",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesOpDateLabel": "Tarih",
+  "warehousesOpNoStock": "Bu depoda stok yok",
+  "warehousesOpBalance": "Depoda {qty} · kullanılabilir {available}",
+  "@warehousesOpBalance": {
+    "description": "Secili urunun depodaki bakiyesi",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "available": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesOpCostLabel": "Birim maliyet (TRY, isteğe bağlı)",
+  "warehousesOpCostHelper": "Ortalama maliyete katılır",
+  "warehousesOpReasonLabel": "Neden",
+  "@warehousesOpReasonLabel": {
+    "description": "Stok cikis nedeni"
+  },
+  "warehousesOpWarehousesError": "Depolar yüklenemedi: {error}",
+  "@warehousesOpWarehousesError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesOpNoTarget": "Transfer için başka aktif depo yok. Önce yeni bir depo ekleyin ya da pasif depoyu aktif edin.",
+  "warehousesOpTargetLabel": "Hedef depo",
+  "warehousesOpFefoHint": "Parti girmezseniz önce lotsuz stok, sonra SKT'si en yakın parti (FEFO) düşülür.",
+  "warehousesOpOverQty": "Depodaki miktarı ({qty}) aşıyor",
+  "@warehousesOpOverQty": {
+    "description": "Cikis/transfer uyarisi: miktar depodaki bakiyeyi asiyor",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesOpTouchesReserved": "Rezerve stoğa dokunuyor (kullanılabilir {qty})",
+  "@warehousesOpTouchesReserved": {
+    "description": "Cikis/transfer uyarisi: rezerve stoga dokunuyor",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesMonthShort": "{month, select, 1{Oca} 2{Şub} 3{Mar} 4{Nis} 5{May} 6{Haz} 7{Tem} 8{Ağu} 9{Eyl} 10{Eki} 11{Kas} 12{Ara} other{}}",
+  "@warehousesMonthShort": {
+    "description": "Stok raporu grafik ekseni icin kisa ay adi (month = 1..12)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesChartAxisMonth": "{month} {year}",
+  "@warehousesChartAxisMonth": {
+    "description": "Grafik ekseni, aylik dilim: \"Eki 26\" (year = iki haneli yil)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "warehousesChartAxisDay": "{day} {month}",
+  "@warehousesChartAxisDay": {
+    "description": "Grafik ekseni, gunluk/haftalik dilim: \"5 Eki\"",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  }
+}

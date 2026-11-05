@@ -7,6 +7,7 @@ import 'package:hanio_app/features/calendar/data/calendar_repository.dart';
 import 'package:hanio_app/features/calendar/logic/calendar_cubit.dart';
 import 'package:hanio_app/features/calendar/presentation/calendar_page.dart';
 import 'package:hanio_app/features/calendar/presentation/widgets/calendar_week_card.dart';
+import '../../support/l10n_app.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
@@ -202,8 +203,12 @@ void main() {
         builder: (_, s) => Text('SIPARIS ${s.pathParameters['id']}'),
       ),
     ]);
-    await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
+        theme: AppTheme.light(),
+        routerConfig: router));
     await tester.pumpAndSettle();
     return router;
   }
@@ -221,7 +226,7 @@ void main() {
     expect(find.text('Ekim 2026'), findsOneWidget);
     expect(find.text('12 Ekim Pazartesi · Bugün'), findsOneWidget);
     expect(find.text('Akin Mobilya'), findsOneWidget);
-    expect(find.text('Sürüyor'), findsOneWidget);
+    expect(find.text('Devam ediyor'), findsOneWidget);
     expect(
         find.textContaining(
             'Gecikmiş: tahsil edilmemiş 12.250,00 TRY · 1 görev'),
@@ -260,7 +265,7 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('BU HAFTA'), findsOneWidget);
+    expect(find.text('ÖNÜMÜZDEKİ 7 GÜN'), findsOneWidget);
     expect(find.textContaining('Giriş 27.750,00'), findsOneWidget);
     expect(find.textContaining('Ödenecek 7.800,00'), findsOneWidget);
     expect(find.text('1 ziyaret'), findsOneWidget);

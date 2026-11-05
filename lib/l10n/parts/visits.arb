@@ -1,0 +1,105 @@
+{
+  "visitsListTitle": "Ziyaretler",
+  "visitsDetailTitle": "Ziyaret",
+  "@visitsDetailTitle": {
+    "description": "Tek ziyaret basligi; musteri adi yoksa da kullanilir"
+  },
+  "visitsDetailTitleWithCustomer": "Ziyaret · {customer}",
+  "@visitsDetailTitleWithCustomer": {
+    "description": "Kabuk basligi",
+    "placeholders": {
+      "customer": {
+        "type": "String"
+      }
+    }
+  },
+  "visitsBack": "Geri",
+  "visitsEdit": "Düzenle",
+  "visitsDelete": "Sil",
+  "@visitsDelete": {
+    "description": "Ziyareti kalici silme"
+  },
+  "visitsDeleteConfirmTitle": "Ziyaret silinsin mi?",
+  "visitsDeleteConfirmMessage": "Ziyaret ve anket yanıtları kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "visitsCheckOutSurveyRequired": "Çıkıştan önce zorunlu (*) anket sorularını yanıtla.",
+  "visitsSurveySaveError": "Anket kaydedilemedi: {error}",
+  "@visitsSurveySaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "visitsClosed": "Ziyaret kapatıldı",
+  "visitsStatusOpen": "Açık",
+  "@visitsStatusOpen": {
+    "description": "Cikis yapilmamis ziyaret durumu"
+  },
+  "visitsStatusClosed": "Kapalı",
+  "@visitsStatusClosed": {
+    "description": "Cikis yapilmis ziyaret durumu"
+  },
+  "visitsTypePlanned": "Planlı",
+  "visitsTypeUnplanned": "Plansız",
+  "visitsSummaryTitle": "Ziyaret Özeti",
+  "visitsFieldPurpose": "Amaç",
+  "visitsFieldCheckIn": "Giriş",
+  "@visitsFieldCheckIn": {
+    "description": "Ziyarete giris zamani"
+  },
+  "visitsFieldCheckOut": "Çıkış",
+  "@visitsFieldCheckOut": {
+    "description": "Ziyaretten cikis zamani"
+  },
+  "visitsFieldDuration": "Süre (dk)",
+  "visitsFieldOutcome": "Sonuç",
+  "visitsFieldNextAction": "Sonraki adım",
+  "visitsFieldNote": "Not",
+  "visitsSurveyCardTitle": "Anket",
+  "visitsCheckInLocation": "Giriş konumu",
+  "visitsCheckOutLocation": "Çıkış konumu",
+  "visitsCheckOutButton": "Çıkış yap",
+  "@visitsCheckOutButton": {
+    "description": "Ziyaretten cikis dugmesi"
+  },
+  "visitsCompletedTitle": "Ziyaret tamamlandı",
+  "visitsCompletedSubtitle": "Yanıtlar kilitlendi.",
+  "visitsEmptyTitle": "Henüz ziyaret yok",
+  "visitsEmptySubtitle": "Müşteri ziyaretlerini kaydet, sonuçlarını buradan takip et.",
+  "visitsAddVisit": "Ziyaret ekle",
+  "visitsAdd": "Ekle",
+  "visitsSearchHint": "Müşteri, amaç ya da not ara",
+  "visitsSearchClear": "Aramayı temizle",
+  "visitsFilterAll": "Tümü",
+  "visitsSurveyQuestions": "Anket Soruları",
+  "visitsColCustomerPurpose": "MÜŞTERİ / AMAÇ",
+  "@visitsColCustomerPurpose": {
+    "description": "Tablo sutun basligi (buyuk harf)"
+  },
+  "visitsColType": "TİP",
+  "@visitsColType": {
+    "description": "Tablo sutun basligi"
+  },
+  "visitsColDate": "TARİH",
+  "@visitsColDate": {
+    "description": "Tablo sutun basligi"
+  },
+  "visitsColStatus": "DURUM",
+  "@visitsColStatus": {
+    "description": "Tablo sutun basligi"
+  },
+  "visitsPagerNoun": "ziyaret",
+  "@visitsPagerNoun": {
+    "description": "Sayfalayicida kayit adi (kucuk harf)"
+  },
+  "visitsFormTitle": "Yeni ziyaret",
+  "visitsFormCustomerLabel": "Müşteri *",
+  "visitsFormCustomerHint": "Müşteri ara ve seç",
+  "visitsFormCustomerRequired": "Müşteri seç",
+  "visitsFormPlannedDateLabel": "Planlanan tarih *",
+  "visitsFormPlannedDateRequired": "Planlı ziyaret için tarih seç",
+  "visitsFormNotSelected": "Seçilmedi",
+  "visitsCheckOutTitle": "Ziyaretten çıkış",
+  "visitsCheckOutMessage": "Çıkış yapılınca ziyaret kapanır ve anket yanıtları kilitlenir.",
+  "visitsCheckOutSubmit": "Çıkışı tamamla"
+}

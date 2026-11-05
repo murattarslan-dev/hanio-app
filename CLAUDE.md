@@ -58,12 +58,40 @@ Kısa özet (bunları bozma):
   `prefer_final_locals`. Yeni kod analiz uyarısı üretmemeli.
 - Durum yönetimi Bloc/Cubit. Ekran cubit'i sayfada `BlocProvider` ile kurulur,
   repository argümansız (`XRepository()`) oluşturulur ve bağımlılığını `sl`'den alır.
-- Kullanıcıya görünen metinler Türkçe.
+- Kullanıcıya görünen metinler Türkçe ve **koda gömülmez**: `lib/l10n/parts/<modul>.arb` (anahtar öneki = parça adı,
+  ör. `orders.arb` → `ordersSaveButton`; ortak metinler `common.arb`). Ekleyince `dart run tool/l10n_merge.dart`
+  (→ `lib/l10n/app_tr.arb`) ve `flutter gen-l10n` (pub get de üretir; üretilen `app_localizations*.dart` git'e girmez).
+  Widget'ta `context.l10n.x`, context olmayan kodda (doğrulayıcı, logic etiket tablosu, PDF) `l10nCurrent.x`
+  (`lib/l10n/l10n.dart`; MaterialApp.builder günceller, varsayılan Türkçe). Etiket tablosu `const Map` değil getter/fonksiyon.
+  Kayda yazılan veri (iade nedeni, varsayılan kategori önerileri) ve API değerleri çevrilmez. Testlerde
+  `test/support/l10n_app.dart` (`testApp`, `testLocalizationsDelegates`). Kural `ux_rules_test`'te.
 - **TL simgesi (U+20BA) kullanma.** Uygulamanın yazı tipi Figtree bu simgeyi içermez, mobilde
   kutu olarak görünür. Tutarlar her yerde para birimi koduyla yazılır: `1.250,00 TRY`,
   `12,3 B TRY` (`money(v, currency: 'TRY')`, dashboard `moneyShort`). Etiketlerde de
   "Birim maliyet (TRY)". `test/core/no_lira_symbol_test.dart` `lib/` altında simgeyi yakalar.
 - Kod yorumları mevcut stile uyar (çoğunlukla Türkçe, ASCII).
+- **UX kuralları** (her yeni ekran/eylemde; ortak altyapı `lib/core`):
+  - Düzenleme formu veri gelmeden açılmaz: yükleme hatası `HanioError(onRetry:)`, boş form değil. Hata hiçbir yerde
+    `catch (_) {}` ile yutulmaz ve "kayıt yok" gibi gösterilmez. Filtre/arama boşsa `HanioNoResults`, gerçek boşsa
+    `HanioEmptyState` + CTA. Mobil liste/detayda `RefreshIndicator`; aksiyon sonrası yenileme sessiz (spinner'a dönmez).
+  - Gövde `core/utils/form_values.dart` ile kurulur: düzenlemede boş alan `putText`/`putValue` ile gönderilir (yoksa
+    kullanıcı alanı temizleyemez). Doğrulama alan altında (`emailText`, `phoneText`, `taxNumberText`, `percentText`,
+    `amountText`, `rangeText`), uygun `keyboardType` ve `textInputAction`.
+  - Her form `UnsavedChangesGuard(dirty:)` ile sarılır; form çıkışı "Vazgeç" (`UnsavedChangesGuard.leave`). Kabuk geri oku
+    `maybePop` kullanır, kabuk gezintileri `allowLeave` sorar. "İptal et" yalnız kaydı iptal etmek demektir.
+  - Yıkıcı/geri dönüşsüz eylem `confirmAction` (tehlike rengi, sonucu anlatan metin). İstek atan düğme istek sürerken
+    kilitli (`HanioButton(loading:)`). Diyalog içi hata diyalogda gösterilir, SnackBar'a değil.
+  - Tarih `dayText` / `dateTimeText` (yerel saat; ISO metin kesme yok), tutar `money(v, currency:)`. İkon-yalnız düğmede
+    `tooltip`; `GestureDetector` ile düğme yapma (InkWell + Semantics); dokunma hedefi ≥ 44 dp. Metin rengi `ink3`
+    kontrastı AA'ya göre ayarlı, yeni metin rengi ekleme. Yazı boyutu `context.type` ölçeğinden (`micro` 11 · `caption` ·
+    `label` · `bodySm` · `body` · `button` · `title` · `headline` · `kpi`); yeni kodda `fontSize:` gömme, 11 pt altı yok. Barkodla çok kalem giriliyorsa `showContinuousScanner`.
+  - Global arama `core/shell/global_search.dart` (Ctrl+K): müşteri, sipariş, ürün, tahsilat.
+  - Terimler `docs/terimler.md` (Vazgeç/İptal et, Tahsilat/Ödeme, İsteğe bağlı ...); kural ihlalleri
+    `test/core/ux_rules_test.dart`'ta yakalanır (Material renk sabiti, modülde hex, ISO tarih kesme, ASCII Türkçe,
+    yasak terim varyantı).
+  - Kullanılabilirlik ölçümü `core/analytics/ux_metrics.dart` (form terk, tekrar dene, onay sonucu, arama): varsayılan
+    KAPALI (yalnız debug konsolu). Bir hedefe bağlamadan önce KVKK aydınlatma metni güncellenir; olaylara kişisel veri
+    konmaz.
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.
@@ -258,4 +286,8 @@ Kısa özet (bunları bozma):
 - `master`'a push → web otomatik olarak Cloudflare Pages'e deploy olur. `v*`
   tag'i → Play internal. Bu yüzden doğrudan `master`'a push etme, PR aç.
 - Push'tan önce `flutter analyze` ve `flutter test` temiz olmalı.
+- CI (`.github/workflows/ci.yml`) her PR'da format, analiz ve tüm testleri (UX kural testi, `test/layout` düzen
+  matrisi: 320/360/1280 px × açık/koyu × 1.0/1.3 yazı ölçeği, golden'lar) ve `widgetbook/`'u çalıştırır. Yeni ekran
+  `test/layout`'a eklenir; ortak bileşen değişince golden'ları `flutter test --update-goldens test/layout` ile yenile.
+  Yeni ortak bileşen `widgetbook/`'a kullanım örneği alır.
 - `android/key.properties`, `*.jks` ve diğer gizli dosyaları asla commit'leme.

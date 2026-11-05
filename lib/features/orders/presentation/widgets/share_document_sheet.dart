@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/contact_links.dart';
+import '../../../../l10n/l10n.dart';
 import '../../data/document_share.dart';
 import '../../data/order_repository.dart';
 import '../../logic/order_document.dart';
+import '../order_labels.dart';
 
 /// Belgeyi (teklif / satis ozeti PDF'i) hizlica iletir: once kanal (e-posta /
 /// WhatsApp), sonra alici (teklifteki yetkili kisi one cikar; diger yetkililer,
@@ -43,12 +45,16 @@ class _Recipient {
       this.tag,
       this.email = '',
       this.phone = '',
-      this.custom = false});
+      this.custom = false,
+      this.orderContact = false});
   final String name;
   final String? tag;
   final String email;
   final String phone;
   final bool custom;
+
+  /// Teklifteki yetkili (etiketi vurgulu gosterilir).
+  final bool orderContact;
 
   String target(_Channel ch) => ch == _Channel.email ? email : phone;
 }
@@ -100,15 +106,20 @@ class _ShareSheetState extends State<_ShareSheet> {
 
   /// Teklifteki yetkili kisi en ustte; sonra diger yetkililer, firma, "Başka biri".
   List<_Recipient> _buildRecipients(OrderDocument d) {
+    final l = context.l10n;
     final out = <_Recipient>[];
     final oc = d.orderContact;
-    _Recipient ofContact(Map c, String? tag) => _Recipient(
+    _Recipient ofContact(Map c, String? tag, {bool primary = false}) =>
+        _Recipient(
           name: _s(c['name']),
           tag: tag ?? (_s(c['title']).isEmpty ? null : _s(c['title'])),
           email: _s(c['email']),
           phone: _s(c['phone']).isNotEmpty ? _s(c['phone']) : _s(c['phone2']),
+          orderContact: primary,
         );
-    if (oc != null) out.add(ofContact(oc, 'Teklifteki yetkili'));
+    if (oc != null) {
+      out.add(ofContact(oc, l.ordersShareOrderContactTag, primary: true));
+    }
     for (final c in d.contacts) {
       if (oc != null && '${c['id']}' == '${oc['id']}') continue;
       out.add(ofContact(c, null));
@@ -117,14 +128,14 @@ class _ShareSheetState extends State<_ShareSheet> {
     if (_s(cu['name']).isNotEmpty) {
       out.add(_Recipient(
         name: _s(cu['name']),
-        tag: 'Firma',
+        tag: l.ordersShareCompanyTag,
         email: _s(cu['email']),
         phone: _s(cu['whatsapp']).isNotEmpty
             ? _s(cu['whatsapp'])
             : _s(cu['phone']),
       ));
     }
-    out.add(const _Recipient(name: 'Başka biri', custom: true));
+    out.add(_Recipient(name: l.ordersShareSomeoneElse, custom: true));
     return out;
   }
 
@@ -153,9 +164,10 @@ class _ShareSheetState extends State<_ShareSheet> {
   /// Varsayilan konu/mesaj (alici adiyla); kullanici duzenleyebilir.
   void _fillMessage() {
     final d = _doc!;
+    final l = context.l10n;
     final company = _s(d.company['name']);
     final code = _s(d.order['code']);
-    final title = d.kind.screenTitle; // Teklif / Satış Özeti / Alış Özeti
+    final title = docKindTitle(l, d.kind); // Teklif / Satis Ozeti / Alis Ozeti
     final who = _recipient.custom ? '' : ' ${_recipient.name}';
     final sign = [
       if (d.preparedBy.isNotEmpty) d.preparedBy,
@@ -166,8 +178,9 @@ class _ShareSheetState extends State<_ShareSheet> {
       code.isEmpty ? title : '$title $code'
     ].join(' - ');
     _messageC.text = _channel == _Channel.email
-        ? 'Merhaba$who,\n\n$title belgemizi ekte bilgilerinize sunarız.\n\nİyi çalışmalar,\n$sign'
-        : 'Merhaba$who, ${company.isEmpty ? '' : '$company '}${title.toLowerCase()} belgemizi ekte iletiyoruz.';
+        ? l.ordersShareEmailBody(who, title, sign)
+        : l.ordersShareWhatsappBody(
+            who, company.isEmpty ? '' : '$company ', title.toLowerCase());
   }
 
   void _snack(String m) =>
@@ -175,12 +188,13 @@ class _ShareSheetState extends State<_ShareSheet> {
 
   Future<void> _send() async {
     final d = _doc!;
+    final l = context.l10n;
     final to = _target;
     if (_channel == _Channel.email && !emailPattern.hasMatch(to)) {
-      return _snack('Geçerli bir e-posta adresi girin');
+      return _snack(l.ordersShareInvalidEmail);
     }
     if (_channel == _Channel.whatsapp && whatsappNumber(to).length < 10) {
-      return _snack('Geçerli bir telefon numarası girin');
+      return _snack(l.ordersShareInvalidPhone);
     }
     setState(() => _sending = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -203,15 +217,15 @@ class _ShareSheetState extends State<_ShareSheet> {
         if (!mounted) return;
         setState(() => _sending = false);
         return _snack(_channel == _Channel.email
-            ? 'Cihazda e-posta uygulaması bulunamadı'
-            : 'WhatsApp yüklü değil');
+            ? l.ordersShareNoMailApp
+            : l.ordersShareNoWhatsapp);
       }
       nav.pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
       messenger.showSnackBar(
-          SnackBar(content: Text('Paylaşılamadı: ${apiErrorMessage(e)}')));
+          SnackBar(content: Text(l.ordersShareFailed(apiErrorMessage(e)))));
     }
   }
 
@@ -242,6 +256,7 @@ class _ShareSheetState extends State<_ShareSheet> {
 
   Widget _channelStep(AppPalette p) {
     final d = _doc!;
+    final l = context.l10n;
     Widget card(_Channel ch, IconData icon, String title, String sub) =>
         Expanded(
           child: InkWell(
@@ -264,43 +279,40 @@ class _ShareSheetState extends State<_ShareSheet> {
                   child: Icon(icon, color: p.primaryInk),
                 ),
                 const SizedBox(height: 10),
-                Text(title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        color: p.onSurface)),
+                Text(title, style: context.type.button),
                 const SizedBox(height: 3),
                 Text(sub,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                    textAlign: TextAlign.center, style: context.type.caption),
               ]),
             ),
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('${d.kind.screenTitle} gönder',
-          style: TextStyle(
-              fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+      Text(l.ordersShareSendTitle(docKindTitle(l, d.kind)),
+          style: context.type.subtitle),
       const SizedBox(height: 3),
-      Text(d.fileName, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      Text(d.fileName,
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 16),
       IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        card(_Channel.email, Icons.mail_outline, 'E-posta',
-            'PDF ekli, e-posta uygulamasında'),
+        card(_Channel.email, Icons.mail_outline, l.ordersShareEmail,
+            l.ordersShareEmailHint),
         const SizedBox(width: 10),
-        card(_Channel.whatsapp, Icons.chat_outlined, 'WhatsApp',
-            'PDF ekli, kişinin sohbetinde'),
+        card(_Channel.whatsapp, Icons.chat_outlined, l.ordersShareWhatsapp,
+            l.ordersShareWhatsappHint),
       ])),
     ]);
   }
 
   Widget _recipientStep(AppPalette p) {
     final email = _channel == _Channel.email;
+    final l = context.l10n;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         IconButton(
-          tooltip: 'Kanal seç',
+          tooltip: l.ordersShareChannelBack,
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.arrow_back),
           onPressed: _sending ? null : () => setState(() => _channel = null),
@@ -308,17 +320,13 @@ class _ShareSheetState extends State<_ShareSheet> {
         Icon(email ? Icons.mail_outline : Icons.chat_outlined,
             size: 20, color: p.primary),
         const SizedBox(width: 6),
-        Text(email ? 'E-posta ile gönder' : 'WhatsApp ile gönder',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(email ? l.ordersShareViaEmail : l.ordersShareViaWhatsapp,
+            style: context.type.subtitle),
       ]),
       const SizedBox(height: 8),
-      Text('KİME',
-          style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .6,
-              color: p.ink3)),
+      Text(l.ordersShareTo,
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6)),
       const SizedBox(height: 4),
       RadioGroup<int>(
         groupValue: _selected,
@@ -340,7 +348,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             isDense: true,
             border: const OutlineInputBorder(),
             labelText:
-                email ? 'E-posta adresi' : 'Telefon (ör. 0532 123 45 67)',
+                email ? l.ordersShareEmailAddress : l.ordersSharePhoneLabel,
           ),
         ),
       ],
@@ -348,8 +356,10 @@ class _ShareSheetState extends State<_ShareSheet> {
       if (email) ...[
         TextField(
           controller: _subjectC,
-          decoration: const InputDecoration(
-              isDense: true, border: OutlineInputBorder(), labelText: 'Konu'),
+          decoration: InputDecoration(
+              isDense: true,
+              border: const OutlineInputBorder(),
+              labelText: l.ordersShareSubject),
         ),
         const SizedBox(height: 10),
       ],
@@ -360,10 +370,9 @@ class _ShareSheetState extends State<_ShareSheet> {
         decoration: InputDecoration(
           isDense: true,
           border: const OutlineInputBorder(),
-          labelText: 'Mesaj',
-          helperText: email
-              ? 'E-posta uygulamanızda PDF ekli olarak açılır.'
-              : 'WhatsApp bu kişinin sohbetinde PDF ekli açılır.',
+          labelText: l.ordersShareMessage,
+          helperText:
+              email ? l.ordersShareEmailHelper : l.ordersShareWhatsappHelper,
         ),
       ),
       const SizedBox(height: 14),
@@ -375,7 +384,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.open_in_new),
-        label: Text(email ? 'E-posta uygulamasında aç' : "WhatsApp'ta aç"),
+        label: Text(email ? l.ordersShareOpenEmail : l.ordersShareOpenWhatsapp),
         style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 13)),
       ),
@@ -384,9 +393,12 @@ class _ShareSheetState extends State<_ShareSheet> {
 
   Widget _recipientTile(AppPalette p, int i) {
     final r = _recipients[i];
+    final l = context.l10n;
     final ok = _usable(r);
     final target = r.custom
-        ? (_channel == _Channel.email ? 'E-posta adresi yaz' : 'Numara yaz')
+        ? (_channel == _Channel.email
+            ? l.ordersShareWriteEmail
+            : l.ordersShareWritePhone)
         : r.target(_channel!);
     return RadioListTile<int>(
       value: i,
@@ -406,27 +418,22 @@ class _ShareSheetState extends State<_ShareSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                 decoration: BoxDecoration(
-                  color: r.tag == 'Teklifteki yetkili'
-                      ? p.primaryTint
-                      : p.surfaceAlt,
+                  color: r.orderContact ? p.primaryTint : p.surfaceAlt,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(r.tag!,
-                    style: TextStyle(
-                        fontSize: 10.5,
+                    style: context.type.micro.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: r.tag == 'Teklifteki yetkili'
-                            ? p.primaryInk
-                            : p.ink2)),
+                        color: r.orderContact ? p.primaryInk : p.ink2)),
               ),
           ]),
       subtitle: Text(
         ok
             ? target
             : (_channel == _Channel.email
-                ? 'E-posta adresi kayıtlı değil'
-                : 'Telefon kayıtlı değil'),
-        style: TextStyle(fontSize: 12, color: p.ink3),
+                ? l.ordersShareNoEmail
+                : l.ordersShareNoPhone),
+        style: context.type.caption,
       ),
     );
   }

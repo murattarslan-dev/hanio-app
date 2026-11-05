@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/dashboard_cubit.dart';
 import '../../../logic/kpi_format.dart';
+import 'kpi_catalog.dart';
 import 'kpi_grid.dart';
 import 'kpi_palette_sheet.dart';
 
@@ -23,21 +25,17 @@ class KpiBoard extends StatelessWidget {
           ?.showSnackBar(SnackBar(content: Text(s.error!))),
       builder: (context, s) {
         final cubit = context.read<DashboardCubit>();
+        final l = context.l10n;
         final header = Row(children: [
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('GÖSTERGELER',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: p.ink3)),
+              Text(l.dashboardKpiBoardTitle,
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w800, letterSpacing: 0.6)),
               Text(
-                s.editing
-                    ? 'Sürükleyerek sırala, köşeden boyutlandır'
-                    : periodLabel(s.period),
-                style: TextStyle(fontSize: 12, color: p.ink2),
+                s.editing ? l.dashboardKpiBoardEditHint : periodLabel(s.period),
+                style: context.type.caption.copyWith(color: p.ink2),
               ),
             ]),
           ),
@@ -52,12 +50,12 @@ class KpiBoard extends StatelessWidget {
           if (s.editing)
             FilledButton(
                 onPressed: () => cubit.setEditing(false),
-                child: const Text('Bitti'))
+                child: Text(l.dashboardKpiDone))
           else
             OutlinedButton.icon(
               onPressed: () => cubit.setEditing(true),
               icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Düzenle'),
+              label: Text(l.dashboardKpiEdit),
             ),
         ]);
 
@@ -73,12 +71,13 @@ class KpiBoard extends StatelessWidget {
             child: Column(children: [
               Icon(Icons.dashboard_customize_outlined, color: p.ink3, size: 30),
               const SizedBox(height: 8),
-              Text('Panelde gösterge yok',
+              Text(l.dashboardKpiBoardEmptyTitle,
                   style: TextStyle(
                       fontWeight: FontWeight.w700, color: p.onSurface)),
               const SizedBox(height: 4),
-              Text('40 farklı karttan istediklerini ekleyebilirsin.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink2)),
+              Text(l.dashboardKpiBoardEmptySubtitle,
+                  style:
+                      context.type.label.copyWith(fontWeight: FontWeight.w400)),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () {
@@ -86,7 +85,7 @@ class KpiBoard extends StatelessWidget {
                   showKpiPalette(context);
                 },
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Kart ekle'),
+                label: Text(l.dashboardKpiAddCard),
               ),
             ]),
           );
@@ -98,7 +97,20 @@ class KpiBoard extends StatelessWidget {
             loading: s.fetching,
             editing: s.editing,
             onMove: cubit.moveCard,
-            onRemove: cubit.removeCard,
+            onRemove: (id) {
+              final before = s.layout;
+              final title =
+                  kKpiById[id]?.title(l) ?? l.dashboardKpiCardFallback;
+              cubit.removeCard(id);
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(
+                  content: Text(l.dashboardKpiRemoved(title)),
+                  action: SnackBarAction(
+                      label: l.commonUndo,
+                      onPressed: () => cubit.restoreLayout(before)),
+                ));
+            },
             onResize: cubit.cycleSize,
           );
         }
@@ -113,12 +125,12 @@ class KpiBoard extends StatelessWidget {
                   FilledButton.tonalIcon(
                     onPressed: () => showKpiPalette(context),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Kart ekle'),
+                    label: Text(l.dashboardKpiAddCard),
                   ),
                   TextButton.icon(
                     onPressed: () => _confirmReset(context),
                     icon: const Icon(Icons.restart_alt, size: 18),
-                    label: const Text('Varsayılana dön'),
+                    label: Text(l.dashboardKpiResetLayout),
                   ),
                 ]),
               ],
@@ -130,19 +142,19 @@ class KpiBoard extends StatelessWidget {
   }
 
   Future<void> _confirmReset(BuildContext context) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Varsayılan düzen'),
-        content: const Text(
-            'Paneldeki kartlar başlangıç düzenine dönecek. Devam edilsin mi?'),
+        title: Text(l.dashboardKpiResetTitle),
+        content: Text(l.dashboardKpiResetMessage),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c, false),
-              child: const Text('Vazgeç')),
+              child: Text(l.commonCancelForm)),
           FilledButton(
               onPressed: () => Navigator.pop(c, true),
-              child: const Text('Sıfırla')),
+              child: Text(l.dashboardKpiResetConfirm)),
         ],
       ),
     );

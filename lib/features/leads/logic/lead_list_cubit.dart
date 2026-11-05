@@ -61,17 +61,22 @@ class LeadListCubit extends Cubit<LeadListState> {
 
   final LeadRepository _repo;
 
-  Future<void> load() async {
-    emit(state.copyWith(status: LeadListStatus.loading));
+  /// [silent]: liste doluyken spinner'a donmeden yeniler.
+  Future<void> load({bool silent = false}) async {
+    if (!(silent && state.status == LeadListStatus.loaded)) {
+      emit(state.copyWith(status: LeadListStatus.loading));
+    }
     try {
       final r = await _repo.list(
           q: state.query,
           status: state.filter,
           page: state.page,
           limit: state.pageSize);
+      if (isClosed) return;
       emit(state.copyWith(
           status: LeadListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(
           status: LeadListStatus.error, error: apiErrorMessage(e)));
     }
@@ -84,6 +89,14 @@ class LeadListCubit extends Cubit<LeadListState> {
 
   void search(String q) {
     emit(state.copyWith(query: q, page: 1));
+    load();
+  }
+
+  /// Arama + durum filtresi aktif mi (bos durum / sonuc yok ayrimi).
+  bool get hasFilter => state.filter.isNotEmpty || state.query.isNotEmpty;
+
+  void clearFilters() {
+    emit(state.copyWith(filter: '', query: '', page: 1));
     load();
   }
 

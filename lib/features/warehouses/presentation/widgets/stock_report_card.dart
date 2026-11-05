@@ -9,6 +9,20 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/stock_history.dart';
 import '../../logic/warehouse_report_cubit.dart';
+import '../../../../l10n/l10n.dart';
+
+/// Gruplama adi (cip etiketi, sayfa basligi).
+String stockGroupLabel(AppLocalizations l, StockGroup g) => switch (g) {
+      StockGroup.product => l.warehousesReportGroupProduct,
+      StockGroup.category => l.warehousesReportGroupCategory,
+      StockGroup.brand => l.warehousesReportGroupBrand,
+    };
+
+String _rangeLabel(AppLocalizations l, StockRange r) => switch (r) {
+      StockRange.d30 => l.warehousesReportRange30,
+      StockRange.d90 => l.warehousesReportRange90,
+      StockRange.y1 => l.warehousesReportRange1y,
+    };
 
 /// Depo detayi "Raporlar" bolumu: urun / kategori / marka bazinda zamana gore
 /// stok miktari (cizgi grafik) + seri filtresi. [WarehouseReportCubit] ister.
@@ -21,8 +35,9 @@ class StockReportCard extends StatelessWidget {
       builder: (context, s) {
         final cubit = context.read<WarehouseReportCubit>();
         final total = s.history.series.length;
+        final l = context.l10n;
         return HanioSectionCard(
-          label: 'Raporlar',
+          label: l.warehousesReportTitle,
           action: total == 0
               ? null
               : _FilterButton(
@@ -31,15 +46,12 @@ class StockReportCard extends StatelessWidget {
                 ),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Zamana göre stok miktarı',
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: context.palette.onSurface)),
+            Text(l.warehousesReportSubtitle, style: context.type.button),
             const SizedBox(height: 12),
             HanioFilterChips(
               filters: [
-                for (final g in StockGroup.values) HanioFilter(g.name, g.label)
+                for (final g in StockGroup.values)
+                  HanioFilter(g.name, stockGroupLabel(l, g))
               ],
               selected: s.group.name,
               onSelect: (v) => cubit.setGroup(StockGroup.values.byName(v)),
@@ -47,7 +59,8 @@ class StockReportCard extends StatelessWidget {
             const SizedBox(height: 8),
             HanioFilterChips(
               filters: [
-                for (final r in StockRange.values) HanioFilter(r.name, r.label)
+                for (final r in StockRange.values)
+                  HanioFilter(r.name, _rangeLabel(l, r))
               ],
               selected: s.range.name,
               onSelect: (v) => cubit.setRange(StockRange.values.byName(v)),
@@ -63,19 +76,20 @@ class StockReportCard extends StatelessWidget {
   Widget _body(BuildContext context, WarehouseReportState s) {
     final p = context.palette;
     final loading = s.status == WarehouseReportStatus.loading;
+    final l = context.l10n;
     if (s.status == WarehouseReportStatus.error && s.history.series.isEmpty) {
-      return _placeholder(context, s.error ?? 'Rapor alınamadı',
+      return _placeholder(context, s.error ?? l.warehousesReportLoadError,
           retry: () => context.read<WarehouseReportCubit>().load());
     }
     if (s.history.dates.isEmpty) {
       return loading
           ? const SizedBox(
               height: 220, child: Center(child: CircularProgressIndicator()))
-          : _placeholder(context, 'Bu dönemde stok hareketi yok');
+          : _placeholder(context, l.warehousesReportNoMovement);
     }
     final visible = s.visible;
     if (visible.isEmpty) {
-      return _placeholder(context, 'Seçili ürünlerin bu dönemde hareketi yok');
+      return _placeholder(context, l.warehousesReportSelectedNoMovement);
     }
 
     final colors = p.chartSeries;
@@ -104,9 +118,11 @@ class StockReportCard extends StatelessWidget {
         if (s.selected == null && s.history.series.length > visible.length) ...[
           const SizedBox(height: 10),
           Text(
-              'En yüksek stoklu ${visible.length} ${s.group.label.toLowerCase()} gösteriliyor · '
-              'toplam ${s.history.series.length}',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              l.warehousesReportTopShown(
+                  visible.length,
+                  stockGroupLabel(l, s.group).toLowerCase(),
+                  s.history.series.length),
+              style: context.type.caption),
         ],
       ]),
     );
@@ -123,9 +139,9 @@ class StockReportCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(text,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: p.ink3)),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
           if (retry != null)
-            TextButton(onPressed: retry, child: const Text('Tekrar dene')),
+            TextButton(onPressed: retry, child: Text(context.l10n.commonRetry)),
         ]),
       ),
     );
@@ -166,17 +182,23 @@ class _FilterButton extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.tune, size: 16, color: p.primaryInk),
-          const SizedBox(width: 5),
-          Text(count == null ? 'Filtrele' : 'Filtrele ($count)',
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: p.primaryInk)),
-        ]),
+      child: Container(
+        // Dokunma hedefi >= 44 dp; Align icerigi ortalar, genislige yayilmaz.
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.tune, size: 16, color: p.primaryInk),
+              const SizedBox(width: 5),
+              Text(
+                  count == null
+                      ? context.l10n.warehousesReportFilter
+                      : context.l10n.warehousesReportFilterCount(count!),
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w800, color: p.primaryInk)),
+            ])),
       ),
     );
   }
@@ -204,12 +226,12 @@ class _LegendItem extends StatelessWidget {
         child: Text(label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: p.ink2)),
+            style: context.type.label.copyWith(fontWeight: FontWeight.w400)),
       ),
       const SizedBox(width: 5),
       Text(qty(value),
-          style: TextStyle(
-              fontSize: 12.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
     ]);
   }
 }
@@ -246,7 +268,7 @@ class StockLineChart extends StatelessWidget {
     final minY = (lo / step).floor() * step;
     final maxY = (hi / step).ceil() * step;
     final labelEvery = math.max(1, (n / 4).ceil());
-    final axisStyle = TextStyle(fontSize: 11, color: p.ink3);
+    final axisStyle = context.type.micro.copyWith(fontWeight: FontWeight.w400);
 
     return LineChart(
       LineChartData(
@@ -329,31 +351,27 @@ class StockLineChart extends StatelessWidget {
                 for (final sp in spots)
                   LineTooltipItem(
                     order[sp] == 0
-                        ? '${stockDateLabel(dates[sp.x.round()], interval)}\n'
+                        ? '${stockDateTooltip(dates[sp.x.round()], interval)}\n'
                         : '',
-                    TextStyle(
-                        fontSize: 11, color: p.surface.withValues(alpha: 0.75)),
+                    context.type.micro.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: p.surface.withValues(alpha: 0.75)),
                     textAlign: TextAlign.left,
                     children: [
                       TextSpan(
                         text: '— ',
-                        style: TextStyle(
-                            color: sp.bar.color,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12),
+                        style: context.type.caption.copyWith(
+                            color: sp.bar.color, fontWeight: FontWeight.w900),
                       ),
                       TextSpan(
                         text: qty(sp.y),
-                        style: TextStyle(
-                            color: p.surface,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5),
+                        style: context.type.label.copyWith(
+                            color: p.surface, fontWeight: FontWeight.w800),
                       ),
                       TextSpan(
                         text: '  ${series[sp.barIndex].label}',
-                        style: TextStyle(
-                            color: p.surface.withValues(alpha: 0.8),
-                            fontSize: 12),
+                        style: context.type.caption
+                            .copyWith(color: p.surface.withValues(alpha: 0.8)),
                       ),
                     ],
                   ),
@@ -443,17 +461,14 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
             child: Row(children: [
               Expanded(
-                child: Text('${widget.group.label} seç',
-                    style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                child: Text(
+                    context.l10n.warehousesReportPickTitle(
+                        stockGroupLabel(context.l10n, widget.group)),
+                    style: context.type.subtitle),
               ),
               Text('${_sel.length}/$kMaxReportSeries',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink3)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700, color: p.ink3)),
             ]),
           ),
           Padding(
@@ -462,7 +477,7 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
               controller: _q,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Ara',
+                hintText: context.l10n.warehousesReportSearchHint,
                 prefixIcon: const Icon(Icons.search, size: 20),
                 isDense: true,
                 filled: true,
@@ -501,8 +516,8 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
-                  'Grafikte en fazla $kMaxReportSeries seri gösterilir.',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  context.l10n.warehousesReportMaxSeries(kMaxReportSeries),
+                  style: context.type.caption),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -510,14 +525,14 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(context, <String>{}),
-                  child: const Text('Varsayılan'),
+                  child: Text(context.l10n.warehousesReportDefault),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
                   onPressed: () => Navigator.pop(context, {..._sel}),
-                  child: const Text('Uygula'),
+                  child: Text(context.l10n.warehousesReportApply),
                 ),
               ),
             ]),

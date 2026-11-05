@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../logic/payment_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Gun sonu / donem ozeti karti (GET /payments/summary). Tutarlar TRY;
 /// iptal ve karsiliksiz kayitlar toplamlara girmez.
@@ -28,14 +29,13 @@ class PaymentSummaryCard extends StatelessWidget {
     Widget stat(String label, double v, Color c) => Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(label, style: context.type.caption),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(money(v, currency: 'TRY'),
-                  style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800, color: c)),
+                  style: context.type.title.copyWith(color: c)),
             ),
           ]),
         );
@@ -55,19 +55,20 @@ class PaymentSummaryCard extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(title,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface,
+                )),
           ),
-          Text('${_n(t['count']).toInt()} kayıt',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+          Text(context.l10n.paymentsSummaryCount(_n(t['count']).toInt()),
+              style: context.type.caption),
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          stat('Giriş', _n(t['in']), p.primaryInk),
-          stat('Çıkış', _n(t['out']), p.danger),
-          stat('Net', _n(summary['net']), p.onSurface),
+          stat(context.l10n.paymentsSummaryIn, _n(t['in']), p.primaryInk),
+          stat(context.l10n.paymentsSummaryOut, _n(t['out']), p.danger),
+          stat(
+              context.l10n.paymentsSummaryNet, _n(summary['net']), p.onSurface),
         ]),
         if (methods.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -79,8 +80,8 @@ class PaymentSummaryCard extends StatelessWidget {
                     color: p.surfaceAlt,
                     borderRadius: BorderRadius.circular(999)),
                 child: Text(
-                    '${m['direction'] == 'out' ? '↑' : '↓'} ${paymentMethodNames[m['method']] ?? m['method']}: ${money(m['amount'])}',
-                    style: TextStyle(fontSize: 11.5, color: p.ink2)),
+                    '${m['direction'] == 'out' ? '↑' : '↓'} ${paymentMethodNames[m['method']] ?? m['method']}: ${money(m['amount'], currency: 'TRY')}',
+                    style: context.type.caption.copyWith(color: p.ink2)),
               ),
           ]),
         ],
@@ -89,10 +90,12 @@ class PaymentSummaryCard extends StatelessWidget {
           Text(
               [
                 if (unalloc > 0.005)
-                  'Açıkta: ${money(unalloc, currency: 'TRY')}',
-                if (cancelled > 0) '$cancelled iptal (toplama girmez)',
+                  context.l10n.paymentsSummaryUnallocated(
+                      money(unalloc, currency: 'TRY')),
+                if (cancelled > 0)
+                  context.l10n.paymentsSummaryCancelled(cancelled),
               ].join(' · '),
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ],
       ]),
     );

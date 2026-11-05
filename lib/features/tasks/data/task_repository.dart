@@ -10,10 +10,16 @@ class TaskRepository {
   final Dio _dio = sl<DioClient>().dio;
 
   Future<({List<Task> items, int total})> list(
-      {String? status, String? q, int page = 1, int limit = 20}) async {
+      {String? status,
+      String? q,
+      bool overdue = false,
+      int page = 1,
+      int limit = 20}) async {
     final resp = await _dio.get('/tasks', queryParameters: {
       'page': page,
       'limit': limit,
+      // Gecikmis: tamamlanmamis ve bitisi Istanbul gununden once (API).
+      if (overdue) 'overdue': 1,
       if (status != null && status.isNotEmpty) 'status': status,
       if (q != null && q.isNotEmpty) 'q': q,
     });
@@ -64,6 +70,11 @@ class TaskRepository {
     final url = await _upload(file);
     await _dio.post('/tasks/$id/attachments',
         data: {'url': url, 'file_name': file.name, 'kind': 'gallery'});
+  }
+
+  /// DELETE /tasks/:id/attachments/:aid (owner ya da yukleyen).
+  Future<void> deleteAttachment(String id, String attachmentId) async {
+    await _dio.delete('/tasks/$id/attachments/$attachmentId');
   }
 
   Future<String> _upload(XFile file) async {

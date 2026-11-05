@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/contact_links.dart';
+import '../../../core/utils/external_url.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/location_picker.dart';
 import '../../auth/logic/auth_cubit.dart';
@@ -21,6 +26,7 @@ import 'widgets/partner_contact_dialog.dart';
 import 'widgets/partner_overdue_card.dart';
 import 'widgets/partner_visuals.dart';
 import 'widgets/payment_request_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Partner detayi — tasarim prototipindeki kart duzeni.
 /// Mobil: tek sutun. Web: geri baglantisi + 4'lu KPI + iki sutun.
@@ -33,7 +39,7 @@ class PartnerDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => PartnerDetailCubit(PartnerRepository(), id),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<PartnerDetailCubit>().load(),
+        onReappear: (ctx) => ctx.read<PartnerDetailCubit>().load(silent: true),
         child: _View(id: id),
       ),
     );
@@ -48,69 +54,61 @@ class _View extends StatelessWidget {
   /// Partner silinmez: pasife alinir / yeniden aktiflesir (onay penceresiyle).
   Future<void> _toggleActive(
       BuildContext context, Map<String, dynamic> partner) async {
-    final p = context.palette;
     final cubit = context.read<PartnerDetailCubit>();
     final passive = isPassivePartner(partner);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(passive
-            ? 'Partner aktifleştirilsin mi?'
-            : 'Partner pasife alınsın mı?'),
-        content: Text(passive
-            ? 'Partner yeniden teklif ve sipariş oluştururken listelenir.'
-            : 'Pasif partner yeni teklif ve sipariş oluştururken listelenmez. Geçmiş siparişleri, '
-                'cari hesabı ve teslimatları korunur; istediğinizde yeniden aktifleştirebilirsiniz.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-            style: passive
-                ? null
-                : FilledButton.styleFrom(backgroundColor: p.danger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: passive
+          ? context.l10n.partnersActivateConfirmTitle
+          : context.l10n.partnersPassivateConfirmTitle,
+      message: passive
+          ? context.l10n.partnersActivateConfirmMessage
+          : context.l10n.partnersPassivateConfirmMessage,
+      confirmLabel: passive
+          ? context.l10n.partnersActivateAction
+          : context.l10n.partnersPassivateAction,
+      destructive: !passive,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     final err = await cubit.setActive(passive);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(err ??
-            (passive ? 'Partner aktifleştirildi' : 'Partner pasife alındı'))));
+            (passive
+                ? context.l10n.partnersActivatedSnack
+                : context.l10n.partnersPassivatedSnack))));
   }
 
+  /// Kisi ekle/duzenle: kayit diyalog icinde yapilir (hata diyalogda kalir).
   Future<void> _editContact(BuildContext context,
       {Map<String, dynamic>? contact}) async {
-    final body = await showPartnerContactDialog(context, contact: contact);
-    if (body == null || !context.mounted) return;
+    final cubit = context.read<PartnerDetailCubit>();
     final repo = PartnerRepository();
-    try {
-      if (contact == null) {
-        body['customer_id'] = id;
-        await repo.createContact(body);
-      } else {
-        await repo.updateContact(contact['id'].toString(), body);
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
-      }
-      return;
-    }
-    if (context.mounted) context.read<PartnerDetailCubit>().load();
+    final ok = await showPartnerContactDialog(
+      context,
+      contact: contact,
+      onSave: (body) async {
+        if (contact == null) {
+          body['customer_id'] = id;
+          await repo.createContact(body);
+        } else {
+          await repo.updateContact(contact['id'].toString(), body);
+        }
+      },
+    );
+    if (ok) cubit.load(silent: true);
   }
 
   Future<void> _deleteContact(
       BuildContext context, Map<String, dynamic> contact) async {
-    final ok = await confirmDelete(
+    final cubit = context.read<PartnerDetailCubit>();
+    final ok = await confirmAction(
       context,
-      title: 'Kişi silinsin mi?',
-      message: '${contact['name'] ?? 'Bu kişi'} bu firmadan kaldırılacak.',
+      title: context.l10n.partnersContactDeleteConfirmTitle,
+      message: context.l10n.partnersContactDeleteConfirmMessage(
+          (contact['name'] ?? context.l10n.partnersContactDeleteThisPerson)
+              .toString()),
+      confirmLabel: context.l10n.partnersContactDeleteAction,
     );
     if (!ok || !context.mounted) return;
     try {
@@ -122,7 +120,7 @@ class _View extends StatelessWidget {
       }
       return;
     }
-    if (context.mounted) context.read<PartnerDetailCubit>().load();
+    cubit.load(silent: true);
   }
 
   /// "Ödeme iste": satirin siparisine ait tum gecikmis taksitlerle hatirlatma
@@ -159,8 +157,12 @@ class _View extends StatelessWidget {
           PartnerDetailStatus.loaded =>
             wide ? _web(context, state) : _mobile(context, state),
         };
+        final name = state.status == PartnerDetailStatus.loaded
+            ? (state.partner['name'] ?? '').toString()
+            : '';
+        final Widget page;
         if (wide) {
-          return ListView(
+          page = ListView(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 44),
             children: [
               _BackLink(onTap: () => context.goPartners()),
@@ -168,8 +170,17 @@ class _View extends StatelessWidget {
               body,
             ],
           );
+        } else {
+          page = Scaffold(
+            body: state.status == PartnerDetailStatus.loaded
+                ? RefreshIndicator(
+                    onRefresh: () =>
+                        context.read<PartnerDetailCubit>().load(silent: true),
+                    child: body)
+                : body,
+          );
         }
-        return Scaffold(body: body);
+        return ShellTitle(title: name.isEmpty ? null : name, child: page);
       },
     );
   }
@@ -191,7 +202,7 @@ class _View extends StatelessWidget {
       _LocationCard(partner: s.partner),
       _ContactsCard(
         contacts: s.contacts,
-        addLabel: 'Ekle',
+        addLabel: context.l10n.partnersContactAddShort,
         onAdd: () => _editContact(context),
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
@@ -200,10 +211,14 @@ class _View extends StatelessWidget {
         CustomerEntitlementsCard(
           customerId: id,
           reloadKey: s.partner,
-          onDelivered: () => context.read<PartnerDetailCubit>().load(),
+          onDelivered: () =>
+              context.read<PartnerDetailCubit>().load(silent: true),
         ),
       _PaymentsCard(payments: s.insights.payments),
-      _TopProductsCard(products: s.insights.topProducts),
+      _TopProductsCard(
+          products: s.insights.topProducts,
+          error: s.insights.topProductsError,
+          onRetry: () => context.read<PartnerDetailCubit>().load(silent: true)),
       _RecentOrdersCard(customerId: id, orders: s.insights.recentOrders),
     ]);
   }
@@ -220,10 +235,12 @@ class _View extends StatelessWidget {
             final cubit = context.read<PartnerDetailCubit>();
             final ok = await context.pushNewPayment(
                 customerId: id, direction: supplierOnly ? 'out' : null);
-            if (ok == true) cubit.load();
+            if (ok == true) cubit.load(silent: true);
           },
           icon: const Icon(Icons.payments_outlined, size: 18),
-          label: Text(supplierOnly ? 'Ödeme yap' : 'Tahsilat al'),
+          label: Text(supplierOnly
+              ? context.l10n.partnersMakePayment
+              : context.l10n.partnersTakeCollection),
         ),
       ),
       const SizedBox(width: 10),
@@ -231,7 +248,7 @@ class _View extends StatelessWidget {
         child: OutlinedButton.icon(
           onPressed: () => context.goCollections(),
           icon: const Icon(Icons.event_note_outlined, size: 18),
-          label: const Text('Tahsilat takibi'),
+          label: Text(context.l10n.partnersCollectionsLink),
         ),
       ),
     ]);
@@ -252,17 +269,21 @@ class _View extends StatelessWidget {
         CustomerEntitlementsCard(
           customerId: id,
           reloadKey: s.partner,
-          onDelivered: () => context.read<PartnerDetailCubit>().load(),
+          onDelivered: () =>
+              context.read<PartnerDetailCubit>().load(silent: true),
         ),
       _ContactsCard(
         contacts: s.contacts,
-        addLabel: 'Kişi Ekle',
+        addLabel: context.l10n.partnersContactAddWide,
         onAdd: () => _editContact(context),
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
       ),
       _PaymentsCard(payments: s.insights.payments),
-      _TopProductsCard(products: s.insights.topProducts),
+      _TopProductsCard(
+          products: s.insights.topProducts,
+          error: s.insights.topProductsError,
+          onRetry: () => context.read<PartnerDetailCubit>().load(silent: true)),
       _RecentOrdersCard(customerId: id, orders: s.insights.recentOrders),
     ];
     final right = <Widget>[
@@ -306,13 +327,25 @@ class _View extends StatelessWidget {
     final i = s.insights;
     return HanioKpiGrid(columns: columns, tiles: [
       HanioKpiTile(
-          label: 'Net Bakiye', value: net.text, valueColor: net.color(p)),
-      HanioKpiTile(label: '12 Ay Ciro', value: tlCompact(i.revenue12m)),
-      HanioKpiTile(label: 'Sipariş Adedi', value: '${i.orderCount}'),
+          label: net.kind == NetKind.settled
+              ? context.l10n.partnersKpiNetBalance
+              : context.l10n
+                  .partnersKpiNetBalanceWithDir(net.label(context.l10n)),
+          value: net.text,
+          valueColor: net.color(p)),
       HanioKpiTile(
-          label: 'Ort. Tahsilat',
-          value:
-              i.avgCollectionDays == null ? '—' : '${i.avgCollectionDays} gün'),
+          label: context.l10n.partnersKpiRevenue12m,
+          value: tlCompact(i.revenue12m)),
+      HanioKpiTile(
+          label: context.l10n.partnersKpiOrderCount, value: '${i.orderCount}'),
+      HanioKpiTile(
+          label: context.l10n.partnersKpiAvgCollection,
+          value: i.avgCollectionError != null
+              ? context.l10n.partnersKpiLoadFailed
+              : i.avgCollectionDays == null
+                  ? '—'
+                  : context.l10n.partnersKpiDays(i.avgCollectionDays!),
+          valueColor: i.avgCollectionError != null ? p.danger : null),
     ]);
   }
 }
@@ -331,14 +364,16 @@ class _BackLink extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Container(
+          // dokunma hedefi >= 44 dp
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.arrow_back, size: 17, color: p.ink2),
             const SizedBox(width: 7),
-            Text('Partnerler',
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w700, color: p.ink2)),
+            Text(context.l10n.partnersListTitle,
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w700, color: p.ink2)),
           ]),
         ),
       ),
@@ -368,11 +403,11 @@ class _HeaderCard extends StatelessWidget {
     final name = (partner['name'] ?? '').toString();
     final sub = _subtitle(partner);
     final chips = <Widget>[
-      ...partnerRoleChips(partner),
+      ...partnerRoleChips(context.l10n, partner),
       if (overdue) const PartnerDebtorChip(),
     ];
 
-    final edit = HanioButton('Düzenle',
+    final edit = HanioButton(context.l10n.partnersEditButton,
         icon: Icons.edit_outlined,
         expand: !wide,
         onPressed: () => context.goEditPartner(id));
@@ -393,14 +428,10 @@ class _HeaderCard extends StatelessWidget {
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                          color: p.onSurface)),
+                      style: context.type.kpi.copyWith(letterSpacing: -0.3)),
                   if (sub.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(sub, style: TextStyle(fontSize: 14, color: p.ink3)),
+                    Text(sub, style: context.type.body.copyWith(color: p.ink3)),
                   ],
                 ]),
           ),
@@ -419,13 +450,10 @@ class _HeaderCard extends StatelessWidget {
       child: Column(children: [
         HanioAvatar(name, size: 64),
         const SizedBox(height: 10),
-        Text(name,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(name, textAlign: TextAlign.center, style: context.type.headline),
         if (sub.isNotEmpty) ...[
           const SizedBox(height: 2),
-          Text(sub, style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text(sub, style: context.type.bodySm.copyWith(color: p.ink3)),
         ],
         if (chips.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -471,7 +499,7 @@ class _MoreMenu extends StatelessWidget {
       color: p.surfaceAlt,
       borderRadius: BorderRadius.circular(11),
       child: PopupMenuButton<String>(
-        tooltip: 'Diğer işlemler',
+        tooltip: context.l10n.partnersMoreActions,
         position: PopupMenuPosition.under,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onSelected: (v) {
@@ -484,7 +512,10 @@ class _MoreMenu extends StatelessWidget {
               Icon(passive ? Icons.check_circle_outline : Icons.block,
                   size: 18, color: passive ? p.primary : p.danger),
               const SizedBox(width: 10),
-              Text(passive ? 'Aktifleştir' : 'Pasife al',
+              Text(
+                  passive
+                      ? context.l10n.partnersActivateAction
+                      : context.l10n.partnersPassivateAction,
                   style: TextStyle(
                       color: passive ? p.primary : p.danger,
                       fontWeight: FontWeight.w700)),
@@ -528,7 +559,7 @@ class _ContactsCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PartnerSectionHeader(
-          label: 'Bağlantılar',
+          label: context.l10n.partnersContactsTitle,
           count: contacts.length,
           trailing: PartnerTintButton(
               label: addLabel,
@@ -545,9 +576,9 @@ class _ContactsCard extends StatelessWidget {
               border: Border.all(color: p.line2, style: BorderStyle.solid),
             ),
             child: Text(
-              'Bu firmada kayıtlı kişi yok. “$addLabel” ile iletişim kurulacak kişileri ekleyin.',
+              context.l10n.partnersContactsEmpty(addLabel),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: p.ink3),
+              style: context.type.bodySm.copyWith(color: p.ink3),
             ),
           )
         else
@@ -584,33 +615,36 @@ class _ContactsCard extends StatelessWidget {
             Text((c['name'] ?? '').toString(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: p.onSurface)),
-            Text(role.isEmpty ? 'İlgili kişi' : role,
+                style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
+            Text(role.isEmpty ? context.l10n.partnersContactDefaultRole : role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.caption),
             if (phone.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text(phone, style: TextStyle(fontSize: 12.5, color: p.ink2)),
+              _LinkText(
+                  text: phone,
+                  tooltip: context.l10n.partnersCallTooltip,
+                  onTap: () => _callPhone(context, phone)),
             ],
             if (email.isNotEmpty) ...[
               const SizedBox(height: 1),
-              Text(email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+              _LinkText(
+                  text: email,
+                  tooltip: context.l10n.partnersEmailTooltip,
+                  onTap: () => _openOrWarn(context, openMailto(email))),
             ],
           ]),
         ),
         const SizedBox(width: 8),
         PartnerIconButton(
-            icon: Icons.edit_outlined, onPressed: () => onEdit(c)),
+            icon: Icons.edit_outlined,
+            tooltip: context.l10n.partnersContactEditTooltip,
+            onPressed: () => onEdit(c)),
         const SizedBox(width: 6),
         PartnerIconButton(
             icon: Icons.delete_outline,
+            tooltip: context.l10n.partnersContactDeleteTooltip,
             danger: true,
             onPressed: () => onDelete(c)),
       ]),
@@ -633,10 +667,10 @@ class _PaymentsCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const HanioSectionLabel('Bize Ödemeler'),
+          HanioSectionLabel(context.l10n.partnersPaymentsTitle),
           const Spacer(),
-          Text('Son ${payments.months.length} ay',
-              style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text(context.l10n.partnersPaymentsLastMonths(payments.months.length),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -644,11 +678,7 @@ class _PaymentsCard extends StatelessWidget {
             child: Text(tl(payments.total),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: p.onSurface)),
+                style: context.type.display),
           ),
           const SizedBox(width: 12),
           Padding(
@@ -660,12 +690,12 @@ class _PaymentsCard extends StatelessWidget {
         const SizedBox(height: 18),
         PartnerBarChart(bars: payments.months),
         const SizedBox(height: 16),
-        const HanioSectionLabel('Son ödemeler'),
+        HanioSectionLabel(context.l10n.partnersPaymentsRecent),
         if (entries.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Tahsilat kaydı yok.',
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+            child: Text(context.l10n.partnersPaymentsEmpty,
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           )
         else
           for (var i = 0; i < entries.length; i++)
@@ -692,56 +722,44 @@ class _PaymentsCard extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(_date(e.date),
-              style: TextStyle(fontSize: 13.5, color: p.ink2)),
+          child: Text(dayText(e.date), style: context.type.bodySm),
         ),
         Text(tl(e.amount),
-            style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-                color: p.primaryInk)),
+            style: context.type.body
+                .copyWith(fontWeight: FontWeight.w800, color: p.primaryInk)),
       ]),
     );
-  }
-
-  static String _date(DateTime d) {
-    const m = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara'
-    ];
-    return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 }
 
 /// "En Çok Aldığı Ürünler" karti — GET /customers/:id/top-products.
 class _TopProductsCard extends StatelessWidget {
-  const _TopProductsCard({required this.products});
+  const _TopProductsCard(
+      {required this.products, this.error, required this.onRetry});
   final List<PartnerTopProduct> products;
+  final String? error;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    if (error != null) {
+      return HanioSectionCard(
+        label: context.l10n.partnersTopProductsTitle,
+        child: HanioError(message: error, onRetry: onRetry),
+      );
+    }
     if (products.isEmpty) {
       return HanioSectionCard(
-        label: 'En Çok Aldığı Ürünler',
-        child: Text('Henüz teslim edilmiş ürün yok.',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+        label: context.l10n.partnersTopProductsTitle,
+        child: Text(context.l10n.partnersTopProductsEmpty,
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
     final maxQ =
         products.map((e) => e.quantity).reduce((a, b) => a > b ? a : b);
     return HanioSectionCard(
-      label: 'En Çok Aldığı Ürünler',
+      label: context.l10n.partnersTopProductsTitle,
       child: Column(children: [
         for (var i = 0; i < products.length; i++) ...[
           PartnerProductBar(
@@ -770,26 +788,24 @@ class _RecentOrdersCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const HanioSectionLabel('Son Siparişler'),
+          HanioSectionLabel(context.l10n.partnersRecentOrdersTitle),
           const Spacer(),
           InkWell(
             onTap: () => context.goOrders(customerId: customerId),
             borderRadius: BorderRadius.circular(6),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Text('Tümü',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.primary)),
+              child: Text(context.l10n.partnersRecentOrdersAll,
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700, color: p.primary)),
             ),
           ),
         ]),
         if (orders.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Sipariş kaydı yok.',
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+            child: Text(context.l10n.partnersRecentOrdersEmpty,
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           )
         else
           for (var i = 0; i < orders.length; i++)
@@ -829,30 +845,29 @@ class _RecentOrdersCard extends StatelessWidget {
               Text(o.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
-                      color: p.onSurface)),
+                  style: context.type.button
+                      .copyWith(fontWeight: FontWeight.w700)),
               if (o.subtitle.isNotEmpty)
                 Text(o.subtitle,
-                    style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
             ]),
           ),
           const SizedBox(width: 8),
-          Text(tl(o.amount),
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14.5,
-                  color: p.onSurface)),
-          const SizedBox(width: 10),
-          HanioChip(o.status, tone: tone),
+          // Tutar + durum alt alta: buyuk tutar dar ekranda tasmasin.
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(tl(o.amount), style: context.type.button),
+            const SizedBox(height: 4),
+            HanioChip(o.status, tone: tone),
+          ]),
         ]),
       ),
     );
   }
 }
 
-/// "İletişim & Bilgiler" karti — gercek partner alanlari.
+/// "İletişim & Bilgiler" karti — gercek partner alanlari. Telefon, WhatsApp,
+/// e-posta ve web satirlarina dokununca ilgili uygulama acilir.
 class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.partner});
   final Map<String, dynamic> partner;
@@ -860,52 +875,152 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = partner;
+    String f(String k) => (m[k] ?? '').toString().trim();
     final cityDistrict = [m['city'], m['district']]
         .where((e) => (e ?? '').toString().trim().isNotEmpty)
         .join(' · ');
-    final rows = <(IconData, String, String)>[
-      (Icons.phone_outlined, 'Telefon', (m['phone'] ?? '').toString()),
-      (Icons.chat_bubble_outline, 'WhatsApp', (m['whatsapp'] ?? '').toString()),
-      (Icons.mail_outline, 'E-posta', (m['email'] ?? '').toString()),
-      (Icons.language, 'Web', (m['website'] ?? '').toString()),
-      (Icons.map_outlined, 'Şehir / İlçe', cityDistrict),
-      (Icons.calendar_today_outlined, 'Kuruluş', _date(m['birth_date'])),
+    final phone = f('phone'), wa = f('whatsapp'), mail = f('email');
+    final web = f('website');
+    final rows = <(IconData, String, String, VoidCallback?)>[
+      (
+        Icons.phone_outlined,
+        context.l10n.partnersInfoPhone,
+        phone,
+        () => _callPhone(context, phone)
+      ),
+      (
+        Icons.chat_bubble_outline,
+        context.l10n.partnersInfoWhatsapp,
+        wa,
+        () => _openOrWarn(context, openWhatsAppChat(wa, ''))
+      ),
+      (
+        Icons.mail_outline,
+        context.l10n.partnersInfoEmail,
+        mail,
+        () => _openOrWarn(context, openMailto(mail))
+      ),
+      (
+        Icons.language,
+        context.l10n.partnersInfoWeb,
+        web,
+        () => _openOrWarn(context,
+            openExternalUrl(web.contains('://') ? web : 'https://$web'))
+      ),
+      (
+        Icons.map_outlined,
+        context.l10n.partnersInfoCityDistrict,
+        cityDistrict,
+        null
+      ),
+      (
+        Icons.calendar_today_outlined,
+        context.l10n.partnersInfoFounded,
+        f('birth_date').isEmpty ? '' : dayText(m['birth_date']),
+        null
+      ),
       (
         Icons.receipt_long_outlined,
-        'Vergi No',
-        (m['tax_number'] ?? '').toString()
+        context.l10n.partnersInfoTaxNumber,
+        f('tax_number'),
+        null
       ),
       (
         Icons.business_outlined,
-        'Vergi Dairesi',
-        (m['tax_office'] ?? '').toString()
+        context.l10n.partnersInfoTaxOffice,
+        f('tax_office'),
+        null
       ),
     ].where((r) => r.$3.isNotEmpty).toList();
 
     final p = context.palette;
     return HanioSectionCard(
-      label: 'İletişim & Bilgiler',
+      label: context.l10n.partnersInfoTitle,
       child: rows.isEmpty
-          ? Text('İletişim bilgisi girilmemiş.',
-              style: TextStyle(fontSize: 13, color: p.ink3))
+          ? Text(context.l10n.partnersInfoEmpty,
+              style: context.type.bodySm.copyWith(color: p.ink3))
           : Column(children: [
               for (var i = 0; i < rows.length; i++)
-                HanioInfoRow(
-                    icon: rows[i].$1,
-                    label: rows[i].$2,
-                    value: rows[i].$3,
-                    divider: i != rows.length - 1),
+                _infoRow(context, rows[i], i != rows.length - 1),
             ]),
     );
   }
 
-  static String _date(dynamic v) {
-    final raw = (v ?? '').toString();
-    if (raw.isEmpty) return '';
-    final d = DateTime.tryParse(raw);
-    if (d == null) return '';
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(d.day)}.${two(d.month)}.${d.year}';
+  Widget _infoRow(BuildContext context,
+      (IconData, String, String, VoidCallback?) r, bool divider) {
+    final row =
+        HanioInfoRow(icon: r.$1, label: r.$2, value: r.$3, divider: divider);
+    final onTap = r.$4;
+    if (onTap == null) return row;
+    final p = context.palette;
+    return Semantics(
+      link: true,
+      label: '${r.$2}: ${r.$3}',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Stack(alignment: Alignment.centerRight, children: [
+            row,
+            Icon(Icons.open_in_new, size: 16, color: p.primary),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dokunulabilir iletisim metni (kisi satirindaki telefon / e-posta).
+class _LinkText extends StatelessWidget {
+  const _LinkText(
+      {required this.text, required this.tooltip, required this.onTap});
+  final String text;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          // dokunma hedefi >= 44 dp
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.centerLeft,
+          child: Text(text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.label.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: p.primaryInk,
+                  decoration: TextDecoration.underline,
+                  decorationColor: p.primaryInk)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Telefonu arar (tel:). Acilamazsa kullaniciya bildirir.
+void _callPhone(BuildContext context, String phone) {
+  final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+  _openOrWarn(context, launchUrl(Uri(scheme: 'tel', path: digits)));
+}
+
+Future<void> _openOrWarn(BuildContext context, Future<bool> open) async {
+  var ok = false;
+  try {
+    ok = await open;
+  } catch (_) {
+    ok = false;
+  }
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.partnersLinkOpenFailed)));
   }
 }
 
@@ -925,33 +1040,38 @@ class _LocationCard extends StatelessWidget {
 
     if (lat == null || lng == null) {
       return HanioSectionCard(
-        label: 'Konum',
-        child: Text(addr.isEmpty ? 'Konum işaretlenmemiş.' : addr,
-            style: TextStyle(
-                fontSize: 13.5, color: addr.isEmpty ? p.ink3 : p.ink2)),
+        label: context.l10n.partnersLocationTitle,
+        child: Text(addr.isEmpty ? context.l10n.partnersLocationEmpty : addr,
+            style: context.type.bodySm
+                .copyWith(color: addr.isEmpty ? p.ink3 : p.ink2)),
       );
     }
 
     return HanioSectionCard(
-      label: 'Konum',
+      label: context.l10n.partnersLocationTitle,
       child: Stack(children: [
         LocationPreview(lat: lat, lng: lng, height: 150),
         if (addr.isNotEmpty)
           Positioned(
             left: 10,
+            right: 10,
             bottom: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: p.shadowSm,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: p.shadowSm,
+                ),
+                child: Text(addr,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.caption.copyWith(
+                        fontWeight: FontWeight.w600, color: p.onSurface)),
               ),
-              child: Text(addr,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: p.onSurface)),
             ),
           ),
       ]),

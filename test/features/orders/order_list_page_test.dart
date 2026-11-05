@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/orders/presentation/orders_list_page.dart';
 
+import '../../support/l10n_app.dart';
+
 import 'mock_order_repository.dart';
 
 /// Siparis listesi: arama kutusu, aramali musteri filtresi ve bos durum.
@@ -27,8 +29,12 @@ Future<void> _pump(WidgetTester tester, MockOrderRepository repo,
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

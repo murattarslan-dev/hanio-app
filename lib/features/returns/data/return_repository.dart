@@ -21,9 +21,11 @@ class ReturnRepository {
       String status = '',
       String? customerId,
       String? orderId,
+      String q = '',
       int page = 1,
       int limit = 20}) async {
     final resp = await _dio.get('/returns', queryParameters: {
+      if (q.trim().isNotEmpty) 'q': q.trim(),
       'page': page,
       'limit': limit,
       if (kind.isNotEmpty) 'kind': kind,

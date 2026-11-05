@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/payments/presentation/collections_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 Map<String, dynamic> _item(String id, String name,
@@ -32,8 +33,12 @@ Future<void> _pump(WidgetTester tester, MockPaymentRepository repo) async {
   final router = GoRouter(initialLocation: '/x', routes: [
     GoRoute(path: '/x', builder: (_, __) => CollectionsPage(repository: repo)),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -96,7 +101,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('promise-date')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Tamam'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sözü kaydet'));
     await tester.pumpAndSettle();
@@ -122,7 +127,8 @@ void main() {
     });
   });
 
-  testWidgets('acik soz tutuldu olarak isaretlenir, not geri cekilir',
+  testWidgets(
+      'acik soz tutuldu olarak isaretlenir (geri alinir), not geri cekilir',
       (tester) async {
     final repo = MockPaymentRepository()
       ..collectionItems = [_item('c1', 'Yildiz Yapi', overdue: 100, days: 3)]
@@ -158,12 +164,19 @@ void main() {
     await tester.ensureVisible(find.text('Tutuldu'));
     await tester.tap(find.text('Tutuldu'));
     await tester.pumpAndSettle();
+    // Onay sorulmaz: hemen islenir, "Geri al" ile geri alinabilir.
+    expect(find.text('Söz tutuldu olarak işaretlensin mi?'), findsNothing);
     expect(repo.calls['updateCollectionNote'], ['n1', 'kept']);
+    expect(find.text('Söz tutuldu olarak işaretlendi'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await tester.pumpAndSettle();
+    expect(repo.calls['updateCollectionNote'], ['n1', 'open']);
 
     await tester.ensureVisible(find.text('Geri çek').last);
     await tester.tap(find.text('Geri çek').last);
     await tester.pumpAndSettle();
     expect(repo.calls['updateCollectionNote'], ['n2', 'cancelled']);
+    expect(find.text('Not geri çekildi'), findsOneWidget);
   });
 
   testWidgets(

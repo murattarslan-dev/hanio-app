@@ -7,10 +7,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/barcode.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../orders/orders_module.dart';
 import '../../partners/partners_module.dart';
 import '../data/entitlement_repository.dart';
+import '../../../l10n/l10n.dart';
 
 /// Seri / lot takibi: bir seri ya da lot numarasinin hangi musteriye ve
 /// hekime, hangi siparisle, ne zaman verildigini gosterir; UTS bildirim
@@ -35,7 +37,9 @@ class _SerialsPageState extends State<SerialsPage> {
   String? _uts; // null = tumu
   String? _customerId;
   bool _loading = true;
+  bool _bulkBusy = false;
   String? _error;
+  String? _customerName; // filtrelenen musterinin adi (kayitlardan)
 
   @override
   void initState() {
@@ -51,9 +55,10 @@ class _SerialsPageState extends State<SerialsPage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// [silent]: aksiyon sonrasi / asagi cekmede liste spinner'a donmez.
+  Future<void> _load({bool silent = false}) async {
     final seq = ++_seq;
-    setState(() => _loading = true);
+    if (!silent) setState(() => _loading = true);
     try {
       final r = await _repo.serials(
           q: _q.text,
@@ -65,6 +70,15 @@ class _SerialsPageState extends State<SerialsPage> {
       setState(() {
         _items = r.items;
         _total = r.total;
+        if (_customerId != null) {
+          for (final s in r.items) {
+            final n = (s['customer_name'] ?? '').toString();
+            if ('${s['customer_id']}' == _customerId && n.isNotEmpty) {
+              _customerName = n;
+              break;
+            }
+          }
+        }
         _loading = false;
         _error = null;
       });
@@ -95,13 +109,45 @@ class _SerialsPageState extends State<SerialsPage> {
     _load();
   }
 
+  bool get _filtered =>
+      _q.text.trim().isNotEmpty || _uts != null || _customerId != null;
+
+  void _clearFilters() {
+    _q.clear();
+    _uts = null;
+    _customerId = null;
+    _customerName = null;
+    _page = 1;
+    _load();
+  }
+
+  /// Gorunen sayfadaki tum "bekliyor" kayitlarini toplu isaretler: onayli,
+  /// istek surerken kilitli.
+  Future<void> _markAllNotified() async {
+    if (_bulkBusy) return;
+    final ids = [for (final s in _items) '${s['id']}'];
+    final l10n = context.l10n;
+    if (!await confirmAction(context,
+        title: l10n.entitlementsBulkNotifyTitle(ids.length),
+        message: l10n.entitlementsBulkNotifyMessage(ids.length),
+        confirmLabel: l10n.entitlementsBulkNotifyConfirm,
+        destructive: false)) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _bulkBusy = true);
+    await _setUts(ids, 'notified');
+    if (mounted) setState(() => _bulkBusy = false);
+  }
+
   Future<void> _setUts(List<String> ids, String status) async {
     try {
       await _repo.setUts(ids, status);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${ids.length} kayıt: ${utsLabel(status)}')));
-      _load();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.l10n
+              .entitlementsUtsUpdated(ids.length, utsLabel(status)))));
+      await _load(silent: true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -113,109 +159,114 @@ class _SerialsPageState extends State<SerialsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l10n = context.l10n;
     return Scaffold(
-      body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-          children: [
-            Text('Seri / Lot Takibi',
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
-            const SizedBox(height: 4),
-            Text(
-                'Seri ya da lot numarasıyla hangi hekime, ne zaman verildiğini bulun; ÜTS bildirimlerini izleyin.',
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _q,
-              onChanged: _onQuery,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                isDense: true,
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Seri no / lot no ara',
-                suffixIcon: IconButton(
-                    tooltip: 'Barkod okut',
-                    icon: const Icon(Icons.qr_code_scanner),
-                    onPressed: _scan),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final (v, l) in const [
-                    (null, 'Tümü'),
-                    ('pending', 'ÜTS bekliyor'),
-                    ('notified', 'Bildirildi'),
-                    ('not_required', 'Gerekmez')
-                  ])
-                    ChoiceChip(
-                      label: Text(l),
-                      selected: _uts == v,
-                      onSelected: (_) {
-                        _uts = v;
-                        _page = 1;
-                        _load();
-                      },
-                    ),
-                  if (_customerId != null)
-                    InputChip(
-                      label: const Text('Bu müşteri'),
-                      onDeleted: () {
-                        _customerId = null;
-                        _page = 1;
-                        _load();
-                      },
-                    ),
-                ]),
-            if (_uts == 'pending' && _items.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _setUts(
-                      [for (final s in _items) '${s['id']}'], 'notified'),
-                  icon: const Icon(Icons.done_all, size: 18),
-                  label: Text(
-                      'Görünen ${_items.length} kaydı "bildirildi" işaretle'),
+      body: RefreshIndicator(
+        onRefresh: () => _load(silent: true),
+        child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+            children: [
+              Text(l10n.entitlementsSerialsTitle, style: context.type.kpi),
+              const SizedBox(height: 4),
+              Text(l10n.entitlementsSerialsSubtitle,
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _q,
+                onChanged: _onQuery,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: l10n.entitlementsSerialsSearchHint,
+                  suffixIcon: IconButton(
+                      tooltip: l10n.entitlementsScanBarcode,
+                      icon: const Icon(Icons.qr_code_scanner),
+                      onPressed: _scan),
+                  border: const OutlineInputBorder(),
                 ),
               ),
-            const SizedBox(height: 8),
-            if (_loading)
-              const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()))
-            else if (_error != null)
-              HanioError(message: _error, onRetry: _load)
-            else if (_items.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _q.text.trim().isEmpty
-                      ? 'Henüz seri/lot kaydı yok.'
-                      : 'Eşleşen seri/lot bulunamadı.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.ink3),
+              const SizedBox(height: 10),
+              Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final (v, l) in [
+                      (null, l10n.entitlementsFilterAll),
+                      ('pending', l10n.entitlementsFilterPending),
+                      ('notified', l10n.entitlementsFilterNotified),
+                      ('not_required', l10n.entitlementsFilterNotRequired)
+                    ])
+                      ChoiceChip(
+                        label: Text(l),
+                        selected: _uts == v,
+                        onSelected: (_) {
+                          _uts = v;
+                          _page = 1;
+                          _load();
+                        },
+                      ),
+                    if (_customerId != null)
+                      InputChip(
+                        label: Text(
+                            _customerName ?? l10n.entitlementsThisCustomer),
+                        deleteButtonTooltipMessage:
+                            l10n.entitlementsRemoveCustomerFilter,
+                        onDeleted: () {
+                          _customerId = null;
+                          _customerName = null;
+                          _page = 1;
+                          _load();
+                        },
+                      ),
+                  ]),
+              if (_uts == 'pending' && _items.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _bulkBusy ? null : _markAllNotified,
+                    icon: _bulkBusy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.done_all, size: 18),
+                    label: Text(
+                        l10n.entitlementsMarkVisibleNotified(_items.length)),
+                  ),
                 ),
-              )
-            else ...[
-              for (final s in _items) _row(p, s),
-              HanioPager(
-                page: _page,
-                pageSize: _pageSize,
-                total: _total,
-                noun: 'kayıt',
-                onPage: (v) {
-                  _page = v;
-                  _load();
-                },
-              ),
-            ],
-          ]),
+              const SizedBox(height: 8),
+              if (_loading)
+                const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()))
+              else if (_error != null)
+                HanioError(message: _error, onRetry: _load)
+              else if (_items.isEmpty)
+                _filtered
+                    ? HanioNoResults(onClear: _clearFilters)
+                    : HanioEmptyState(
+                        icon: Icons.qr_code_2,
+                        title: l10n.entitlementsSerialsEmptyTitle,
+                        subtitle: l10n.entitlementsSerialsEmptySubtitle)
+              else ...[
+                for (final s in _items) _row(p, s),
+                HanioPager(
+                  page: _page,
+                  pageSize: _pageSize,
+                  total: _total,
+                  noun: l10n.entitlementsPagerNoun,
+                  onPage: (v) {
+                    _page = v;
+                    _load();
+                  },
+                ),
+              ],
+            ]),
+      ),
     );
   }
 
@@ -229,6 +280,7 @@ class _SerialsPageState extends State<SerialsPage> {
       _ => HanioTone.amber,
     };
     final purchase = s['direction'] == 'purchase';
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: HanioCard(
@@ -242,30 +294,31 @@ class _SerialsPageState extends State<SerialsPage> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(serial.isNotEmpty ? serial : 'Lot $lot',
-                        style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                    Text(
+                        serial.isNotEmpty
+                            ? serial
+                            : l10n.entitlementsLotLabel(lot),
+                        style: context.type.button),
                     if (serial.isNotEmpty && lot.isNotEmpty)
-                      Text('Lot $lot',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                      Text(l10n.entitlementsLotLabel(lot),
+                          style: context.type.caption),
                     if (serial.isEmpty)
                       Text('×${qty(s['quantity'])}',
-                          style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                          style: context.type.label
+                              .copyWith(fontWeight: FontWeight.w400)),
                     HanioChip(utsLabel(uts), tone: tone),
                     if (purchase)
-                      const HanioChip('Alış', tone: HanioTone.neutral),
+                      HanioChip(l10n.entitlementsPurchaseChip,
+                          tone: HanioTone.neutral),
                   ]),
               const SizedBox(height: 3),
               Text(
                 [
-                  s['product_name'] ?? 'Ürün',
+                  s['product_name'] ?? l10n.entitlementsProductFallback,
                   if ((s['product_sku'] ?? '').toString().isNotEmpty)
                     s['product_sku']
                 ].join(' · '),
-                style: TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600, color: p.ink2),
+                style: context.type.label.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               InkWell(
@@ -276,42 +329,44 @@ class _SerialsPageState extends State<SerialsPage> {
                     if ((s['contact_name'] ?? '').toString().isNotEmpty)
                       '${s['contact_name']}',
                   ].join(' · '),
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.primary),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700, color: p.primary),
                 ),
               ),
               Text(
                 [
                   trDate(s['delivered_at']),
                   if ((s['expiry_date'] ?? '').toString().isNotEmpty)
-                    'SKT ${trDate(s['expiry_date'])}',
+                    l10n.entitlementsExpiryLabel(trDate(s['expiry_date'])),
                   if ((s['uts_notified_at'] ?? '').toString().isNotEmpty)
-                    'Bildirim ${trDate(s['uts_notified_at'])}',
+                    l10n.entitlementsNotifiedAt(trDate(s['uts_notified_at'])),
                 ].join(' · '),
-                style: TextStyle(fontSize: 12, color: p.ink3),
+                style: context.type.caption,
               ),
             ]),
           ),
           PopupMenuButton<String>(
-            tooltip: 'İşlemler',
+            tooltip: l10n.entitlementsActions,
             icon: Icon(Icons.more_vert, color: p.ink2),
             color: p.surface,
             onSelected: (v) => v == 'order'
                 ? context.goOrderDetail('${s['order_id']}')
                 : _setUts(['${s['id']}'], v),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'order', child: Text('Siparişi aç')),
+              PopupMenuItem(
+                  value: 'order', child: Text(l10n.entitlementsOpenOrder)),
               if (uts != 'notified')
-                const PopupMenuItem(
-                    value: 'notified', child: Text('ÜTS bildirildi')),
+                PopupMenuItem(
+                    value: 'notified',
+                    child: Text(l10n.entitlementsMarkNotified)),
               if (uts != 'pending')
-                const PopupMenuItem(
-                    value: 'pending', child: Text('ÜTS bekliyor')),
+                PopupMenuItem(
+                    value: 'pending',
+                    child: Text(l10n.entitlementsMarkPending)),
               if (uts != 'not_required')
-                const PopupMenuItem(
-                    value: 'not_required', child: Text('ÜTS gerekmez')),
+                PopupMenuItem(
+                    value: 'not_required',
+                    child: Text(l10n.entitlementsMarkNotRequired)),
             ],
           ),
         ]),

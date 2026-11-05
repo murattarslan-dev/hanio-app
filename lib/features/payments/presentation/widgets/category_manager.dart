@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/category_field.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
+import '../../logic/payment_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Gider/gelir kategorilerini yonetme (owner): yeniden adlandirma ya da yazim
 /// farkli iki kategoriyi birlestirme (POST /payments/categories/rename).
@@ -33,7 +37,8 @@ class _CategoryManager extends StatefulWidget {
 }
 
 class _CategoryManagerState extends State<_CategoryManager> {
-  List<String> _items = const [];
+  List<CategoryCount> _rows = const [];
+  List<String> get _items => [for (final r in _rows) r.category];
   bool _loading = true;
   bool _changed = false;
   String? _error;
@@ -46,11 +51,11 @@ class _CategoryManagerState extends State<_CategoryManager> {
 
   Future<void> _load() async {
     try {
-      final list =
-          await widget.repo.paymentCategories(direction: widget.direction);
+      final rows =
+          await widget.repo.paymentCategoryCounts(direction: widget.direction);
       if (mounted) {
         setState(() {
-          _items = list;
+          _rows = rows;
           _loading = false;
           _error = null;
         });
@@ -74,13 +79,35 @@ class _CategoryManagerState extends State<_CategoryManager> {
     if (to == null || to.trim().isEmpty || to.trim() == from || !mounted) {
       return;
     }
+    // Gecmis kayitlarin hepsi yeniden yazilir: once onay. Var olan bir
+    // kategori secildiyse (buyuk/kucuk harf duyarsiz, API ile ayni) birlesir.
+    final target = to.trim();
+    final merge =
+        _items.any((c) => c != from && c.toLowerCase() == target.toLowerCase());
+    final impact = categoryImpactText(categoryRenameImpact(_rows, from));
+    final ok = await confirmAction(context,
+        title: merge
+            ? context.l10n.paymentsCategoryMergeTitle(from, target)
+            : context.l10n.paymentsCategoryRenameTitle,
+        message: [
+          if (impact.isNotEmpty) impact,
+          merge
+              ? context.l10n.paymentsCategoryMergeMessage(from, target)
+              : context.l10n.paymentsCategoryRenameMessage(from, target),
+        ].join('\n\n'),
+        confirmLabel: merge
+            ? context.l10n.paymentsCategoryMergeButton
+            : context.l10n.paymentsCategoryRenameButton,
+        destructive: merge);
+    if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
     try {
       final n = await widget.repo.renameCategory(
           from: from, to: to.trim(), direction: widget.direction);
       _changed = true;
       messenger.showSnackBar(SnackBar(
-          content: Text('"$from" → "${to.trim()}" ($n kayıt güncellendi)')));
+          content: Text(l.paymentsCategoryRenamed(from, to.trim(), n))));
       await _load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
@@ -103,37 +130,44 @@ class _CategoryManagerState extends State<_CategoryManager> {
             children: [
               Text(
                   widget.direction == 'in'
-                      ? 'Gelir kategorileri'
-                      : 'Gider kategorileri',
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                      ? context.l10n.paymentsCategoryIncomeTitle
+                      : context.l10n.paymentsCategoryExpenseTitle,
+                  style: context.type.subtitle),
               const SizedBox(height: 4),
-              Text(
-                  'Yeniden adlandırın ya da yazımı farklı kategorileri birleştirin (ör. "Yakit" → "Yakıt"). Geçmiş kayıtlar da güncellenir.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              Text(context.l10n.paymentsCategoryManagerHint,
+                  style: context.type.label.copyWith(color: p.ink3)),
               const SizedBox(height: 12),
               if (_loading)
                 const Padding(
                     padding: EdgeInsets.all(24),
                     child: Center(child: CircularProgressIndicator()))
               else if (_error != null)
-                Text(_error!, style: TextStyle(color: p.danger))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: HanioError(
+                      message: _error,
+                      onRetry: () {
+                        setState(() => _loading = true);
+                        _load();
+                      }),
+                )
               else if (_items.isEmpty)
-                Text('Henüz kategori yok.',
-                    style: TextStyle(fontSize: 13.5, color: p.ink3))
+                Text(context.l10n.paymentsCategoryEmpty,
+                    style: context.type.bodySm.copyWith(color: p.ink3))
               else
                 Flexible(
                   child: ListView(shrinkWrap: true, children: [
-                    for (final c in _items)
+                    for (final r in _rows)
                       ListTile(
-                        key: ValueKey('category-$c'),
+                        key: ValueKey('category-${r.category}'),
                         contentPadding: EdgeInsets.zero,
-                        title: Text(c,
+                        title: Text(r.category,
                             maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                            context.l10n.paymentsRecordCount(r.count),
+                            style: context.type.caption),
                         trailing: const Icon(Icons.edit_outlined, size: 20),
-                        onTap: () => _rename(c),
+                        onTap: () => _rename(r.category),
                       ),
                   ]),
                 ),
@@ -142,7 +176,7 @@ class _CategoryManagerState extends State<_CategoryManager> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                     onPressed: () => Navigator.of(context).pop(_changed),
-                    child: const Text('Kapat')),
+                    child: Text(context.l10n.commonClose)),
               ),
             ]),
       ),
@@ -171,7 +205,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Kategoriyi değiştir'),
+      title: Text(context.l10n.paymentsCategoryEditTitle),
       content: SizedBox(
         width: 380,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -179,20 +213,20 @@ class _RenameDialogState extends State<_RenameDialog> {
             key: const ValueKey('category-rename'),
             controller: _c,
             categories: widget.others,
-            decoration: const InputDecoration(
-                labelText: 'Yeni ad',
-                helperText: 'Var olan bir kategoriyi seçerseniz birleşir'),
+            decoration: InputDecoration(
+                labelText: context.l10n.paymentsCategoryNewName,
+                helperText: context.l10n.paymentsCategoryNewNameHelper),
           ),
         ]),
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
             key: const ValueKey('category-rename-save'),
             onPressed: () => Navigator.pop(context, _c.text),
-            child: const Text('Kaydet')),
+            child: Text(context.l10n.commonSave)),
       ],
     );
   }

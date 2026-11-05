@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../leads/leads_module.dart';
 import '../../../orders/orders_module.dart';
 import '../../../payments/payments_module.dart';
@@ -16,14 +17,18 @@ class _QuickItem {
 }
 
 // Path'ler ilgili modullerin Route sabitlerinden gelir (tek kaynak).
-const _items = [
-  _QuickItem('Müşteri Öner', Icons.person_add_alt_1_outlined, LeadRoutes.list),
-  _QuickItem(
-      'Ödeme Al', Icons.account_balance_wallet_outlined, PaymentRoutes.create),
-  _QuickItem('Ziyaret Gir', Icons.location_on_outlined, VisitRoutes.list),
-  _QuickItem('Teklif Oluştur', Icons.note_add_outlined, OrderRoutes.create,
-      accent: true),
-];
+// Ziyaret/aday formlari liste uzerinde acilir (`?new=1`).
+List<_QuickItem> _items(AppLocalizations l) => [
+      _QuickItem(l.dashboardQuickSuggestLead, Icons.person_add_alt_1_outlined,
+          LeadRoutes.create),
+      _QuickItem(l.dashboardQuickCollect, Icons.account_balance_wallet_outlined,
+          PaymentRoutes.create),
+      _QuickItem(l.dashboardQuickVisit, Icons.location_on_outlined,
+          VisitRoutes.create),
+      _QuickItem(
+          l.dashboardQuickQuote, Icons.note_add_outlined, OrderRoutes.create,
+          accent: true),
+    ];
 
 /// Header altındaki hızlı erişim menüsü — 2x2 ayrı kartlar (mobil).
 class QuickAccess extends StatelessWidget {
@@ -39,7 +44,8 @@ class QuickAccess extends StatelessWidget {
         spacing: spacing,
         runSpacing: spacing,
         children: [
-          for (final it in _items) SizedBox(width: w, child: _tile(context, it))
+          for (final it in _items(context.l10n))
+            SizedBox(width: w, child: _tile(context, it))
         ],
       );
     });
@@ -70,11 +76,8 @@ class QuickAccess extends StatelessWidget {
                 it.label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: p.onSurface,
-                    height: 1.15),
+                style: context.type.title
+                    .copyWith(fontWeight: FontWeight.w700, height: 1.15),
               ),
             ),
           ]),

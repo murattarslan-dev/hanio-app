@@ -5,6 +5,7 @@ import 'package:hanio_app/features/warehouses/logic/warehouse_detail_cubit.dart'
 import 'package:hanio_app/features/warehouses/presentation/widgets/warehouse_movements_card.dart';
 import 'package:hanio_app/features/warehouses/presentation/widgets/warehouse_stocks_card.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_warehouse_repository.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
@@ -31,6 +32,9 @@ Map<String, dynamic> _stock(String id, String name, num qty,
 Future<void> _pump(WidgetTester tester, Widget child) =>
     tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
       home: Scaffold(body: SingleChildScrollView(child: child)),
     ));
 
@@ -242,7 +246,7 @@ void main() {
 
       expect(find.text('+12'), findsOneWidget);
       expect(find.text('-4'), findsOneWidget);
-      expect(find.text('Giriş · 3 Eki 2026'), findsOneWidget);
+      expect(find.text('Giriş · 03.10.2026'), findsOneWidget);
       await tester.tap(find.text('Tümü'));
       expect(seeAll, 1);
     });

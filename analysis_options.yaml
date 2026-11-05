@@ -3,6 +3,8 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    # Ayri paket (kendi pubspec/analizi var): cd widgetbook && flutter analyze
+    - widgetbook/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

@@ -7,6 +7,7 @@ import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/entitlement_repository.dart';
 import '../../entitlements_module.dart';
 import 'entitlement_deliver_dialog.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Musteri profili: teslim edilmemis urun/kategori haklari ("30 Abutment",
 /// "20 Abutment 3102") ve son teslimatlar (seri/lot numaralariyla).
@@ -50,6 +51,12 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
   }
 
   Future<void> _load() async {
+    if (_error != null) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final r = await Future.wait([
         _repo.list(widget.customerId, includeCompleted: _showCompleted),
@@ -78,7 +85,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
         customerId: widget.customerId, entitlement: e);
     if (ok != true || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Teslim edildi, haktan düşüldü')));
+        SnackBar(content: Text(context.l10n.entitlementsDelivered)));
     final cb = widget.onDelivered;
     cb == null ? _load() : cb();
   }
@@ -87,15 +94,25 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return HanioSectionCard(
-      label: 'Haklar · Teslim Edilmeyenler',
-      action: InkWell(
-        onTap: () => context.goSerials(customerId: widget.customerId),
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          child: Text('Seri takip',
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700, color: p.primary)),
+      label: context.l10n.entitlementsCardTitle,
+      action: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: () => context.goSerials(customerId: widget.customerId),
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            // Dokunma hedefi en az 44 dp.
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Align(
+                widthFactor: 1,
+                child: Text(context.l10n.entitlementsSerialTrackingLink,
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w700, color: p.primary)),
+              ),
+            ),
+          ),
         ),
       ),
       child: _body(p),
@@ -103,13 +120,22 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
   }
 
   Widget _body(AppPalette p) {
+    final l10n = context.l10n;
     if (_loading) {
       return const Padding(
           padding: EdgeInsets.all(12),
           child: Center(child: CircularProgressIndicator()));
     }
     if (_error != null) {
-      return Text(_error!, style: TextStyle(fontSize: 13, color: p.danger));
+      return Row(children: [
+        Icon(Icons.error_outline, size: 18, color: p.danger),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(l10n.entitlementsLoadError('$_error'),
+              style: context.type.bodySm.copyWith(color: p.danger)),
+        ),
+        TextButton(onPressed: _load, child: Text(l10n.commonRetry)),
+      ]);
     }
     final open =
         _ents.where((e) => (parseNum(e['remaining']) ?? 0) > 0).toList();
@@ -117,16 +143,15 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
         _ents.where((e) => (parseNum(e['remaining']) ?? 0) <= 0).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (open.isEmpty)
-        Text('Teslim edilmemiş ürün ya da paket hakkı yok.',
-            style: TextStyle(fontSize: 13, color: p.ink3))
+        Text(l10n.entitlementsNoOpen,
+            style: context.type.bodySm.copyWith(color: p.ink3))
       else
         for (var i = 0; i < open.length; i++)
           _row(p, open[i], divider: i != open.length - 1),
       if (_showCompleted && done.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text('Tamamlananlar',
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3)),
+        Text(l10n.entitlementsCompleted,
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w800)),
         for (var i = 0; i < done.length; i++)
           _row(p, done[i], divider: i != done.length - 1),
       ],
@@ -138,15 +163,14 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
             _load();
           },
           child: Text(_showCompleted
-              ? 'Tamamlananları gizle'
-              : 'Tamamlananları göster'),
+              ? l10n.entitlementsHideCompleted
+              : l10n.entitlementsShowCompleted),
         ),
       ),
       if (_deliveries.isNotEmpty) ...[
         Divider(height: 18, color: p.line),
-        Text('Son teslimatlar',
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3)),
+        Text(l10n.entitlementsRecentDeliveries,
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         for (final d in _deliveries) _deliveryRow(p, d),
       ],
@@ -169,6 +193,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
         Map<String, dynamic>.from(l as Map)
     ];
     final open = _expanded.contains(key);
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: divider
@@ -177,45 +202,67 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-            child: InkWell(
-              onTap: () => setState(
-                  () => open ? _expanded.remove(key) : _expanded.add(key)),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+            child: Semantics(
+              button: lines.isNotEmpty,
+              expanded: lines.isEmpty ? null : open,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: lines.isEmpty
+                    ? null
+                    : () => setState(() =>
+                        open ? _expanded.remove(key) : _expanded.add(key)),
+                child: Row(children: [
+                  // Acilir satir oldugu belli olsun (siparis dokumu).
+                  if (lines.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Icon(open ? Icons.expand_less : Icons.expand_more,
+                          size: 20, color: p.ink3),
+                    ),
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${qty(rem)} $unit ${e['name']}',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.onSurface)),
-                          HanioChip(isCat ? 'Kategori' : 'Ürün',
-                              tone:
-                                  isCat ? HanioTone.amber : HanioTone.neutral),
-                          if (!isCat &&
-                              (e['product']?['tracking'] ?? 'none') != 'none')
-                            HanioChip(
-                                trackingLabel('${e['product']['tracking']}'),
-                                tone: HanioTone.teal,
-                                icon: Icons.qr_code_2),
+                          Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text('${qty(rem)} $unit ${e['name']}',
+                                    style: context.type.body
+                                        .copyWith(fontWeight: FontWeight.w800)),
+                                HanioChip(
+                                    isCat
+                                        ? l10n.entitlementsKindCategory
+                                        : l10n.entitlementsKindProduct,
+                                    tone: isCat
+                                        ? HanioTone.amber
+                                        : HanioTone.neutral),
+                                if (!isCat &&
+                                    (e['product']?['tracking'] ?? 'none') !=
+                                        'none')
+                                  HanioChip(
+                                      trackingLabel(
+                                          '${e['product']['tracking']}'),
+                                      tone: HanioTone.teal,
+                                      icon: Icons.qr_code_2),
+                              ]),
+                          const SizedBox(height: 3),
+                          Text(
+                              l10n.entitlementsRowStats(
+                                  qty(total), qty(delivered), qty(rem)),
+                              style: context.type.caption),
                         ]),
-                    const SizedBox(height: 3),
-                    Text(
-                        'Toplam ${qty(total)} · teslim ${qty(delivered)} · kalan ${qty(rem)}',
-                        style: TextStyle(fontSize: 12, color: p.ink3)),
-                  ]),
+                  ),
+                ]),
+              ),
             ),
           ),
           if (rem > 0)
             FilledButton.tonal(
               onPressed: () => _deliver(e),
-              style:
-                  FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-              child: const Text('Teslim et'),
+              style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
+              child: Text(l10n.entitlementsDeliverButton),
             ),
         ]),
         const SizedBox(height: 7),
@@ -251,16 +298,14 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
                       if ((l['order_code'] ?? '').toString().isNotEmpty)
                         '${l['order_code']}',
                       if ((l['group_name'] ?? '').toString().isNotEmpty)
-                        'Paket: ${l['group_name']}',
+                        l10n.entitlementsPackage('${l['group_name']}'),
                     ].join(' · '),
-                    style: TextStyle(fontSize: 12, color: p.ink2),
+                    style: context.type.caption.copyWith(color: p.ink2),
                   ),
                 ),
                 Text('${qty(l['remaining'])} / ${qty(l['quantity'])}',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink2)),
+                    style: context.type.caption
+                        .copyWith(fontWeight: FontWeight.w700, color: p.ink2)),
               ]),
             ),
         ],
@@ -273,11 +318,13 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
       for (final s in (d['serials'] as List? ?? const []))
         Map<String, dynamic>.from(s as Map)
     ];
+    final l10n = context.l10n;
     final nos = [
       for (final s in serials)
         (s['serial_no'] ?? '').toString().isNotEmpty
             ? '${s['serial_no']}'
-            : 'Lot ${s['lot_no']} ×${qty(s['quantity'])}',
+            : l10n.entitlementsLotQtyLabel(
+                '${s['lot_no']}', qty(s['quantity'])),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -288,11 +335,9 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-                '${qty(d['quantity'])} × ${d['product_name'] ?? d['item_name'] ?? 'Ürün'}',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                '${qty(d['quantity'])} × ${d['product_name'] ?? d['item_name'] ?? l10n.entitlementsProductFallback}',
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
             Text(
               [
                 trDate(d['delivered_at']),
@@ -300,7 +345,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
                   '${d['contact_name']}',
                 if (nos.isNotEmpty) nos.join(', '),
               ].join(' · '),
-              style: TextStyle(fontSize: 12, color: p.ink3),
+              style: context.type.caption,
             ),
           ]),
         ),

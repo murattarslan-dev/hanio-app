@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Parmak/fare ile imza cizimi. Cizgiler [SignaturePadController]'da tutulur;
@@ -121,14 +122,14 @@ class SignaturePad extends StatelessWidget {
                 child: Container(height: 1, color: const Color(0xFFD1D5DB)),
               ),
               if (controller.isEmpty)
-                const Positioned(
+                Positioned(
                   left: 0,
                   right: 0,
                   bottom: 16,
-                  child: Text('Buraya imzalayın',
+                  child: Text(context.l10n.coreSignatureHere,
                       textAlign: TextAlign.center,
-                      style:
-                          TextStyle(fontSize: 12.5, color: Color(0xFF9CA3AF))),
+                      style: context.type.label
+                          .copyWith(color: const Color(0xFF9CA3AF))),
                 ),
               Positioned.fill(
                   child: CustomPaint(
@@ -177,9 +178,10 @@ Uint8List? signatureBytes(Object? dataUrl) {
 /// Imza cizdirip PNG data URL donduren alt sayfa. Vazgecilirse null.
 Future<String?> showSignaturePadSheet(
   BuildContext context, {
-  String title = 'İmzanız',
-  String subtitle = 'Parmağınızla ya da farenizle imzanızı çizin.',
+  String? title,
+  String? subtitle,
 }) {
+  final l = context.l10n;
   return showModalBottomSheet<String>(
     context: context,
     useRootNavigator: true,
@@ -188,7 +190,9 @@ Future<String?> showSignaturePadSheet(
     showDragHandle: true,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => _SignatureSheet(title: title, subtitle: subtitle),
+    builder: (_) => _SignatureSheet(
+        title: title ?? l.coreSignatureTitle,
+        subtitle: subtitle ?? l.coreSignatureSubtitle),
   );
 }
 
@@ -217,8 +221,8 @@ class _SignatureSheetState extends State<_SignatureSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (png == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Önce imzanızı çizin')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.coreSignatureEmpty)));
       return;
     }
     Navigator.of(context).pop(png);
@@ -235,13 +239,11 @@ class _SignatureSheetState extends State<_SignatureSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(widget.title,
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.subtitle
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
             const SizedBox(height: 4),
             Text(widget.subtitle,
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: context.type.label.copyWith(color: p.ink3)),
             const SizedBox(height: 14),
             SignaturePad(controller: _pad),
             const SizedBox(height: 12),
@@ -249,13 +251,13 @@ class _SignatureSheetState extends State<_SignatureSheet> {
               TextButton.icon(
                 onPressed: _pad.clear,
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Temizle'),
+                label: Text(context.l10n.coreSignatureClear),
               ),
               const Spacer(),
               FilledButton(
                 onPressed: _busy ? null : _save,
-                child: const Text('Kaydet',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(context.l10n.commonSave,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ]),
           ]),

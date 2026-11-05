@@ -1,3 +1,5 @@
+import '../../../l10n/l10n.dart';
+
 class Task {
   const Task({
     required this.id,
@@ -32,38 +34,25 @@ class Task {
       );
 }
 
-const taskStatusLabels = {
-  'todo': 'Yapılacak',
-  'in_progress': 'Devam ediyor',
-  'done': 'Tamamlandı',
-};
+/// Durum etiketleri (etkin dil).
+Map<String, String> get taskStatusLabels => {
+      'todo': l10nCurrent.tasksStatusTodo,
+      'in_progress': l10nCurrent.tasksStatusInProgress,
+      'done': l10nCurrent.tasksStatusDone,
+    };
 
-const taskPriorityLabels = {
-  'low': 'Düşük',
-  'normal': 'Normal',
-  'high': 'Yüksek',
-};
+/// Oncelik etiketleri (etkin dil).
+Map<String, String> get taskPriorityLabels => {
+      'low': l10nCurrent.tasksPriorityLow,
+      'normal': l10nCurrent.tasksPriorityNormal,
+      'high': l10nCurrent.tasksPriorityHigh,
+    };
 
 /// API'nin due_date degerini yerel saate cevirir (bos/gecersizse null).
 DateTime? parseTaskDue(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
 
 /// Yalniz gun girilmis gorev (saat 00:00) saatsiz gosterilir.
 bool taskDueHasTime(DateTime d) => d.hour != 0 || d.minute != 0;
-
-const _shortMonths = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
 
 String _hm(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -74,12 +63,13 @@ String formatTaskDue(DateTime d, {DateTime? now}) {
   final diff = DateTime(d.year, d.month, d.day)
       .difference(DateTime(n.year, n.month, n.day))
       .inDays;
+  final l = l10nCurrent;
   final day = switch (diff) {
-    0 => 'Bugün',
-    1 => 'Yarın',
-    -1 => 'Dün',
+    0 => l.tasksDueToday,
+    1 => l.tasksDueTomorrow,
+    -1 => l.tasksDueYesterday,
     _ =>
-      '${d.day} ${_shortMonths[d.month - 1]}${d.year != n.year ? ' ${d.year}' : ''}',
+      '${d.day} ${l.calendarMonthShort('${d.month}')}${d.year != n.year ? ' ${d.year}' : ''}',
   };
   return taskDueHasTime(d) ? '$day ${_hm(d)}' : day;
 }

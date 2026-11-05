@@ -16,8 +16,10 @@ class PartnerInsights {
     required this.revenue12m,
     required this.orderCount,
     this.avgCollectionDays,
+    this.avgCollectionError,
     required this.payments,
     required this.topProducts,
+    this.topProductsError,
     required this.recentOrders,
   });
 
@@ -30,10 +32,16 @@ class PartnerInsights {
   /// KPI: ortalama tahsilat suresi (gun). Tahsilat verisi yoksa null.
   final int? avgCollectionDays;
 
+  /// Ort. tahsilat yuklenemediyse hata metni ("—" kayit yok gibi gorunmesin).
+  final String? avgCollectionError;
+
   final PartnerPayments payments;
 
   /// En cok alinan urunler (GET /customers/:id/top-products).
   final List<PartnerTopProduct> topProducts;
+
+  /// En cok alinan urunler yuklenemediyse hata metni (kart "Tekrar dene" gosterir).
+  final String? topProductsError;
   final List<PartnerRecentOrder> recentOrders;
 
   static const empty = PartnerInsights(

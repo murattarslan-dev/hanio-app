@@ -1,0 +1,258 @@
+{
+  "productsFacetsLoadFailed": "Kategori ve marka listesi yüklenemedi: {error}",
+  "@productsFacetsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "productsSearchHint": "Ara",
+  "productsRemoveFilter": "{label} filtresini kaldır",
+  "@productsRemoveFilter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFilterPriceMin": "Satış fiyatı ≥ {value}",
+  "@productsFilterPriceMin": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFilterPriceMax": "Satış fiyatı ≤ {value}",
+  "@productsFilterPriceMax": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFilterButton": "Filtrele",
+  "productsLowStockChip": "Kritik stok",
+  "productsLowStockTooltip": "Kritik stoktaki ürünler",
+  "productsFilterClear": "Temizle",
+  "@productsFilterClear": {
+    "description": "Aktif filtre ciplerini temizler"
+  },
+  "productsListTitle": "Ürünler",
+  "productsListCount": "· {count} ürün",
+  "@productsListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsBundlesLink": "Paketler",
+  "productsAddButton": "Ekle",
+  "productsColProduct": "ÜRÜN",
+  "@productsColProduct": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsColBrand": "MARKA",
+  "@productsColBrand": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsColCategory": "KATEGORİ",
+  "@productsColCategory": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsColSale": "SATIŞ",
+  "@productsColSale": {
+    "description": "Tablo sutun basligi: satis fiyati"
+  },
+  "productsColCost": "ALIŞ",
+  "@productsColCost": {
+    "description": "Tablo sutun basligi: alis fiyati"
+  },
+  "productsCardCost": "Alış {amount}",
+  "@productsCardCost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productsEmptyTitle": "Henüz ürün yok",
+  "productsEmptySubtitle": "İlk ürünü ekle.",
+  "productsNewButton": "Yeni ürün",
+  "productsPagerNoun": "ürün",
+  "@productsPagerNoun": {
+    "description": "Sayfalayici sayisinin arkasindaki isim"
+  },
+  "productsStatusPassive": "Pasif",
+  "@productsStatusPassive": {
+    "description": "Pasife alinmis urun etiketi"
+  },
+  "productsErrorFallback": "Hata",
+  "@productsErrorFallback": {
+    "description": "Hata metni gelmezse gosterilir"
+  },
+  "productsFieldCategory": "Kategori",
+  "productsFieldBrand": "Marka",
+  "productsFilterAll": "Tümü",
+  "@productsFilterAll": {
+    "description": "Filtre secicide 'hepsi' secenegi"
+  },
+  "productsFilterMinPrice": "En az satış fiyatı",
+  "productsFilterMaxPrice": "En çok satış fiyatı",
+  "productsFilterPriceNote": "Fiyat, her ürünün kendi para biriminde (TRY, USD, EUR) karşılaştırılır.",
+  "productsFilterApply": "Uygula",
+  "productsStocksLoadFailed": "Depo stokları yüklenemedi. {error}",
+  "@productsStocksLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "productsStocksEmpty": "Bu ürün henüz hiçbir depoda yok.",
+  "productsStocksBelowMin": "Min. seviyenin altında",
+  "productsStocksWarehouseFallback": "Depo",
+  "@productsStocksWarehouseFallback": {
+    "description": "Depo adi gelmezse"
+  },
+  "productsStocksColWarehouse": "DEPO",
+  "@productsStocksColWarehouse": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksColQty": "MİKTAR",
+  "@productsStocksColQty": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksColQtyUnit": "MİKTAR ({unit})",
+  "@productsStocksColQtyUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String",
+        "example": "ADET"
+      }
+    }
+  },
+  "productsStocksColReserved": "REZERVE",
+  "@productsStocksColReserved": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksColAvailable": "KULLANILABİLİR",
+  "@productsStocksColAvailable": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksTotal": "Toplam",
+  "productsActivateConfirmTitle": "Ürün aktifleştirilsin mi?",
+  "productsPassivateConfirmTitle": "Ürün pasife alınsın mı?",
+  "productsActivateConfirmMessage": "Ürün yeniden teklif ve sipariş oluştururken listelenir.",
+  "productsPassivateConfirmMessage": "Pasif ürün yeni teklif, sipariş ve paket oluştururken listelenmez. Bu ürünü içeren paketler de pasife alınır (ürün paketten çıkarılana kadar aktifleştirilemez). Geçmiş siparişler, stok ve seri kayıtları korunur; \"Aktifleştir\" ile yeniden açabilirsin.",
+  "productsActivateAction": "Aktifleştir",
+  "productsPassivateAction": "Pasife al",
+  "productsActivatedSnack": "Ürün aktifleştirildi",
+  "productsPassivatedSnack": "Ürün pasife alındı",
+  "productsEditButton": "Düzenle",
+  "productsDetailFallbackTitle": "Ürün",
+  "@productsDetailFallbackTitle": {
+    "description": "Urun adi yokken baslik"
+  },
+  "productsDiscountBanner": "%{rate} indirim",
+  "@productsDiscountBanner": {
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "example": "10"
+      }
+    }
+  },
+  "productsDiscountedPrice": "İndirimli satış fiyatı",
+  "productsKpiSalePrice": "Satış Fiyatı",
+  "productsKpiCostPrice": "Alış Fiyatı",
+  "productsKpiVatRate": "KDV Oranı",
+  "productsKpiMargin": "Kâr Marjı",
+  "productsKpiMarginCurrencyNote": "Alış ve satış para birimi farklı",
+  "productsInfoSku": "SKU",
+  "@productsInfoSku": {
+    "description": "Stok kodu etiketi"
+  },
+  "productsInfoBarcode": "Barkod",
+  "productsInfoUnit": "Birim",
+  "productsInfoTracking": "Seri / lot takibi",
+  "productsInfoTrackingSerial": "Seri no (ÜTS)",
+  "productsInfoTrackingLot": "Lot no (ÜTS)",
+  "productsInfoTitle": "Ürün Bilgileri",
+  "productsPriceCost": "Alış fiyatı",
+  "productsPriceSale": "Satış fiyatı",
+  "productsPriceVat": "KDV oranı",
+  "productsPriceDiscount": "İskonto",
+  "productsPricingTitle": "Fiyatlandırma",
+  "productsStocksTitle": "Depo Stokları",
+  "productsDescriptionTitle": "Açıklama",
+  "productsStatusActive": "Aktif",
+  "@productsStatusActive": {
+    "description": "Aktif urun etiketi"
+  },
+  "productsFeatured": "Öne çıkan",
+  "productsImageChange": "Görseli değiştir",
+  "productsFormCreatedSnack": "Ürün eklendi",
+  "productsFormUpdatedSnack": "Güncellendi",
+  "productsFormEditTitle": "Ürünü düzenle",
+  "productsFormBack": "Geri",
+  "productsFormName": "Ürün adı",
+  "productsFormNameHint": "Örn. Ayçiçek Yağı 5L",
+  "productsFormBarcode": "Barkod numarası",
+  "productsFormBarcodeHint": "Örn. 8690000000000",
+  "productsFormScanTooltip": "Kamerayla okut",
+  "productsFormCategoryHint": "Örn. Abutment (paket haklarında kullanılır)",
+  "productsFormTracking": "Seri / lot takibi (ÜTS)",
+  "productsFormSku": "Stok kodu",
+  "productsFormSkuHintNew": "Boşsa otomatik (STK-00001)",
+  "productsFormSkuHintEdit": "AYC-5L",
+  "@productsFormSkuHintEdit": {
+    "description": "Stok kodu ornek degeri"
+  },
+  "productsFormCode": "Kod",
+  "productsFormUnitHint": "adet",
+  "@productsFormUnitHint": {
+    "description": "Birim alani ornek degeri"
+  },
+  "productsFormVatRate": "KDV oranı (%)",
+  "productsFormVatRateHint": "20",
+  "@productsFormVatRateHint": {
+    "description": "KDV orani ornek degeri"
+  },
+  "productsFormDiscount": "İskonto (%)",
+  "productsFormDiscountHint": "0",
+  "@productsFormDiscountHint": {
+    "description": "Iskonto ornek degeri"
+  },
+  "productsFormPrefillSerial": " Kodda seri no okunduğu için seri takibi seçildi.",
+  "@productsFormPrefillSerial": {
+    "description": "Basta bosluk var; productsFormPrefillNote icine eklenir"
+  },
+  "productsFormPrefillLot": " Kodda parti no okunduğu için lot takibi seçildi.",
+  "@productsFormPrefillLot": {
+    "description": "Basta bosluk var; productsFormPrefillNote icine eklenir"
+  },
+  "productsFormPrefillNote": "Barkod okutulan koddan dolduruldu.{tracking} Ürün adını ve fiyatı girip kaydedin.",
+  "@productsFormPrefillNote": {
+    "placeholders": {
+      "tracking": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFormAmountHint": "0,00",
+  "@productsFormAmountHint": {
+    "description": "Tutar alani ornek degeri"
+  },
+  "productsFormExpiryRequired": "Girişte SKT zorunlu",
+  "productsFormExpiryRequiredHint": "Depoya giren her parti için son kullanma tarihi",
+  "productsFormShelfLifeHint": "Raf ömrü (gün, isteğe bağlı)",
+  "productsFormTrackingNone": "Takip yok",
+  "productsFormTrackingSerial": "Seri no — her adet tekil (ör. implant)",
+  "productsFormTrackingLot": "Lot / parti no + miktar",
+  "productsFormImageAdd": "Görsel ekle",
+  "productsFormImage": "Görsel",
+  "productsFormDescriptionHint": "Ürün hakkında kısa açıklama…"
+}

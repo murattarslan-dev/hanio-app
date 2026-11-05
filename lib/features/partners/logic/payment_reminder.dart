@@ -1,4 +1,5 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 import '../data/partner_overdue.dart';
 
 /// "Odeme iste" sablonu: satis + gecikmis odeme bilgilerini iceren,
@@ -36,50 +37,56 @@ String paymentReminderSubject(PaymentReminderInput i) {
   final code = i.order.code;
   return [
     if (i.companyName.isNotEmpty) i.companyName,
-    code.isEmpty ? 'Ödeme hatırlatması' : 'Ödeme hatırlatması $code',
+    code.isEmpty
+        ? l10nCurrent.partnersReminderSubject
+        : l10nCurrent.partnersReminderSubjectCode(code),
   ].join(' - ');
 }
 
 /// Mesaj govdesi (WhatsApp ve e-posta ayni metni kullanir).
 String paymentReminderText(PaymentReminderInput i) {
+  final l = l10nCurrent;
   final o = i.order;
   final cur = o.currency;
-  final who =
-      i.recipientName.trim().isEmpty ? '' : ' ${i.recipientName.trim()}';
-  final code = o.code.isEmpty ? '' : ' ${o.code} numaralı';
-  final date =
-      o.orderDate == null ? '' : ' (${formatDay(o.orderDate!)} tarihli)';
-  final from = i.companyName.isEmpty ? '' : '${i.companyName} olarak ';
+  final who = i.recipientName.trim();
+  final code = o.code.isEmpty ? '' : l.partnersReminderCodePart(o.code);
+  final date = o.orderDate == null
+      ? ''
+      : l.partnersReminderDatePart(formatDay(o.orderDate!));
+  final from =
+      i.companyName.isEmpty ? '' : l.partnersReminderFromPart(i.companyName);
   final totalOverdue =
       i.installments.fold<double>(0, (a, b) => a + b.remaining);
 
   final b = StringBuffer()
-    ..writeln('Merhaba$who,')
+    ..writeln(who.isEmpty
+        ? l.partnersReminderGreeting
+        : l.partnersReminderGreetingNamed(who))
     ..writeln()
-    ..writeln('$from${i.partnerName} adına düzenlenen$code$date siparişe ait '
-        'ödeme hatırlatmamızı iletiyoruz.')
+    ..writeln(l.partnersReminderIntro(from, i.partnerName, code, date))
     ..writeln()
-    ..writeln('Sipariş toplamı: ${money(o.grandTotal, currency: cur)}')
-    ..writeln('Ödenen: ${money(o.orderPaid, currency: cur)}')
-    ..writeln('Kalan: ${money(o.orderRemaining, currency: cur)}')
+    ..writeln(l.partnersReminderOrderTotal(money(o.grandTotal, currency: cur)))
+    ..writeln(l.partnersReminderPaid(money(o.orderPaid, currency: cur)))
+    ..writeln(
+        l.partnersReminderRemaining(money(o.orderRemaining, currency: cur)))
     ..writeln()
-    ..writeln(i.installments.length == 1
-        ? 'Vadesi geçen ödeme:'
-        : 'Vadesi geçen ödemeler:');
+    ..writeln(l.partnersReminderOverdueHeader(i.installments.length));
   for (final t in i.installments) {
-    final due = t.dueDate == null ? '' : ' · vade ${formatDay(t.dueDate!)}';
-    b.writeln('- ${t.seq}. taksit$due · ${money(t.remaining, currency: cur)}'
-        ' (${overdueLabel(t.daysOverdue)})');
+    final due = t.dueDate == null
+        ? ''
+        : l.partnersReminderDuePart(formatDay(t.dueDate!));
+    b.writeln(l.partnersReminderInstallment(t.seq, due,
+        money(t.remaining, currency: cur), overdueLabel(t.daysOverdue)));
   }
   if (i.installments.length > 1) {
-    b.writeln('Toplam gecikmiş tutar: ${money(totalOverdue, currency: cur)}');
+    b.writeln(
+        l.partnersReminderOverdueTotal(money(totalOverdue, currency: cur)));
   }
   b
     ..writeln()
-    ..writeln('Ödemenizi en kısa sürede yapmanızı rica ederiz. Ödemeyi '
-        'yaptıysanız dekontu bize iletmeniz yeterlidir.')
+    ..writeln(l.partnersReminderClosing)
     ..writeln()
-    ..write('İyi çalışmalar');
+    ..write(l.partnersReminderSignOff);
   final sign = [
     if (i.senderName.isNotEmpty) i.senderName,
     if (i.companyName.isNotEmpty) i.companyName,
@@ -89,8 +96,9 @@ String paymentReminderText(PaymentReminderInput i) {
 }
 
 /// "27 gün gecikti" / "bugün vadesi" (0) biçimi.
-String overdueLabel(int days) =>
-    days <= 0 ? 'vadesi bugün' : '$days gün gecikti';
+String overdueLabel(int days) => days <= 0
+    ? l10nCurrent.partnersOverdueToday
+    : l10nCurrent.partnersOverdueDays(days);
 
 /// 01.10.2026
 String formatDay(DateTime d) =>

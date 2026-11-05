@@ -9,14 +9,18 @@ import 'presentation/visit_detail_page.dart';
 class VisitRoutes {
   VisitRoutes._();
   static const list = '/home/m/visits';
+
+  /// Liste acilir acilmaz "Yeni ziyaret" formu (hizli menu / anasayfa kisayolu).
+  static const create = '/home/m/visits?new=1';
   static String detail(String id) => '/home/m/visits/$id';
 }
 
 List<RouteBase> visitRoutes() => [
       GoRoute(
         path: 'm/visits',
-        pageBuilder: (_, s) =>
-            fadePage(s, const VisitsListPage(), key: 'm-visits'),
+        pageBuilder: (_, s) => fadePage(
+            s, VisitsListPage(openNew: s.uri.queryParameters['new'] == '1'),
+            key: 'm-visits'),
         routes: [
           GoRoute(
             path: ':id',
@@ -30,5 +34,6 @@ List<RouteBase> visitRoutes() => [
 
 extension VisitNav on BuildContext {
   void goVisits() => go(VisitRoutes.list);
+  void goNewVisit() => go(VisitRoutes.create);
   void goVisitDetail(String id) => go(VisitRoutes.detail(id));
 }

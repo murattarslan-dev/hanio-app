@@ -1,0 +1,198 @@
+{
+  "notificationsTitle": "Bildirimler",
+  "notificationsMarkAllRead": "Tümünü okundu işaretle",
+  "notificationsPrefsTooltip": "Bildirim tercihleri",
+  "notificationsPrefsButton": "Tercihler",
+  "notificationsUnreadCount": "· {count} okunmamış",
+  "@notificationsUnreadCount": {
+    "description": "Baslik yanindaki okunmamis sayisi",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsLoadError": "Bildirimler yüklenemedi",
+  "notificationsEmptyTitle": "Henüz bildirim yok",
+  "notificationsEmptySubtitle": "Teklif imzaları, hafta içi 10:00 günlük rapor, 14:00 tahsilat hatırlatması ve KDV taslakları burada görünür.",
+  "notificationsLoadMoreError": "Devamı yüklenemedi. {error}",
+  "@notificationsLoadMoreError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsPrefsNotFound": "Tercih bulunamadı",
+  "notificationsPrefsPushTitle": "Anlık bildirimler",
+  "notificationsPrefsPushHint": "Kapattığın türler telefona ya da tarayıcıya gönderilmez, bildirim kutusunda yine görünür.",
+  "notificationsPermissionDenied": "İzin verilmedi. Cihaz ya da tarayıcı ayarlarından Hanio için bildirimlere izin ver.",
+  "notificationsPermissionOff": "Bu cihazda bildirim izni kapalı. Aşağıdaki tercihler açık olsa da telefona/tarayıcıya bildirim gelmez.",
+  "notificationsPermissionAllow": "İzin ver",
+  "notificationsReportNotFound": "Rapor bulunamadı",
+  "notificationsBackToList": "Bildirimlere dön",
+  "notificationsReportSentAt": "Gönderildi: {time}",
+  "@notificationsReportSentAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportRatesTitle": "Döviz kurları",
+  "notificationsReportRatesEmpty": "Kur bilgisi alınamadı",
+  "notificationsReportVisitsTitle": "Bugünün ziyaretleri",
+  "notificationsReportVisitsDone": "{done}/{total} yapıldı",
+  "@notificationsReportVisitsDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsReportVisitsEmpty": "Bugün planlı ziyaret yok",
+  "notificationsReportVisitFallback": "Ziyaret",
+  "@notificationsReportVisitFallback": {
+    "description": "Musteri adi olmayan ziyaret satiri"
+  },
+  "notificationsReportAllVisits": "Tüm ziyaretler ({count})",
+  "@notificationsReportAllVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsReportGoVisits": "Ziyaretlere git",
+  "notificationsReportPaymentsTitle": "Vadesi gelen ödemeler",
+  "notificationsReportPaymentsEmpty": "Vadesi gelmiş ödenmemiş ödeme yok",
+  "notificationsReportDueWithOverdue": "{due} taksit · {overdue} tanesi gecikmiş",
+  "@notificationsReportDueWithOverdue": {
+    "placeholders": {
+      "due": {
+        "type": "int"
+      },
+      "overdue": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsReportDueToday": "{count} taksitin vadesi bugün",
+  "@notificationsReportDueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsReportPaymentOverdue": "Vade {date} · gecikmiş",
+  "@notificationsReportPaymentOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportDueTodayShort": "Vade bugün",
+  "notificationsReportAllDue": "Tüm vadesi gelenler (tahsilat takibi)",
+  "notificationsReportChecksTitle": "Vadesi gelen çek/senetler",
+  "notificationsReportChecksEmpty": "Vadesi gelen çek/senet yok",
+  "notificationsReportNote": "Senet",
+  "@notificationsReportNote": {
+    "description": "Odeme araci: senet"
+  },
+  "notificationsReportCheck": "Çek",
+  "@notificationsReportCheck": {
+    "description": "Odeme araci: cek"
+  },
+  "notificationsReportCheckDeposited": "Vade {date} · bankada tahsilde",
+  "@notificationsReportCheckDeposited": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportCheckInPortfolio": "Vade {date} · portföyde",
+  "@notificationsReportCheckInPortfolio": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportAllChecks": "Tüm çek/senetler ({count})",
+  "@notificationsReportAllChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsReportGoPortfolio": "Portföye git",
+  "notificationsReportPromisesTitle": "Ödeme sözleri",
+  "notificationsReportPromisesEmpty": "Bugün için ödeme sözü yok",
+  "notificationsReportCustomerFallback": "Müşteri",
+  "@notificationsReportCustomerFallback": {
+    "description": "Adi olmayan musteri"
+  },
+  "notificationsReportPromiseLate": "Söz geçti ({date})",
+  "@notificationsReportPromiseLate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportPromiseToday": "Söz bugün",
+  "notificationsReportGoCollections": "Tahsilat takibine git",
+  "notificationsReportExpiringTitle": "SKT yaklaşan stok",
+  "notificationsReportExpiringWithExpired": "{expiring} · {expired} geçmiş",
+  "@notificationsReportExpiringWithExpired": {
+    "placeholders": {
+      "expiring": {
+        "type": "int"
+      },
+      "expired": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsReportExpiringHint": "30 gün içinde son kullanma tarihi dolan parti ve seriler",
+  "notificationsReportLot": "Lot {no}",
+  "@notificationsReportLot": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportSerial": "Seri {no}",
+  "@notificationsReportSerial": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReportAllExpiring": "Tüm SKT listesi",
+  "notificationsKindSignSigned": "Teklif imzalandı",
+  "notificationsKindSignDeclined": "Teklif reddedildi",
+  "notificationsKindReportDaily": "Günlük rapor",
+  "notificationsKindCollectionReminder": "Tahsilat hatırlatması",
+  "notificationsKindTaxVat": "KDV ödemesi",
+  "notificationsKindHintSignSigned": "Müşteri teklifi uzaktan imzaladığında",
+  "notificationsKindHintSignDeclined": "Müşteri teklifi reddettiğinde",
+  "notificationsKindHintReportDaily": "Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler",
+  "notificationsKindHintCollectionReminder": "Her gün 14:00: bugünkü / geçmiş ödeme sözleri ve vadesi gelen çek/senetler (varsa)",
+  "notificationsKindHintTaxVat": "Ay kapanınca hesaplanan KDV taslağı ve son güne 3 gün kala hatırlatma (şirket sahibi)",
+  "notificationsTimeJustNow": "Az önce",
+  "notificationsTimeMinutesAgo": "{minutes} dk önce",
+  "@notificationsTimeMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+  "notificationsTimeHoursAgo": "{hours} sa önce",
+  "@notificationsTimeHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+  "notificationsTimeYesterday": "Dün"
+}

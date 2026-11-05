@@ -5,6 +5,10 @@ import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/location_picker.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -14,8 +18,8 @@ import '../data/visit_repository.dart';
 import '../logic/visit_detail_cubit.dart';
 import '../visits_module.dart';
 import 'widgets/check_out_dialog.dart';
-
-const _typeLabels = {'planned': 'Planlı', 'unplanned': 'Plansız'};
+import '../../../l10n/l10n.dart';
+import 'visit_labels.dart';
 
 class VisitDetailPage extends StatelessWidget {
   const VisitDetailPage({super.key, required this.id});
@@ -25,16 +29,29 @@ class VisitDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => VisitDetailCubit(VisitRepository(), id),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<VisitDetailCubit>().load(),
+        onReappear: (ctx) => ctx.read<VisitDetailCubit>().load(silent: true),
         child: _DetailView(id: id),
       ),
     );
   }
 }
 
-class _DetailView extends StatelessWidget {
+class _DetailView extends StatefulWidget {
   const _DetailView({required this.id});
   final String id;
+
+  @override
+  State<_DetailView> createState() => _DetailViewState();
+}
+
+class _DetailViewState extends State<_DetailView> {
+  String get id => widget.id;
+  final _survey = VisitSurveyController();
+  bool _busy = false;
+
+  void _snack(BuildContext context, String m) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _edit(BuildContext context, Map<String, dynamic> visit) async {
     final cfg = moduleByKey('visits')!;
@@ -47,45 +64,59 @@ class _DetailView extends StatelessWidget {
         return apiErrorMessage(e);
       }
     });
-    if (context.mounted) context.read<VisitDetailCubit>().load();
+    if (context.mounted) context.read<VisitDetailCubit>().load(silent: true);
   }
 
   Future<void> _delete(BuildContext context) async {
-    final p = context.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu ziyaret kalıcı olarak silinecek.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: p.danger),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    if (!context.mounted) return;
-    final err = await context.read<VisitDetailCubit>().remove();
+    if (_busy) return;
+    final ok = await confirmAction(context,
+        title: context.l10n.visitsDeleteConfirmTitle,
+        message: context.l10n.visitsDeleteConfirmMessage,
+        confirmLabel: context.l10n.visitsDelete);
+    if (!ok || !context.mounted) return;
+    final cubit = context.read<VisitDetailCubit>();
+    setState(() => _busy = true);
+    final err = await cubit.remove();
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (!context.mounted) return;
     if (err == null) {
       context.goVisits();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      _snack(context, err);
     }
   }
 
+  /// Cikis anket yanitlarini kilitler: once zorunlu sorular denetlenir ve
+  /// kaydedilmemis yanitlar kaydedilir, sonra cikis diyalogu acilir.
   Future<void> _checkOut(BuildContext context) async {
-    final body = await showDialog<Map<String, dynamic>>(
-        context: context, builder: (_) => const CheckOutDialog());
-    if (body == null || !context.mounted) return;
-    final err = await context.read<VisitDetailCubit>().checkOut(body);
-    if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    if (_busy) return;
+    final cubit = context.read<VisitDetailCubit>();
+    if (_survey.hasQuestions) {
+      if (_survey.missingRequired().isNotEmpty) {
+        _snack(context, context.l10n.visitsCheckOutSurveyRequired);
+        return;
+      }
+      if (_survey.dirty) {
+        setState(() => _busy = true);
+        final err = await _survey.save();
+        if (!mounted) return;
+        setState(() => _busy = false);
+        if (err != null) {
+          if (context.mounted) {
+            _snack(context, context.l10n.visitsSurveySaveError(err));
+          }
+          return;
+        }
+      }
+    }
+    if (!context.mounted) return;
+    final ok = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => CheckOutDialog(onSubmit: cubit.checkOut));
+    if (ok == true && context.mounted) {
+      _snack(context, context.l10n.visitsClosed);
     }
   }
 
@@ -98,59 +129,70 @@ class _DetailView extends StatelessWidget {
         final actions = loaded
             ? [
                 IconButton(
+                    tooltip: context.l10n.visitsEdit,
                     icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _edit(context, state.visit)),
+                    onPressed:
+                        _busy ? null : () => _edit(context, state.visit)),
                 IconButton(
+                    tooltip: context.l10n.visitsDelete,
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _delete(context)),
+                    onPressed: _busy ? null : () => _delete(context)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
           VisitDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
-          VisitDetailStatus.error => Center(
-              child: Text(state.error ?? 'Hata',
-                  style: TextStyle(color: p.danger))),
+          VisitDetailStatus.error => HanioError(
+              message: state.error,
+              onRetry: context.read<VisitDetailCubit>().load),
           VisitDetailStatus.loaded => _content(context, state),
         };
+        final cust =
+            state.names[(state.visit['customer_id'] ?? '').toString()] ?? '';
+        final title = loaded
+            ? (cust.isEmpty
+                ? context.l10n.visitsDetailTitle
+                : context.l10n.visitsDetailTitleWithCustomer(cust))
+            : null;
         if (isWide(context)) {
-          return Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(bottom: BorderSide(color: p.line))),
-              child: Row(children: [
-                IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.goVisits()),
-                const SizedBox(width: 6),
-                Text('Ziyaret',
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
-                const Spacer(),
-                ...actions,
-              ]),
-            ),
-            Expanded(child: body),
-          ]);
+          return ShellTitle(
+              title: title,
+              child: Column(children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                      color: p.surface,
+                      border: Border(bottom: BorderSide(color: p.line))),
+                  child: Row(children: [
+                    IconButton(
+                        tooltip: context.l10n.visitsBack,
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: () => context.goVisits()),
+                    const SizedBox(width: 6),
+                    Text(context.l10n.visitsDetailTitle,
+                        style: context.type.kpi),
+                    const Spacer(),
+                    ...actions,
+                  ]),
+                ),
+                Expanded(child: body),
+              ]));
         }
-        return Scaffold(
-          body: Column(children: [
-            PageActionBar(actions: actions),
-            Expanded(child: body)
-          ]),
+        return ShellTitle(
+          title: title,
+          child: Scaffold(
+            body: Column(children: [
+              PageActionBar(actions: actions),
+              Expanded(child: body)
+            ]),
+          ),
         );
       },
     );
   }
 
-  String _dt(dynamic x) {
-    final s = (x ?? '').toString().replaceFirst('T', ' ');
-    return s.length >= 16 ? s.substring(0, 16) : s;
-  }
+  String _dt(dynamic x) => dateTimeText(x);
 
   Widget _content(BuildContext context, VisitDetailState state) {
     final p = context.palette;
@@ -158,8 +200,9 @@ class _DetailView extends StatelessWidget {
     final v = state.visit;
     final open = (v['check_out_at'] ?? '').toString().isEmpty;
     final cust = state.names[(v['customer_id'] ?? '').toString()] ?? '';
-    final typeLabel = _typeLabels[(v['type'] ?? '').toString()] ??
-        (v['type'] ?? '').toString();
+    final typeLabel =
+        visitTypeLabel(context.l10n, (v['type'] ?? '').toString()) ??
+            (v['type'] ?? '').toString();
     final subtitleParts = [
       if (typeLabel.toString().isNotEmpty) typeLabel.toString(),
       if (_dt(v['check_in_at']).isNotEmpty) _dt(v['check_in_at']),
@@ -192,13 +235,10 @@ class _DetailView extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              cust.isEmpty ? 'Ziyaret' : cust,
+              cust.isEmpty ? context.l10n.visitsDetailTitle : cust,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface),
+              style: context.type.subtitle,
             ),
             if (subtitleParts.isNotEmpty) ...[
               const SizedBox(height: 3),
@@ -206,45 +246,54 @@ class _DetailView extends StatelessWidget {
                 subtitleParts.join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: p.ink3),
+                style: context.type.caption,
               ),
             ],
           ]),
         ),
         const SizedBox(width: 10),
         open
-            ? _chip(context, 'Açık', p.accentBg, p.accentInk)
-            : _chip(context, 'Kapalı', p.primaryTint, p.primaryInk),
+            ? _chip(
+                context, context.l10n.visitsStatusOpen, p.accentBg, p.accentInk)
+            : _chip(context, context.l10n.visitsStatusClosed, p.primaryTint,
+                p.primaryInk),
       ]),
     );
 
-    final infoCard = _infoCard(context, 'Ziyaret Özeti', [
-      ('Amaç', v['purpose']),
-      ('Giriş', _dt(v['check_in_at'])),
-      ('Çıkış', _dt(v['check_out_at'])),
-      ('Süre (dk)', v['duration_min']),
-      ('Sonuç', v['outcome']),
-      ('Sonraki adım', v['next_action']),
+    final l = context.l10n;
+    final infoCard = _infoCard(context, l.visitsSummaryTitle, [
+      (l.visitsFieldPurpose, v['purpose']),
+      (l.visitsFieldCheckIn, _dt(v['check_in_at'])),
+      (l.visitsFieldCheckOut, _dt(v['check_out_at'])),
+      (l.visitsFieldDuration, v['duration_min']),
+      (l.visitsFieldOutcome, v['outcome']),
+      (l.visitsFieldNextAction, v['next_action']),
     ]);
     final notesCard = (v['notes'] ?? '').toString().isEmpty
         ? null
         : _card(context,
-            title: 'Not',
+            title: l.visitsFieldNote,
             child: Text(v['notes'].toString(),
-                style:
-                    TextStyle(height: 1.5, fontSize: 14, color: p.onSurface)));
-    final surveyCard = _card(context,
-        title: 'Anket Soruları',
-        child: VisitSurveySection(visitId: id, editable: open));
+                style: context.type.body.copyWith(height: 1.5)));
+    // Soru yoksa kart hic cizilmez.
+    final surveyCard = VisitSurveySection(
+        visitId: id,
+        editable: open,
+        controller: _survey,
+        frame: (child) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child:
+                  _card(context, title: l.visitsSurveyCardTitle, child: child),
+            ));
     final locCards = <Widget>[];
     if (ciLat != null && ciLng != null) {
       locCards.add(_card(context,
-          title: 'Giriş konumu',
+          title: l.visitsCheckInLocation,
           child: LocationPreview(lat: ciLat, lng: ciLng, height: 140)));
     }
     if (coLat != null && coLng != null) {
       locCards.add(_card(context,
-          title: 'Çıkış konumu',
+          title: l.visitsCheckOutLocation,
           child: LocationPreview(lat: coLat, lng: coLng, height: 140)));
     }
 
@@ -253,13 +302,19 @@ class _DetailView extends StatelessWidget {
         ? SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: () => _checkOut(context),
-              icon: const Icon(Icons.logout, size: 18),
-              label: const Text('Çıkış yap',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              onPressed: _busy ? null : () => _checkOut(context),
+              icon: _busy
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: p.onPrimary))
+                  : const Icon(Icons.logout, size: 18),
+              label: Text(l.visitsCheckOutButton,
+                  style: context.type.title.copyWith(color: p.onPrimary)),
               style: FilledButton.styleFrom(
                 backgroundColor: p.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: p.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
@@ -280,14 +335,13 @@ class _DetailView extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Ziyaret tamamlandı',
-                          style: TextStyle(
+                      Text(l.visitsCompletedTitle,
+                          style: context.type.body.copyWith(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14,
                               color: p.primaryInk)),
                       const SizedBox(height: 2),
-                      Text('Yanıtlar kilitlendi.',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                      Text(l.visitsCompletedSubtitle,
+                          style: context.type.caption),
                     ]),
               ),
             ]),
@@ -301,7 +355,7 @@ class _DetailView extends StatelessWidget {
     }
     mainCol.add(surveyCard);
     for (final lc in locCards) {
-      mainCol.addAll([const SizedBox(height: 12), lc]);
+      mainCol.addAll([lc, const SizedBox(height: 12)]);
     }
 
     final children = <Widget>[head, const SizedBox(height: 12)];
@@ -313,18 +367,21 @@ class _DetailView extends StatelessWidget {
       ]));
     } else {
       children.addAll(mainCol);
-      children.add(const SizedBox(height: 12));
       children.add(actionBlock);
     }
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
-      children: [
-        Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
-                child: Column(children: children))),
-      ],
+    return RefreshIndicator(
+      onRefresh: () => context.read<VisitDetailCubit>().load(silent: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
+        children: [
+          Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1000),
+                  child: Column(children: children))),
+        ],
+      ),
     );
   }
 
@@ -343,11 +400,8 @@ class _DetailView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           title.toUpperCase(),
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: p.ink3),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
         ),
         const SizedBox(height: 12),
         child,
@@ -372,13 +426,11 @@ class _DetailView extends StatelessWidget {
                 SizedBox(
                     width: 120,
                     child: Text(visible[i].$1,
-                        style: TextStyle(color: p.ink3, fontSize: 13))),
+                        style: context.type.bodySm.copyWith(color: p.ink3))),
                 Expanded(
                     child: Text(visible[i].$2.toString(),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: p.onSurface))),
+                        style: context.type.bodySm.copyWith(
+                            fontWeight: FontWeight.w600, color: p.onSurface))),
               ]),
             ),
         ]));
@@ -389,8 +441,8 @@ class _DetailView extends StatelessWidget {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   double? _d(dynamic v) {

@@ -43,8 +43,13 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
   final PartnerRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const PartnerDetailState(status: PartnerDetailStatus.loading));
+  /// [silent]: aksiyon sonrasi yenileme; veri varken ekran spinner'a donmez,
+  /// mevcut veri ve kaydirma konumu korunur. Hata olursa eski veri kalir.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == PartnerDetailStatus.loaded;
+    if (!keep) {
+      emit(const PartnerDetailState(status: PartnerDetailStatus.loading));
+    }
     try {
       final partner = await _repo.detail(id);
       final results = await Future.wait([
@@ -52,6 +57,7 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
         _repo.insights(id),
         _repo.overdue(id),
       ]);
+      if (isClosed) return;
       emit(PartnerDetailState(
           status: PartnerDetailStatus.loaded,
           partner: partner,
@@ -59,6 +65,8 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
           insights: results[1] as PartnerInsights,
           overdue: results[2] as PartnerOverdue));
     } catch (e) {
+      if (isClosed) return;
+      if (keep) return; // sessiz yenileme basarisiz: eldeki veri gecerli
       emit(PartnerDetailState(
           status: PartnerDetailStatus.error, error: apiErrorMessage(e)));
     }
@@ -68,7 +76,7 @@ class PartnerDetailCubit extends Cubit<PartnerDetailState> {
   Future<String?> setActive(bool active) async {
     try {
       await _repo.update(id, {'status': active ? 'active' : 'passive'});
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

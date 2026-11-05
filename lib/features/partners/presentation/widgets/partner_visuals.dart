@@ -4,15 +4,17 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/partner_insights.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Partner ekranlarinin tasarim prototipiyle birebir ortusen kucuk parcalari.
 /// Renkler DAIMA `context.palette`'ten gelir; burada hex yok.
 
 // ---------------------------------------------------------------------------
-// Para bicimleri ("186.400 TRY", "1,2 Mn TRY"). Uygulamanin geri kalaniyla
+// Para bicimleri ("186.400,50 TRY", "1,2 Mn TRY"). Uygulamanin geri kalaniyla
 // ayni: simge yerine para birimi kodu (Figtree'de TL simgesi yok, kutu cikar).
+// Kurus yuvarlanmaz (cari bakiye kurusu kurusuna gosterilir).
 // ---------------------------------------------------------------------------
-String tl(dynamic v) => '${qty((parseNum(v) ?? 0).round())} TRY';
+String tl(dynamic v) => money(parseNum(v) ?? 0, currency: 'TRY');
 
 String tlCompact(dynamic v) {
   final d = parseNum(v) ?? 0;
@@ -44,6 +46,18 @@ class PartnerNet {
 
   String get text => tl(amount.abs());
 
+  /// Yon etiketi: renge ek olarak yaziyla. Pozitif bakiye (borc kaydi fazla)
+  /// partnerin bize borcudur = bizim alacagimiz.
+  String label(AppLocalizations l) => switch (kind) {
+        NetKind.receivable => l.partnersNetReceivable,
+        NetKind.payable => l.partnersNetPayable,
+        NetKind.settled => l.partnersNetSettled,
+      };
+
+  /// "1.500,00 TRY · Alacak" — kapali bakiyede yalniz tutar.
+  String labeledText(AppLocalizations l) =>
+      kind == NetKind.settled ? text : '$text · ${label(l)}';
+
   Color color(AppPalette p) => switch (kind) {
         NetKind.receivable => p.primaryInk,
         NetKind.payable => p.accentInk,
@@ -52,12 +66,12 @@ class PartnerNet {
 }
 
 /// Rol cipleri: Musteri (teal) / Tedarikci (amber).
-List<Widget> partnerRoleChips(Map<String, dynamic> m) => [
-      if (m['is_customer'] == true) const HanioChip('Müşteri'),
+List<Widget> partnerRoleChips(AppLocalizations l, Map<String, dynamic> m) => [
+      if (m['is_customer'] == true) HanioChip(l.partnersRoleCustomer),
       if (m['is_supplier'] == true)
-        const HanioChip('Tedarikçi', tone: HanioTone.amber),
+        HanioChip(l.partnersRoleSupplier, tone: HanioTone.amber),
       if (isPassivePartner(m))
-        const HanioChip('Pasif', tone: HanioTone.neutral),
+        HanioChip(l.partnersStatusPassive, tone: HanioTone.neutral),
     ];
 
 /// Pasif partner: silinmez; teklif/siparis secicilerinde listelenmez.
@@ -73,8 +87,8 @@ class PartnerDebtorChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HanioChip(
       amount == null || amount! <= 0
-          ? 'Borçlu'
-          : 'Borçlu · ${tlCompact(amount)}',
+          ? context.l10n.partnersDebtorChip
+          : context.l10n.partnersDebtorChipAmount(tlCompact(amount)),
       tone: HanioTone.danger);
 }
 
@@ -93,7 +107,7 @@ class PartnerSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Row(children: [
-      HanioSectionLabel(label),
+      Flexible(flex: 3, child: HanioSectionLabel(label)),
       if (count != null) ...[
         const SizedBox(width: 10),
         Container(
@@ -101,12 +115,21 @@ class PartnerSectionHeader extends StatelessWidget {
           decoration: BoxDecoration(
               color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
           child: Text('$count',
-              style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
+              style: context.type.caption
+                  .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
         ),
       ],
-      const Spacer(),
-      if (trailing != null) trailing!,
+      const SizedBox(width: 10),
+      // Sondaki ozet (orn. vadesi gecen toplam) dar ekranda kucultulur.
+      Expanded(
+        flex: 2,
+        child: trailing == null
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+              ),
+      ),
     ]);
   }
 }
@@ -139,10 +162,8 @@ class PartnerTintButton extends StatelessWidget {
             Icon(icon, size: 15, color: p.primaryInk),
             const SizedBox(width: 6),
             Text(label,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk)),
+                style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w800, color: p.primaryInk)),
           ]),
         ),
       ),
@@ -150,16 +171,18 @@ class PartnerTintButton extends StatelessWidget {
   }
 }
 
-/// Kucuk kare ikon butonu (satir sonu duzenle/sil).
+/// Kare ikon butonu (satir sonu duzenle/sil). Dokunma hedefi 44 dp.
 class PartnerIconButton extends StatelessWidget {
   const PartnerIconButton(
       {super.key,
       required this.icon,
+      required this.tooltip,
       this.onPressed,
       this.danger = false,
-      this.size = 32});
+      this.size = 44});
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback? onPressed;
   final bool danger;
   final double size;
@@ -167,6 +190,17 @@ class PartnerIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: _box(p),
+      ),
+    );
+  }
+
+  Widget _box(AppPalette p) {
     return Material(
       color: p.surfaceAlt,
       borderRadius: BorderRadius.circular(9),
@@ -181,7 +215,7 @@ class PartnerIconButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             border: Border.all(color: p.line2),
           ),
-          child: Icon(icon, size: 15, color: danger ? p.danger : p.ink3),
+          child: Icon(icon, size: 17, color: danger ? p.danger : p.ink3),
         ),
       ),
     );
@@ -235,7 +269,8 @@ class PartnerBarChart extends StatelessWidget {
                 child: Text(bars[i].label,
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: TextStyle(fontSize: 11, height: 1.2, color: p.ink3)),
+                    style: context.type.micro
+                        .copyWith(fontWeight: FontWeight.w400, height: 1.2)),
               ),
             ]),
           ),
@@ -269,14 +304,11 @@ class PartnerProductBar extends StatelessWidget {
           child: Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: p.onSurface)),
+              style: context.type.body.copyWith(fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 10),
-        Text('${qty(quantity)} adet',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+        Text(context.l10n.partnersProductQty(qty(quantity)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       ]),
       const SizedBox(height: 7),
       ClipRRect(

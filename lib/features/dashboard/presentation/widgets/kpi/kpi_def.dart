@@ -1,22 +1,44 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/kpi_layout.dart';
 import 'kpi_visuals.dart';
 
 /// Paletteki sekmeler (kartin ait oldugu modul).
 enum KpiModule {
-  sales('Satış', Icons.point_of_sale_outlined),
-  signing('İmza & Hak', Icons.draw_outlined),
-  finance('Finans', Icons.account_balance_wallet_outlined),
-  stock('Stok', Icons.inventory_2_outlined),
-  crm('CRM', Icons.people_alt_outlined),
-  field('Saha', Icons.place_outlined),
-  tasks('Görevler', Icons.checklist_outlined);
+  sales(Icons.point_of_sale_outlined),
+  signing(Icons.draw_outlined),
+  finance(Icons.account_balance_wallet_outlined),
+  stock(Icons.inventory_2_outlined),
+  crm(Icons.people_alt_outlined),
+  field(Icons.place_outlined),
+  tasks(Icons.checklist_outlined);
 
-  const KpiModule(this.label, this.icon);
-  final String label;
+  const KpiModule(this.icon);
   final IconData icon;
+
+  /// Sekme etiketi.
+  String label(AppLocalizations l) => switch (this) {
+        sales => l.dashboardKpiModuleSales,
+        signing => l.dashboardKpiModuleSigning,
+        finance => l.dashboardKpiModuleFinance,
+        stock => l.dashboardKpiModuleStock,
+        crm => l.dashboardKpiModuleCrm,
+        field => l.dashboardKpiModuleField,
+        tasks => l.dashboardKpiModuleTasks,
+      };
 }
+
+/// Kart boyutunun kullaniciya gosterilen adi.
+String kpiSizeLabel(AppLocalizations l, KpiSize s) => switch (s) {
+      KpiSize.s => l.dashboardKpiSizeS,
+      KpiSize.w => l.dashboardKpiSizeW,
+      KpiSize.l => l.dashboardKpiSizeL,
+    };
+
+/// Yerellestirilmis kart metni (baslik/aciklama). Katalog BuildContext'siz
+/// kurulur; metin gosterim aninda cozulur.
+typedef KpiText = String Function(AppLocalizations l);
 
 /// Bir kartin metrik verisi + genel donem.
 class KpiData {
@@ -60,8 +82,8 @@ class KpiDef {
 
   final String id;
   final KpiModule module;
-  final String title;
-  final String description;
+  final KpiText title;
+  final KpiText description;
   final IconData icon;
 
   /// Desteklenen boyutlar; ilki varsayilan.
@@ -98,12 +120,12 @@ class KpiCardView extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2)))
           : const KpiEmpty(text: '—');
     } else if (data.failed) {
-      body = const KpiEmpty(text: 'Hesaplanamadı');
+      body = KpiEmpty(text: context.l10n.dashboardKpiFailed);
     } else {
       body = def.builder(context, size, data);
     }
     return KpiFrame(
-      title: def.title,
+      title: def.title(context.l10n),
       icon: def.icon,
       snapshot: def.snapshot,
       compact: size == KpiSize.s,

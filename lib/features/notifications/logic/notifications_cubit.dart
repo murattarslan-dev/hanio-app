@@ -16,6 +16,7 @@ class NotificationsState extends Equatable {
     this.unread = 0,
     this.loadingMore = false,
     this.error,
+    this.loadMoreError,
   });
 
   final NotificationsStatus status;
@@ -25,6 +26,10 @@ class NotificationsState extends Equatable {
   final int unread;
   final bool loadingMore;
   final String? error;
+
+  /// Sonraki sayfa yuklenemedi: liste sonunda hata + "Tekrar dene" gosterilir,
+  /// kaydirma ile otomatik yeniden denenmez.
+  final String? loadMoreError;
 
   bool get hasMore => items.length < total;
 
@@ -36,6 +41,7 @@ class NotificationsState extends Equatable {
     int? unread,
     bool? loadingMore,
     String? error,
+    String? loadMoreError,
   }) =>
       NotificationsState(
         status: status ?? this.status,
@@ -45,11 +51,12 @@ class NotificationsState extends Equatable {
         unread: unread ?? this.unread,
         loadingMore: loadingMore ?? this.loadingMore,
         error: error,
+        loadMoreError: loadMoreError,
       );
 
   @override
   List<Object?> get props =>
-      [status, items, page, total, unread, loadingMore, error];
+      [status, items, page, total, unread, loadingMore, error, loadMoreError];
 }
 
 /// Bildirim kutusu. [onUnread] okunmamis sayisi degisince (rozet) cagrilir.
@@ -81,8 +88,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
-  Future<void> loadMore() async {
+  /// Kaydirmayla cagrilir; onceki deneme hata verdiyse [retry] olmadan
+  /// tekrar denemez (sonsuz istek/spinner olmasin).
+  Future<void> loadMore({bool retry = false}) async {
     if (!state.hasMore || state.loadingMore) return;
+    if (state.loadMoreError != null && !retry) return;
     emit(state.copyWith(loadingMore: true));
     try {
       final next = state.page + 1;
@@ -97,7 +107,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       ));
       onUnread?.call(r.unread);
     } catch (e) {
-      emit(state.copyWith(loadingMore: false, error: apiErrorMessage(e)));
+      emit(state.copyWith(
+          loadingMore: false, loadMoreError: apiErrorMessage(e)));
     }
   }
 

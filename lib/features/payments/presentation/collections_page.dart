@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,8 +16,10 @@ import '../logic/collection_rules.dart';
 import '../logic/collections_cubit.dart';
 import '../payments_module.dart';
 import 'widgets/forecast_sheet.dart';
+import 'widgets/inline_retry.dart';
 import 'widgets/collection_card.dart';
 import 'widgets/collection_notes_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tahsilat takibi: vadesi gecen / yaklasan alacaklar, odeme sozleri ve
 /// takip notlari. Tutarlar ve gecikme API'den gelir (GET /collections).
@@ -47,9 +52,14 @@ class _View extends StatefulWidget {
 
 class _ViewState extends State<_View> {
   final _search = TextEditingController();
+  Timer? _debounce;
 
   /// Duzenli tahsilat tahmini (kayit degil; toplamlara ve filtrelere girmez).
   List<ForecastEntry> _forecast = const [];
+
+  /// Tahmin yuklenemediyse hata (bolum gizlenmez; "Tekrar dene").
+  String? _forecastError;
+  bool _forecastLoading = false;
 
   @override
   void initState() {
@@ -58,17 +68,44 @@ class _ViewState extends State<_View> {
   }
 
   Future<void> _loadForecast() async {
+    if (mounted) setState(() => _forecastLoading = true);
     try {
       final f = ForecastEntry.listOf(
           await widget.repo.forecast(days: 30, direction: 'in'));
-      if (mounted) setState(() => _forecast = f);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _forecast = f;
+          _forecastError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _forecastError = apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _forecastLoading = false);
+    }
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  /// Yazarken ara (liste ekranindaki gibi gecikmeli); Enter hemen arar.
+  void _onSearch(String v) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350),
+        () => context.read<CollectionsCubit>().setQuery(v.trim()));
+  }
+
+  void _clearFilters(CollectionsCubit cubit) {
+    _debounce?.cancel();
+    _search.clear();
+    setState(() {});
+    cubit.setQuery('');
+    if (cubit.state.mine) cubit.setMine(false);
   }
 
   Future<void> _collect(Map<String, dynamic> it) async {
@@ -107,11 +144,13 @@ class _ViewState extends State<_View> {
           } else if (s.status == CollectionsStatus.error) {
             body = HanioError(message: s.error, onRetry: cubit.load);
           } else if (s.items.isEmpty) {
-            body = const HanioEmptyState(
-                icon: Icons.task_alt,
-                title: 'Takip edilecek alacak yok',
-                subtitle:
-                    'Bu filtrede vadesi gelen ya da geçen ödeme bulunmuyor.');
+            // Arama / "yalniz benim" aktifse temizleme onerilir.
+            body = s.q.isNotEmpty || s.mine
+                ? HanioNoResults(onClear: () => _clearFilters(cubit))
+                : HanioEmptyState(
+                    icon: Icons.task_alt,
+                    title: context.l10n.paymentsCollectionsEmptyTitle,
+                    subtitle: context.l10n.paymentsCollectionsEmptyHint);
           } else {
             final cards = [
               for (final it in s.items)
@@ -141,20 +180,34 @@ class _ViewState extends State<_View> {
                           padding: const EdgeInsets.only(bottom: 12), child: c)
                   ]);
           }
-          return HanioBody(children: [
-            ...header,
-            // Tahmin: acik alacaklardan once, ayri kartta (toplamlara girmez).
-            if (_forecast.isNotEmpty)
-              _ForecastIncoming(
-                items: _forecast,
-                onOpen: (f) async {
-                  final changed = await showForecastSheet(context, f.toJson(),
-                      repository: widget.repo);
-                  if (changed && mounted) _loadForecast();
-                },
-              ),
-            body,
-          ]);
+          // Asagi cekip yenileme: alacaklar ve tahmin birlikte.
+          return RefreshIndicator(
+            onRefresh: () => Future.wait([cubit.load(), _loadForecast()]),
+            child: HanioBody(children: [
+              ...header,
+              // Gercek alacaklar once; tahmin (kayit degil) en altta ayri kartta.
+              body,
+              if (_forecastError != null)
+                InlineRetry(
+                  key: const ValueKey('collections-forecast-error'),
+                  message: context.l10n
+                      .paymentsCollectionsForecastError('$_forecastError'),
+                  busy: _forecastLoading,
+                  onRetry: _loadForecast,
+                )
+              else if (_forecast.isNotEmpty)
+                _ForecastIncoming(
+                  items: _forecast,
+                  onOpen: (f) async {
+                    final changed = await showForecastSheet(context, f.toJson(),
+                        repository: widget.repo, onRestored: () {
+                      if (mounted) _loadForecast();
+                    });
+                    if (changed && mounted) _loadForecast();
+                  },
+                ),
+            ]),
+          );
         },
       ),
     );
@@ -168,17 +221,24 @@ class _ViewState extends State<_View> {
       TextField(
         controller: _search,
         textInputAction: TextInputAction.search,
-        onSubmitted: cubit.setQuery,
+        onChanged: _onSearch,
+        onSubmitted: (v) {
+          _debounce?.cancel();
+          cubit.setQuery(v.trim());
+        },
         decoration: InputDecoration(
           isDense: true,
-          hintText: 'Müşteri ara…',
+          hintText: context.l10n.paymentsCollectionsSearchHint,
           prefixIcon: const Icon(Icons.search),
-          suffixIcon: s.q.isEmpty
+          suffixIcon: s.q.isEmpty && _search.text.isEmpty
               ? null
               : IconButton(
+                  tooltip: context.l10n.paymentsClearSearch,
                   icon: const Icon(Icons.close),
                   onPressed: () {
+                    _debounce?.cancel();
                     _search.clear();
+                    setState(() {});
                     cubit.setQuery('');
                   }),
         ),
@@ -207,7 +267,7 @@ class _ViewState extends State<_View> {
             onChanged: cubit.setMine),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('Yalnız benim müşterilerim',
+          child: Text(context.l10n.paymentsCollectionsMine,
               style: TextStyle(color: p.ink2)),
         ),
       ]),
@@ -226,15 +286,17 @@ class _Totals extends StatelessWidget {
     final late = i('late_promises');
     return HanioKpiGrid(tiles: [
       HanioKpiTile(
-          label: 'Vadesi geçen',
+          label: context.l10n.paymentsCollOverdue,
           value: money(totals['overdue_amount'], currency: 'TRY'),
           valueColor: p.danger),
       HanioKpiTile(
-          label: '7 gün içinde',
+          label: context.l10n.paymentsCollDueWeek,
           value: money(totals['due_week_amount'], currency: 'TRY')),
-      HanioKpiTile(label: 'Müşteri', value: '${i('customers')}'),
       HanioKpiTile(
-          label: 'Söz: bugün / geçen',
+          label: context.l10n.paymentsCollectionsCustomers,
+          value: '${i('customers')}'),
+      HanioKpiTile(
+          label: context.l10n.paymentsCollectionsPromises,
           value: '${i('promises_today')} / $late',
           valueColor: late > 0 ? p.danger : null),
     ]);
@@ -253,11 +315,10 @@ class _ForecastIncoming extends StatelessWidget {
     final p = context.palette;
     return HanioSectionCard(
       key: const ValueKey('collections-forecast'),
-      label: 'Beklenen düzenli tahsilatlar · 30 gün',
+      label: context.l10n.paymentsCollectionsForecastTitle,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-            'Geçmiş düzenli girişlerden tahmin edildi; açık alacak değildir ve toplamlara girmez.',
-            style: TextStyle(fontSize: 12, color: p.ink3)),
+        Text(context.l10n.paymentsCollectionsForecastHint,
+            style: context.type.label),
         const SizedBox(height: 6),
         for (final f in items)
           InkWell(
@@ -267,22 +328,28 @@ class _ForecastIncoming extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
-                const HanioChip('Tahmin',
+                HanioChip(context.l10n.paymentsForecastChip,
                     tone: HanioTone.amber, icon: Icons.auto_graph),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('${f.shortDate} · ${f.label}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(color: p.onSurface)),
                 ),
                 const SizedBox(width: 8),
-                Text('≈ ${money(f.amount, currency: 'TRY')}',
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontStyle: FontStyle.italic,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink2)),
+                // Uzun tutar dar ekranda tasmasin: kuculur.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text('≈ ${money(f.amount, currency: 'TRY')}',
+                        style: context.type.bodySm.copyWith(
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w700,
+                        )),
+                  ),
+                ),
               ]),
             ),
           ),

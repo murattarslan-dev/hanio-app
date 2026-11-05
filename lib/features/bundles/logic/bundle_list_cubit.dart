@@ -68,11 +68,18 @@ class BundleListCubit extends Cubit<BundleListState> {
     if (!isClosed) emit(state.copyWith(fx: fx));
   }
 
-  Future<void> load([String? q]) async {
+  /// [q] verilirse arama degisir ve ilk sayfaya donulur. [silent]: veri varken
+  /// yukleme durumuna gecilmez (geri donus, asagi cekip yenileme).
+  Future<void> load([String? q, bool silent = false]) async {
+    // Kur hatasi kalici olmasin: yenilemede kurlar da yeniden istenir.
+    if (state.fx.error != null) _loadRates();
     final query = q ?? state.q;
     final page = q != null ? 1 : state.page;
-    emit(
-        state.copyWith(status: BundleListStatus.loading, q: query, page: page));
+    final keep = silent && state.status == BundleListStatus.loaded;
+    emit(state.copyWith(
+        status: keep ? state.status : BundleListStatus.loading,
+        q: query,
+        page: page));
     try {
       final r =
           await _repo.listPaged(q: query, page: page, limit: state.pageSize);
@@ -87,6 +94,8 @@ class BundleListCubit extends Cubit<BundleListState> {
       }
     }
   }
+
+  Future<void> refresh() => load(null, true);
 
   void setPage(int p) {
     if (p < 1 || p > state.totalPages || p == state.page) return;

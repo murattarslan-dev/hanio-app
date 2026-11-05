@@ -3,7 +3,9 @@ import 'package:printing/printing.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/widgets/signature_pad.dart';
+import '../../../l10n/l10n.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
 import '../logic/signing_status.dart';
@@ -57,6 +59,14 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   bool _loadingLink = false;
   bool _busy = false;
 
+  /// Panel ici hata (SnackBar panelin arkasinda kalir).
+  String? _error;
+  String? _emailError;
+
+  /// PDF yolu: olusturulan talep. PDF uretimi/paylasim basarisiz olursa talep
+  /// yeniden acilmaz, ayni (dondurulmus) belgeden tekrar uretilir.
+  Map<String, dynamic>? _pdfReq;
+
   String get _orderId => '${widget.order['id']}';
 
   @override
@@ -65,7 +75,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     _repo.requests(_orderId).then((rows) {
       final cur = currentSignatureRequest(rows);
       if (mounted && signatureOpen(cur)) setState(() => _open = cur);
-    }).catchError((Object _) {});
+    }).catchError((Object _) {
+      // Uyari kutusu istege bagli; yeni gonderim yine calisir.
+    });
   }
 
   @override
@@ -75,8 +87,28 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     super.dispose();
   }
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  /// Panel icinde, eylem dugmesinin ustunde hata kutusu.
+  Widget _errorBox() {
+    final p = context.palette;
+    if (_error == null) return const SizedBox.shrink();
+    return Container(
+      key: const ValueKey('approval-error'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+          color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.error_outline, size: 18, color: p.danger),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Text(_error!,
+                style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: p.danger,
+                    height: 1.4))),
+      ]),
+    );
+  }
 
   Future<void> _openLink() async {
     setState(() {
@@ -97,8 +129,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         }
       }
       if (mounted) setState(() => _signature = sig);
-    } catch (_) {
-      // Alanlar elle doldurulabilir.
+    } catch (e) {
+      // Alanlar elle doldurulabilir; ama kayitli imza yokmus gibi
+      // gorunmesin diye hata sheet icinde gosterilir.
+      if (mounted) {
+        setState(() => _error =
+            context.l10n.signingApprovalSignatureLoadError(apiErrorMessage(e)));
+      }
     } finally {
       if (mounted) setState(() => _loadingLink = false);
     }
@@ -106,49 +143,74 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
 
   Future<void> _drawSignature() async {
     final png = await showSignaturePadSheet(context,
-        title: 'İmzanız',
-        subtitle: 'Firma adına belgeye eklenecek. Profilinize de kaydedilir.');
+        title: context.l10n.signingApprovalPadTitle,
+        subtitle: context.l10n.signingApprovalPadSubtitle);
     if (png == null) return;
     try {
       await _repo.saveMySignature(png);
-      if (mounted) setState(() => _signature = png);
+      if (mounted) {
+        setState(() {
+          _signature = png;
+          _error = null;
+        });
+      }
     } catch (e) {
-      _snack(apiErrorMessage(e));
+      if (mounted) setState(() => _error = apiErrorMessage(e));
     }
   }
 
   Future<void> _sendLink() async {
-    if (_signature == null) return _snack('Önce imzanızı ekleyin');
     final email = _email.text.trim();
-    if (!email.contains('@')) {
-      return _snack('Müşterinin e-posta adresini girin');
-    }
+    final emailErr = emailText(email, required: true);
+    setState(() {
+      _emailError = emailErr;
+      _error =
+          _signature == null ? context.l10n.signingApprovalSignFirst : null;
+    });
+    if (_signature == null || emailErr != null) return;
     setState(() => _busy = true);
     try {
       await _repo.create(_orderId,
           method: 'link', email: email, name: _name.text);
       signingRevision.value++;
       if (!mounted) return;
+      // Panel kapaninca context gecersiz olur: messenger once alinir.
+      final messenger = ScaffoldMessenger.of(context);
+      final msg = context.l10n.signingApprovalLinkSent(email);
       Navigator.of(context).pop(true);
-      _snack('İmza linki $email adresine gönderildi');
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
     } catch (e) {
-      if (mounted) _snack(apiErrorMessage(e));
+      if (mounted) setState(() => _error = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  /// Talep (belge sunucuda dondurulur) PDF'ten once acilmak zorunda: PDF
+  /// talepteki belgeden uretilir. Uretim/paylasim basarisizsa talep kalir;
+  /// tekrar denemede yeni talep acilmaz, ayni belgeden PDF uretilir.
   Future<void> _makePdf() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      final req = await _repo.create(_orderId, method: 'pdf');
+      var req = _pdfReq;
+      if (req == null) {
+        req = await _repo.create(_orderId, method: 'pdf');
+        _pdfReq = req;
+        signingRevision.value++;
+      }
       final doc = SignDocument(req);
       final bytes = await doc.pdf();
-      signingRevision.value++;
       await Printing.sharePdf(bytes: bytes, filename: doc.fileName);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _snack(apiErrorMessage(e));
+      if (mounted) {
+        setState(() => _error = _pdfReq == null
+            ? apiErrorMessage(e)
+            : context.l10n.signingApprovalPdfFailed(apiErrorMessage(e)));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -172,20 +234,20 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _title(String t, String sub) {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t,
-          style: TextStyle(
-              fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+      Text(t, style: context.type.subtitle),
       const SizedBox(height: 4),
-      Text(sub, style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.35)),
+      Text(sub,
+          style: context.type.label.copyWith(
+              fontWeight: FontWeight.w400, color: p.ink3, height: 1.35)),
       const SizedBox(height: 16),
     ]);
   }
 
   Widget _choose() {
     final p = context.palette;
+    final l = context.l10n;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _title('Alışverişi onayla',
-          'Teklif, müşteri imzaladığında onaylanır. İmzayı nasıl almak istersiniz?'),
+      _title(l.signingApprovalTitle, l.signingApprovalSubtitle),
       if (_open != null) ...[
         Container(
           padding: const EdgeInsets.all(12),
@@ -193,30 +255,27 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
               color: p.accentBg, borderRadius: BorderRadius.circular(12)),
           child: Text(
             _open!['method'] == 'link'
-                ? 'Bu teklif için ${_open!['recipient_email'] ?? ''} adresine gönderilmiş açık bir imza linki var. '
-                    'Yeni gönderim eski linki iptal eder.'
-                : 'Bu teklif için ıslak imza bekleniyor. Yeni gönderim önceki belgeyi geçersiz kılar.',
-            style: TextStyle(fontSize: 12.5, color: p.accentInk, height: 1.4),
+                ? l.signingApprovalOpenLink(
+                    '${_open!['recipient_email'] ?? ''}')
+                : l.signingApprovalOpenPdf,
+            style: context.type.label.copyWith(
+                fontWeight: FontWeight.w400, color: p.accentInk, height: 1.4),
           ),
         ),
         const SizedBox(height: 12),
       ],
       _option(
         icon: Icons.forward_to_inbox_outlined,
-        title: 'Uzaktan imza linki gönder',
-        badge: 'Önerilen',
-        sub:
-            'Müşterinin e-postasına kişiye özel imza linki gider. Sizin imzanız belgeye eklenir; '
-            'müşteri ekranda imzaladığı anda teklif onaylanır.',
+        title: l.signingApprovalLinkOption,
+        badge: l.signingApprovalRecommended,
+        sub: l.signingApprovalLinkOptionSub,
         onTap: _openLink,
       ),
       const SizedBox(height: 10),
       _option(
         icon: Icons.picture_as_pdf_outlined,
-        title: 'PDF çıkar, ıslak imza al',
-        sub:
-            'Belge imzasız çıkar. İki taraf imzaladıktan sonra imzalı halini teklife yüklersiniz; '
-            'teklif o zaman onaylanır.',
+        title: l.signingApprovalPdfOption,
+        sub: l.signingApprovalPdfOptionSub,
         onTap: () => setState(() => _step = _Step.pdf),
       ),
       const SizedBox(height: 12),
@@ -224,8 +283,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         Icon(Icons.eco_outlined, size: 16, color: p.primaryInk),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('Uzaktan imza kâğıt kullanmaz.',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+          child: Text(l.signingApprovalPaperless, style: context.type.caption),
         ),
       ]),
     ]);
@@ -270,11 +328,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                   children: [
                     Row(children: [
                       Flexible(
-                        child: Text(title,
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: p.onSurface)),
+                        child: Text(title, style: context.type.title),
                       ),
                       if (badge != null) ...[
                         const SizedBox(width: 8),
@@ -285,8 +339,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                               color: p.primary,
                               borderRadius: BorderRadius.circular(999)),
                           child: Text(badge,
-                              style: TextStyle(
-                                  fontSize: 10.5,
+                              style: context.type.micro.copyWith(
                                   fontWeight: FontWeight.w800,
                                   color: p.onPrimary)),
                         ),
@@ -294,8 +347,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                     ]),
                     const SizedBox(height: 4),
                     Text(sub,
-                        style: TextStyle(
-                            fontSize: 12.5, color: p.ink2, height: 1.35)),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w400, height: 1.35)),
                   ]),
             ),
           ]),
@@ -323,9 +376,14 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _back() => Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          onPressed: _busy ? null : () => setState(() => _step = _Step.choose),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _step = _Step.choose;
+                    _error = null;
+                  }),
           icon: const Icon(Icons.arrow_back, size: 16),
-          label: const Text('Geri'),
+          label: Text(context.l10n.signingBack),
         ),
       );
 
@@ -336,23 +394,22 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
           padding: EdgeInsets.all(40),
           child: Center(child: CircularProgressIndicator()));
     }
+    final l = context.l10n;
     final sig = signatureBytes(_signature);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _back(),
-      _title('Uzaktan imza linki',
-          'Müşteri linke tıkladığında teklifi ve sözleşmeyi görür, ekranda imzalar.'),
-      Text('FİRMA ADINA İMZANIZ',
-          style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .6,
-              color: p.ink3)),
+      _title(l.signingApprovalLinkTitle, l.signingApprovalLinkSubtitle),
+      Text(l.signingApprovalYourSignature,
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6)),
       const SizedBox(height: 6),
       Container(
         height: 84,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          // Imza murekkebi koyu; zemin her temada beyaz kalmali (onPrimary
+          // iki temada da beyaz).
+          color: p.onPrimary,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: sig == null ? p.danger : p.line2),
         ),
@@ -361,22 +418,32 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                 child: TextButton.icon(
                   onPressed: _drawSignature,
                   icon: const Icon(Icons.draw_outlined, size: 18),
-                  label: const Text('İmzanızı ekleyin'),
+                  label: Text(l.signingApprovalAddSignature),
                 ),
               )
             : Row(children: [
                 Expanded(child: Image.memory(sig, fit: BoxFit.contain)),
                 TextButton(
-                    onPressed: _drawSignature, child: const Text('Değiştir')),
+                    onPressed: _drawSignature, child: Text(l.signingChange)),
               ]),
       ),
       const SizedBox(height: 16),
-      TextField(controller: _name, decoration: _dec('Alıcı adı')),
+      TextField(
+          controller: _name,
+          textInputAction: TextInputAction.next,
+          textCapitalization: TextCapitalization.words,
+          decoration: _dec(l.signingApprovalRecipientName)),
       const SizedBox(height: 10),
       TextField(
         controller: _email,
         keyboardType: TextInputType.emailAddress,
-        decoration: _dec('Alıcı e-posta'),
+        textInputAction: TextInputAction.done,
+        autofillHints: const [AutofillHints.email],
+        onChanged: (_) {
+          if (_emailError != null) setState(() => _emailError = null);
+        },
+        decoration: _dec(l.signingApprovalRecipientEmail)
+            .copyWith(errorText: _emailError),
       ),
       const SizedBox(height: 12),
       Container(
@@ -388,15 +455,14 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Mail contract@hanio.app adresinden sizin adınızla yalnızca müşteriye gider; '
-              'müşterinin yanıtları doğrudan size ulaşır. İmza durumunu teklif detayından izleyebilirsiniz. '
-              'Link 30 gün geçerlidir; teklifi düzenlerseniz iptal olur.',
-              style: TextStyle(fontSize: 12, color: p.ink2, height: 1.4),
+              l.signingApprovalMailInfo,
+              style: context.type.caption.copyWith(color: p.ink2, height: 1.4),
             ),
           ),
         ]),
       ),
       const SizedBox(height: 16),
+      _errorBox(),
       FilledButton.icon(
         onPressed: _busy ? null : _sendLink,
         icon: _busy
@@ -405,20 +471,18 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.send_outlined, size: 18),
-        label: const Text('İmzaya gönder',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(l.signingApprovalSend,
+            style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     ]);
   }
 
   Widget _pdf() {
     final p = context.palette;
+    final l = context.l10n;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _back(),
-      _title(
-          'PDF çıkar, ıslak imza al',
-          'Belge firma imzası olmadan, iki imza kutusuyla çıkar. Yazdırıp iki taraf imzaladıktan sonra '
-              'imzalı halini (PDF ya da fotoğraf) teklif detayından yükleyin. Teklif yükleme anında onaylanır.'),
+      _title(l.signingApprovalPdfOption, l.signingApprovalPdfSubtitle),
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -427,13 +491,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
           Icon(Icons.info_outline, size: 16, color: p.ink2),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-                'Daha önce gönderilmiş açık bir imza linki varsa iptal edilir.',
-                style: TextStyle(fontSize: 12, color: p.ink2)),
+            child: Text(l.signingApprovalPdfCancelsLink,
+                style: context.type.caption.copyWith(color: p.ink2)),
           ),
         ]),
       ),
       const SizedBox(height: 16),
+      _errorBox(),
       FilledButton.icon(
         onPressed: _busy ? null : _makePdf,
         icon: _busy
@@ -442,8 +506,11 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.picture_as_pdf_outlined, size: 18),
-        label: const Text('PDF oluştur',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(
+            _pdfReq == null
+                ? l.signingApprovalMakePdf
+                : l.signingApprovalRemakePdf,
+            style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     ]);
   }

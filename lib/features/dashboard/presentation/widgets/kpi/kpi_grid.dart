@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/kpi_layout.dart';
 import 'kpi_catalog.dart';
 import 'kpi_def.dart';
@@ -166,22 +167,25 @@ class _EditableCell extends StatelessWidget {
               child: MouseRegion(
                   cursor: SystemMouseCursors.grab, child: draggable)),
           Positioned(
-            top: -8,
-            right: -8,
+            // Hucre icinde: Stack disina tasan kisim dokunma almaz.
+            top: 4,
+            right: 4,
             child: _RoundButton(
               icon: Icons.close,
-              tooltip: 'Kaldır',
+              tooltip: context.l10n
+                  .dashboardKpiRemoveCardTooltip(def.title(context.l10n)),
               bg: p.danger,
               onTap: () => onRemove?.call(slot.id),
             ),
           ),
           if (def.sizes.length > 1)
             Positioned(
-              bottom: -8,
-              right: -8,
+              bottom: 4,
+              right: 4,
               child: _RoundButton(
                 icon: Icons.open_in_full,
-                tooltip: 'Boyut: ${slot.size.label}',
+                tooltip: context.l10n.dashboardKpiResizeTooltip(
+                    kpiSizeLabel(context.l10n, slot.size)),
                 bg: p.primary,
                 onTap: () => onResize?.call(slot.id),
               ),
@@ -213,9 +217,11 @@ class _RoundButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(icon, size: 15, color: context.palette.onPrimary)),
+            // Dokunma hedefi 44 dp.
+            child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(icon, size: 18, color: context.palette.onPrimary)),
           ),
         ),
       );

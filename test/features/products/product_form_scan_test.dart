@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/products/data/product_repository.dart';
 import 'package:hanio_app/features/products/presentation/product_form_page.dart';
+import '../../support/l10n_app.dart';
 
 /// Yalniz olusturmayi taklit eden [ProductRepository].
 class _MockProductRepository implements ProductRepository {
@@ -48,8 +49,12 @@ void main() {
         ),
       ),
     ]);
-    await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.light(),
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
+        routerConfig: router));
     await tester.tap(find.text('AC'));
     await tester.pumpAndSettle();
 
@@ -87,6 +92,9 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
+      localizationsDelegates: testLocalizationsDelegates,
+      locale: testLocale,
+      supportedLocales: const [testLocale],
       home: ProductFormPage(repository: _MockProductRepository()),
     ));
     await tester.pumpAndSettle();

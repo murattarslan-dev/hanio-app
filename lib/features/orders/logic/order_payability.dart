@@ -5,6 +5,8 @@
 /// "Ödenecek / Kalan / Ödenmedi" gosterilmez, taksitleri odenemez.
 library;
 
+import '../../../l10n/l10n.dart';
+
 /// Odeme beklenen (onayli ya da teslim edilmis) siparis mi?
 bool orderOwesPayment(String? status) =>
     status != 'draft' && status != 'cancelled';
@@ -12,8 +14,8 @@ bool orderOwesPayment(String? status) =>
 /// Borc dogurmayan siparis icin odeme alaninda gosterilecek kisa not
 /// (borc doguran sipariste null).
 String? orderNoPaymentNote(String? status) => switch (status) {
-      'draft' => 'Onaylanınca',
-      'cancelled' => 'İptal edildi',
+      'draft' => l10nCurrent.ordersNoPaymentNoteDraft,
+      'cancelled' => l10nCurrent.ordersNoPaymentNoteCancelled,
       _ => null,
     };
 

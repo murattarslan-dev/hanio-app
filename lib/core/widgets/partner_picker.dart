@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../network/api_error.dart';
 import '../theme/app_theme.dart';
 
@@ -16,16 +17,20 @@ class PartnerPickerField extends StatelessWidget {
     required this.name,
     required this.search,
     required this.onPicked,
-    this.hint = 'Seçin…',
-    this.title = 'Müşteri seç',
+    this.hint,
+    this.title,
   });
 
   /// Secili partnerin adi (null = secilmedi).
   final String? name;
   final PartnerSearch search;
   final ValueChanged<Map<String, dynamic>> onPicked;
-  final String hint;
-  final String title;
+
+  /// Bos ise "Seçin…".
+  final String? hint;
+
+  /// Bos ise "Müşteri seç".
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +47,11 @@ class PartnerPickerField extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Text(
-              name ?? hint,
+              name ?? hint ?? context.l10n.corePickerHint,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14, color: name == null ? p.ink3 : p.onSurface),
+              style: context.type.body
+                  .copyWith(color: name == null ? p.ink3 : p.onSurface),
             ),
           ),
           Icon(Icons.search, size: 20, color: p.ink3),
@@ -58,7 +63,8 @@ class PartnerPickerField extends StatelessWidget {
 
 /// Aramali partner secici (alt panel). Donus: secilen partner ya da null.
 Future<Map<String, dynamic>?> showPartnerPicker(BuildContext context,
-    {required PartnerSearch search, String title = 'Müşteri seç'}) {
+    {required PartnerSearch search, String? title}) {
+  final t = title ?? context.l10n.corePartnerPickerTitle;
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     // Kok navigator: kabugun yuzen hub'inin USTUNDE acilsin.
@@ -69,7 +75,7 @@ Future<Map<String, dynamic>?> showPartnerPicker(BuildContext context,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (_) => FractionallySizedBox(
-        heightFactor: .85, child: _PartnerPicker(search: search, title: title)),
+        heightFactor: .85, child: _PartnerPicker(search: search, title: t)),
   );
 }
 
@@ -139,16 +145,16 @@ class _PartnerPickerState extends State<_PartnerPicker> {
           16, 0, 16, MediaQuery.viewInsetsOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.title,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.subtitle
+                .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
         const SizedBox(height: 10),
         TextField(
           key: const ValueKey('partner-search'),
           controller: _q,
           autofocus: true,
-          decoration: const InputDecoration(
-              hintText: 'Ada göre ara',
-              prefixIcon: Icon(Icons.search),
+          decoration: InputDecoration(
+              hintText: context.l10n.corePartnerPickerSearchHint,
+              prefixIcon: const Icon(Icons.search),
               isDense: true),
           onChanged: _onChanged,
         ),
@@ -159,7 +165,8 @@ class _PartnerPickerState extends State<_PartnerPicker> {
               ? Center(child: Text(_error!, style: TextStyle(color: p.danger)))
               : !_loading && _items.isEmpty
                   ? Center(
-                      child: Text('Sonuç yok', style: TextStyle(color: p.ink3)))
+                      child: Text(context.l10n.commonNoResults,
+                          style: TextStyle(color: p.ink3)))
                   : ListView.separated(
                       itemCount: _items.length,
                       separatorBuilder: (_, __) =>

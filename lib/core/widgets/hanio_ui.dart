@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+import '../analytics/ux_metrics.dart';
 import '../shell/hub_inset.dart';
 import '../theme/app_theme.dart';
 
@@ -49,11 +51,16 @@ class HanioBody extends StatelessWidget {
       required this.children,
       this.gap = HanioScale.gap,
       this.controller,
-      this.eager = false});
+      this.eager = false,
+      this.physics = const AlwaysScrollableScrollPhysics()});
 
   final List<Widget> children;
   final double gap;
   final ScrollController? controller;
+
+  /// Varsayilan her zaman kaydirilabilir: kisa icerikte de RefreshIndicator
+  /// (asagi cekip yenileme) calissin.
+  final ScrollPhysics physics;
 
   /// Tum cocuklar hemen kurulur (bolume kaydirma: Scrollable.ensureVisible).
   /// Kisa, kart tabanli sayfalar icin; uzun listelerde kullanma.
@@ -77,6 +84,7 @@ class HanioBody extends StatelessWidget {
     if (eager) {
       return SingleChildScrollView(
         controller: controller,
+        physics: physics,
         padding: padding,
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced),
@@ -84,6 +92,7 @@ class HanioBody extends StatelessWidget {
     }
     return ListView(
       controller: controller,
+      physics: physics,
       padding: padding,
       children: spaced,
     );
@@ -166,12 +175,10 @@ class HanioSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.6,
-        color: context.palette.ink3,
-      ),
+      style: context.type.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+          color: context.palette.ink3),
     );
   }
 }
@@ -213,8 +220,8 @@ class HanioChip extends StatelessWidget {
           child: Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+              style: context.type.caption
+                  .copyWith(fontWeight: FontWeight.w800, color: fg)),
         ),
       ]),
     );
@@ -292,8 +299,7 @@ class HanioListCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           DefaultTextStyle.merge(
-                            style: TextStyle(
-                                fontSize: 15,
+                            style: context.type.title.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: p.onSurface),
                             child: title,
@@ -301,7 +307,7 @@ class HanioListCard extends StatelessWidget {
                           if (subtitle != null) ...[
                             const SizedBox(height: 2),
                             DefaultTextStyle.merge(
-                              style: TextStyle(fontSize: 12.5, color: p.ink3),
+                              style: context.type.label.copyWith(color: p.ink3),
                               child: subtitle!,
                             ),
                           ],
@@ -363,13 +369,13 @@ class HanioInfoRow extends StatelessWidget {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(label,
+                style:
+                    context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             const SizedBox(height: 1),
             Text(value,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
           ]),
         ),
       ]),
@@ -395,18 +401,15 @@ class HanioKpiTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label,
-            style: TextStyle(
-                fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+            style: context.type.caption
+                .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(value,
-              style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: valueColor ?? p.onSurface,
-                  letterSpacing: -0.3)),
+              style: context.type.headline.copyWith(
+                  color: valueColor ?? p.onSurface, letterSpacing: -0.3)),
         ),
       ]),
     );
@@ -474,15 +477,12 @@ class HanioEmptyState extends StatelessWidget {
       child: Column(children: [
         Icon(icon, size: 30, color: p.ink3),
         const SizedBox(height: 12),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(title, textAlign: TextAlign.center, style: context.type.title),
         if (subtitle != null) ...[
           const SizedBox(height: 5),
           Text(subtitle!,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: p.ink3)),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ],
         if (action != null) ...[const SizedBox(height: 14), action!],
       ]),
@@ -502,11 +502,16 @@ class HanioError extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.error_outline, color: p.danger, size: 30),
         const SizedBox(height: 10),
-        Text(message ?? 'Bir hata oluştu',
+        Text(message ?? context.l10n.commonGenericError,
             textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
         if (onRetry != null) ...[
           const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Tekrar dene')),
+          FilledButton(
+              onPressed: () {
+                UxMetrics.errorRetry();
+                onRetry!();
+              },
+              child: Text(context.l10n.commonRetry)),
         ],
       ]),
     );
@@ -551,35 +556,37 @@ class HanioFilterChips extends StatelessWidget {
 
   Widget _chip(BuildContext context, AppPalette p, HanioFilter f) {
     final on = f.value == selected;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => onSelect(f.value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-          decoration: BoxDecoration(
-            color: on ? p.primary : p.surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? p.primary : p.line2),
-            boxShadow: on ? null : p.shadowSm,
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => onSelect(f.value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            decoration: BoxDecoration(
+              color: on ? p.primary : p.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: on ? p.primary : p.line2),
+              boxShadow: on ? null : p.shadowSm,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(f.label,
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: on ? p.onPrimary : p.ink2)),
+              if (f.count != null) ...[
+                const SizedBox(width: 6),
+                Text('${f.count}',
+                    style: context.type.caption.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color:
+                            on ? p.onPrimary.withValues(alpha: 0.85) : p.ink3)),
+              ],
+            ]),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(f.label,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: on ? Colors.white : p.ink2)),
-            if (f.count != null) ...[
-              const SizedBox(width: 6),
-              Text('${f.count}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color:
-                          on ? Colors.white.withValues(alpha: 0.85) : p.ink3)),
-            ],
-          ]),
         ),
       ),
     );
@@ -595,25 +602,39 @@ class HanioButton extends StatelessWidget {
       this.icon,
       this.onPressed,
       this.tone = HanioTone.teal,
-      this.expand = false});
+      this.expand = false,
+      this.loading = false});
 
   final String label;
   final IconData? icon;
+
+  /// null ise dugme pasif gorunur (soluk) ve dokunulmaz.
   final VoidCallback? onPressed;
   final HanioTone tone;
   final bool expand;
+
+  /// true iken dugme kilitlenir ve ikon yerine ilerleme gostergesi cikar:
+  /// kaydetme/istek surerken cift gonderimi engeller.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final teal = tone == HanioTone.teal;
+    final enabled = onPressed != null && !loading;
     final bg = teal ? p.primary : p.surfaceAlt;
-    final fg = teal ? Colors.white : p.ink2;
+    final fg = teal ? p.onPrimary : p.ink2;
     final child = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[
+        if (loading) ...[
+          SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: fg)),
+          const SizedBox(width: 9)
+        ] else if (icon != null) ...[
           Icon(icon, size: 17, color: fg),
           const SizedBox(width: 7)
         ],
@@ -621,28 +642,65 @@ class HanioButton extends StatelessWidget {
           child: Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14.5, fontWeight: FontWeight.w800, color: fg)),
+              style: context.type.button.copyWith(color: fg)),
         ),
       ],
     );
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          decoration: BoxDecoration(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Opacity(
+        opacity: enabled || loading ? 1 : 0.45,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            border: teal ? null : Border.all(color: p.line2),
+            onTap: enabled ? onPressed : null,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: teal ? null : Border.all(color: p.line2),
+              ),
+              child: child,
+            ),
           ),
-          child: child,
         ),
       ),
     );
   }
+}
+
+/// Filtre/arama aktifken sonuc yoksa: "ilk kaydi ekle" yerine bunu goster.
+class HanioNoResults extends StatelessWidget {
+  const HanioNoResults({super.key, this.title, this.subtitle, this.onClear});
+
+  /// Bos ise "Sonuc yok" (commonNoResults).
+  final String? title;
+
+  /// Bos ise commonNoResultsHint.
+  final String? subtitle;
+
+  /// "Filtreleri temizle" eylemi; null ise dugme cikmaz.
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => HanioEmptyState(
+        icon: Icons.search_off,
+        title: title ?? context.l10n.commonNoResults,
+        subtitle: subtitle ?? context.l10n.commonNoResultsHint,
+        action: onClear == null
+            ? null
+            : OutlinedButton.icon(
+                onPressed: () {
+                  UxMetrics.clearFilters();
+                  onClear!();
+                },
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                label: Text(context.l10n.commonClearFilters)),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -655,11 +713,8 @@ class HanioField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label,
-          style: TextStyle(
-              fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      Text(label, style: context.type.label),
       const SizedBox(height: 6),
       child,
     ]);
@@ -734,21 +789,28 @@ class HanioPager extends StatelessWidget {
   Widget build(BuildContext context) {
     if (total == 0) return const SizedBox.shrink();
     final p = context.palette;
+    final l = context.l10n;
     final from = (page - 1) * pageSize + 1;
     final to = (page * pageSize).clamp(0, total);
-    Widget nav(IconData ic, bool on, int target) => IconButton(
-          visualDensity: VisualDensity.compact,
+    Widget nav(IconData ic, bool on, int target, String tip) => IconButton(
+          tooltip: tip,
           onPressed: on ? () => onPage(target) : null,
           icon: Icon(ic, size: 20),
         );
+    // Sayac esnek: dar ekran + buyuk yazida kisalir, oklar hep gorunur.
     final row = Row(children: [
-      Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
-          style: TextStyle(fontSize: 12, color: p.ink3)),
-      const Spacer(),
-      nav(Icons.chevron_left, page > 1, page - 1),
+      Expanded(
+        child: Text(
+            '${l.commonPagerCount(from, to, total)}'
+            '${noun.isEmpty ? '' : ' $noun'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.caption),
+      ),
+      nav(Icons.chevron_left, page > 1, page - 1, l.commonPrevPage),
       Text('$page / $totalPages',
           style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-      nav(Icons.chevron_right, page < totalPages, page + 1),
+      nav(Icons.chevron_right, page < totalPages, page + 1, l.commonNextPage),
     ]);
     if (inline) {
       return Container(

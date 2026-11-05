@@ -9,6 +9,7 @@ import '../data/stock_repository.dart';
 import '../logic/stock_cubits.dart';
 import '../logic/stock_lots.dart';
 import 'widgets/expiry_chip.dart';
+import '../../../l10n/l10n.dart';
 
 /// SKT'si yaklasan ve gecmis stok (parti/seri), SKT'ye gore sirali.
 /// Pencere secilir (30/60/90/180 gun); gecmisler her zaman listededir.
@@ -40,21 +41,20 @@ class _Body extends StatelessWidget {
       final soon = s.items.length - s.expired;
       final qtySum =
           s.items.fold<double>(0, (a, e) => a + ((e['quantity'] as num?) ?? 0));
+      final l = context.l10n;
       final children = <Widget>[
         HanioKpiGrid(columns: 3, tiles: [
           HanioKpiTile(
-              label: 'SKT geçmiş',
+              label: l.stockExpiredKpi,
               value: '${s.expired}',
               valueColor: s.expired > 0 ? p.danger : null),
-          HanioKpiTile(label: '${s.days} gün içinde', value: '$soon'),
-          HanioKpiTile(label: 'Toplam miktar', value: qty(qtySum)),
+          HanioKpiTile(label: l.stockWithinDaysKpi(s.days), value: '$soon'),
+          HanioKpiTile(label: l.stockTotalQtyKpi, value: qty(qtySum)),
         ]),
         HanioFilterChips(
-          filters: const [
-            HanioFilter('30', '30 gün'),
-            HanioFilter('60', '60 gün'),
-            HanioFilter('90', '90 gün'),
-            HanioFilter('180', '180 gün'),
+          filters: [
+            for (final d in const [30, 60, 90, 180])
+              HanioFilter('$d', l.stockDaysChip(d)),
           ],
           selected: '${s.days}',
           onSelect: (v) => cubit.load(days: int.parse(v)),
@@ -69,9 +69,8 @@ class _Body extends StatelessWidget {
       } else if (s.items.isEmpty) {
         children.add(HanioEmptyState(
           icon: Icons.event_available_outlined,
-          title: '${s.days} gün içinde SKT\'si dolan stok yok',
-          subtitle:
-              'Parti ve seri girişlerinde SKT yazılan ürünler burada SKT\'ye göre listelenir.',
+          title: l.stockExpiringEmptyTitle(s.days),
+          subtitle: l.stockExpiringEmptySubtitle,
         ));
       } else {
         for (final m in s.items) {
@@ -88,16 +87,14 @@ class _Body extends StatelessWidget {
             subtitle: Text(
                 [
                   '${m['warehouse_name'] ?? ''}',
-                  if ('${m['lot_no'] ?? ''}'.isNotEmpty) 'Lot ${m['lot_no']}',
-                  if (serial.isNotEmpty) 'Seri $serial',
+                  if ('${m['lot_no'] ?? ''}'.isNotEmpty)
+                    l.stockLotLabel('${m['lot_no']}'),
+                  if (serial.isNotEmpty) l.stockSerialLabel(serial),
                 ].join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             trailing: Text('${qty(m['quantity'])} ${m['unit'] ?? ''}',
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.button),
             footer: exp == null
                 ? null
                 : Align(

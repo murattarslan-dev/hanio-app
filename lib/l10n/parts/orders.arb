@@ -1,0 +1,828 @@
+{
+  "ordersStatusDraft": "Taslak",
+  "@ordersStatusDraft": {
+    "description": "Siparis durumu: taslak teklif"
+  },
+  "ordersStatusConfirmed": "Onaylandı",
+  "@ordersStatusConfirmed": {
+    "description": "Siparis durumu: onayli"
+  },
+  "ordersStatusDelivered": "Teslim",
+  "@ordersStatusDelivered": {
+    "description": "Siparis durumu: teslim edildi (kisa cip etiketi)"
+  },
+  "ordersStatusCancelled": "İptal",
+  "@ordersStatusCancelled": {
+    "description": "Siparis durumu: iptal (kisa cip etiketi)"
+  },
+  "ordersPaymentUnpaid": "Ödenmedi",
+  "@ordersPaymentUnpaid": {
+    "description": "Siparisin odeme durumu"
+  },
+  "ordersPaymentPartial": "Kısmi",
+  "@ordersPaymentPartial": {
+    "description": "Siparisin odeme durumu: kismi odendi"
+  },
+  "ordersPaymentPaid": "Ödendi",
+  "@ordersPaymentPaid": {
+    "description": "Siparisin odeme durumu"
+  },
+  "ordersDeliveryPending": "Bekliyor",
+  "@ordersDeliveryPending": {
+    "description": "Teslim durumu: teslim bekliyor"
+  },
+  "ordersDeliveryPartial": "Kısmi",
+  "@ordersDeliveryPartial": {
+    "description": "Teslim durumu: kismi teslim"
+  },
+  "ordersDeliveryDelivered": "Teslim",
+  "@ordersDeliveryDelivered": {
+    "description": "Teslim durumu: tamami teslim"
+  },
+  "ordersInstPending": "Bekliyor",
+  "@ordersInstPending": {
+    "description": "Taksit durumu"
+  },
+  "ordersInstPartial": "Kısmi",
+  "@ordersInstPartial": {
+    "description": "Taksit durumu: kismi odendi"
+  },
+  "ordersInstPaid": "Ödendi",
+  "@ordersInstPaid": {
+    "description": "Taksit durumu"
+  },
+  "ordersInstOverdue": "Gecikmiş",
+  "@ordersInstOverdue": {
+    "description": "Taksit durumu: vadesi gecti"
+  },
+  "ordersDocKindDraft": "Teklif",
+  "@ordersDocKindDraft": {
+    "description": "Belge turu basligi: taslak teklif"
+  },
+  "ordersDocKindSales": "Satış Özeti",
+  "@ordersDocKindSales": {
+    "description": "Belge turu basligi: onayli satis"
+  },
+  "ordersDocKindPurchase": "Alış Özeti",
+  "@ordersDocKindPurchase": {
+    "description": "Belge turu basligi: alis siparisi"
+  },
+  "ordersDirectionSale": "Satış",
+  "@ordersDirectionSale": {
+    "description": "Siparis yonu cipi / musteri adi yoksa baslik"
+  },
+  "ordersDirectionPurchase": "Alış",
+  "@ordersDirectionPurchase": {
+    "description": "Siparis yonu cipi / tedarikci adi yoksa baslik"
+  },
+  "ordersDeliveryChip": "Teslim: {status}",
+  "@ordersDeliveryChip": {
+    "description": "Teslim durumu cipi",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFallbackTitle": "Sipariş",
+  "@ordersFallbackTitle": {
+    "description": "Musteri ve kod yoksa satir/sayfa basligi"
+  },
+  "ordersPurchaseOrderTitle": "Alış siparişi",
+  "ordersCustomer": "Müşteri",
+  "@ordersCustomer": {
+    "description": "Musteri alani etiketi / filtre cipi"
+  },
+  "ordersListTitle": "Siparişler",
+  "ordersListCount": "· {count} sipariş",
+  "@ordersListCount": {
+    "description": "Genis liste basliginin yanindaki toplam",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersListNew": "Yeni sipariş",
+  "ordersListSearchHint": "Müşteri adı veya sipariş kodu ara",
+  "ordersListSearchClear": "Temizle",
+  "@ordersListSearchClear": {
+    "description": "Arama kutusunu temizleme dugmesi ipucu"
+  },
+  "ordersListNoResults": "Bu filtrelere uyan sipariş yok",
+  "ordersListEmptyTitle": "Sipariş yok",
+  "ordersListEmptySubtitle": "İlk teklifini oluştur; müşteri imzalayınca siparişe dönüşür.",
+  "ordersListEmptyAction": "Yeni teklif",
+  "ordersListFilterButton": "Filtre",
+  "ordersListAll": "Tümü",
+  "@ordersListAll": {
+    "description": "Tum durumlar cipi / filtrede secim yok"
+  },
+  "ordersListColCustomer": "MÜŞTERİ / KOD",
+  "ordersListColDate": "TARİH",
+  "ordersListColStatus": "DURUM",
+  "ordersListColPayment": "ÖDEME",
+  "ordersListColAmount": "TUTAR",
+  "ordersOfferAmount": "Teklif tutarı",
+  "ordersAmount": "Tutar",
+  "ordersPayment": "Ödeme",
+  "@ordersPayment": {
+    "description": "Odeme alani etiketi (kart / KPI)"
+  },
+  "ordersGrandTotal": "Genel toplam",
+  "ordersPaid": "Ödenen",
+  "ordersToPay": "Ödenecek",
+  "ordersRemaining": "Kalan",
+  "@ordersRemaining": {
+    "description": "Siparisin kalan borcu"
+  },
+  "ordersFilterTitle": "Filtrele",
+  "ordersFilterClear": "Temizle",
+  "@ordersFilterClear": {
+    "description": "Filtre panelindeki gelismis filtreleri sifirlama dugmesi"
+  },
+  "ordersFilterDateOrderError": "Bitiş, başlangıçtan önce olamaz",
+  "ordersFilterRemoveDate": "{label} tarihini kaldır",
+  "@ordersFilterRemoveDate": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFilterNotSelected": "Seçilmedi",
+  "ordersFilterSelectedCustomer": "Seçili müşteri",
+  "ordersFilterRemoveCustomer": "Müşteriyi kaldır",
+  "ordersFilterDelivery": "Teslim durumu",
+  "ordersFilterFrom": "Başlangıç",
+  "ordersFilterTo": "Bitiş",
+  "ordersFilterMinTotal": "En az tutar",
+  "ordersFilterMaxTotal": "En çok tutar",
+  "ordersFilterApply": "Uygula",
+  "ordersSummaryPdfError": "Belge oluşturulamadı. Bağlantını kontrol et.",
+  "ordersSummaryBack": "Geri",
+  "ordersSendTooltip": "E-posta / WhatsApp ile gönder",
+  "ordersDeliverPickFirst": "Önce ürün ve depo seçin",
+  "ordersDeliverNoSerials": "Bu depoda stokta seri yok",
+  "ordersDeliverSerialsSuggested": "{count} seri önerildi (SKT'si en yakın)",
+  "@ordersDeliverSerialsSuggested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersDeliverNoLots": "Bu depoda uygun parti yok",
+  "ordersDeliverLotsShort": "Partilerde {got} var; kalan {rest} için parti girin",
+  "@ordersDeliverLotsShort": {
+    "placeholders": {
+      "got": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverFefo": "FEFO: {lots}",
+  "@ordersDeliverFefo": {
+    "placeholders": {
+      "lots": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverLotsError": "Partiler alınamadı",
+  "ordersDeliverLineFallback": "Kalem",
+  "ordersDeliverPickWarehouse": "{name}: depo seç",
+  "@ordersDeliverPickWarehouse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverPickProduct": "{name}: verilecek ürünü seç",
+  "@ordersDeliverPickProduct": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverOverEntitlement": "{name}: kalan haktan fazla ({remaining})",
+  "@ordersDeliverOverEntitlement": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverLineError": "{name}: {error}",
+  "@ordersDeliverLineError": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverEnterQty": "Teslim edilecek miktar gir",
+  "ordersDeliverDate": "Teslim tarihi",
+  "ordersDeliverTitle": "Teslim et",
+  "@ordersDeliverTitle": {
+    "description": "Teslimat diyalogu basligi ve onay dugmesi"
+  },
+  "ordersDeliverNoWarehouse": "Önce depo oluşturmalısın.",
+  "ordersDeliverReceiver": "Teslim alan hekim / kişi",
+  "ordersDeliverNotSpecified": "Belirtilmedi",
+  "ordersDeliverBackdated": "Geçmişe dönük: stok bu tarihe işlenir",
+  "ordersDeliverBundle": "Paket: {name}",
+  "@ordersDeliverBundle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersProductFallback": "Ürün",
+  "@ordersProductFallback": {
+    "description": "Kalem adi yoksa"
+  },
+  "ordersDeliverLineQty": "Sipariş: {ordered}  ·  Teslim: {delivered}  ·  Kalan: {remaining}",
+  "@ordersDeliverLineQty": {
+    "placeholders": {
+      "ordered": {
+        "type": "String"
+      },
+      "delivered": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDeliverProductFor": "Verilecek ürün ({category})",
+  "@ordersDeliverProductFor": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersQuantity": "Miktar",
+  "ordersWarehouse": "Depo",
+  "ordersDeliverFreeLine": "Serbest kalem (stok yok)",
+  "ordersShareOrderContactTag": "Teklifteki yetkili",
+  "ordersShareCompanyTag": "Firma",
+  "ordersShareSomeoneElse": "Başka biri",
+  "ordersShareEmailBody": "Merhaba{who},\n\n{title} belgemizi ekte bilgilerinize sunarız.\n\nİyi çalışmalar,\n{sign}",
+  "@ordersShareEmailBody": {
+    "description": "Musteriye giden varsayilan e-posta metni; who bosluklu alici adi ya da bos",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "sign": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersShareWhatsappBody": "Merhaba{who}, {company}{title} belgemizi ekte iletiyoruz.",
+  "@ordersShareWhatsappBody": {
+    "description": "Musteriye giden varsayilan WhatsApp metni; company bosluklu sirket adi ya da bos, title kucuk harf",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersShareInvalidEmail": "Geçerli bir e-posta adresi girin",
+  "ordersShareInvalidPhone": "Geçerli bir telefon numarası girin",
+  "ordersShareNoMailApp": "Cihazda e-posta uygulaması bulunamadı",
+  "ordersShareNoWhatsapp": "WhatsApp yüklü değil",
+  "ordersShareFailed": "Paylaşılamadı: {error}",
+  "@ordersShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersShareSendTitle": "{title} gönder",
+  "@ordersShareSendTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersShareEmail": "E-posta",
+  "ordersShareEmailHint": "PDF ekli, e-posta uygulamasında",
+  "ordersShareWhatsapp": "WhatsApp",
+  "ordersShareWhatsappHint": "PDF ekli, kişinin sohbetinde",
+  "ordersShareChannelBack": "Kanal seç",
+  "ordersShareViaEmail": "E-posta ile gönder",
+  "ordersShareViaWhatsapp": "WhatsApp ile gönder",
+  "ordersShareTo": "KİME",
+  "ordersShareEmailAddress": "E-posta adresi",
+  "ordersSharePhoneLabel": "Telefon (ör. 0532 123 45 67)",
+  "ordersShareSubject": "Konu",
+  "ordersShareMessage": "Mesaj",
+  "ordersShareEmailHelper": "E-posta uygulamanızda PDF ekli olarak açılır.",
+  "ordersShareWhatsappHelper": "WhatsApp bu kişinin sohbetinde PDF ekli açılır.",
+  "ordersShareOpenEmail": "E-posta uygulamasında aç",
+  "ordersShareOpenWhatsapp": "WhatsApp'ta aç",
+  "ordersShareWriteEmail": "E-posta adresi yaz",
+  "ordersShareWritePhone": "Numara yaz",
+  "ordersShareNoEmail": "E-posta adresi kayıtlı değil",
+  "ordersShareNoPhone": "Telefon kayıtlı değil",
+  "ordersDetailStatusUpdated": "Durum güncellendi: {status}",
+  "@ordersDetailStatusUpdated": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailConfirmDraftTitle": "Teklif onaylansın mı?",
+  "ordersDetailReconfirmTitle": "Sipariş yeniden onaylansın mı?",
+  "ordersDetailConfirmLedgerSale": "Tutar ({total}) müşteri cari hesabına borç olarak yazılır.",
+  "@ordersDetailConfirmLedgerSale": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailConfirmLedgerPurchase": "Tutar ({total}) tedarikçi cari hesabına alacak olarak yazılır.",
+  "@ordersDetailConfirmLedgerPurchase": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailConfirmPlanSale": "Ödeme planı takibe girer; tahsilat alınabilir.",
+  "ordersDetailConfirmPlanPurchase": "Ödeme planı takibe girer; ödeme yapılabilir.",
+  "ordersDetailConfirmLocked": "Onaylanan sipariş artık düzenlenemez ve taslağa döndürülemez.",
+  "ordersDetailConfirmAction": "Onayla",
+  "ordersDetailDeliveredTitle": "Teslim edildi olarak işaretlensin mi?",
+  "ordersDetailDeliveredLine1": "Siparişin durumu \"Teslim\" olur.",
+  "ordersDetailDeliveredLine2": "Stok hareketi yapılmaz; ürün çıkışı için \"Teslim et\" kullanın.",
+  "ordersDetailDeliveredAction": "Teslim olarak işaretle",
+  "ordersDetailCancelDraftTitle": "Teklif iptal edilsin mi?",
+  "ordersDetailCancelOrderTitle": "Sipariş iptal edilsin mi?",
+  "ordersDetailCancelDraftLine": "Teklif iptal edilir; cari hesap etkilenmez.",
+  "ordersDetailCancelLedgerLine": "Cari hesaba yazılan tutar ({total}) geri alınır.",
+  "@ordersDetailCancelLedgerLine": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailCancelAdvanceSale": "Siparişe dağıtılmış tahsilatlar müşteri avansına döner.",
+  "ordersDetailCancelAdvancePurchase": "Siparişe dağıtılmış tahsilatlar tedarikçi avansına döner.",
+  "ordersDetailCancelDeliveries": "Yapılmış teslimatlar ve stok hareketleri geri alınmaz.",
+  "ordersDetailCancelCredit": "Teklif için harcanan hak iade edilir.",
+  "ordersDetailCancelFinal": "İptal kesindir; sipariş yeniden açılamaz.",
+  "ordersDetailCancelAction": "İptal et",
+  "@ordersDetailCancelAction": {
+    "description": "Kaydi geri donussuz iptal etme dugmesi"
+  },
+  "ordersDetailChangeStatusTitle": "Durum değiştirilsin mi?",
+  "ordersDetailChangeStatusAction": "Değiştir",
+  "ordersDetailDeliveryLoadError": "Teslimat bilgileri alınamadı: {error}",
+  "@ordersDetailDeliveryLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailReceivedDone": "Teslim alındı, stok girişi yapıldı",
+  "ordersDetailDeliveredDone": "Teslim edildi, stok çıkışı yapıldı",
+  "ordersDetailEditTooltip": "Teklifi düzenle",
+  "ordersDetailPdfTooltip": "Özet PDF",
+  "ordersDetailBackToList": "Siparişlere dön",
+  "ordersDetailApprove": "Alışverişi Onayla",
+  "ordersDetailCancelOrder": "Siparişi iptal et",
+  "ordersDetailDraftInfoPurchase": "Taslak — ödeme ve teslimat için önce onaylayın.",
+  "ordersDetailDraftInfoSale": "Taslak teklif — müşteri imzaladığında onaylanır; ödeme ve teslimat ondan sonra başlar.",
+  "ordersDetailDeliverySection": "Ürün Teslimatı",
+  "ordersSubtotal": "Ara toplam",
+  "ordersVat": "KDV",
+  "ordersTryEquivalent": "TRY karşılığı (kur {rate})",
+  "@ordersTryEquivalent": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailReceiveButton": "Teslim al (stok +)",
+  "ordersDetailDeliverButton": "Teslim et (stok -)",
+  "ordersDetailReturnToSupplier": "Tedarikçiye iade et",
+  "ordersDetailTakeReturn": "İade al",
+  "ordersDetailPlanDraft": "Ödeme Planı · taslak, borç oluşmaz",
+  "ordersDetailPlanCancelled": "Ödeme Planı · iptal, borç yok",
+  "ordersDetailPlan": "Ödeme Planı",
+  "ordersDetailNote": "Not",
+  "ordersDetailLineDelivered": "{delivered} / {ordered} teslim  ·  {total}",
+  "@ordersDetailLineDelivered": {
+    "placeholders": {
+      "delivered": {
+        "type": "String"
+      },
+      "ordered": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailLineDone": "Tamam",
+  "@ordersDetailLineDone": {
+    "description": "Kalemin tamami teslim edildi cipi"
+  },
+  "ordersDetailItemQty": "{qty} x {price}",
+  "@ordersDetailItemQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailItemDiscount": " - {amount}",
+  "@ordersDetailItemDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailItemDiscountQty": " ({qty} adet)",
+  "@ordersDetailItemDiscountQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailItemVat": "  ·  KDV %{rate}",
+  "@ordersDetailItemVat": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailItemDelivered": "Teslim: {delivered} / {ordered}",
+  "@ordersDetailItemDelivered": {
+    "placeholders": {
+      "delivered": {
+        "type": "String"
+      },
+      "ordered": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailReturnedNote": "İade ile borçtan düşülen: {amount}",
+  "@ordersDetailReturnedNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailNoPaymentDraft": "Onaylanınca başlar",
+  "ordersDetailNoPaymentCancelled": "İptal edildi, borç yok",
+  "ordersDetailDue": "Vade: {date}",
+  "@ordersDetailDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailItemsTitle": "Ürünler ({count})",
+  "@ordersDetailItemsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersDetailScheduleDraft": "Ödeme takvimi · taslak, borç oluşmaz",
+  "ordersDetailScheduleCancelled": "Ödeme takvimi · iptal, borç yok",
+  "ordersDetailSchedule": "Ödeme takvimi ({count})",
+  "@ordersDetailSchedule": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersDetailActions": "İşlemler",
+  "ordersDetailDate": "Tarih: {date}",
+  "@ordersDetailDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailContact": "Yetkili: {name}",
+  "@ordersDetailContact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersDetailMakePayment": "Ödeme yap",
+  "ordersDetailCollect": "Tahsilat al",
+  "ordersFormSkippedFreeLines": "{count} serbest kalem (ürünsüz) bu ekranda düzenlenemez; kayıtta çıkarılacak",
+  "@ordersFormSkippedFreeLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersFormBundleEmpty": "Paketin içeriği boş",
+  "ordersFormCannotDissolve": "Kategori kalemi olan paket çözülemez; kategori hakkı yalnız paket içinde satılır",
+  "ordersFormDissolved": "Paket çözüldü; ürünler ayrı kalem olarak düzenlenebilir",
+  "ordersFormOk": "Tamam",
+  "@ordersFormOk": {
+    "description": "Sayi giris diyalogunu onaylama"
+  },
+  "ordersFormPickProduct": "Ürün seç",
+  "ordersFormBarcodeNoMatch": "Barkod eşleşmedi: {code}",
+  "@ordersFormBarcodeNoMatch": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormProductAdded": "{name} eklendi",
+  "@ordersFormProductAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormPickSupplier": "Tedarikçi seç",
+  "ordersFormPickCustomer": "Müşteri seç",
+  "ordersFormMissingFields": "Eksik alanlar var",
+  "ordersFormInvalidFields": "Eksik ya da hatalı alanlar var",
+  "ordersFormNoLines": "En az bir ürün ya da paket ekle",
+  "ordersFormEnterRate": "Kur girin",
+  "ordersFormRemoveEmptyBundle": "İçeriği boş paketi kaldır",
+  "ordersFormOfferUpdated": "Teklif güncellendi",
+  "ordersFormOrderCreated": "Sipariş oluşturuldu",
+  "ordersFormOfferCreated": "Teklif oluşturuldu",
+  "ordersFormEditTitle": "Teklifi düzenle",
+  "ordersFormNewPurchaseTitle": "Yeni alış siparişi",
+  "ordersFormNewSaleTitle": "Yeni satış siparişi",
+  "ordersFormSupplier": "Tedarikçi",
+  "ordersFormContact": "Yetkili kişi",
+  "ordersFormDate": "Tarih",
+  "ordersFormProducts": "Ürünler",
+  "ordersFormRateLabel": "Kur (1 {currency} = ? TRY)",
+  "@ordersFormRateLabel": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormRate": "Kur",
+  "ordersFormTryEquivalent": "Karşılığı: {amount}",
+  "@ordersFormTryEquivalent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormPaymentPlan": "Ödeme planı",
+  "ordersFormSinglePayment": "Tek çekim",
+  "ordersFormInstallmentsMode": "Vadeli",
+  "ordersFormInstallmentCount": "Taksit sayısı",
+  "ordersFormFirstDue": "İlk ödeme tarihi",
+  "ordersFormDue": "Ödeme tarihi",
+  "ordersFormInstallmentHint": "Sonraki taksitler her ay aynı güne düşer. Tarih ve tutarları aşağıdan tek tek değiştirebilirsin.",
+  "ordersFormSchedule": "Ödeme takvimi",
+  "ordersFormReset": "Sıfırla",
+  "@ordersFormReset": {
+    "description": "Odeme takvimindeki elle degisiklikleri sifirlar"
+  },
+  "ordersFormSavedPartner": "Kayıtlı partner",
+  "ordersFormPickCompanyFirst": "Önce firma seçin",
+  "ordersFormLoading": "Yükleniyor…",
+  "ordersFormContactsError": "Yetkililer yüklenemedi: {error}",
+  "@ordersFormContactsError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormNoContacts": "Kayıtlı yetkili yok",
+  "ordersFormNoProducts": "Henüz ürün eklenmedi",
+  "ordersFormRemoveLine": "Kalemi kaldır",
+  "ordersFormLineRemoved": "Kalem kaldırıldı",
+  "ordersFormUnitPrice": "Birim fiyat",
+  "ordersFormDiscount": "İskonto (%)",
+  "ordersFormDiscountQty": "İskontolu adet",
+  "ordersFormDiscountQtyHint": "Tümü",
+  "@ordersFormDiscountQtyHint": {
+    "description": "Iskontolu adet bos = tum adetler"
+  },
+  "ordersFormPartialDiscount": "{qty} adetin {discQty} tanesine %{rate} iskonto",
+  "@ordersFormPartialDiscount": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "discQty": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormLineTotal": "Satır tutarı",
+  "ordersFormSearchProduct": "Ürün ara veya seç",
+  "ordersFormCampaign": "%{rate} kampanya",
+  "@ordersFormCampaign": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormAddProduct": "Ürün ekle",
+  "ordersFormAddBundle": "Paket ekle",
+  "ordersFormAddByBarcode": "Barkod ile ekle",
+  "ordersFormPriceManual": "Elle girildi",
+  "ordersFormPriceRatioKept": "İçerik değişti, paket indirim oranı korunuyor",
+  "ordersFormBundlePrice": "Paket fiyatı",
+  "ordersFormBundleCount": "Paket · {count} ürün",
+  "@ordersFormBundleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersFormCustomized": "Özelleştirildi",
+  "ordersFormBundleActions": "Paket işlemleri",
+  "ordersFormBundleRemoved": "Paket kaldırıldı",
+  "ordersFormDissolve": "Paketi çöz",
+  "ordersFormDissolveHint": "Ürünler ayrı kalem olur",
+  "ordersFormRemoveBundle": "Paketi kaldır",
+  "ordersFormBundleQty": "Paket adedi",
+  "ordersFormBundlePriceIncl": "Paket fiyatı (KDV dahil)",
+  "ordersFormBundlePriceExcl": "Paket fiyatı (KDV hariç)",
+  "ordersFormExclSaved": "KDV hariç {amount} kaydedilir",
+  "@ordersFormExclSaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormInclAmount": "KDV dahil {amount}",
+  "@ordersFormInclAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormPriceNote": "{note} · Liste {amount}",
+  "@ordersFormPriceNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormSaving": "%{rate} avantaj",
+  "@ordersFormSaving": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormAboveList": "Liste üzeri",
+  "ordersFormResetBundlePrice": "Paket fiyatına dön",
+  "ordersFormHideContents": "İçeriği gizle",
+  "ordersFormShowContents": "İçeriği göster ve düzenle",
+  "ordersFormBundleTotal": "Paket tutarı",
+  "ordersFormPerPackage": "Paket başına · toplam {qty} {unit}",
+  "@ordersFormPerPackage": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormRemoveFromBundle": "Paketten çıkar",
+  "ordersFormLastLine": "Son ürün; paketi menüden kaldır",
+  "ordersFormAddToBundle": "Pakete ürün ekle",
+  "ordersFormAddCategory": "Kategori ekle",
+  "ordersFormDecrease": "Azalt",
+  "ordersFormIncrease": "Artır",
+  "ordersFormInstallments": "{count} taksit",
+  "@ordersFormInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersFormPlanMismatch": "{error} ({scheduled} / {total})",
+  "@ordersFormPlanMismatch": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "scheduled": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormEqualize": "Eşitle",
+  "ordersFormAddContract": "Sözleşme ekle",
+  "ordersFormContract": "Sözleşme",
+  "ordersFormContractHint": "Teklifle birlikte imzaya gönderilir",
+  "ordersFormChange": "Değiştir",
+  "ordersFormRemove": "Kaldır",
+  "ordersFormAddNote": "Açıklama ekle",
+  "ordersFormNote": "Açıklama",
+  "ordersFormRemoveNote": "Açıklamayı kaldır",
+  "ordersFormNoteHint": "Sipariş için açıklama",
+  "ordersFormNoteRemoved": "Açıklama kaldırıldı",
+  "ordersNoPaymentNoteDraft": "Onaylanınca",
+  "@ordersNoPaymentNoteDraft": {
+    "description": "Liste: taslak teklifte odeme alani yerine kisa not"
+  },
+  "ordersNoPaymentNoteCancelled": "İptal edildi",
+  "@ordersNoPaymentNoteCancelled": {
+    "description": "Liste: iptal edilmis sipariste odeme alani yerine kisa not"
+  },
+  "ordersPlanErrorExceeds": "Taksit tutarları genel toplamı aşıyor",
+  "@ordersPlanErrorExceeds": {
+    "description": "Odeme plani hatasi"
+  },
+  "ordersPlanErrorUnbalanced": "Taksitlerin toplamı genel toplama eşit olmalı",
+  "@ordersPlanErrorUnbalanced": {
+    "description": "Odeme plani hatasi"
+  },
+  "ordersPlanErrorDateOrder": "{no}. taksit bir öncekinden önce olamaz",
+  "@ordersPlanErrorDateOrder": {
+    "description": "Odeme plani hatasi: taksit tarihi sirasi",
+    "placeholders": {
+      "no": {
+        "type": "int"
+      }
+    }
+  }
+}

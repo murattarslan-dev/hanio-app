@@ -6,6 +6,7 @@ import '../../config/module_registry.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/presentation/widgets/profile_menu.dart'
     show initialsOf;
+import '../../l10n/l10n.dart';
 import '../widgets/hanio_logo.dart';
 import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
@@ -21,6 +22,7 @@ class AppSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.select((AuthCubit c) => c.state.user);
     final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
 
     return Container(
       width: 264,
@@ -49,12 +51,17 @@ class AppSidebar extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                _navTile(context, Icons.dashboard_outlined, 'Genel Bakış',
+                _navTile(context, Icons.dashboard_outlined, l.coreShellOverview,
                     HomeRoutes.home, scheme.primary),
-                _navTile(context, Icons.calendar_month_outlined, 'Takvim',
-                    CalendarRoutes.calendar, scheme.primary),
+                _navTile(
+                    context,
+                    Icons.calendar_month_outlined,
+                    l.coreShellCalendar,
+                    CalendarRoutes.calendar,
+                    scheme.primary),
                 for (final c in kModuleConfigs)
-                  _navTile(context, c.icon, c.title, c.route, c.color),
+                  _navTile(
+                      context, c.icon, moduleTitle(l, c), c.route, c.color),
               ],
             ),
           ),
@@ -62,7 +69,7 @@ class AppSidebar extends StatelessWidget {
           ListTile(
             leading: CircleAvatar(child: Text(initialsOf(user?.name))),
             title: Text(user?.name ?? '', overflow: TextOverflow.ellipsis),
-            subtitle: Text('Rol: ${user?.role ?? '-'}'),
+            subtitle: Text(l.coreShellRole(user?.role ?? '-')),
             trailing: const Icon(Icons.settings_outlined, size: 18),
             onTap: () => context.goSettings(),
           ),

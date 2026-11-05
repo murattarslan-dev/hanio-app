@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_pricing.dart';
 import '../../data/bundle_repository.dart';
 import 'bundle_ui.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Teklife eklenecek paketi secer (yalniz aktif paketler). Donus: secilen
 /// paket (items[].product dahil API yaniti) ya da null.
@@ -46,6 +48,8 @@ class _BundlePickerState extends State<_BundlePicker> {
   @override
   void initState() {
     super.initState();
+    // Kur alinamazsa (rates() hata atmaz, FxTable.failed doner) fiyatlar
+    // cevrilmeden gosterilir; secici yine calisir.
     _repo.rates().then((fx) {
       if (mounted) setState(() => _fx = fx);
     });
@@ -90,11 +94,8 @@ class _BundlePickerState extends State<_BundlePicker> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Text('Paket ekle',
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          child: Text(context.l10n.bundlesPickerBundleTitle,
+              style: context.type.subtitle),
         ),
       ),
       Padding(
@@ -106,10 +107,10 @@ class _BundlePickerState extends State<_BundlePicker> {
             _debounce = Timer(
                 const Duration(milliseconds: 300), () => _search(v.trim()));
           },
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
               isDense: true,
-              hintText: 'Paket adı veya kodu',
-              prefixIcon: Icon(Icons.search)),
+              hintText: context.l10n.bundlesPickerBundleSearchHint,
+              prefixIcon: const Icon(Icons.search)),
         ),
       ),
       if (_loading)
@@ -122,7 +123,8 @@ class _BundlePickerState extends State<_BundlePicker> {
 
   Widget _list(AppPalette p) {
     if (_error != null) {
-      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+      return HanioError(
+          message: _error, onRetry: () => _search(_q.text.trim()));
     }
     if (!_loading && _items.isEmpty) {
       return Center(
@@ -130,8 +132,8 @@ class _BundlePickerState extends State<_BundlePicker> {
           padding: const EdgeInsets.all(24),
           child: Text(
             _q.text.isEmpty
-                ? 'Aktif paket yok. Paketler ekranından oluşturabilirsin.'
-                : 'Sonuç bulunamadı',
+                ? context.l10n.bundlesPickerNoActiveBundles
+                : context.l10n.bundlesPickerNoResults,
             textAlign: TextAlign.center,
             style: TextStyle(color: p.ink3),
           ),
@@ -165,10 +167,8 @@ class _BundlePickerState extends State<_BundlePicker> {
                       Text((b['name'] ?? '').toString(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                              color: p.onSurface)),
+                          style: context.type.body
+                              .copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text(
                         s.lines
@@ -176,17 +176,15 @@ class _BundlePickerState extends State<_BundlePicker> {
                             .join(', '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.ink3),
+                        style: context.type.caption,
                       ),
                     ]),
               ),
               const SizedBox(width: 8),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(money(s.price, currency: s.currency),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                        color: p.onSurface)),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800, color: p.onSurface)),
                 const SizedBox(height: 3),
                 SavingBadge(pct: s.savingPct),
               ]),

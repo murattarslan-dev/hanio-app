@@ -1,4 +1,5 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// GET /customers/:id/overdue — partnerin vadesi gecmis, odenmemis satis
 /// taksitleri. Tanim API'de (customer/overdue.go): odenmemis taksit, vade
@@ -84,7 +85,7 @@ class PartnerOverdueInstallment {
   final double remainingTry;
   final int daysOverdue;
 
-  String get title => code.isEmpty ? 'Sipariş' : code;
+  String get title => code.isEmpty ? l10nCurrent.partnersOrderFallback : code;
 
   factory PartnerOverdueInstallment.fromJson(Map<String, dynamic> j) {
     String? s(dynamic v) {

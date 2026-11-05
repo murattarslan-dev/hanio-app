@@ -1,33 +1,35 @@
 import 'dart:typed_data';
 
 import '../../../core/widgets/signature_pad.dart' show signatureBytes;
+import '../../../l10n/l10n.dart';
 import '../../documents/documents_module.dart';
 import '../logic/signing_status.dart';
 
-// Belgedeki durum etiketleri. Dondurulmus belge hep imza oncesi teklif
-// oldugundan "Taslak" yerine "Teklif" yazilir.
-const _orderLabels = {
-  'draft': 'Teklif',
-  'confirmed': 'Onaylandı',
-  'delivered': 'Teslim edildi',
-  'cancelled': 'İptal'
-};
-const _paymentLabels = {
-  'unpaid': 'Ödenmedi',
-  'partial': 'Kısmi ödeme',
-  'paid': 'Ödendi'
-};
-const _deliveryLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi teslimat',
-  'delivered': 'Teslim edildi'
-};
-const _installmentLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi',
-  'paid': 'Ödendi',
-  'overdue': 'Gecikmiş'
-};
+// Belgedeki durum etiketleri (belge dili = uygulama dili, `l10nCurrent`).
+// Dondurulmus belge hep imza oncesi teklif oldugundan "Taslak" yerine
+// "Teklif" yazilir.
+Map<String, String> get _orderLabels => {
+      'draft': l10nCurrent.signingDocStatusOffer,
+      'confirmed': l10nCurrent.ordersStatusConfirmed,
+      'delivered': l10nCurrent.signingDocStatusDelivered,
+      'cancelled': l10nCurrent.ordersStatusCancelled,
+    };
+Map<String, String> get _paymentLabels => {
+      'unpaid': l10nCurrent.ordersPaymentUnpaid,
+      'partial': l10nCurrent.signingDocPaymentPartial,
+      'paid': l10nCurrent.ordersPaymentPaid,
+    };
+Map<String, String> get _deliveryLabels => {
+      'pending': l10nCurrent.ordersDeliveryPending,
+      'partial': l10nCurrent.signingDocDeliveryPartial,
+      'delivered': l10nCurrent.signingDocStatusDelivered,
+    };
+Map<String, String> get _installmentLabels => {
+      'pending': l10nCurrent.ordersInstPending,
+      'partial': l10nCurrent.ordersInstPartial,
+      'paid': l10nCurrent.ordersInstPaid,
+      'overdue': l10nCurrent.ordersInstOverdue,
+    };
 
 /// Imza talebindeki DONDURULMUS belge (teklif + doldurulmus sozlesme). Hem
 /// firma uygulamasi hem musteri imza sayfasi PDF'i bundan uretir; boylece
@@ -76,7 +78,7 @@ class SignDocument {
     final contactName = _s(contact['name']);
     return [
       DocumentSigner(
-        role: 'Firma adına · $companyName',
+        role: l10nCurrent.signingDocSignerCompany(companyName),
         name: _s(request['sender_name']).isEmpty
             ? _s(sender['name'])
             : _s(request['sender_name']),
@@ -87,7 +89,7 @@ class SignDocument {
         date: isWet ? '' : trDateTime(request['sent_at']),
       ),
       DocumentSigner(
-        role: 'Müşteri · ${_s(customer['name'])}',
+        role: l10nCurrent.signingDocSignerCustomer(_s(customer['name'])),
         name: isSigned && !isWet ? _s(request['signer_name']) : contactName,
         title: isSigned && !isWet
             ? _s(request['signer_title'])

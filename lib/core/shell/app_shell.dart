@@ -10,6 +10,8 @@ import '../../features/dashboard/presentation/widgets/profile_menu.dart'
 import '../responsive/responsive_layout.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hanio_logo.dart';
+import '../widgets/unsaved_changes_guard.dart';
+import 'global_search.dart';
 import 'hub_inset.dart';
 import 'shell_actions.dart';
 import '../../features/calendar/calendar_module.dart';
@@ -25,6 +27,7 @@ import '../../features/returns/returns_module.dart';
 import '../../features/settings/settings_module.dart';
 import '../../features/stock/stock_module.dart';
 import '../../features/visits/visits_module.dart';
+import '../../l10n/l10n.dart';
 
 /// Geniş ekranda üstte teal band + yatay menü; dar ekranda alta yüzen "hub".
 class AppShell extends StatelessWidget {
@@ -40,12 +43,23 @@ class AppShell extends StatelessWidget {
     // GoRouterState.of(context) reaktif oldugu icin pop'ta da appbar
     // (home'da logo, digerlerinde geri+baslik) dogru guncellenir.
     final location = GoRouterState.of(context).uri.path;
-    if (!isWide(context)) return _MobileShell(location: location, child: child);
-    return Scaffold(
-      body: Column(children: [
-        _TopBand(location: location),
-        Expanded(child: child),
-      ]),
+    final Widget shell = !isWide(context)
+        ? _MobileShell(location: location, child: child)
+        : Scaffold(
+            body: Column(children: [
+              _TopBand(location: location),
+              Expanded(child: child),
+            ]),
+          );
+    // Ctrl+K / Cmd+K: global arama (web ve klavyeli cihazlar).
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            showGlobalSearch(context),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            showGlobalSearch(context),
+      },
+      child: Focus(autofocus: true, child: shell),
     );
   }
 }
@@ -67,6 +81,7 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
     statusBarBrightness: Brightness.dark, // iOS: beyaz ikon
   );
 
+  final l = context.l10n;
   final isHome = location == '/home';
   if (isHome) {
     return AppBar(
@@ -75,9 +90,14 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
       systemOverlayStyle: overlay,
       titleSpacing: 16,
       actions: [
+        IconButton(
+          tooltip: l.coreSearchHint,
+          icon: const Icon(Icons.search),
+          onPressed: () => showGlobalSearch(context),
+        ),
         _BellBadge(
           child: IconButton(
-            tooltip: 'Bildirimler',
+            tooltip: l.coreShellNotifications,
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => context.goNotifications(),
           ),
@@ -96,12 +116,9 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
           child: const HanioLogo(size: 18, color: fg),
         ),
         const SizedBox(width: 10),
-        const Text('Hanio',
-            style: TextStyle(
-                color: fg,
-                fontWeight: FontWeight.w800,
-                fontSize: 19,
-                letterSpacing: -0.3)),
+        Text('Hanio',
+            style: context.type.headline.copyWith(
+                color: fg, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
       ]),
     );
   }
@@ -110,65 +127,85 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
     foregroundColor: fg,
     systemOverlayStyle: overlay,
     leading: IconButton(
+      tooltip: l.coreShellBack,
       icon: const Icon(Icons.arrow_back),
-      onPressed: () => context.canPop() ? context.pop() : context.goHome(),
+      // maybePop: sayfanin PopScope'u (kaydedilmemis degisiklik) devreye girer.
+      onPressed: () => shellBack(context),
     ),
     // Ekranin kaydettigi eylemler (orn. liste "Ekle"); bkz. ShellAppBarActions.
     actions: [...actions, if (actions.isNotEmpty) const SizedBox(width: 4)],
     title: Text(
         title ??
-            _shellTitleFor(location,
+            _shellTitleFor(l, location,
                 query: GoRouterState.of(context).uri.queryParameters),
-        style: const TextStyle(
-            color: fg,
-            fontWeight: FontWeight.w800,
-            fontSize: 19,
-            letterSpacing: -0.3)),
+        style: context.type.headline.copyWith(
+            color: fg, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
   );
 }
 
+/// Kabuk geri oku: once sayfanin PopScope'una sorar (maybePop); yigin bossa
+/// (derin linkle acilmis sayfa) kirli form onayindan sonra ana sayfaya.
+Future<void> shellBack(BuildContext context) async {
+  final router = GoRouter.of(context);
+  if (router.canPop()) {
+    await router.routerDelegate.popRoute();
+    return;
+  }
+  if (!await UnsavedChangesGuard.allowLeave(context)) return;
+  if (context.mounted) context.goHome();
+}
+
 /// Konumdan baslik uretir (sayfalar artik kendi appbar'ini tasimaz).
-String _shellTitleFor(String loc, {Map<String, String> query = const {}}) {
+String _shellTitleFor(AppLocalizations l, String loc,
+    {Map<String, String> query = const {}}) {
   if (loc == '/home') return 'Hanio';
   // Tahsilat formu odeme / gider olarak acildiysa basligi da oyle.
   if (loc == PaymentRoutes.create) {
-    return query['direction'] == 'out' ? 'Yeni Ödeme' : 'Yeni Tahsilat';
+    return query['direction'] == 'out'
+        ? l.coreShellTitleNewPaymentOut
+        : l.coreShellTitleNewPaymentIn;
   }
-  const exact = {
-    '/home/settings': 'Ayarlar',
-    '/home/notifications': 'Bildirimler',
-    '/home/notifications/prefs': 'Bildirim Tercihleri',
-    '/home/calendar': 'Takvim',
-    '/home/document-template': 'Belge Şablonu',
-    '/home/contracts': 'Sözleşmeler',
-    '/home/contracts/new': 'Yeni Sözleşme',
-    '/home/team': 'Ekip / Çalışanlar',
-    '/home/sessions': 'Oturumlar',
-    '/home/privacy-notice': 'KVKK Aydınlatma Metni',
-    '/home/m/payments/cash-accounts': 'Kasalar',
-    PaymentRoutes.collections: 'Tahsilat Takibi',
-    PaymentRoutes.insights: 'Gelir / Gider',
-    '/home/stock-movements': 'Depo Hareketleri',
-    StockRoutes.receipts: 'Stok Girişleri',
-    StockRoutes.receiptCreate: 'Stok Girişi',
-    StockRoutes.counts: 'Sayımlar',
-    StockRoutes.expiringAll: 'SKT Yaklaşan',
-    '/home/survey-questions': 'Anket Soruları',
-    ReturnRoutes.create: 'İade Oluştur',
-    ReturnRoutes.exchange: 'Değişim Gir',
-    ReturnRoutes.scan: 'Barkod Tara',
+  final exact = {
+    '/home/settings': l.coreShellTitleSettings,
+    '/home/notifications': l.coreShellNotifications,
+    '/home/notifications/prefs': l.coreShellTitleNotificationPrefs,
+    '/home/calendar': l.coreShellCalendar,
+    '/home/document-template': l.coreShellTitleDocumentTemplate,
+    '/home/contracts': l.coreShellTitleContracts,
+    '/home/contracts/new': l.coreShellTitleNewContract,
+    '/home/team': l.coreShellTitleTeam,
+    '/home/sessions': l.coreShellTitleSessions,
+    '/home/privacy-notice': l.coreShellTitlePrivacyNotice,
+    '/home/m/payments/cash-accounts': l.coreShellTitleCashAccounts,
+    PaymentRoutes.collections: l.coreShellTitleCollections,
+    PaymentRoutes.insights: l.coreShellTitleInsights,
+    '/home/stock-movements': l.coreShellTitleStockMovements,
+    StockRoutes.receipts: l.coreShellTitleStockReceipts,
+    StockRoutes.receiptCreate: l.coreShellTitleStockReceipt,
+    StockRoutes.counts: l.coreShellTitleStockCounts,
+    StockRoutes.expiringAll: l.coreShellTitleExpiring,
+    '/home/survey-questions': l.coreShellTitleSurveyQuestions,
+    ReturnRoutes.create: l.coreShellTitleReturnCreate,
+    ReturnRoutes.exchange: l.coreShellTitleExchange,
+    ReturnRoutes.scan: l.coreShellTitleScan,
   };
   final e = exact[loc];
   if (e != null) return e;
-  if (loc.startsWith('/home/contracts/')) return 'Sözleşme';
-  if (loc.startsWith('${StockRoutes.receipts}/')) return 'Giriş Belgesi';
-  if (loc.startsWith('${StockRoutes.counts}/')) return 'Sayım';
-  if (loc.startsWith('/home/notifications/')) return 'Günlük Rapor';
-  if (loc.startsWith('/home/m/payments/cash-accounts/')) return 'Hesap Detayı';
+  if (loc.startsWith('/home/contracts/')) return l.coreShellTitleContract;
+  if (loc.startsWith('${StockRoutes.receipts}/')) {
+    return l.coreShellTitleReceiptDoc;
+  }
+  if (loc.startsWith('${StockRoutes.counts}/')) return l.coreShellTitleCount;
+  if (loc.startsWith('/home/notifications/')) {
+    return l.coreShellTitleDailyReport;
+  }
+  if (loc.startsWith('/home/m/payments/cash-accounts/')) {
+    return l.coreShellTitleAccountDetail;
+  }
   if (loc.startsWith('/home/m/payments/checks')) {
     return loc == '/home/m/payments/checks'
-        ? 'Çek/Senet Portföyü'
-        : 'Çek/Senet';
+        ? l.coreShellTitleCheckPortfolio
+        : l.coreShellTitleCheck;
   }
   if (loc.startsWith('/home/m/')) {
     final parts = loc
@@ -176,11 +213,12 @@ String _shellTitleFor(String loc, {Map<String, String> query = const {}}) {
         .where((s) => s.isNotEmpty)
         .toList(); // [home, m, <key>, ...]
     final key = parts.length > 2 ? parts[2] : '';
-    final base = moduleByKey(key)?.title ?? key;
+    final mod = moduleByKey(key);
+    final base = mod == null ? key : moduleTitle(l, mod);
     if (parts.length <= 3) return base;
     final last = parts.last;
-    if (last == 'new') return '$base · Yeni';
-    if (last == 'edit') return '$base · Düzenle';
+    if (last == 'new') return l.coreShellTitleNew(base);
+    if (last == 'edit') return l.coreShellTitleEdit(base);
     return base;
   }
   return 'Hanio';
@@ -205,7 +243,10 @@ class _MobileShellState extends State<_MobileShell> {
     super.dispose();
   }
 
-  void _go(String route) => context.go(route);
+  Future<void> _go(String route) async {
+    if (!await UnsavedChangesGuard.allowLeave(context)) return;
+    if (mounted) context.go(route);
+  }
 
   /// Izgara butonu: modul + hizli islem menusunu gercek bir modal bottom
   /// sheet olarak acar (drag handle ile asagi surukleyerek kapatilabilir).
@@ -237,7 +278,7 @@ class _MobileShellState extends State<_MobileShell> {
           child: _MenuSheet(
             onGo: (route) {
               Navigator.of(sheetCtx).pop();
-              context.go(route);
+              _go(route);
             },
           ),
         ),
@@ -292,6 +333,7 @@ class _MobileShellState extends State<_MobileShell> {
 
   Widget _hub(BuildContext context) {
     final band = context.palette.primary;
+    final l = context.l10n;
     return Material(
       color: band,
       borderRadius: BorderRadius.circular(999),
@@ -303,16 +345,14 @@ class _MobileShellState extends State<_MobileShell> {
           InkWell(
             borderRadius: BorderRadius.circular(999),
             onTap: () => _go(HomeRoutes.home),
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(17, 8, 14, 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(17, 8, 14, 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.home_outlined, color: Colors.white, size: 18),
-                SizedBox(width: 9),
-                Text('Anasayfa',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5)),
+                const Icon(Icons.home_outlined, color: Colors.white, size: 18),
+                const SizedBox(width: 9),
+                Text(l.coreShellHome,
+                    style: context.type.button.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
@@ -322,11 +362,17 @@ class _MobileShellState extends State<_MobileShell> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => _openMenu(context),
-              child: const SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(Icons.grid_view_rounded,
-                      color: Colors.white, size: 20)),
+              // Ikon-yalniz dugme: ekran okuyucu ve uzun basma icin etiket.
+              child: Tooltip(
+                message: l.coreShellMenu,
+                child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(Icons.grid_view_rounded,
+                        color: Colors.white,
+                        size: 20,
+                        semanticLabel: l.coreShellMenu)),
+              ),
             ),
           ),
         ]),
@@ -339,29 +385,50 @@ class _MenuSheet extends StatelessWidget {
   const _MenuSheet({required this.onGo});
   final void Function(String route) onGo;
 
-  static const _quick = [
-    (Icons.location_on_outlined, 'Ziyaret gir', VisitRoutes.list),
-    (
-      Icons.account_balance_wallet_outlined,
-      'Tahsilat al',
-      PaymentRoutes.create
-    ),
-    (Icons.event_note_outlined, 'Tahsilat takibi', PaymentRoutes.collections),
-    (Icons.receipt_outlined, 'Gider gir', PaymentRoutes.createExpense),
-    (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
-    (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
-    (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),
-    (Icons.swap_horiz, 'Değişim gir', ReturnRoutes.exchange),
-    (Icons.qr_code_scanner, 'Barkod tara', ReturnRoutes.scan),
-    (Icons.move_to_inbox_outlined, 'Stok girişi', StockRoutes.receiptCreate),
-    (Icons.event_busy_outlined, 'SKT yaklaşan', StockRoutes.expiringAll),
-  ];
+  static List<(IconData, String, String)> _quick(AppLocalizations l) => [
+        (Icons.location_on_outlined, l.coreQuickVisit, VisitRoutes.create),
+        (
+          Icons.account_balance_wallet_outlined,
+          l.coreQuickPayment,
+          PaymentRoutes.create
+        ),
+        (
+          Icons.event_note_outlined,
+          l.coreQuickCollections,
+          PaymentRoutes.collections
+        ),
+        (
+          Icons.receipt_outlined,
+          l.coreQuickExpense,
+          PaymentRoutes.createExpense
+        ),
+        (Icons.person_add_alt_1_outlined, l.coreQuickLead, LeadRoutes.create),
+        (Icons.receipt_long_outlined, l.coreQuickOffer, OrderRoutes.create),
+        (
+          Icons.assignment_return_outlined,
+          l.coreQuickReturn,
+          ReturnRoutes.create
+        ),
+        (Icons.swap_horiz, l.coreQuickExchange, ReturnRoutes.exchange),
+        (Icons.qr_code_scanner, l.coreQuickScan, ReturnRoutes.scan),
+        (
+          Icons.move_to_inbox_outlined,
+          l.coreQuickStockReceipt,
+          StockRoutes.receiptCreate
+        ),
+        (
+          Icons.event_busy_outlined,
+          l.coreQuickExpiring,
+          StockRoutes.expiringAll
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final p = context.palette;
     final user = context.select((AuthCubit c) => c.state.user);
+    final l = context.l10n;
 
     // Ikon arka plani yok — sade, primary renkli ikon.
     Widget chip(IconData icon) => Icon(icon, color: p.primary, size: 24);
@@ -369,17 +436,20 @@ class _MenuSheet extends StatelessWidget {
     Widget sectionLabel(String t) => Padding(
           padding: const EdgeInsets.only(bottom: 11),
           child: Text(t.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 12,
+              style: context.type.caption.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.5,
                   color: scheme.outline)),
         );
 
     final mods = <(IconData, String, String)>[
-      (Icons.home_outlined, 'Anasayfa', HomeRoutes.home),
-      (Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar),
-      for (final c in kModuleConfigs) (c.icon, c.title, c.route),
+      (Icons.home_outlined, l.coreShellHome, HomeRoutes.home),
+      (
+        Icons.calendar_month_outlined,
+        l.coreShellCalendar,
+        CalendarRoutes.calendar
+      ),
+      for (final c in kModuleConfigs) (c.icon, moduleTitle(l, c), c.route),
     ];
 
     return SingleChildScrollView(
@@ -425,11 +495,11 @@ class _MenuSheet extends StatelessWidget {
                           Text(user?.name ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800, fontSize: 15.5)),
-                          Text('Rol: ${user?.role ?? '-'}',
-                              style: TextStyle(
-                                  fontSize: 12.5, color: scheme.outline)),
+                              style: context.type.title
+                                  .copyWith(fontWeight: FontWeight.w800)),
+                          Text(l.coreShellRole(user?.role ?? '-'),
+                              style: context.type.label
+                                  .copyWith(color: scheme.outline)),
                         ])),
                     Icon(Icons.chevron_right, color: scheme.outline),
                   ]),
@@ -437,7 +507,7 @@ class _MenuSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            sectionLabel('Hızlı işlemler'),
+            sectionLabel(l.coreShellQuickActions),
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
@@ -446,12 +516,12 @@ class _MenuSheet extends StatelessWidget {
               crossAxisSpacing: 10,
               childAspectRatio: 3.6,
               children: [
-                for (final q in _quick)
+                for (final q in _quick(l))
                   _tileBtn(context, () => onGo(q.$3), chip(q.$1), q.$2),
               ],
             ),
             const SizedBox(height: 20),
-            sectionLabel('Modüller'),
+            sectionLabel(l.coreShellModules),
             GridView.count(
               crossAxisCount: 3,
               shrinkWrap: true,
@@ -484,8 +554,8 @@ class _MenuSheet extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
                 child: Text(label,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 13),
+                    style: context.type.bodySm
+                        .copyWith(fontWeight: FontWeight.w700),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis)),
           ]),
@@ -512,8 +582,8 @@ class _MenuSheet extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 11.5, fontWeight: FontWeight.w700)),
+                style:
+                    context.type.caption.copyWith(fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
@@ -535,11 +605,16 @@ class _TopBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final band = context.palette.primary;
     final user = context.select((AuthCubit c) => c.state.user);
+    final l = context.l10n;
 
     final items = <(IconData, String, String)>[
-      (Icons.dashboard_outlined, 'Genel Bakış', HomeRoutes.home),
-      (Icons.calendar_month_outlined, 'Takvim', CalendarRoutes.calendar),
-      for (final c in kModuleConfigs) (c.icon, c.title, c.route),
+      (Icons.dashboard_outlined, l.coreShellOverview, HomeRoutes.home),
+      (
+        Icons.calendar_month_outlined,
+        l.coreShellCalendar,
+        CalendarRoutes.calendar
+      ),
+      for (final c in kModuleConfigs) (c.icon, moduleTitle(l, c), c.route),
     ];
 
     Widget navBtn(IconData icon, String label, String route) {
@@ -552,7 +627,10 @@ class _TopBand extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => context.go(route),
+            onTap: () async {
+              if (!await UnsavedChangesGuard.allowLeave(context)) return;
+              if (context.mounted) context.go(route);
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -561,10 +639,9 @@ class _TopBand extends StatelessWidget {
                     color: Colors.white.withValues(alpha: sel ? 1 : 0.82)),
                 const SizedBox(width: 7),
                 Text(label,
-                    style: TextStyle(
+                    style: context.type.bodySm.copyWith(
                         color: Colors.white.withValues(alpha: sel ? 1 : 0.82),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5)),
+                        fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
@@ -572,18 +649,22 @@ class _TopBand extends StatelessWidget {
       );
     }
 
-    Widget iconBtn(IconData icon, VoidCallback onTap) => Container(
+    Widget iconBtn(IconData icon, String tip, VoidCallback onTap) => Container(
           margin: const EdgeInsets.only(left: 8),
-          child: Material(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
+          child: Tooltip(
+            message: tip,
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              onTap: onTap,
-              child: SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Icon(icon, color: Colors.white, size: 18)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onTap,
+                child: SizedBox(
+                    width: 42,
+                    height: 42,
+                    child: Icon(icon,
+                        color: Colors.white, size: 18, semanticLabel: tip)),
+              ),
             ),
           ),
         );
@@ -602,10 +683,9 @@ class _TopBand extends StatelessWidget {
           child: const HanioLogo(size: 22, color: Color(0xFF57C79A)),
         ),
         const SizedBox(width: 11),
-        const Text('Hanio',
-            style: TextStyle(
+        Text('Hanio',
+            style: context.type.headline.copyWith(
                 color: Colors.white,
-                fontSize: 19,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3)),
         const SizedBox(width: 16),
@@ -617,10 +697,11 @@ class _TopBand extends StatelessWidget {
             ]),
           ),
         ),
-        iconBtn(Icons.search, () {}),
+        iconBtn(Icons.search, l.coreShellSearchShortcut,
+            () => showGlobalSearch(context)),
         _BellBadge(
-            child: iconBtn(
-                Icons.notifications_outlined, () => context.goNotifications())),
+            child: iconBtn(Icons.notifications_outlined,
+                l.coreShellNotifications, () => context.goNotifications())),
         Container(
           margin: const EdgeInsets.only(left: 8),
           child: Material(
@@ -628,16 +709,17 @@ class _TopBand extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: () => context.goSettings(),
+              onTap: () async {
+                if (!await UnsavedChangesGuard.allowLeave(context)) return;
+                if (context.mounted) context.goSettings();
+              },
               child: SizedBox(
                 width: 42,
                 height: 42,
                 child: Center(
                     child: Text(initialsOf(user?.name),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14))),
+                        style: context.type.body.copyWith(
+                            color: Colors.white, fontWeight: FontWeight.w800))),
               ),
             ),
           ),

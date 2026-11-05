@@ -125,6 +125,17 @@ class ReceiptDetailCubit extends Cubit<DocState> {
     }
   }
 
+  /// Sessiz yenileme (asagi cekme): mevcut veri ekranda kalir. Hata
+  /// mesajini (ya da null) dondurur.
+  Future<String?> refresh() async {
+    try {
+      emit(DocState(loading: false, data: await _repo.receipt(id)));
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
+
   /// Belgeyi ters hareketle iptal eder; hata mesaji ya da null.
   Future<String?> cancel() async {
     emit(state.copy(busy: true));

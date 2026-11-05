@@ -1,8 +1,10 @@
+import '../../../l10n/l10n.dart';
 import '../data/pdf_template.dart';
 import 'pdf_renderer.dart';
 
 /// Editordeki canli onizleme icin ornek belge. Sirket bilgisi GERCEK
-/// (logo/unvan/vergi), siparis ve partner uydurmadir.
+/// (logo/unvan/vergi), siparis ve partner uydurmadir. Ornek veri (ad, adres,
+/// urun adlari) bilerek Turkce sabit kalir; durum etiketleri uygulama dilinde.
 DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
   return DocumentPdfData(
     kind: kind,
@@ -84,9 +86,12 @@ DocumentPdfData demoDocumentData(Map<String, dynamic> company, DocKind kind) {
         },
       ],
     },
-    orderStatusLabels: const {'confirmed': 'Onaylandı'},
-    paymentStatusLabels: const {'partial': 'Kısmi'},
-    deliveryStatusLabels: const {'pending': 'Bekliyor'},
-    installmentStatusLabels: const {'partial': 'Kısmi', 'pending': 'Bekliyor'},
+    orderStatusLabels: {'confirmed': l10nCurrent.ordersStatusConfirmed},
+    paymentStatusLabels: {'partial': l10nCurrent.ordersPaymentPartial},
+    deliveryStatusLabels: {'pending': l10nCurrent.ordersDeliveryPending},
+    installmentStatusLabels: {
+      'partial': l10nCurrent.ordersInstPartial,
+      'pending': l10nCurrent.ordersInstPending,
+    },
   );
 }

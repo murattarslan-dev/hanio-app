@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../auth/data/models/user.dart';
 import '../../auth/logic/auth_cubit.dart';
@@ -14,8 +17,10 @@ import '../logic/cash_account_cubit.dart';
 import '../logic/checks_cubit.dart' show checkDate;
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
+import 'widgets/info_tip.dart';
 import 'widgets/pos_rates_card.dart';
 import 'widgets/transfer_dialog.dart';
+import '../../../l10n/l10n.dart';
 
 /// Kasa/hesap detayi: bakiye, odenen komisyon ozeti, "Hesaba aktar" ve
 /// hareketler (tahsilat, aktarim, komisyon gideri, cek/senet). Temsilci
@@ -37,7 +42,9 @@ class CashAccountDetailPage extends StatelessWidget {
     if (me == null) {
       try {
         me = context.read<AuthCubit>().state.user;
-      } catch (_) {}
+      } catch (_) {
+        // AuthCubit yok (test): kullanici bilinmiyor, API yine denetler.
+      }
     }
     return BlocProvider(
       create: (_) => CashAccountCubit(repo, id),
@@ -66,15 +73,29 @@ class _View extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CashAccountCubit, CashAccountState>(
         builder: (context, s) {
-      return Scaffold(
-        body: switch (s.status) {
-          CashAccountStatus.loading =>
-            const Center(child: CircularProgressIndicator()),
-          CashAccountStatus.error => HanioError(
-              message: s.error,
-              onRetry: () => context.read<CashAccountCubit>().load()),
-          CashAccountStatus.loaded => _content(context, s),
-        },
+      final cubit = context.read<CashAccountCubit>();
+      final loaded = s.status == CashAccountStatus.loaded;
+      final name = loaded ? (s.account['name'] ?? '').toString() : '';
+      // Kabuk basligi kasanin adi (yuklenince).
+      return ShellTitle(
+        title: name.isEmpty ? null : name,
+        child: Scaffold(
+          body: switch (s.status) {
+            CashAccountStatus.loading =>
+              const Center(child: CircularProgressIndicator()),
+            CashAccountStatus.error => RefreshIndicator(
+                onRefresh: cubit.load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 80, 16, 116),
+                  children: [HanioError(message: s.error, onRetry: cubit.load)],
+                ),
+              ),
+            // Asagi cekip yenileme (veri korunur).
+            CashAccountStatus.loaded => RefreshIndicator(
+                onRefresh: cubit.load, child: _content(context, s)),
+          },
+        ),
       );
     });
   }
@@ -93,8 +114,8 @@ class _View extends StatelessWidget {
     if (ok == true && context.mounted) {
       await context.read<CashAccountCubit>().load();
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Aktarım kaydedildi')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.paymentsTransferSaved)));
       }
     }
   }
@@ -106,7 +127,7 @@ class _View extends StatelessWidget {
       await context.read<CashAccountCubit>().load();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Kasaya teslim edildi')));
+            SnackBar(content: Text(context.l10n.paymentsHandoverDone)));
       }
     }
   }
@@ -141,40 +162,30 @@ class _View extends StatelessWidget {
 
   Future<void> _edit(BuildContext context, CashAccountState s) async {
     final cubit = context.read<CashAccountCubit>();
-    final body = await showDialog<Map<String, dynamic>>(
+    // Kayit diyalog icinde yapilir; hata diyalogda gorunur.
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => _EditAccountDialog(account: s.account),
+      barrierDismissible: false,
+      builder: (_) =>
+          _EditAccountDialog(account: s.account, onSave: cubit.update),
     );
-    if (body == null) return;
-    final err = await cubit.update(body);
-    if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    if (ok == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.paymentsAccountUpdated)));
     }
   }
 
   Future<void> _undo(BuildContext context, Map<String, dynamic> tx) async {
     final cubit = context.read<CashAccountCubit>();
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Aktarımı geri al'),
-        content: const Text(
-            'Bu aktarım ve ona ait komisyon gideri silinecek; iki hesabın bakiyesi eski haline döner.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Geri al')),
-        ],
-      ),
-    );
-    if (yes != true) return;
+    final yes = await confirmAction(context,
+        title: context.l10n.paymentsTransferUndoTitle,
+        message: context.l10n.paymentsTransferUndoMessage,
+        confirmLabel: context.l10n.paymentsTransferUndoButton);
+    if (!yes) return;
     final err = await cubit.undoTransfer('${tx['ref_id']}');
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(err ?? 'Aktarım geri alındı')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(err ?? context.l10n.paymentsTransferUndone)));
     }
   }
 
@@ -206,58 +217,58 @@ class _View extends StatelessWidget {
                     Text((a['name'] ?? '').toString(),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                        style: context.type.subtitle),
                     const SizedBox(height: 5),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       HanioChip(accountTypeLabels[type] ?? type,
                           tone: HanioTone.neutral),
-                      HanioChip(a['is_liquid'] == true ? 'Vadesiz' : 'Vadeli',
+                      HanioChip(
+                          a['is_liquid'] == true
+                              ? context.l10n.paymentsCashLiquid
+                              : context.l10n.paymentsCashTerm,
                           tone: a['is_liquid'] == true
                               ? HanioTone.teal
                               : HanioTone.amber),
                       if (s.commissionRate > 0)
-                        HanioChip('Komisyon %${rateText(s.commissionRate)}',
-                            tone: HanioTone.amber),
+                        HanioChip(
+                            context.l10n.paymentsCashCommissionChip(
+                                rateText(s.commissionRate)),
+                            tone: HanioTone.neutral),
                     ]),
                   ]),
             ),
             IconButton(
-              tooltip: 'Düzenle',
+              tooltip: context.l10n.paymentsEdit,
               onPressed: () => _edit(context, s),
               icon: Icon(Icons.edit_outlined, color: p.ink2),
             ),
           ]),
           const SizedBox(height: 14),
-          Text('Bakiye',
-              style: TextStyle(
-                  fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+          Text(context.l10n.paymentsBalanceLabel,
+              style:
+                  context.type.caption.copyWith(fontWeight: FontWeight.w600)),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(money(s.balance, currency: cur),
-                style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                    letterSpacing: -0.5)),
+                style: context.type.display),
           ),
           if (s.isTerm && s.balance > 0) ...[
             const SizedBox(height: 4),
             Text.rich(
                 TextSpan(children: [
                   TextSpan(
-                      text: 'Vadesi dolan ${money(s.maturedTotal)}',
+                      text: context.l10n.paymentsAccountMatured(
+                          money(s.maturedTotal, currency: cur)),
                       style: TextStyle(
                           color: s.maturedTotal > 0 ? p.primaryInk : p.ink3,
                           fontWeight: FontWeight.w700)),
                   TextSpan(
-                      text: '  ·  Bekleyen ${money(s.upcomingTotal)}',
+                      text: context.l10n.paymentsAccountUpcoming(
+                          money(s.upcomingTotal, currency: cur)),
                       style: TextStyle(color: p.ink3)),
                 ]),
-                style: const TextStyle(fontSize: 13)),
+                style: context.type.bodySm.copyWith(color: p.onSurface)),
           ],
           const SizedBox(height: 10),
           Align(
@@ -267,19 +278,19 @@ class _View extends StatelessWidget {
               onPressed: () =>
                   context.goPaymentInsights(accountId: '${a['id']}'),
               icon: const Icon(Icons.insights_outlined, size: 18),
-              label: const Text('Bu hesapta nereye / nereden'),
+              label: Text(context.l10n.paymentsAccountInsights),
             ),
           ),
           if (canHandOver(a, me?.id)) ...[
             const SizedBox(height: 14),
-            HanioButton('Kasaya teslim et',
+            HanioButton(context.l10n.paymentsHandoverTitle,
                 key: const ValueKey('handover'),
                 icon: Icons.move_down,
                 expand: true,
                 onPressed: () => _handOver(context, s)),
           ] else if (s.canTransfer) ...[
             const SizedBox(height: 14),
-            HanioButton('Hesaba aktar',
+            HanioButton(context.l10n.paymentsTransferTitle,
                 icon: Icons.swap_horiz,
                 expand: true,
                 onPressed: () => _transfer(context, s)),
@@ -289,18 +300,19 @@ class _View extends StatelessWidget {
       if (type == 'cash' &&
           (me?.role == 'owner' || '${a['owner_user_id'] ?? ''}'.isNotEmpty))
         HanioSectionCard(
-          label: 'Kasa sahibi (temsilci)',
+          label: context.l10n.paymentsCashOwnerSection,
           action: me?.role == 'owner'
               ? TextButton(
                   key: const ValueKey('assign-owner'),
                   onPressed: () => _assignOwner(context, s),
-                  child: const Text('Değiştir'))
+                  child: Text(context.l10n.paymentsChange))
               : null,
           child: Text(
             '${a['owner_user_id'] ?? ''}'.isEmpty
-                ? 'Atanmadı — tahsilatlar merkez kasa gibi işlenir.'
-                : '${a['owner_name'] ?? '—'} · bu kullanıcının tahsilatları varsayılan olarak bu kasaya girer.',
-            style: TextStyle(fontSize: 13.5, color: p.ink2),
+                ? context.l10n.paymentsCashOwnerNone
+                : context.l10n
+                    .paymentsCashOwnerSet('${a['owner_name'] ?? '—'}'),
+            style: context.type.bodySm,
           ),
         ),
       if (type == 'credit_card')
@@ -309,15 +321,21 @@ class _View extends StatelessWidget {
             accountId: '${a['id']}',
             repo: repo),
       if (s.isTerm) ...[
-        HanioSectionLabel(
-            'Vade takvimi${s.maturityDays > 0 ? ' · ${s.maturityDays} gün' : ''}'),
+        Row(children: [
+          Flexible(
+            child: HanioSectionLabel(s.maturityDays > 0
+                ? context.l10n.paymentsMaturityTitleDays(s.maturityDays)
+                : context.l10n.paymentsMaturityTitle),
+          ),
+          InfoTip(PaymentTerms.blocked(context)),
+        ]),
         if (s.maturities.isEmpty)
           HanioEmptyState(
             icon: Icons.event_available_outlined,
-            title: 'Bekleyen vade yok',
+            title: context.l10n.paymentsMaturityEmptyTitle,
             subtitle: s.maturityDays > 0
-                ? 'Bu hesaba giren tahsilatlar ${s.maturityDays} gün sonra burada görünür.'
-                : 'Hesabı düzenleyip vade gününü girin (örn. POS için 30).',
+                ? context.l10n.paymentsMaturityEmptyDays(s.maturityDays)
+                : context.l10n.paymentsMaturityEmptyNoDays,
           ),
         for (final m in s.maturities)
           _MaturityRow(
@@ -332,24 +350,27 @@ class _View extends StatelessWidget {
       ],
       HanioKpiGrid(tiles: [
         HanioKpiTile(
-            label: 'Toplam giriş', value: money(s.totalIn, currency: cur)),
+            label: context.l10n.paymentsAccountTotalIn,
+            value: money(s.totalIn, currency: cur)),
         HanioKpiTile(
-            label: 'Aktarılan (net)',
+            label: context.l10n.paymentsAccountTransferredNet,
             value: money(s.transferredOut, currency: cur)),
         HanioKpiTile(
-          label:
-              'Ödenen komisyon${s.commissionCount > 0 ? ' · ${s.commissionCount}' : ''}',
+          label: s.commissionCount > 0
+              ? context.l10n
+                  .paymentsAccountCommissionPaidCount(s.commissionCount)
+              : context.l10n.paymentsAccountCommissionPaid,
           value: money(s.commissionTotal, currency: cur),
           valueColor: s.commissionTotal > 0 ? p.danger : null,
         ),
         HanioKpiTile(
-          label: 'Ort. komisyon',
+          label: context.l10n.paymentsAccountAvgCommission,
           value: s.transferredOut + s.commissionTotal > 0
               ? '%${rateText(((s.commissionTotal / (s.transferredOut + s.commissionTotal)) * 10000).round() / 100)}'
               : '—',
         ),
       ]),
-      HanioSectionLabel('Hareketler · ${s.total}'),
+      HanioSectionLabel(context.l10n.paymentsAccountMovements(s.total)),
       HanioFilterChips(
         filters: [
           for (final e in accountTxFilters.entries) HanioFilter(e.key, e.value)
@@ -361,10 +382,11 @@ class _View extends StatelessWidget {
       if (s.items.isEmpty && !s.txLoading)
         HanioEmptyState(
           icon: Icons.receipt_long_outlined,
-          title:
-              s.filter == 'commission' ? 'Komisyon gideri yok' : 'Hareket yok',
+          title: s.filter == 'commission'
+              ? context.l10n.paymentsAccountNoCommission
+              : context.l10n.paymentsAccountNoMovements,
           subtitle: s.filter == 'commission'
-              ? 'Bu hesaptan komisyonlu aktarım yapılmamış.'
+              ? context.l10n.paymentsAccountNoCommissionHint
               : null,
         ),
       for (final t in s.items)
@@ -375,7 +397,7 @@ class _View extends StatelessWidget {
           pageSize: CashAccountState.pageSize,
           total: s.total,
           onPage: cubit.setPage,
-          noun: 'hareket',
+          noun: context.l10n.paymentsPagerNounMovement,
         ),
     ]);
   }
@@ -399,20 +421,28 @@ class _MaturityRow extends StatelessWidget {
     final remaining = (m['remaining'] as num?)?.toDouble() ?? 0;
     final amount = (m['amount'] as num?)?.toDouble() ?? 0;
     final title = switch (kind) {
-      'opening' => 'Açılış bakiyesi',
-      'transfer' => '← ${m['from_account_name'] ?? 'Aktarım'}',
-      _ => (m['customer_name'] ?? 'Tahsilat').toString(),
+      'opening' => context.l10n.paymentsMaturityOpening,
+      'transfer' =>
+        '← ${m['from_account_name'] ?? context.l10n.paymentsMaturityTransferFallback}',
+      _ => (m['customer_name'] ?? context.l10n.paymentsMaturityPaymentFallback)
+          .toString(),
     };
     final inst = (m['installments'] as num?)?.toInt();
     final commission = parseNum(m['commission']) ?? 0;
     final sub = [
-      'Vade ${checkDate(m['due_date'])}',
-      if (kind == 'payment') 'tahsilat ${checkDate(m['received_at'])}',
-      if (inst != null) inst <= 1 ? 'tek çekim' : '$inst taksit',
+      context.l10n.paymentsChecksDue(checkDate(m['due_date'])),
+      if (kind == 'payment')
+        context.l10n.paymentsMaturityReceived(checkDate(m['received_at'])),
+      if (inst != null)
+        inst <= 1
+            ? context.l10n.paymentsSingleShot
+            : context.l10n.paymentsInstallments(inst),
     ].join(' · ');
     final status = matured
-        ? (days == 0 ? 'Vadesi bugün' : 'Vadesi doldu')
-        : '$days gün kaldı';
+        ? (days == 0
+            ? context.l10n.paymentsMaturityToday
+            : context.l10n.paymentsMaturityDone)
+        : context.l10n.paymentsDaysLeft(days);
 
     return HanioListCard(
       leading: Container(
@@ -431,16 +461,13 @@ class _MaturityRow extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(money(remaining, currency: currency),
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.button),
         ),
         if (remaining < amount - 0.005)
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('/ ${money(amount)}',
-                style: TextStyle(fontSize: 11, color: p.ink3)),
+            child: Text('/ ${money(amount, currency: currency)}',
+                style: context.type.micro),
           ),
       ]),
       footer: Row(children: [
@@ -450,26 +477,29 @@ class _MaturityRow extends StatelessWidget {
             Text(status,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: matured
-                        ? p.primaryInk
-                        : (days <= 7 ? p.accentInk : p.ink3))),
+                style: context.type.label.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: matured
+                      ? p.primaryInk
+                      : (days <= 7 ? p.accentInk : p.ink3),
+                )),
             // Komisyon/net uzun: sag blokta tutari sikistirmasin, burada dursun.
             if (commission > 0.005)
-              Text('net ${money(m['net'])} · kom. ${money(commission)}',
+              Text(
+                  context.l10n.paymentsMaturityNet(
+                      money(m['net'], currency: currency),
+                      money(commission, currency: currency)),
                   key: const ValueKey('maturity-commission'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                  style: context.type.caption),
           ]),
         ),
         if (matured && onTransfer != null)
           TextButton.icon(
             onPressed: onTransfer,
             icon: const Icon(Icons.swap_horiz, size: 18),
-            label: const Text('Hesaba aktar'),
+            label: Text(context.l10n.paymentsTransferTitle),
           ),
       ]),
     );
@@ -501,30 +531,41 @@ class _TxRow extends StatelessWidget {
     final customer = (tx['customer_name'] ?? '').toString();
 
     final (IconData icon, String title, Color bg, Color fg) = switch (ref) {
-      'commission' => (Icons.percent, 'Komisyon gideri', p.dangerBg, p.danger),
+      'commission' => (
+          Icons.percent,
+          context.l10n.paymentsTxCommission,
+          p.dangerBg,
+          p.danger
+        ),
       'transfer' => (
           out ? Icons.north_east : Icons.south_west,
-          out ? 'Giden aktarım' : 'Gelen aktarım',
+          out
+              ? context.l10n.paymentsTxTransferOut
+              : context.l10n.paymentsTxTransferIn,
           p.primaryTint,
           p.primaryInk,
         ),
       'payment' => (
           out ? Icons.north_east : Icons.south_west,
-          out ? 'Ödeme' : 'Tahsilat',
+          out
+              ? context.l10n.paymentsTxPaymentOut
+              : context.l10n.paymentsTxPaymentIn,
           out ? p.surfaceAlt : p.accentBg,
           out ? p.ink2 : p.accentInk,
         ),
       'check' => (
           Icons.receipt_outlined,
           (tx['description'] ??
-                  (out ? 'Çek/senet çıkışı' : 'Çek/senet tahsili'))
+                  (out
+                      ? context.l10n.paymentsTxCheckOut
+                      : context.l10n.paymentsTxCheckIn))
               .toString(),
           out ? p.surfaceAlt : p.accentBg,
           out ? p.ink2 : p.accentInk,
         ),
       _ => (
           Icons.edit_note,
-          (tx['description'] ?? 'Hareket').toString(),
+          (tx['description'] ?? context.l10n.paymentsTxOther).toString(),
           p.surfaceAlt,
           p.ink2
         ),
@@ -563,9 +604,7 @@ class _TxRow extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(out ? '− $amount' : '+ $amount',
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                  style: context.type.button.copyWith(
                       color: ref == 'commission'
                           ? p.danger
                           : (out ? p.onSurface : p.primaryInk))),
@@ -573,18 +612,22 @@ class _TxRow extends StatelessWidget {
             if (tx['balance_after'] != null)
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('bakiye ${money(tx['balance_after'])}',
-                    style: TextStyle(fontSize: 11, color: p.ink3)),
+                child: Text(
+                    context.l10n.paymentsTxBalanceAfter(
+                        money(tx['balance_after'], currency: currency)),
+                    style: context.type.micro),
               ),
           ]),
         ),
         if (ref == 'transfer' || ref == 'commission')
           PopupMenuButton<String>(
-            tooltip: 'İşlemler',
+            tooltip: context.l10n.paymentsActionsTooltip,
             icon: Icon(Icons.more_vert, size: 19, color: p.ink3),
             onSelected: (_) => onUndo(),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'undo', child: Text('Aktarımı geri al'))
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                  value: 'undo',
+                  child: Text(context.l10n.paymentsTransferUndoButton))
             ],
           ),
       ]),
@@ -592,10 +635,12 @@ class _TxRow extends StatelessWidget {
   }
 }
 
-/// Ad, likitlik ve varsayilan komisyon orani.
+/// Ad, likitlik ve varsayilan komisyon orani. [onSave] hata mesaji ya da
+/// null doner; diyalog yalniz basarida kapanir.
 class _EditAccountDialog extends StatefulWidget {
-  const _EditAccountDialog({required this.account});
+  const _EditAccountDialog({required this.account, required this.onSave});
   final Map<String, dynamic> account;
+  final Future<String?> Function(Map<String, dynamic> body) onSave;
 
   @override
   State<_EditAccountDialog> createState() => _EditAccountDialogState();
@@ -609,6 +654,15 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
   late final _days = TextEditingController(
       text: '${(widget.account['maturity_days'] as num?)?.toInt() ?? 0}');
   late bool _liquid = widget.account['is_liquid'] == true;
+  late final _initial = (_name.text, _rate.text, _days.text, _liquid);
+
+  String? _nameError;
+  String? _rateError;
+  String? _daysError;
+  String? _error;
+  bool _saving = false;
+
+  bool get _dirty => (_name.text, _rate.text, _days.text, _liquid) != _initial;
 
   @override
   void dispose() {
@@ -618,74 +672,115 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _close() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _save() async {
     final rate = parseNum(_rate.text) ?? 0;
-    if (_name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Ad girin')));
-      return;
-    }
-    if (rate < 0 || rate >= 100) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Oran 0 ile 100 arasında olmalı')));
-      return;
-    }
     final days = int.tryParse(_days.text.trim()) ?? 0;
-    if (days < 0 || days > 365) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Vade 0 ile 365 gün arasında olmalı')));
-      return;
-    }
-    Navigator.pop(context, {
+    setState(() {
+      _error = null;
+      _nameError =
+          requiredText(_name.text, message: context.l10n.paymentsNameRequired);
+      _rateError = percentText(_rate.text) ??
+          (rate >= 100 ? context.l10n.paymentsRateUnder100 : null);
+      _daysError = !_liquid && (days < 0 || days > 365)
+          ? context.l10n.paymentsDaysRange
+          : null;
+    });
+    if (_nameError != null || _rateError != null || _daysError != null) return;
+    setState(() => _saving = true);
+    final err = await widget.onSave({
       'name': _name.text.trim(),
       'is_liquid': _liquid,
       'commission_rate': rate,
       if (!_liquid) 'maturity_days': days,
     });
+    if (!mounted) return;
+    if (err == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = err;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return AlertDialog(
-      title: const Text('Hesabı düzenle'),
+      title: Text(context.l10n.paymentsAccountEditTitle),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Ad')),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Vadesiz (harcanabilir)'),
-            value: _liquid,
-            onChanged: (v) => setState(() => _liquid = v),
-          ),
-          if (!_liquid) ...[
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
-              controller: _days,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Vade',
-                suffixText: 'gün',
-                helperText: 'Tahsilat kaç gün sonra çekilebilir',
-              ),
+                controller: _name,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() => _nameError = null),
+                decoration: InputDecoration(
+                    labelText: context.l10n.paymentsCashNameLabel,
+                    errorText: _nameError)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l10n.paymentsCashLiquidSwitch),
+              value: _liquid,
+              onChanged: (v) => setState(() => _liquid = v),
             ),
-            const SizedBox(height: 12),
-          ],
-          TextField(
-            controller: _rate,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-                labelText: 'Komisyon oranı', suffixText: '%'),
-          ),
-        ]),
+            if (!_liquid) ...[
+              TextField(
+                controller: _days,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (_) => setState(() => _daysError = null),
+                decoration: InputDecoration(
+                  labelText: context.l10n.paymentsCashMaturityLabel,
+                  suffixText: context.l10n.paymentsDaySuffix,
+                  errorText: _daysError,
+                  helperMaxLines: 2,
+                  helperText: context.l10n.paymentsAccountMaturityHelper,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _rate,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() => _rateError = null),
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                  labelText: context.l10n.paymentsCommissionRate,
+                  suffixText: '%',
+                  errorText: _rateError),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(_error!,
+                    style: context.type.bodySm.copyWith(color: p.danger)),
+              ),
+          ]),
+        ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('İptal')),
-        FilledButton(onPressed: _save, child: const Text('Kaydet')),
+            onPressed: _saving ? null : _close,
+            child: Text(context.l10n.commonCancelForm)),
+        FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(context.l10n.commonSave)),
       ],
     );
   }
@@ -707,16 +802,18 @@ class _OwnerDialogState extends State<_OwnerDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Kasa sahibi (temsilci)'),
+      title: Text(context.l10n.paymentsCashOwnerSection),
       content: SizedBox(
         width: 380,
         child: DropdownButtonFormField<String>(
           key: const ValueKey('owner-dropdown'),
           initialValue: _value,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Temsilci'),
+          decoration:
+              InputDecoration(labelText: context.l10n.paymentsOwnerLabel),
           items: [
-            const DropdownMenuItem(value: '', child: Text('Yok (merkez kasa)')),
+            DropdownMenuItem(
+                value: '', child: Text(context.l10n.paymentsOwnerNone)),
             for (final u in widget.users)
               DropdownMenuItem(
                   value: '${u['id']}',
@@ -729,10 +826,10 @@ class _OwnerDialogState extends State<_OwnerDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
             onPressed: () => Navigator.pop(context, _value),
-            child: const Text('Kaydet')),
+            child: Text(context.l10n.commonSave)),
       ],
     );
   }

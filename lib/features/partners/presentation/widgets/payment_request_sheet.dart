@@ -6,6 +6,7 @@ import '../../../../core/utils/format.dart';
 import '../../data/partner_overdue.dart';
 import '../../data/partner_repository.dart';
 import '../../logic/payment_reminder.dart';
+import '../../../../l10n/l10n.dart';
 
 /// "Ödeme iste": bir siparisin gecikmis taksitleri icin hatirlatma gonderir.
 /// Alicilar: siparisteki yetkili kisi one cikar, sonra partnerin diger
@@ -39,24 +40,34 @@ Future<void> showPaymentRequestSheet(
 
 enum _Channel { whatsapp, email }
 
-/// Alici secenegi. [custom]: "Başka biri" (elle giris).
+/// Alici secenegi. [custom]: "Başka biri" (elle giris). [sale]: siparisteki
+/// yetkili, [company]: firmanin kendisi (etiketleri cizimde yerellesir).
 class _Recipient {
   const _Recipient(
       {required this.name,
       this.tag,
       this.email = '',
       this.phone = '',
-      this.custom = false});
+      this.custom = false,
+      this.sale = false,
+      this.company = false});
   final String name;
   final String? tag;
   final String email;
   final String phone;
   final bool custom;
+  final bool sale;
+  final bool company;
+
+  /// Gorunen etiket (yoksa null).
+  String? tagText(AppLocalizations l) => sale
+      ? l.partnersRequestTagSale
+      : company
+          ? l.partnersRequestTagCompany
+          : tag;
 
   String target(_Channel ch) => ch == _Channel.email ? email : phone;
 }
-
-const _saleTag = 'Satıştaki yetkili';
 
 class _PaymentRequestSheet extends StatefulWidget {
   const _PaymentRequestSheet({
@@ -106,7 +117,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
         _companyName = _s(c['name']);
         if (!_edited) _fill();
       });
-    }).catchError((Object _) {});
+    }).catchError((Object _) {
+      // bilincli: sirket adi yalniz imza susu; mesaj elle duzenlenebilir.
+    });
   }
 
   @override
@@ -121,9 +134,10 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   List<_Recipient> _buildRecipients() {
     final out = <_Recipient>[];
     final saleContactId = widget.installments.first.contactId;
-    _Recipient ofContact(Map c, String? tag) => _Recipient(
+    _Recipient ofContact(Map c, {bool sale = false}) => _Recipient(
           name: _s(c['name']),
-          tag: tag ?? (_s(c['title']).isEmpty ? null : _s(c['title'])),
+          sale: sale,
+          tag: _s(c['title']).isEmpty ? null : _s(c['title']),
           email: _s(c['email']),
           phone: _s(c['phone']).isNotEmpty ? _s(c['phone']) : _s(c['phone2']),
         );
@@ -131,23 +145,23 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
     for (final c in widget.contacts) {
       if (saleContactId != null && '${c['id']}' == saleContactId) sale = c;
     }
-    if (sale != null) out.add(ofContact(sale, _saleTag));
+    if (sale != null) out.add(ofContact(sale, sale: true));
     for (final c in widget.contacts) {
       if (identical(c, sale)) continue;
-      out.add(ofContact(c, null));
+      out.add(ofContact(c));
     }
     final cu = widget.partner;
     if (_s(cu['name']).isNotEmpty) {
       out.add(_Recipient(
         name: _s(cu['name']),
-        tag: 'Firma',
+        company: true,
         email: _s(cu['email']),
         phone: _s(cu['whatsapp']).isNotEmpty
             ? _s(cu['whatsapp'])
             : _s(cu['phone']),
       ));
     }
-    out.add(const _Recipient(name: 'Başka biri', custom: true));
+    out.add(const _Recipient(name: '', custom: true));
     return out;
   }
 
@@ -166,6 +180,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   void _pickChannel(_Channel ch) {
     if (ch == _channel) return;
     setState(() {
+      _error = null;
       _channel = ch;
       if (!_usable(_recipient)) _selectFirstUsable();
       if (!_edited) _fill();
@@ -173,6 +188,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   }
 
   void _pickRecipient(int i) => setState(() {
+        _error = null;
         _selected = i;
         if (!_edited) _fill();
       });
@@ -192,19 +208,28 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
     _messageC.text = paymentReminderText(i);
   }
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  /// Gonderim hatasi: SnackBar sheet'in arkasinda kalacagi icin sheet icinde
+  /// gonder dugmesinin ustunde gosterilir.
+  String? _error;
+
+  void _fail(String m) => setState(() {
+        _sending = false;
+        _error = m;
+      });
 
   Future<void> _send() async {
     final to = _target;
     final email = _channel == _Channel.email;
     if (email && !emailPattern.hasMatch(to)) {
-      return _snack('Geçerli bir e-posta adresi girin');
+      return _fail(context.l10n.partnersRequestInvalidEmail);
     }
     if (!email && whatsappNumber(to).length < 10) {
-      return _snack('Geçerli bir telefon numarası girin');
+      return _fail(context.l10n.partnersRequestInvalidPhone);
     }
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
     final nav = Navigator.of(context);
     try {
       final text = _messageC.text.trim();
@@ -213,16 +238,14 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
           : await openWhatsAppChat(to, text);
       if (!mounted) return;
       if (!opened) {
-        setState(() => _sending = false);
-        return _snack(email
-            ? 'Cihazda e-posta uygulaması bulunamadı'
-            : 'WhatsApp açılamadı');
+        return _fail(email
+            ? context.l10n.partnersRequestNoMailApp
+            : context.l10n.partnersRequestWhatsappFailed);
       }
       nav.pop();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _sending = false);
-      _snack('Mesaj uygulaması açılamadı');
+      _fail(context.l10n.partnersRequestOpenFailed);
     }
   }
 
@@ -240,26 +263,28 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Ödeme iste',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text(context.l10n.partnersOverdueRequest,
+              style: context.type.subtitle),
           const SizedBox(height: 3),
           Text(
-              '${o.title} · ${widget.installments.length} gecikmiş taksit · '
-              '${money(totalOverdue, currency: o.currency)}',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              context.l10n.partnersRequestSummary(
+                  o.title,
+                  widget.installments.length,
+                  money(totalOverdue, currency: o.currency)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           const SizedBox(height: 14),
-          _label(p, 'KANAL'),
+          _label(p, context.l10n.partnersRequestChannel),
           const SizedBox(height: 6),
           Row(children: [
-            _channelCard(p, _Channel.whatsapp, Icons.chat_outlined, 'WhatsApp'),
+            _channelCard(p, _Channel.whatsapp, Icons.chat_outlined,
+                context.l10n.partnersInfoWhatsapp),
             const SizedBox(width: 10),
-            _channelCard(p, _Channel.email, Icons.mail_outline, 'E-posta'),
+            _channelCard(p, _Channel.email, Icons.mail_outline,
+                context.l10n.partnersInfoEmail),
           ]),
           const SizedBox(height: 14),
-          _label(p, 'KİME'),
+          _label(p, context.l10n.partnersRequestRecipient),
           const SizedBox(height: 4),
           RadioGroup<int>(
             groupValue: _selected,
@@ -275,13 +300,17 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             TextField(
               controller: _customC,
               autofocus: true,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
               keyboardType:
                   email ? TextInputType.emailAddress : TextInputType.phone,
               decoration: InputDecoration(
                 isDense: true,
                 border: const OutlineInputBorder(),
-                labelText:
-                    email ? 'E-posta adresi' : 'Telefon (ör. 0532 123 45 67)',
+                labelText: email
+                    ? context.l10n.partnersRequestEmailLabel
+                    : context.l10n.partnersRequestPhoneLabel,
               ),
             ),
           ],
@@ -289,11 +318,13 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
           if (email) ...[
             TextField(
               controller: _subjectC,
-              onChanged: (_) => _edited = true,
-              decoration: const InputDecoration(
+              onChanged: (_) {
+                if (!_edited) setState(() => _edited = true);
+              },
+              decoration: InputDecoration(
                   isDense: true,
-                  border: OutlineInputBorder(),
-                  labelText: 'Konu'),
+                  border: const OutlineInputBorder(),
+                  labelText: context.l10n.partnersRequestSubject),
             ),
             const SizedBox(height: 10),
           ],
@@ -301,17 +332,19 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             controller: _messageC,
             minLines: 6,
             maxLines: 16,
-            onChanged: (_) => _edited = true,
+            onChanged: (_) {
+              if (!_edited) setState(() => _edited = true);
+            },
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
-              labelText: 'Mesaj',
+              labelText: context.l10n.partnersRequestMessage,
               helperText: email
-                  ? 'E-posta uygulamanızda alıcı ve mesaj dolu açılır.'
-                  : 'WhatsApp bu kişinin sohbetinde mesaj dolu açılır.',
+                  ? context.l10n.partnersRequestMailHelper
+                  : context.l10n.partnersRequestWhatsappHelper,
               suffixIcon: _edited
                   ? IconButton(
-                      tooltip: 'Şablona dön',
+                      tooltip: context.l10n.partnersRequestResetTemplate,
                       icon: const Icon(Icons.restart_alt),
                       onPressed: () => setState(() {
                             _edited = false;
@@ -320,6 +353,22 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
                   : null,
             ),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: p.dangerBg, borderRadius: BorderRadius.circular(10)),
+              child: Row(children: [
+                Icon(Icons.error_outline, size: 18, color: p.danger),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(_error!,
+                      style: context.type.bodySm.copyWith(color: p.danger)),
+                ),
+              ]),
+            ),
+          ],
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _sending ? null : _send,
@@ -329,7 +378,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.open_in_new),
-            label: Text(email ? 'E-posta uygulamasında aç' : "WhatsApp'ta aç"),
+            label: Text(email
+                ? context.l10n.partnersRequestOpenMail
+                : context.l10n.partnersRequestOpenWhatsapp),
             style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 13)),
           ),
@@ -339,11 +390,8 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   }
 
   Widget _label(AppPalette p, String text) => Text(text,
-      style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: .6,
-          color: p.ink3));
+      style: context.type.caption
+          .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6));
 
   Widget _channelCard(AppPalette p, _Channel ch, IconData icon, String title) {
     final on = _channel == ch;
@@ -362,9 +410,8 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             Icon(icon, size: 18, color: on ? p.primaryInk : p.ink2),
             const SizedBox(width: 8),
             Text(title,
-                style: TextStyle(
+                style: context.type.bodySm.copyWith(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
                     color: on ? p.primaryInk : p.onSurface)),
           ]),
         ),
@@ -377,9 +424,12 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
     final ok = _usable(r);
     final email = _channel == _Channel.email;
     final target = r.custom
-        ? (email ? 'E-posta adresi yaz' : 'Numara yaz')
+        ? (email
+            ? context.l10n.partnersRequestTypeEmail
+            : context.l10n.partnersRequestTypeNumber)
         : r.target(_channel);
-    final sale = r.tag == _saleTag;
+    final sale = r.sale;
+    final tag = r.tagText(context.l10n);
     return RadioListTile<int>(
       value: i,
       enabled: ok && !_sending,
@@ -390,20 +440,19 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
           spacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(r.name,
+            Text(r.custom ? context.l10n.partnersRequestSomeoneElse : r.name,
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: ok ? p.onSurface : p.ink3)),
-            if (r.tag != null)
+            if (tag != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                 decoration: BoxDecoration(
                   color: sale ? p.primaryTint : p.surfaceAlt,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(r.tag!,
-                    style: TextStyle(
-                        fontSize: 10.5,
+                child: Text(tag,
+                    style: context.type.micro.copyWith(
                         fontWeight: FontWeight.w800,
                         color: sale ? p.primaryInk : p.ink2)),
               ),
@@ -412,9 +461,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
         ok
             ? target
             : (email
-                ? 'E-posta adresi kayıtlı değil'
-                : 'Telefon kayıtlı değil'),
-        style: TextStyle(fontSize: 12, color: p.ink3),
+                ? context.l10n.partnersRequestNoEmail
+                : context.l10n.partnersRequestNoPhone),
+        style: context.type.caption,
       ),
     );
   }

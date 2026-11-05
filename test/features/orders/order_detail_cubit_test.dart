@@ -30,9 +30,32 @@ void main() {
       await cubit.close();
     });
 
+    test('siparisteki customer_name varsa partner istenmez', () async {
+      final repo = MockOrderRepository(
+          order: {'customer_id': 'c1', 'customer_name': 'Kayitli Ad'});
+      final cubit = OrderDetailCubit(repo, 'o1');
+      await _settle();
+
+      expect(cubit.state.customerName, 'Kayitli Ad');
+      expect(repo.countOf('customerDetail'), 0);
+      await cubit.close();
+    });
+
+    test('sessiz yenileme yuklu veriyi spinner\'a cevirmez', () async {
+      final repo = MockOrderRepository(order: {'status': 'draft'});
+      final cubit = OrderDetailCubit(repo, 'o1');
+      await _settle();
+      final seen = <OrderDetailStatus>[];
+      final sub = cubit.stream.listen((s) => seen.add(s.status));
+      await cubit.load(silent: true);
+      await sub.cancel();
+      expect(seen, isNot(contains(OrderDetailStatus.loading)));
+      await cubit.close();
+    });
+
     test('musteri adlari alinamazsa detay yine yuklenir', () async {
       final repo = MockOrderRepository(order: {'customer_id': 'c1'})
-        ..failOn.add('partnerNames');
+        ..failOn.add('customerDetail');
       final cubit = OrderDetailCubit(repo, 'o1');
       await _settle();
 

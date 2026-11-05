@@ -13,6 +13,7 @@ import 'package:hanio_app/features/payments/presentation/payment_form_page.dart'
 import 'package:hanio_app/features/payments/presentation/payment_insights_page.dart';
 import 'package:hanio_app/features/payments/presentation/payments_list_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 // Uzun metin + buyuk tutar: dar ekranda alanlar birbirini sikistirmamali,
@@ -290,8 +291,12 @@ Future<void> _pump(WidgetTester tester, Widget page, double width) async {
               Expanded(child: page),
             ])),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

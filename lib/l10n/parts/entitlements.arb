@@ -1,0 +1,383 @@
+{
+  "entitlementsBulkNotifyTitle": "{count} kayıt \"ÜTS bildirildi\" işaretlensin mi?",
+  "@entitlementsBulkNotifyTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entitlementsBulkNotifyMessage": "Bu sayfada görünen {count} seri/lot kaydı ÜTS'ye bildirilmiş sayılır. Yanlış işaretlenen kaydı satırdaki menüden \"ÜTS bekliyor\" yapabilirsin.",
+  "@entitlementsBulkNotifyMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entitlementsBulkNotifyConfirm": "Bildirildi işaretle",
+  "entitlementsUtsUpdated": "{count} kayıt: {status}",
+  "@entitlementsUtsUpdated": {
+    "description": "Toplu UTS guncellemesi sonucu; status UTS durum etiketi",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsSerialsTitle": "Seri / Lot Takibi",
+  "entitlementsSerialsSubtitle": "Seri ya da lot numarasıyla hangi hekime, ne zaman verildiğini bulun; ÜTS bildirimlerini izleyin.",
+  "entitlementsSerialsSearchHint": "Seri no / lot no ara",
+  "entitlementsScanBarcode": "Barkod okut",
+  "entitlementsFilterAll": "Tümü",
+  "@entitlementsFilterAll": {
+    "description": "UTS filtre cipi: tum kayitlar"
+  },
+  "entitlementsFilterPending": "ÜTS bekliyor",
+  "@entitlementsFilterPending": {
+    "description": "UTS filtre cipi"
+  },
+  "entitlementsFilterNotified": "Bildirildi",
+  "@entitlementsFilterNotified": {
+    "description": "UTS filtre cipi"
+  },
+  "entitlementsFilterNotRequired": "Gerekmez",
+  "@entitlementsFilterNotRequired": {
+    "description": "UTS filtre cipi: bildirim gerekmez"
+  },
+  "entitlementsThisCustomer": "Bu müşteri",
+  "@entitlementsThisCustomer": {
+    "description": "Musteri filtresi cipi (ad bilinmiyorsa)"
+  },
+  "entitlementsRemoveCustomerFilter": "Müşteri filtresini kaldır",
+  "entitlementsMarkVisibleNotified": "Görünen {count} kaydı \"bildirildi\" işaretle",
+  "@entitlementsMarkVisibleNotified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "entitlementsSerialsEmptyTitle": "Henüz seri/lot kaydı yok",
+  "entitlementsSerialsEmptySubtitle": "Seri ya da lot takipli ürün teslim edildikçe kayıtlar burada görünür.",
+  "entitlementsPagerNoun": "kayıt",
+  "@entitlementsPagerNoun": {
+    "description": "Sayfalayicida: 1-30 / 80 kayit"
+  },
+  "entitlementsLotLabel": "Lot {lot}",
+  "@entitlementsLotLabel": {
+    "description": "Parti numarasi etiketi",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsPurchaseChip": "Alış",
+  "@entitlementsPurchaseChip": {
+    "description": "Alis yonundeki kayit cipi"
+  },
+  "entitlementsProductFallback": "Ürün",
+  "@entitlementsProductFallback": {
+    "description": "Urun adi yoksa"
+  },
+  "entitlementsExpiryLabel": "SKT {date}",
+  "@entitlementsExpiryLabel": {
+    "description": "Son kullanma tarihi etiketi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsNotifiedAt": "Bildirim {date}",
+  "@entitlementsNotifiedAt": {
+    "description": "UTS bildirim tarihi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsActions": "İşlemler",
+  "@entitlementsActions": {
+    "description": "Satir menusu ipucu"
+  },
+  "entitlementsOpenOrder": "Siparişi aç",
+  "entitlementsMarkNotified": "ÜTS bildirildi",
+  "@entitlementsMarkNotified": {
+    "description": "Menu: UTS durumunu bildirildi yap"
+  },
+  "entitlementsMarkPending": "ÜTS bekliyor",
+  "@entitlementsMarkPending": {
+    "description": "Menu: UTS durumunu bekliyor yap"
+  },
+  "entitlementsMarkNotRequired": "ÜTS gerekmez",
+  "@entitlementsMarkNotRequired": {
+    "description": "Menu: UTS gerekmez yap"
+  },
+  "entitlementsExpiryHelp": "Son kullanma tarihi",
+  "entitlementsSerialHeader": "Seri numaraları (ÜTS)",
+  "entitlementsLotHeader": "Lot / parti numarası (ÜTS)",
+  "entitlementsFefo": "FEFO",
+  "@entitlementsFefo": {
+    "description": "Ilk son kullanma tarihli parti once onerisi dugmesi"
+  },
+  "entitlementsSerialHint": "Her satıra bir seri no",
+  "entitlementsSerialCount": "{count} / {qty} seri no",
+  "@entitlementsSerialCount": {
+    "description": "Girilen / gereken seri sayisi",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsLotTotal": "Toplam {total} / {qty}",
+  "@entitlementsLotTotal": {
+    "description": "Lot miktarlari toplami / teslim miktari",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsAddLot": "Lot ekle",
+  "entitlementsLotNo": "Lot no",
+  "entitlementsLotQty": "Adet",
+  "@entitlementsLotQty": {
+    "description": "Parti miktari alani (kisa)"
+  },
+  "entitlementsExpiryOptionalTooltip": "Son kullanma tarihi (isteğe bağlı)",
+  "entitlementsExpiryChangeTooltip": "Son kullanma tarihini değiştir",
+  "entitlementsExpiryShort": "SKT",
+  "@entitlementsExpiryShort": {
+    "description": "Son kullanma tarihi kisaltmasi (dugme)"
+  },
+  "entitlementsRemove": "Kaldır",
+  "@entitlementsRemove": {
+    "description": "Satiri kaldir ikon dugmesi"
+  },
+  "entitlementsDeliverDateHelp": "Teslim tarihi",
+  "entitlementsEnterQty": "Miktar gir",
+  "entitlementsQtyOverRemaining": "Kalan haktan fazla ({remaining})",
+  "@entitlementsQtyOverRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsPickProduct": "Verilecek ürünü seç",
+  "entitlementsPickWarehouse": "Depo seç",
+  "entitlementsDeliverTitle": "Haktan teslim et",
+  "entitlementsDeliverLoadError": "Teslimat bilgileri yüklenemedi. {error}",
+  "@entitlementsDeliverLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsRemainingRight": "Kalan hak: {qty} {unit}",
+  "@entitlementsRemainingRight": {
+    "description": "Hakkin kalan miktari ve birimi",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsProductToGive": "Verilecek ürün",
+  "entitlementsNoActiveProduct": "Bu kategoride aktif ürün yok.",
+  "entitlementsQty": "Miktar",
+  "@entitlementsQty": {
+    "description": "Form alani"
+  },
+  "entitlementsNoActiveWarehouse": "Aktif depo yok",
+  "entitlementsPickWarehouseHint": "Depo seçin",
+  "entitlementsWarehouse": "Depo",
+  "@entitlementsWarehouse": {
+    "description": "Form alani"
+  },
+  "entitlementsReceiver": "Teslim alan hekim / kişi",
+  "entitlementsNotSpecified": "Belirtilmedi",
+  "@entitlementsNotSpecified": {
+    "description": "Teslim alan secilmedi secenegi"
+  },
+  "entitlementsNoteOptional": "Not (isteğe bağlı)",
+  "entitlementsDeliverButton": "Teslim et",
+  "@entitlementsDeliverButton": {
+    "description": "Haktan teslimati kaydet dugmesi"
+  },
+  "entitlementsDelivered": "Teslim edildi, haktan düşüldü",
+  "entitlementsCardTitle": "Haklar · Teslim Edilmeyenler",
+  "entitlementsSerialTrackingLink": "Seri takip",
+  "@entitlementsSerialTrackingLink": {
+    "description": "Seri/lot takip sayfasina baglanti"
+  },
+  "entitlementsLoadError": "Haklar yüklenemedi. {error}",
+  "@entitlementsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsNoOpen": "Teslim edilmemiş ürün ya da paket hakkı yok.",
+  "entitlementsCompleted": "Tamamlananlar",
+  "@entitlementsCompleted": {
+    "description": "Tamamlanmis haklar bolum basligi"
+  },
+  "entitlementsHideCompleted": "Tamamlananları gizle",
+  "entitlementsShowCompleted": "Tamamlananları göster",
+  "entitlementsRecentDeliveries": "Son teslimatlar",
+  "entitlementsKindCategory": "Kategori",
+  "@entitlementsKindCategory": {
+    "description": "Hak turu: kategori hakki"
+  },
+  "entitlementsKindProduct": "Ürün",
+  "@entitlementsKindProduct": {
+    "description": "Hak turu: urun hakki"
+  },
+  "entitlementsRowStats": "Toplam {total} · teslim {delivered} · kalan {remaining}",
+  "@entitlementsRowStats": {
+    "description": "Hak satiri miktar ozeti",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "delivered": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsPackage": "Paket: {name}",
+  "@entitlementsPackage": {
+    "description": "Hakkin geldigi paket",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsLotQtyLabel": "Lot {lot} ×{qty}",
+  "@entitlementsLotQtyLabel": {
+    "description": "Teslim edilen parti ve miktari",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsTrackingSerial": "Seri no takipli",
+  "@entitlementsTrackingSerial": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsTrackingLot": "Lot takipli",
+  "@entitlementsTrackingLot": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsTrackingNone": "Takipsiz",
+  "@entitlementsTrackingNone": {
+    "description": "Urun takip turu"
+  },
+  "entitlementsUtsNotified": "ÜTS bildirildi",
+  "@entitlementsUtsNotified": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsUtsNotRequired": "ÜTS gerekmez",
+  "@entitlementsUtsNotRequired": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsUtsPending": "ÜTS bekliyor",
+  "@entitlementsUtsPending": {
+    "description": "UTS durumu (rozet)"
+  },
+  "entitlementsSerialWholeQty": "Seri takipli üründe miktar tam sayı olmalı",
+  "entitlementsSerialTwice": "Aynı seri no iki kez girilmiş",
+  "entitlementsSerialCountMismatch": "{qty} adet için {qty} seri no gerekli (girilen: {entered})",
+  "@entitlementsSerialCountMismatch": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "entered": {
+        "type": "int"
+      }
+    }
+  },
+  "entitlementsLotRequired": "Lot no zorunlu",
+  "entitlementsLotSumMismatch": "Lot miktarları toplamı ({total}) teslim miktarına ({qty}) eşit olmalı",
+  "@entitlementsLotSumMismatch": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanWrongProduct": "Okutulan kutu bu ürüne ait değil (GTIN {gtin})",
+  "@entitlementsScanWrongProduct": {
+    "placeholders": {
+      "gtin": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanNoSerial": "Kodda seri numarası yok",
+  "entitlementsScanSerialExists": "Seri no zaten ekli: {serial}",
+  "@entitlementsScanSerialExists": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanSerialAdded": "Seri no eklendi: {serial}",
+  "@entitlementsScanSerialAdded": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanNotTracked": "Bu ürün seri/lot takipli değil",
+  "entitlementsScanNoLot": "Kodda parti numarası yok",
+  "entitlementsScanLotExists": "Lot zaten ekli: {lot}",
+  "@entitlementsScanLotExists": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "entitlementsScanLotAdded": "Lot eklendi: {lot}",
+  "@entitlementsScanLotAdded": {
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  }
+}

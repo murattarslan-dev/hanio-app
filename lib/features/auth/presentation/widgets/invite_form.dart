@@ -8,6 +8,7 @@ import '../../auth_module.dart';
 import '../../data/auth_repository.dart';
 import '../../logic/invite_input.dart';
 import '../../logic/otp_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Davet koduyla giris formu: e-posta + davetteki kod tek ekranda. Kod
 /// dogrulaninca API kullaniciyi davet eden sirkette yaratir ve oturum acar.
@@ -58,7 +59,7 @@ class _InviteFormState extends State<InviteForm> {
       await sl<AuthRepository>().requestOtp(email);
       _code.clear();
       if (mounted) {
-        _snack('Davet geçerliyse yeni kod $email adresine gönderildi.');
+        _snack(context.l10n.authInviteResent(email));
       }
     } catch (e) {
       if (mounted) _snack(sl<AuthRepository>().errorMessage(e));
@@ -69,7 +70,8 @@ class _InviteFormState extends State<InviteForm> {
 
   InputDecoration _decoration(AppPalette p, String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 14.5, color: p.ink3),
+        hintStyle: context.type.button
+            .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
         filled: true,
         fillColor: p.surfaceAlt,
         contentPadding:
@@ -86,9 +88,7 @@ class _InviteFormState extends State<InviteForm> {
 
   Widget _label(AppPalette p, String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text,
-            style: TextStyle(
-                fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        child: Text(text, style: context.type.label),
       );
 
   @override
@@ -102,18 +102,19 @@ class _InviteFormState extends State<InviteForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _label(p, 'Davet edilen e-posta'),
+              _label(p, context.l10n.authInviteEmailLabel),
               TextField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.next,
-                style: TextStyle(fontSize: 14.5, color: p.onSurface),
-                decoration: _decoration(p, 'ad@firma.com'),
+                style:
+                    context.type.button.copyWith(fontWeight: FontWeight.w400),
+                decoration: _decoration(p, context.l10n.authEmailHint),
               ),
               const SizedBox(height: 14),
-              _label(p, 'Davet kodu'),
+              _label(p, context.l10n.authInviteCodeLabel),
               TextField(
                 controller: _code,
                 keyboardType: TextInputType.number,
@@ -124,11 +125,7 @@ class _InviteFormState extends State<InviteForm> {
                 ],
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => loading ? null : _submit(),
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 6,
-                    color: p.onSurface),
+                style: context.type.kpi.copyWith(letterSpacing: 6),
                 decoration: _decoration(p, '••••••'),
               ),
               const SizedBox(height: 16),
@@ -137,40 +134,39 @@ class _InviteFormState extends State<InviteForm> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: p.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: p.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    textStyle: context.type.title,
                   ),
                   onPressed: loading ? null : _submit,
                   child: loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 22,
                           width: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: p.onPrimary,
                           ),
                         )
-                      : const Text('Ekibe katıl'),
+                      : Text(context.l10n.authInviteJoinButton),
                 ),
               ),
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
-                  onPressed: _resending ? null : _resend,
-                  child: Text(
-                    'Kodun süresi mi doldu? Yeni kod gönder',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink3,
-                    ),
-                  ),
+                  onPressed: _resending || loading ? null : _resend,
+                  child: _resending
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(
+                          context.l10n.authInviteResend,
+                          style: context.type.bodySm.copyWith(
+                              fontWeight: FontWeight.w700, color: p.ink3),
+                        ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -180,10 +176,11 @@ class _InviteFormState extends State<InviteForm> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Kod, ekip arkadaşının gönderdiği davet e-postasındadır. '
-                      'Giriş yapınca davet eden şirketin hesabına katılırsın.',
-                      style:
-                          TextStyle(fontSize: 12.5, height: 1.4, color: p.ink3),
+                      context.l10n.authInviteHelp,
+                      style: context.type.label.copyWith(
+                          fontWeight: FontWeight.w400,
+                          height: 1.4,
+                          color: p.ink3),
                     ),
                   ),
                 ],
@@ -191,15 +188,12 @@ class _InviteFormState extends State<InviteForm> {
               const SizedBox(height: 18),
               Align(
                 alignment: Alignment.centerLeft,
-                child: GestureDetector(
-                  onTap: () => context.goLogin(),
+                child: TextButton(
+                  onPressed: () => context.goLogin(),
                   child: Text(
-                    'Normal girişe dön',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.primary,
-                    ),
+                    context.l10n.authInviteBackToLogin,
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800, color: p.primary),
                   ),
                 ),
               ),

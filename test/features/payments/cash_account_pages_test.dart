@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/payments/presentation/cash_account_detail_page.dart';
+import 'package:hanio_app/features/payments/presentation/cash_accounts_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 Future<void> _pump(WidgetTester tester, Widget page,
@@ -23,8 +25,12 @@ Future<void> _pump(WidgetTester tester, Widget page,
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -227,7 +233,7 @@ void main() {
     expect(find.text('VADE TAKVIMI · 30 GÜN'), findsOneWidget);
     expect(find.text('Ege Toptan'), findsOneWidget);
     expect(find.text('Vadesi doldu'), findsOneWidget);
-    expect(find.text('/ 8.500,00'), findsOneWidget);
+    expect(find.text('/ 8.500,00 TRY'), findsOneWidget);
     expect(find.text('3 gün kaldı'), findsOneWidget);
     // Yalniz vadesi dolan satirda aktar dugmesi (+ ust kart).
     expect(find.text('Hesaba aktar'), findsNWidgets(2));
@@ -250,5 +256,35 @@ void main() {
     final field =
         tester.widget<TextField>(find.widgetWithText(TextField, 'Tutar'));
     expect(field.controller!.text, '450,00');
+  });
+
+  testWidgets('kasa listesi: farkli para birimleri ayri toplanir',
+      (tester) async {
+    final repo = MockPaymentRepository(accounts: [
+      {
+        'id': 'a',
+        'name': 'Kasa',
+        'type': 'cash',
+        'balance': 1000,
+        'currency': 'TRY',
+        'is_liquid': true
+      },
+      {
+        'id': 'b',
+        'name': 'Dolar',
+        'type': 'bank',
+        'balance': 250,
+        'currency': 'USD',
+        'is_liquid': true
+      },
+    ]);
+    await _pump(tester, CashAccountsPage(repository: repo));
+    final band = find.byKey(const ValueKey('cash-total-band'));
+    expect(find.descendant(of: band, matching: find.text('1.000,00 TRY')),
+        findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('250,00 USD')),
+        findsOneWidget);
+    // Eski hata: USD ile TRY toplanip TRY yaziliyordu.
+    expect(find.text('1.250,00 TRY'), findsNothing);
   });
 }

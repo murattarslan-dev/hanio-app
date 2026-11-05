@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../../orders/orders_module.dart';
 import '../../../../settings/settings_module.dart';
 import '../../../logic/kpi_format.dart';
@@ -14,8 +15,8 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.revenue',
         module: KpiModule.sales,
-        title: 'Ciro',
-        description: 'Onaylanmış satışların toplamı ve dönem içi dağılımı',
+        title: (l) => l.dashboardKpiSalesRevenueTitle,
+        description: (l) => l.dashboardKpiSalesRevenueDesc,
         icon: Icons.trending_up,
         sizes: const [KpiSize.w, KpiSize.s, KpiSize.l],
         onTap: (c) => c.goOrders(),
@@ -24,8 +25,8 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.trend',
         module: KpiModule.sales,
-        title: 'Ciro & tahsilat',
-        description: 'Dönem boyunca ciro ve tahsilat eğrisi',
+        title: (l) => l.dashboardKpiSalesTrendTitle,
+        description: (l) => l.dashboardKpiSalesTrendDesc,
         icon: Icons.show_chart,
         sizes: const [KpiSize.l, KpiSize.w],
         onTap: (c) => c.goOrders(),
@@ -40,27 +41,23 @@ List<KpiDef> salesKpis() => [
                 if (s == KpiSize.l) ...[
                   kMiniRow([
                     KpiMini(
-                        label: 'Ciro',
+                        label: c.l10n.dashboardKpiRevenue,
                         value: moneyShort(rev.isEmpty ? 0 : rev.last),
                         color: p.primary),
                     KpiMini(
-                        label: 'Tahsilat',
+                        label: c.l10n.dashboardKpiCollection,
                         value: moneyShort(col.isEmpty ? 0 : col.last),
                         color: p.accentInk),
                   ]),
                   const SizedBox(height: 10),
                 ] else
                   Wrap(spacing: 10, children: [
-                    Text('● Ciro',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: p.primary)),
-                    Text('● Tahsilat',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: p.accentInk)),
+                    Text('● ${c.l10n.dashboardKpiRevenue}',
+                        style: c.type.micro.copyWith(
+                            fontWeight: FontWeight.w700, color: p.primary)),
+                    Text('● ${c.l10n.dashboardKpiCollection}',
+                        style: c.type.micro.copyWith(
+                            fontWeight: FontWeight.w700, color: p.accentInk)),
                   ]),
                 Expanded(
                   child: KpiLineChart(
@@ -73,17 +70,17 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.payment_status',
         module: KpiModule.sales,
-        title: 'Ödeme durumu',
-        description: 'Dönemdeki satışların ödendi / kısmi / ödenmedi dağılımı',
+        title: (l) => l.dashboardKpiSalesPaymentStatusTitle,
+        description: (l) => l.dashboardKpiSalesPaymentStatusDesc,
         icon: Icons.payments_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goOrders(),
         builder: (c, s, d) {
           final p = c.palette;
           final rows = [
-            ('Ödendi', d.m('paid'), p.primary),
-            ('Kısmi', d.m('partial'), p.accent),
-            ('Ödenmedi', d.m('unpaid'), p.danger),
+            (c.l10n.dashboardKpiPaid, d.m('paid'), p.primary),
+            (c.l10n.dashboardKpiPartial, d.m('partial'), p.accent),
+            (c.l10n.dashboardKpiUnpaid, d.m('unpaid'), p.danger),
           ];
           if (s == KpiSize.l) {
             return kDonutLegend(
@@ -101,7 +98,7 @@ List<KpiDef> salesKpis() => [
                 center: kCenter(
                     c,
                     '${rows.fold<int>(0, (a, r) => a + ki(r.$2['count']))}',
-                    'sipariş'));
+                    c.l10n.dashboardKpiCenterOrders));
           }
           return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             KpiStackBar(
@@ -119,21 +116,22 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.open_quotes',
         module: KpiModule.sales,
-        title: 'Açık teklifler',
-        description: 'İmza bekleyen taslak satış teklifleri',
+        title: (l) => l.dashboardKpiSalesOpenQuotesTitle,
+        description: (l) => l.dashboardKpiSalesOpenQuotesDesc,
         icon: Icons.request_quote_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
         onTap: (c) => c.goOrders(),
         builder: (c, s, d) => kBigBody(c,
             value: '${d.i('count')}',
-            caption: '${moneyShort(d.d('amount'))} tutarında teklif'),
+            caption: c.l10n
+                .dashboardKpiOpenQuotesCaption(moneyShort(d.d('amount')))),
       ),
       KpiDef(
         id: 'sales.conversion',
         module: KpiModule.sales,
-        title: 'Teklif dönüşümü',
-        description: 'Dönemde açılan tekliflerin siparişe dönme oranı',
+        title: (l) => l.dashboardKpiSalesConversionTitle,
+        description: (l) => l.dashboardKpiSalesConversionDesc,
         icon: Icons.published_with_changes,
         sizes: const [KpiSize.s, KpiSize.w],
         onTap: (c) => c.goOrders(),
@@ -143,15 +141,14 @@ List<KpiDef> salesKpis() => [
             fraction: d.d('rate'),
             color: p.primary,
             stroke: 9,
-            center: Text(pct(d.d('rate')),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                    fontSize: 18)),
+            center: Text(pct(d.d('rate')), style: c.type.subtitle),
           );
           if (s == KpiSize.s) {
             return kRingSmall(
-                c, ring, '${d.i('confirmed')} / ${d.i('created')} onaylandı');
+                c,
+                ring,
+                c.l10n.dashboardKpiConversionSmall(
+                    d.i('confirmed'), d.i('created')));
           }
           return Row(children: [
             ring,
@@ -161,10 +158,12 @@ List<KpiDef> salesKpis() => [
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    KpiMini(label: 'Açılan teklif', value: '${d.i('created')}'),
+                    KpiMini(
+                        label: c.l10n.dashboardKpiQuotesOpened,
+                        value: '${d.i('created')}'),
                     const SizedBox(height: 8),
                     KpiMini(
-                        label: 'Siparişe dönen',
+                        label: c.l10n.dashboardKpiQuotesConverted,
                         value: '${d.i('confirmed')}',
                         color: p.primary),
                   ]),
@@ -175,8 +174,8 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.avg_order',
         module: KpiModule.sales,
-        title: 'Ortalama sipariş',
-        description: 'Onaylanmış satışların ortalama tutarı',
+        title: (l) => l.dashboardKpiSalesAvgOrderTitle,
+        description: (l) => l.dashboardKpiSalesAvgOrderDesc,
         icon: Icons.calculate_outlined,
         sizes: const [KpiSize.s],
         onTap: (c) => c.goOrders(),
@@ -186,26 +185,25 @@ List<KpiDef> salesKpis() => [
             children: [
               KpiValue(
                   value: moneyShort(d.d('value')),
-                  delta: pctDelta(d.d('value'), d.d('prev')),
-                  size: 24),
+                  delta: pctDelta(d.d('value'), d.d('prev'))),
               const SizedBox(height: 6),
               Text(
-                  '${d.i('count')} sipariş · ${periodLabel(d.period).toLowerCase()}',
-                  style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+                  c.l10n.dashboardKpiAvgOrderCaption(
+                      d.i('count'), periodLabel(d.period).toLowerCase()),
+                  style: c.type.caption.copyWith(color: c.palette.ink2)),
             ]),
       ),
       KpiDef(
         id: 'sales.top_products',
         module: KpiModule.sales,
-        title: 'En çok satanlar',
-        description:
-            'Dönemde en yüksek satış tutarına ulaşan ürünler; satılan ve geri alınan adet',
+        title: (l) => l.dashboardKpiSalesTopProductsTitle,
+        description: (l) => l.dashboardKpiSalesTopProductsDesc,
         icon: Icons.local_fire_department_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         builder: (c, s, d) {
           final items = d.items();
           if (items.isEmpty) {
-            return const KpiEmpty(text: 'Bu dönemde kayıt yok');
+            return KpiEmpty(text: c.l10n.dashboardKpiEmptyPeriod);
           }
           final mx = items
               .map((e) => kd(e['amount']))
@@ -231,8 +229,8 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.top_customers',
         module: KpiModule.sales,
-        title: 'En iyi müşteriler',
-        description: 'Dönemde en çok satış yapılan müşteriler',
+        title: (l) => l.dashboardKpiSalesTopCustomersTitle,
+        description: (l) => l.dashboardKpiSalesTopCustomersDesc,
         icon: Icons.emoji_events_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         builder: (c, s, d) => kRanked(s, d.items(),
@@ -241,8 +239,8 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'sales.delivery_status',
         module: KpiModule.sales,
-        title: 'Teslimat durumu',
-        description: 'Dönemdeki siparişlerin teslim edilme durumu',
+        title: (l) => l.dashboardKpiSalesDeliveryStatusTitle,
+        description: (l) => l.dashboardKpiSalesDeliveryStatusDesc,
         icon: Icons.local_shipping_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goOrders(),
@@ -255,44 +253,70 @@ List<KpiDef> salesKpis() => [
               c,
               s,
               [
-                ('Bekliyor', pend.toDouble(), '$pend', p.accent),
-                ('Kısmi', part.toDouble(), '$part', p.primaryVariant),
-                ('Teslim edildi', done.toDouble(), '$done', p.primary),
+                (
+                  c.l10n.dashboardKpiPending,
+                  pend.toDouble(),
+                  '$pend',
+                  p.accent
+                ),
+                (
+                  c.l10n.dashboardKpiPartial,
+                  part.toDouble(),
+                  '$part',
+                  p.primaryVariant
+                ),
+                (
+                  c.l10n.dashboardKpiDelivered,
+                  done.toDouble(),
+                  '$done',
+                  p.primary
+                ),
               ],
-              center: kCenter(c, '${pend + part}', 'bekleyen'));
+              center: kCenter(
+                  c, '${pend + part}', c.l10n.dashboardKpiCenterPending));
         },
       ),
       KpiDef(
         id: 'sales.recent',
         module: KpiModule.sales,
-        title: 'Son siparişler',
-        description: 'En son oluşturulan satış siparişleri ve teklifler',
+        title: (l) => l.dashboardKpiSalesRecentTitle,
+        description: (l) => l.dashboardKpiSalesRecentDesc,
         icon: Icons.receipt_long_outlined,
         snapshot: true,
         sizes: const [KpiSize.l, KpiSize.w],
         onTap: (c) => c.goOrders(),
         builder: (c, s, d) {
           final p = c.palette;
-          return KpiFitList(empty: 'Sipariş yok', children: [
+          final l = c.l10n;
+          return KpiFitList(empty: l.dashboardKpiNoOrders, children: [
             for (final o in d.items())
               KpiListRow(
-                title: '${o['customer_name'] ?? o['code'] ?? 'Sipariş'}',
+                title:
+                    '${o['customer_name'] ?? o['code'] ?? l.dashboardKpiOrderFallback}',
                 subtitle: '${o['code'] ?? ''} · ${shortDate(o['order_date'])}',
                 trailing: moneyShortCur(
                     kd(o['grand_total']), '${o['currency'] ?? ''}'),
                 badge: o['status'] == 'draft'
-                    ? KpiPill(text: 'Teklif', fg: p.ink2, bg: p.surfaceAlt)
+                    ? KpiPill(
+                        text: l.dashboardKpiQuote, fg: p.ink2, bg: p.surfaceAlt)
                     : o['status'] == 'cancelled'
-                        ? KpiPill(text: 'İptal', fg: p.ink3, bg: p.surfaceAlt)
+                        ? KpiPill(
+                            text: l.dashboardKpiCancelled,
+                            fg: p.ink3,
+                            bg: p.surfaceAlt)
                         : switch ('${o['payment_status']}') {
                             'paid' => KpiPill(
-                                text: 'Ödendi',
+                                text: l.dashboardKpiPaid,
                                 fg: p.primaryInk,
                                 bg: p.primaryTint),
                             'partial' => KpiPill(
-                                text: 'Kısmi', fg: p.accentInk, bg: p.accentBg),
+                                text: l.dashboardKpiPartial,
+                                fg: p.accentInk,
+                                bg: p.accentBg),
                             _ => KpiPill(
-                                text: 'Ödenmedi', fg: p.danger, bg: p.dangerBg),
+                                text: l.dashboardKpiUnpaid,
+                                fg: p.danger,
+                                bg: p.dangerBg),
                           },
               ),
           ]);
@@ -302,8 +326,8 @@ List<KpiDef> salesKpis() => [
       KpiDef(
         id: 'signing.pending',
         module: KpiModule.signing,
-        title: 'İmza bekleyenler',
-        description: 'Müşteriye gönderilmiş, henüz imzalanmamış teklifler',
+        title: (l) => l.dashboardKpiSigningPendingTitle,
+        description: (l) => l.dashboardKpiSigningPendingDesc,
         icon: Icons.pending_actions_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
@@ -311,38 +335,38 @@ List<KpiDef> salesKpis() => [
         builder: (c, s, d) => kBigBody(c,
             value: '${d.i('count')}',
             caption: d.i('viewed') > 0
-                ? '${d.i('viewed')} tanesi müşteri tarafından açıldı'
-                : 'imza talebi bekliyor'),
+                ? c.l10n.dashboardKpiSigningViewed(d.i('viewed'))
+                : c.l10n.dashboardKpiSigningWaiting),
       ),
       KpiDef(
         id: 'signing.funnel',
         module: KpiModule.signing,
-        title: 'İmza hunisi',
-        description:
-            'Gönderilen imza taleplerinin görüntülenme ve imzalanma oranı',
+        title: (l) => l.dashboardKpiSigningFunnelTitle,
+        description: (l) => l.dashboardKpiSigningFunnelDesc,
         icon: Icons.filter_alt_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         builder: (c, s, d) => Column(children: [
           Expanded(
             child: KpiFunnel(dense: s != KpiSize.l, steps: [
-              ('Gönderildi', d.i('sent')),
-              ('Açıldı', d.i('viewed')),
-              ('İmzalandı', d.i('signed')),
+              (c.l10n.dashboardKpiFunnelSent, d.i('sent')),
+              (c.l10n.dashboardKpiFunnelViewed, d.i('viewed')),
+              (c.l10n.dashboardKpiFunnelSigned, d.i('signed')),
             ]),
           ),
           if (d.i('declined') > 0)
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('${d.i('declined')} talep reddedildi',
-                  style: TextStyle(fontSize: 11, color: c.palette.danger)),
+              child: Text(c.l10n.dashboardKpiFunnelDeclined(d.i('declined')),
+                  style: c.type.micro.copyWith(
+                      color: c.palette.danger, fontWeight: FontWeight.w400)),
             ),
         ]),
       ),
       KpiDef(
         id: 'credits.balance',
         module: KpiModule.signing,
-        title: 'Teklif hakkı',
-        description: 'Kalan teklif hakkı ve dönemde kullanılan miktar',
+        title: (l) => l.dashboardKpiCreditsBalanceTitle,
+        description: (l) => l.dashboardKpiCreditsBalanceDesc,
         icon: Icons.confirmation_number_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
@@ -353,8 +377,8 @@ List<KpiDef> salesKpis() => [
           return kBigBody(c,
               value: '$bal',
               color: bal < 20 ? p.danger : null,
-              caption:
-                  '${periodLabel(d.period)} ${d.i('used')} hak kullanıldı');
+              caption: c.l10n
+                  .dashboardKpiCreditsUsed(periodLabel(d.period), d.i('used')));
         },
       ),
     ];

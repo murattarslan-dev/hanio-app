@@ -9,6 +9,7 @@ import 'package:hanio_app/features/returns/presentation/returns_list_page.dart';
 import 'package:hanio_app/features/returns/presentation/return_form_page.dart';
 import 'package:hanio_app/features/returns/presentation/scan_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_return_repository.dart';
 
 /// Test yonlendiricisindeki sahte urun formu "kaydet"e basilinca cagrilir;
@@ -61,8 +62,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
         path: '/home/m/products/:id',
         builder: (_, s) => Text('URUN ${s.pathParameters['id']}')),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -135,6 +140,26 @@ void main() {
           ReturnFormPage(customerId: 'c1', productId: 'p1', repository: repo));
       expect(repo.calls['returnableOrders'], ['c1', 'p1', 'sale']);
       expect(find.text('120,00 TRY'), findsWidgets);
+    });
+
+    testWidgets('girilen satir varken yon degisimi ve cikis onay ister',
+        (tester) async {
+      final repo = MockReturnRepository();
+      await _pump(tester, ReturnFormPage(customerId: 'c1', repository: repo));
+      await tester.enterText(find.byKey(const ValueKey('qty-i1')), '2');
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byKey(const ValueKey('dir-purchase')));
+      expect(find.text('Girilen satırlar silinsin mi?'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(TextButton, 'Vazgeç'));
+      // Vazgecildi: satis iadesi ve girilen miktar korunur.
+      expect(find.text('Vida'), findsOneWidget);
+      expect(repo.calls['returnableOrders'], ['c1', null, 'sale']);
+
+      await _tap(tester, find.widgetWithText(OutlinedButton, 'Vazgeç'));
+      expect(find.text('Değişiklikler kaydedilmedi'), findsOneWidget);
+      await _tap(tester, find.text('Çık'));
+      expect(find.text('IADELER'), findsOneWidget);
     });
 
     testWidgets(
@@ -297,13 +322,13 @@ void main() {
           },
         ];
       await _pump(tester, ReturnsListPage(repository: repo));
-      expect(find.text('IAD-0001 · 2026-10-22'), findsOneWidget);
+      expect(find.text('IAD-0001 · 22.10.2026'), findsOneWidget);
       expect(find.text('+380,00 TRY'), findsOneWidget);
       expect(find.text('-740,00 TRY'), findsOneWidget);
       await _tap(tester, find.text('Değişim').first);
       expect(repo.calls['list'], ['exchange', 'sale', 'active', 1]);
-      expect(find.text('IAD-0001 · 2026-10-22'), findsNothing);
-      await _tap(tester, find.text('DEG-0001 · 2026-10-22'));
+      expect(find.text('IAD-0001 · 22.10.2026'), findsNothing);
+      await _tap(tester, find.text('DEG-0001 · 22.10.2026'));
       expect(find.text('IADE r2'), findsOneWidget);
     });
 

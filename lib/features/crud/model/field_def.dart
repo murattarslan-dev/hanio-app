@@ -16,8 +16,8 @@ enum FieldType {
 /// Metadata tabanli form alani tanimi.
 class FieldDef {
   const FieldDef(
-    this.key,
-    this.label, {
+    this.key, {
+    this.label,
     this.type = FieldType.text,
     this.required = false,
     this.options,
@@ -27,10 +27,15 @@ class FieldDef {
     this.lngKey = 'lng',
     this.group,
     this.half = false,
+    this.max,
   });
 
   final String key;
-  final String label;
+
+  /// Kayit disi modul icin etiket (kayitli modullerde bos). Ekranda her zaman
+  /// `fieldLabel(l, config, field)` (config/module_registry.dart) kullanilir;
+  /// kayitli modulun etiketi config.arb'den gelir.
+  final String? label;
   final FieldType type;
   final bool required;
   final List<String>? options; // select icin (API degerleri)
@@ -39,6 +44,10 @@ class FieldDef {
   final bool defaultBool; // toggle icin varsayilan
   final String latKey; // location icin enlem anahtari
   final String lngKey; // location icin boylam anahtari
-  final String? group; // form bolum basligi (null ise "Genel")
+  /// Form bolum kimligi (`fieldGroupLabel` ile etiketlenir); null ise "Genel".
+  final String? group;
   final bool half; // genis ekranda iki alani yan yana koy
+
+  /// number icin ust sinir (orn. olasilik 100); null ise sinir yok.
+  final num? max;
 }

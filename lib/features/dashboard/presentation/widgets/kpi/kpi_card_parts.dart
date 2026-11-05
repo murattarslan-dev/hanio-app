@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/kpi_format.dart';
 import '../../../logic/kpi_layout.dart';
 import 'kpi_def.dart';
@@ -19,7 +20,7 @@ Widget kStatBody(BuildContext c, KpiSize size, KpiData d,
     caption: size == KpiSize.s
         ? periodLabel(d.period)
         : periodCompareLabel(d.period),
-    size: size == KpiSize.s ? 22 : 26,
+    compact: size == KpiSize.s,
     color: color,
   );
   final cols = KpiColumns(
@@ -46,7 +47,7 @@ Widget kStatBody(BuildContext c, KpiSize size, KpiData d,
           Text(extra,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: p.ink2)),
+              style: c.type.caption.copyWith(color: p.ink2)),
         ],
       ]);
   if (size == KpiSize.l) {
@@ -70,13 +71,13 @@ Widget kBigBody(BuildContext c,
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        KpiValue(value: value, size: 26, color: color),
+        KpiValue(value: value, color: color),
         if (caption != null) ...[
           const SizedBox(height: 4),
           Text(caption,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+              style: c.type.caption.copyWith(color: c.palette.ink2)),
         ],
         if (footer != null) ...[const Spacer(), footer],
       ]);
@@ -113,12 +114,8 @@ Widget kDonutLegend(
 /// Donut ortasi: buyuk sayi + kucuk etiket.
 Widget kCenter(BuildContext c, String value, String label) =>
     Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(value,
-          style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: c.palette.onSurface)),
-      Text(label, style: TextStyle(fontSize: 10, color: c.palette.ink3)),
+      Text(value, style: c.type.kpi),
+      Text(label, style: c.type.micro.copyWith(fontWeight: FontWeight.w400)),
     ]);
 
 /// Satir listesi (ad, tutar, oran) -> bar listesi; W'de 3, L'de 6 satir.
@@ -126,7 +123,10 @@ Widget kRanked(KpiSize size, List<Map<String, dynamic>> items,
     {required String nameKey,
     required String valueKey,
     required String Function(num) fmt}) {
-  if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde kayıt yok');
+  if (items.isEmpty) {
+    return Builder(
+        builder: (c) => KpiEmpty(text: c.l10n.dashboardKpiEmptyPeriod));
+  }
   final mx = items
       .map((e) => kd(e[valueKey]))
       .fold<double>(0, (a, b) => a > b ? a : b);
@@ -160,5 +160,6 @@ Widget kRingSmall(BuildContext c, Widget ring, String caption) =>
       Text(caption,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11, color: c.palette.ink2)),
+          style: c.type.micro
+              .copyWith(color: c.palette.ink2, fontWeight: FontWeight.w400)),
     ]);

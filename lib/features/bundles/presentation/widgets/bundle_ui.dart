@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../data/bundle_pricing.dart';
 import '../../data/bundle_repository.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Paket ozet hesabi (liste/detay kartlari icin).
 class BundleSummary {
@@ -62,9 +63,10 @@ class SavingBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        saving ? '%${pctLabel(pct)} avantaj' : '%${pctLabel(-pct)} üzeri',
-        style: TextStyle(
-          fontSize: large ? 12.5 : 11.5,
+        saving
+            ? context.l10n.bundlesSavingBadge(pctLabel(pct))
+            : context.l10n.bundlesOverListBadge(pctLabel(-pct)),
+        style: (large ? context.type.label : context.type.caption).copyWith(
           fontWeight: FontWeight.w800,
           color: saving ? p.primaryInk : p.danger,
         ),
@@ -74,14 +76,16 @@ class SavingBadge extends StatelessWidget {
 }
 
 /// "3 ürün · 7 parça" alt satiri.
-String bundleCountLabel(BundleSummary s) =>
-    '${s.productCount} ürün  ·  ${qty(s.pieceCount)} parça';
+String bundleCountLabel(AppLocalizations l, BundleSummary s) =>
+    l.bundlesCountLabel(s.productCount, qty(s.pieceCount));
 
 /// Kategori bileseni rozeti: kalemin belirli bir urun degil, kategori hakki
 /// oldugunu gosterir (urun teslimatta secilir).
 class CategoryBadge extends StatelessWidget {
-  const CategoryBadge({super.key, this.label = 'Kategori', this.muted = false});
-  final String label;
+  const CategoryBadge({super.key, this.label, this.muted = false});
+
+  /// Bos ise "Kategori".
+  final String? label;
 
   /// Gri rozet (ör. "Pasif"); varsayilan kategori rengi.
   final bool muted;
@@ -94,9 +98,8 @@ class CategoryBadge extends StatelessWidget {
       decoration: BoxDecoration(
           color: muted ? p.surfaceAlt : p.accentBg,
           borderRadius: BorderRadius.circular(999)),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 10.5,
+      child: Text(label ?? context.l10n.bundlesCategoryBadge,
+          style: context.type.micro.copyWith(
               fontWeight: FontWeight.w800,
               color: muted ? p.ink3 : p.accentInk)),
     );

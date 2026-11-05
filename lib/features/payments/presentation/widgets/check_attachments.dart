@@ -8,6 +8,7 @@ import '../../../../core/widgets/private_image.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Cek/senet dosyasi icin ust sinir (API ile ayni).
 const kMaxCheckFileBytes = 10 * 1024 * 1024;
@@ -64,6 +65,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
 
   Future<void> _pick() async {
     final p = context.palette;
+    final l = context.l10n;
     final src = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -75,17 +77,17 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Fotoğraf çek'),
+            title: Text(l.paymentsAttachTakePhoto),
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Galeriden seç'),
+            title: Text(l.paymentsAttachFromGallery),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
           ListTile(
             leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: const Text('PDF seç'),
+            title: Text(l.paymentsAttachPickPdf),
             onTap: () => Navigator.pop(ctx, 'pdf'),
           ),
           const SizedBox(height: 8),
@@ -117,7 +119,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
         }
       }
     } catch (e) {
-      _snack('Dosya seçilemedi');
+      _snack(l.paymentsAttachPickFailed);
       return;
     }
     for (final (bytes, name) in picked) {
@@ -128,10 +130,10 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
   Future<void> _uploadOne(Uint8List bytes, String name) async {
     final mime = checkFileMime(name);
     if (mime == null) {
-      return _snack('$name: yalnız fotoğraf ya da PDF eklenebilir');
+      return _snack(context.l10n.paymentsAttachWrongType(name));
     }
     if (bytes.length > kMaxCheckFileBytes) {
-      return _snack('$name: dosya en fazla 10 MB olabilir');
+      return _snack(context.l10n.paymentsAttachTooLarge(name));
     }
     setState(() => _uploading++);
     try {
@@ -164,6 +166,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
             right: 4,
             top: 4,
             child: IconButton.filledTonal(
+                tooltip: context.l10n.commonClose,
                 onPressed: () => Navigator.pop(ctx),
                 icon: const Icon(Icons.close)),
           ),
@@ -195,11 +198,11 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                 Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.add_a_photo_outlined, color: p.primaryInk, size: 22),
               const SizedBox(height: 4),
-              Text('Ekle',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: p.primaryInk)),
+              Text(context.l10n.paymentsAttachAdd,
+                  style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: p.primaryInk,
+                  )),
             ]),
           ),
         ),
@@ -208,8 +211,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
       Wrap(spacing: 10, runSpacing: 10, children: tiles),
       if (!widget.readOnly) ...[
         const SizedBox(height: 6),
-        Text('Fotoğraf ya da PDF, dosya başına en fazla 10 MB. İsteğe bağlı.',
-            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+        Text(context.l10n.paymentsAttachHint, style: context.type.caption),
       ],
     ]);
   }
@@ -246,11 +248,14 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                         Icon(Icons.picture_as_pdf_outlined,
                             color: p.danger, size: 26),
                         const SizedBox(height: 4),
-                        Text(name.isEmpty ? 'PDF' : name,
+                        Text(
+                            name.isEmpty
+                                ? context.l10n.paymentsAttachPdfFallback
+                                : name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 10.5, color: p.ink2)),
+                            style: context.type.micro.copyWith(color: p.ink2)),
                       ]),
                 )
               : PrivateImage(
@@ -261,19 +266,34 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                 ),
         ),
       ),
+      // Kaldir: 44 dp dokunma alani (kosede kucuk daire gorunur); onay /
+      // geri alma ust widget'in [onRemove]'undadir.
       if (!widget.readOnly)
         Positioned(
-          right: -6,
-          top: -6,
-          child: Material(
-            color: p.onSurface,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => widget.onRemove(f),
-              child: Padding(
-                padding: const EdgeInsets.all(3),
-                child: Icon(Icons.close, size: 14, color: p.surface),
+          right: 0,
+          top: 0,
+          child: Tooltip(
+            message: context.l10n.paymentsAttachRemove,
+            child: Semantics(
+              button: true,
+              label: context.l10n.paymentsAttachRemove,
+              child: InkResponse(
+                radius: 22,
+                onTap: () => widget.onRemove(f),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Container(
+                      margin: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                          color: p.onSurface, shape: BoxShape.circle),
+                      padding: const EdgeInsets.all(3),
+                      child: Icon(Icons.close, size: 15, color: p.surface),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

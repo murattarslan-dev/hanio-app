@@ -1,0 +1,98 @@
+{
+  "tasksListTitle": "Görevler",
+  "tasksDetailTitle": "Görev",
+  "tasksBack": "Geri",
+  "tasksEdit": "Düzenle",
+  "tasksDelete": "Sil",
+  "@tasksDelete": {
+    "description": "Gorevi kalici silme"
+  },
+  "tasksAdd": "Ekle",
+  "tasksAddTask": "Görev ekle",
+  "tasksStatusTodo": "Yapılacak",
+  "tasksStatusInProgress": "Devam ediyor",
+  "tasksStatusDone": "Tamamlandı",
+  "tasksPriorityLow": "Düşük",
+  "tasksPriorityNormal": "Normal",
+  "@tasksPriorityNormal": {
+    "description": "Gorev onceligi"
+  },
+  "tasksPriorityHigh": "Yüksek",
+  "tasksFilterAll": "Tümü",
+  "tasksFilterOverdue": "Gecikmiş",
+  "tasksGroupNoDate": "Tarihsiz",
+  "@tasksGroupNoDate": {
+    "description": "Bitis tarihi olmayan gorev grubu"
+  },
+  "tasksGroupDay": "{day} {month, select, 1{Ocak} 2{Şubat} 3{Mart} 4{Nisan} 5{Mayıs} 6{Haziran} 7{Temmuz} 8{Ağustos} 9{Eylül} 10{Ekim} 11{Kasım} 12{Aralık} other{}}",
+  "@tasksGroupDay": {
+    "description": "Mobil listede gun grubu basligi; month 1-12",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksListMediaRequired": "Bu görevi tamamlamak için önce fotoğraf eklemelisin.",
+  "tasksNoOverdue": "Gecikmiş görev yok.",
+  "tasksNoneInStatus": "Bu durumda görev yok.",
+  "tasksEmptyTitle": "Henüz görev yok",
+  "tasksEmptySubtitle": "Yapılacak işleri görev olarak ekle, takibini buradan yap.",
+  "tasksColTask": "GÖREV",
+  "@tasksColTask": {
+    "description": "Tablo sutun basligi (buyuk harf)"
+  },
+  "tasksColPriority": "ÖNCELİK",
+  "@tasksColPriority": {
+    "description": "Tablo sutun basligi"
+  },
+  "tasksColDue": "BİTİŞ",
+  "@tasksColDue": {
+    "description": "Tablo sutun basligi"
+  },
+  "tasksColStatus": "DURUM",
+  "@tasksColStatus": {
+    "description": "Tablo sutun basligi"
+  },
+  "tasksOverdueBadge": "Gecikti",
+  "tasksMarkTodo": "Yapılacak olarak işaretle",
+  "tasksMarkDone": "Tamamlandı olarak işaretle",
+  "tasksPagerNoun": "görev",
+  "@tasksPagerNoun": {
+    "description": "Sayfalayicida kayit adi (kucuk harf)"
+  },
+  "tasksDetailMediaRequired": "Bu görevi tamamlamak için önce en az bir fotoğraf ekle.",
+  "tasksPhotoAdded": "Fotoğraf eklendi",
+  "tasksAttachmentDeleteTitle": "Ek silinsin mi?",
+  "tasksAttachmentDeleteMessage": "Fotoğraf görevden ve depolamadan kaldırılır. Bu işlem geri alınamaz.",
+  "tasksAttachmentDelete": "Eki sil",
+  "tasksAttachmentDeleted": "Ek silindi",
+  "tasksFileOpenError": "Dosya açılamadı",
+  "tasksDeleteConfirmTitle": "Görev silinsin mi?",
+  "tasksDeleteConfirmMessage": "Görev, yorumları ve ekleriyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "tasksMediaRequiredChip": "Medya zorunlu",
+  "tasksSectionStatus": "Durum",
+  "tasksMediaRequiredHint": "Tamamlamak için en az bir fotoğraf eklenmeli.",
+  "tasksFieldDue": "Bitiş",
+  "tasksDueNotSet": "Belirtilmedi",
+  "tasksFieldPriority": "Öncelik",
+  "tasksSectionDescription": "Açıklama",
+  "tasksSectionPhotos": "Fotoğraflar",
+  "tasksUploading": "Yükleniyor…",
+  "tasksAddPhoto": "Fotoğraf ekle",
+  "tasksOpenPhoto": "Fotoğrafı aç",
+  "@tasksOpenPhoto": {
+    "description": "Adsiz ek gorselinin ipucu"
+  },
+  "tasksSectionComments": "Yorumlar",
+  "tasksNoComments": "Henüz yorum yok.",
+  "tasksCommentHint": "Yorum yaz…",
+  "tasksCommentSend": "Yorumu gönder",
+  "tasksDueToday": "Bugün",
+  "@tasksDueToday": {"description": "Gorev bitisi bugun (saat eklenebilir: Bugun 14:30)"},
+  "tasksDueTomorrow": "Yarın",
+  "tasksDueYesterday": "Dün"
+}

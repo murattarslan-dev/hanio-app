@@ -9,6 +9,7 @@ import 'package:hanio_app/features/payments/presentation/payment_form_page.dart'
 import 'package:hanio_app/features/payments/presentation/payment_detail_page.dart';
 import 'package:hanio_app/features/payments/presentation/payment_insights_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 const _owner = User(
@@ -41,8 +42,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -93,7 +98,7 @@ void main() {
     expect(repo.calls['paymentCategories'], ['out']);
     // Gider turunde cari secici ve acik taksitler yok.
     expect(find.text('Tedarikçi'), findsNothing);
-    expect(find.text('AÇIK TAKSITLER'), findsNothing);
+    expect(find.text('AÇIK TAKSİTLER'), findsNothing);
     // Kullanilan kategori once, varsayilanlar sonra onerilir.
     final field = find.descendant(
         of: find.byType(CategoryField), matching: find.byType(TextFormField));
@@ -138,6 +143,8 @@ void main() {
     expect(find.text('Eski'), findsNothing);
     await _tap(tester, find.text('Ali Usta'));
     await _enter(tester, find.byKey(const ValueKey('payroll-gross')), '30000');
+    // Kesinti / isveren kalemleri katlanir bolumde.
+    await _tap(tester, find.text('BORDRO KALEMLERİ'));
     await _enter(tester, _field('SGK primi (işçi)'), '4200');
     await _enter(tester, _field('İşsizlik (işçi)'), '300');
     await _enter(

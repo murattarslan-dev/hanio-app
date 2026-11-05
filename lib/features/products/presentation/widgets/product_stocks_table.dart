@@ -3,14 +3,24 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../warehouses/warehouses_module.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Urunun hangi depoda ne kadar oldugu: Depo | Miktar | Rezerve | Kullanılabilir
 /// + toplam satiri. Depo adina dokununca depo detayina gider.
 class ProductStocksTable extends StatelessWidget {
   const ProductStocksTable(
-      {super.key, required this.stocks, this.unit = '', this.minLevel = 0});
+      {super.key,
+      required this.stocks,
+      this.unit = '',
+      this.minLevel = 0,
+      this.error,
+      this.onRetry});
 
   final List<Map<String, dynamic>> stocks;
+
+  /// Stoklar alinamadiysa hata metni; "hicbir depoda yok" yerine gosterilir.
+  final String? error;
+  final VoidCallback? onRetry;
   final String unit;
 
   /// Urun min. stok seviyesi; depo miktari bunun altindaysa uyari ikonu.
@@ -19,26 +29,39 @@ class ProductStocksTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    if (error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Icon(Icons.error_outline, size: 18, color: p.danger),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(context.l10n.productsStocksLoadFailed(error!),
+                style: context.type.bodySm),
+          ),
+          if (onRetry != null)
+            TextButton(
+                onPressed: onRetry, child: Text(context.l10n.commonRetry)),
+        ]),
+      );
+    }
     if (stocks.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Text('Bu ürün henüz hiçbir depoda yok.',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+        child: Text(context.l10n.productsStocksEmpty,
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
 
     double sum(String k) => stocks.fold(0, (s, e) => s + (parseNum(e[k]) ?? 0));
     final hasReserved =
         stocks.any((e) => (parseNum(e['reserved_quantity']) ?? 0) != 0);
-    final head = TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.3,
-        color: p.ink3);
-    final cell = TextStyle(
-        fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface);
-    final total = TextStyle(
-        fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface);
+    final head = context.type.caption
+        .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.3);
+    final cell = context.type.bodySm
+        .copyWith(fontWeight: FontWeight.w700, color: p.onSurface);
+    final total = context.type.bodySm
+        .copyWith(fontWeight: FontWeight.w800, color: p.onSurface);
 
     Widget num(String text, TextStyle st) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -59,20 +82,21 @@ class ProductStocksTable extends StatelessWidget {
               child: Row(children: [
                 if (low) ...[
                   Tooltip(
-                    message: 'Min. seviyenin altında',
+                    message: context.l10n.productsStocksBelowMin,
                     child: Icon(Icons.warning_amber_rounded,
                         size: 15, color: p.danger),
                   ),
                   const SizedBox(width: 5),
                 ],
                 Flexible(
-                  child: Text((s['warehouse_name'] ?? 'Depo').toString(),
+                  child: Text(
+                      (s['warehouse_name'] ??
+                              context.l10n.productsStocksWarehouseFallback)
+                          .toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: p.primaryInk)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w700, color: p.primaryInk)),
                 ),
               ]),
             ),
@@ -100,23 +124,27 @@ class ProductStocksTable extends StatelessWidget {
           children: [
             Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('DEPO', style: head)),
+                child:
+                    Text(context.l10n.productsStocksColWarehouse, style: head)),
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                  unit.isEmpty ? 'MİKTAR' : 'MİKTAR (${unit.toUpperCase()})',
+                  unit.isEmpty
+                      ? context.l10n.productsStocksColQty
+                      : context.l10n
+                          .productsStocksColQtyUnit(unit.toUpperCase()),
                   textAlign: TextAlign.right,
                   style: head),
             ),
             if (hasReserved)
               Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child:
-                      Text('REZERVE', textAlign: TextAlign.right, style: head)),
+                  child: Text(context.l10n.productsStocksColReserved,
+                      textAlign: TextAlign.right, style: head)),
             if (hasReserved)
               Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text('KULLANILABİLİR',
+                  child: Text(context.l10n.productsStocksColAvailable,
                       textAlign: TextAlign.right, style: head)),
           ],
         ),
@@ -124,7 +152,7 @@ class ProductStocksTable extends StatelessWidget {
         TableRow(children: [
           Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text('Toplam', style: total)),
+              child: Text(context.l10n.productsStocksTotal, style: total)),
           num(qty(sum('quantity')), total),
           if (hasReserved)
             num(qty(sum('reserved_quantity')), total.copyWith(color: p.ink2)),

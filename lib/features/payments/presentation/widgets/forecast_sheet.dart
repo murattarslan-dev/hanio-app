@@ -7,16 +7,19 @@ import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/expense_math.dart';
 import '../../payments_module.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Tahmin satirinin eylemleri: "Gerceklesti, kaydet" formu dolu acar, "Duzenli
 /// degil" kalibi gizler (geri alinabilir). Kayit girildi ya da gizlendiyse true.
-/// [repository] testte mock.
+/// [repository] testte mock. [onRestored]: gizleme "Geri al" ile geri
+/// alininca cagrilir (cagiran listeyi yeniden yukler).
 Future<bool> showForecastSheet(BuildContext context, Map<String, dynamic> json,
-    {PaymentRepository? repository}) async {
+    {PaymentRepository? repository, VoidCallback? onRestored}) async {
   final f = ForecastEntry.fromJson(json);
   if (f == null) return false;
   final repo = repository ?? PaymentRepository();
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final l = context.l10n;
   final action = await showModalBottomSheet<String>(
     context: context,
     useRootNavigator: true,
@@ -47,13 +50,17 @@ Future<bool> showForecastSheet(BuildContext context, Map<String, dynamic> json,
       return false;
     }
     messenger?.showSnackBar(SnackBar(
-      content: Text('"${f.label}" artık tahmin edilmeyecek'),
+      content: Text(l.paymentsForecastDismissed(f.label)),
       action: SnackBarAction(
-          label: 'Geri al',
+          label: l.commonUndo,
           onPressed: () async {
             try {
               await repo.restoreForecast(f.key);
-            } catch (_) {}
+              onRestored?.call();
+            } catch (e) {
+              messenger
+                  .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+            }
           }),
     ));
     return true;
@@ -77,31 +84,30 @@ class _ForecastSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                const HanioChip('Tahmin',
+                HanioChip(context.l10n.paymentsForecastChip,
                     tone: HanioTone.amber, icon: Icons.auto_graph),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(dayText(f.date),
-                      style: TextStyle(fontSize: 13, color: p.ink3)),
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
                 ),
               ]),
               const SizedBox(height: 10),
-              Text(f.label,
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+              Text(f.label, style: context.type.subtitle),
               const SizedBox(height: 4),
               Text(
-                  '≈ ${f.incoming ? '' : '−'}${money(f.amount, currency: 'TRY')} · ${f.incoming ? 'düzenli tahsilat' : 'düzenli ödeme'}',
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontStyle: FontStyle.italic,
-                      color: p.ink2)),
+                  context.l10n.paymentsForecastAmountLine(
+                      '${f.incoming ? '' : '−'}${money(f.amount, currency: 'TRY')}',
+                      f.incoming
+                          ? context.l10n.paymentsForecastRegularIn
+                          : context.l10n.paymentsForecastRegularOut),
+                  style: context.type.button.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: p.ink2,
+                  )),
               const SizedBox(height: 8),
-              Text(
-                  'Son 6 aydaki kayıtlardan tahmin edildi. Kayıt değildir; kasaya ve toplamlara girmez.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              Text(context.l10n.paymentsForecastNote,
+                  style: context.type.label.copyWith(color: p.ink3)),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -110,8 +116,8 @@ class _ForecastSheet extends StatelessWidget {
                   onPressed: () => Navigator.pop(context, 'save'),
                   icon: const Icon(Icons.check),
                   label: Text(f.incoming
-                      ? 'Gerçekleşti, tahsilatı gir'
-                      : 'Gerçekleşti, ödemeyi gir'),
+                      ? context.l10n.paymentsForecastSaveIn
+                      : context.l10n.paymentsForecastSaveOut),
                 ),
               ),
               const SizedBox(height: 8),
@@ -122,12 +128,12 @@ class _ForecastSheet extends StatelessWidget {
                     key: const ValueKey('forecast-dismiss'),
                     onPressed: () => Navigator.pop(context, 'dismiss'),
                     icon: const Icon(Icons.visibility_off_outlined),
-                    label: const Text('Düzenli değil, bir daha gösterme'),
+                    label: Text(context.l10n.paymentsForecastDismiss),
                   ),
                 ),
               TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Kapat')),
+                  child: Text(context.l10n.commonClose)),
             ]),
       ),
     );

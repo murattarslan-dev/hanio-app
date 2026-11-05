@@ -1,0 +1,384 @@
+{
+  "bundlesPickerTitle": "Ürün ekle",
+  "@bundlesPickerTitle": {
+    "description": "Urun secici varsayilan basligi"
+  },
+  "bundlesPickerLoadMoreFailed": "Devamı yüklenemedi: {error}",
+  "@bundlesPickerLoadMoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerBarcodeNoMatch": "Barkod eşleşmedi: {code}",
+  "@bundlesPickerBarcodeNoMatch": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerAlreadyListed": "{name} zaten listede",
+  "@bundlesPickerAlreadyListed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerSelected": "{name} seçildi",
+  "@bundlesPickerSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerDiscardTitle": "Seçim kaydedilmedi",
+  "bundlesPickerDiscardMessage": "{count} ürün seçtin. Eklemeden kapatırsan seçim kaybolur.",
+  "@bundlesPickerDiscardMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerDiscardConfirm": "Eklemeden kapat",
+  "bundlesPickerDiscardCancel": "Seçime dön",
+  "bundlesPickerTopPurchased": "En çok alınanlar",
+  "bundlesPickerTopSold": "En çok satılanlar",
+  "bundlesPickerTopPurchasedFromSupplier": "Bu tedarikçiden en çok alınanlar",
+  "bundlesPickerTopSoldToCustomer": "Bu müşteriye en çok satılanlar",
+  "bundlesPickerClearSelection": "Seçimi temizle",
+  "bundlesPickerSearchHint": "Ürün adı, stok kodu veya barkod",
+  "bundlesPickerScanTooltip": "Barkod okut",
+  "bundlesPickerNoProducts": "Henüz ürün yok",
+  "bundlesPickerNoResults": "Sonuç bulunamadı",
+  "bundlesPickerShowMore": "Daha fazla göster ({remaining})",
+  "@bundlesPickerShowMore": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerCustomerBought": "{count} kez aldı",
+  "@bundlesPickerCustomerBought": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerAdded": "Eklendi",
+  "@bundlesPickerAdded": {
+    "description": "Urun zaten listede rozeti"
+  },
+  "bundlesPickerFooterHint": "Eklemek istediğin ürünlere dokun",
+  "bundlesPickerFooterSelected": "{count} ürün seçildi",
+  "@bundlesPickerFooterSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerAddButton": "Ekle",
+  "bundlesPickerAddCount": "{count} ürünü ekle",
+  "@bundlesPickerAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerBundleTitle": "Paket ekle",
+  "bundlesPickerBundleSearchHint": "Paket adı veya kodu",
+  "bundlesPickerNoActiveBundles": "Aktif paket yok. Paketler ekranından oluşturabilirsin.",
+  "bundlesSavingBadge": "%{pct} avantaj",
+  "@bundlesSavingBadge": {
+    "placeholders": {
+      "pct": {
+        "type": "String",
+        "example": "12,5"
+      }
+    }
+  },
+  "bundlesOverListBadge": "%{pct} üzeri",
+  "@bundlesOverListBadge": {
+    "description": "Paket fiyati liste toplaminin ustunde",
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesCountLabel": "{products} ürün  ·  {pieces} parça",
+  "@bundlesCountLabel": {
+    "placeholders": {
+      "products": {
+        "type": "int"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesCategoryBadge": "Kategori",
+  "@bundlesCategoryBadge": {
+    "description": "Kalemin belirli urun degil kategori hakki oldugunu gosteren rozet"
+  },
+  "bundlesCategoryPickerTitle": "Kategori ekle",
+  "bundlesCategoryPickerHint": "Müşteri bu miktarı kategorideki ürünlerden teslimatta seçerek alır (ör. 50 Abutment: 10 tane 3102, 40 tane 3101).",
+  "bundlesCategoryPickerSelect": "Kategori seç",
+  "bundlesCategoryPickerAdd": "{count} kategori ekle",
+  "@bundlesCategoryPickerAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesCategoryPickerEmpty": "Henüz kategorili ürün yok. Ürün kartında \"Kategori\" alanını doldurun.",
+  "bundlesCategoryPickerTaken": "Pakette zaten var",
+  "bundlesCategoryPickerRow": "{count} ürün · ort. {price} / {unit}",
+  "@bundlesCategoryPickerRow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesUnitFallback": "adet",
+  "@bundlesUnitFallback": {
+    "description": "Birim bilinmiyorsa"
+  },
+  "bundlesSearchHint": "Paket ara",
+  "bundlesNoResultsSubtitle": "Aramaya uyan paket bulunamadı.",
+  "bundlesListTitle": "Paketler",
+  "bundlesListCount": "· {count} paket",
+  "@bundlesListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesNewButton": "Yeni paket",
+  "bundlesColBundle": "PAKET",
+  "@bundlesColBundle": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesColContents": "İÇERİK",
+  "@bundlesColContents": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesColListTotal": "LİSTE TOPLAMI",
+  "@bundlesColListTotal": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesColPrice": "PAKET FİYATI",
+  "@bundlesColPrice": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesStatusPassive": "Pasif",
+  "@bundlesStatusPassive": {
+    "description": "Pasife alinmis paket/urun etiketi"
+  },
+  "bundlesEmptyTitle": "Henüz paket yok",
+  "bundlesEmptySubtitle": "Sık birlikte satılan ürünleri paketle, tekliflere tek dokunuşla ekle.",
+  "bundlesEmptyAction": "İlk paketi oluştur",
+  "bundlesErrorFallback": "Hata",
+  "@bundlesErrorFallback": {
+    "description": "Hata metni gelmezse gosterilir"
+  },
+  "bundlesPagerNoun": "paket",
+  "@bundlesPagerNoun": {
+    "description": "Sayfalayici sayisinin arkasindaki isim"
+  },
+  "bundlesActivateBlockedTitle": "Paket aktifleştirilemez",
+  "bundlesActivateBlockedMessage": "Pakette pasif ürün var: {products}.\n\nPaketi aktifleştirmek için önce bu ürünü paketten çıkarın ya da ürünü yeniden aktifleştirin.",
+  "@bundlesActivateBlockedMessage": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesEditBundle": "Paketi düzenle",
+  "bundlesActivateConfirmTitle": "Paket aktifleştirilsin mi?",
+  "bundlesPassivateConfirmTitle": "Paket pasife alınsın mı?",
+  "bundlesActivateConfirmMessage": "Paket yeniden teklif oluştururken listelenir.",
+  "bundlesPassivateConfirmMessage": "Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği teklifler etkilenmez; \"Aktifleştir\" ile yeniden açabilirsin.",
+  "bundlesActivateAction": "Aktifleştir",
+  "bundlesPassivateAction": "Pasife al",
+  "bundlesActivatedSnack": "Paket aktifleştirildi",
+  "bundlesPassivatedSnack": "Paket pasife alındı",
+  "bundlesEditButton": "Düzenle",
+  "bundlesDetailFallbackTitle": "Paket",
+  "@bundlesDetailFallbackTitle": {
+    "description": "Paket adi yokken baslik"
+  },
+  "bundlesStatusActive": "Aktif",
+  "@bundlesStatusActive": {
+    "description": "Aktif paket etiketi"
+  },
+  "bundlesPassiveProductsWarning": "Pakette pasif ürün var: {products}. Paket bu ürün çıkarılana kadar pasif kalır.",
+  "@bundlesPassiveProductsWarning": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFxFailedDetail": "Kurlar yüklenemedi ({error}); liste toplamı çevrilmeden hesaplandı.",
+  "@bundlesFxFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesDescription": "Açıklama",
+  "bundlesPriceTitle": "Fiyat",
+  "bundlesListTotal": "Liste toplamı",
+  "bundlesDiscount": "Paket indirimi",
+  "bundlesOverListDiff": "Liste üzeri fark",
+  "bundlesPrice": "Paket fiyatı",
+  "bundlesVatExcluded": "KDV hariç",
+  "bundlesContents": "Paket içeriği",
+  "bundlesNoComponents": "Bileşen yok",
+  "bundlesCategoryLineHint": "Ort. {price} / {unit} · ürün teslimatta seçilir",
+  "@bundlesCategoryLineHint": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormVatRateAvg": "ort. %{rate}",
+  "@bundlesFormVatRateAvg": {
+    "description": "Bilesenlerin KDV oranlari farkliysa ortalama oran",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormLineRemoved": "{name} paketten çıkarıldı",
+  "@bundlesFormLineRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormQtyPositive": "Miktar sıfırdan büyük olmalı",
+  "bundlesFormQty": "Miktar",
+  "bundlesFormQtyOk": "Tamam",
+  "@bundlesFormQtyOk": {
+    "description": "Miktar diyalogunu onaylar"
+  },
+  "bundlesFormNegativePrice": "Paket fiyatı negatif olamaz",
+  "bundlesFormUpdatedSnack": "Paket güncellendi",
+  "bundlesFormCreatedSnack": "Paket oluşturuldu",
+  "bundlesFormBack": "Geri",
+  "bundlesFormInfoSection": "Paket bilgileri",
+  "bundlesFormName": "Paket adı",
+  "bundlesFormNameHint": "Örn. Başlangıç Seti",
+  "bundlesFormCode": "Paket kodu",
+  "bundlesFormCodeHint": "İsteğe bağlı, örn. SET-01",
+  "bundlesFormDescriptionHint": "Ekip içi not (teklifte görünmez)",
+  "bundlesFormContentsCount": "Paket içeriği · {count}",
+  "@bundlesFormContentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesFormAddProductShort": "Ürün",
+  "@bundlesFormAddProductShort": {
+    "description": "Pakete urun ekleme dugmesi"
+  },
+  "bundlesFormAddCategory": "Kategori ekle (ör. 50 Abutment, ürün teslimatta seçilir)",
+  "bundlesFormLinesRequired": "Pakete en az bir ürün ya da kategori ekle",
+  "bundlesFormFxFailed": "Kurlar yüklenemedi ({error}); {currencies} fiyatları çevrilmeden toplandı.",
+  "@bundlesFormFxFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "currencies": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormFxMissing": "{currencies} kuru bulunamadı; bu ürünlerin fiyatı çevrilmeden toplandı.",
+  "@bundlesFormFxMissing": {
+    "placeholders": {
+      "currencies": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormEmptyLinesHint": "Ara, barkod okut ya da listeden birden fazla ürün seç",
+  "bundlesFormCategoryLine": "Ort. {price} / {unit} · {count} ürün",
+  "@bundlesFormCategoryLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormRemoveLine": "Paketten çıkar",
+  "bundlesFormDecrease": "Azalt",
+  "bundlesFormIncrease": "Artır",
+  "bundlesFormModeAmount": "Tutar gir",
+  "bundlesFormModePercent": "İndirim %",
+  "bundlesFormPriceHint": "0,00 {currency}",
+  "@bundlesFormPriceHint": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormListPrice": "Liste fiyatı",
+  "bundlesFormVatIncluded": "KDV dahil ({rate})",
+  "@bundlesFormVatIncluded": {
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "example": "%20"
+      }
+    }
+  },
+  "bundlesFormEmptyPriceNote": "Tutar boş: paket liste toplamından satılır.",
+  "bundlesFormActiveHint": "Pasif paketler teklife eklenirken listelenmez",
+  "bundlesFormPassiveProducts": "Pakette pasif ürün var ({products}); çıkarılana kadar paket pasif kalır",
+  "@bundlesFormPassiveProducts": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormFooterPrice": "Paket fiyatı (KDV hariç)"
+}

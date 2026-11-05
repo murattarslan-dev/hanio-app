@@ -7,6 +7,7 @@ import 'package:hanio_app/features/payments/logic/payment_rules.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
 import 'package:hanio_app/features/payments/presentation/widgets/pos_rates_card.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 const _rates = [
@@ -23,8 +24,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
     GoRoute(path: '/x', builder: (_, __) => Scaffold(body: page)),
     GoRoute(path: '/home/m/payments', builder: (_, __) => const Text('LISTE')),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -102,7 +107,7 @@ void main() {
             'commission_amount': 52,
             'value_date': '2026-11-29T00:00:00Z',
           }),
-          '3 taksit · komisyon %5,2 (52,00 TRY) · hesaba geçiş 2026-11-29');
+          '3 taksit · komisyon %5,2 (52,00 TRY) · hesaba geçiş 29.11.2026');
       expect(cardTermsText({}), '');
     });
   });

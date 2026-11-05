@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
-import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
-import '../../warehouses/warehouses_module.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../data/stock_repository.dart';
+import '../logic/stock_lots.dart';
+import '../../../l10n/l10n.dart';
 
-const _typeLabels = {
-  'in': 'Giris',
-  'out': 'Cikis',
-  'transfer': 'Transfer',
-  'adjustment': 'Duzeltme'
-};
+/// Sayfa basina hareket (sunucuda sayfalanir: GET /stock-movements?page=).
+const _pageSize = 50;
+
 const _typeIcons = {
   'in': Icons.south_west,
   'out': Icons.north_east,
@@ -43,6 +42,8 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   Map<String, String> _warehouses = const {};
   Map<String, String> _users = const {};
   String _filter = '';
+  int _page = 1;
+  int _total = 0;
   bool _loading = true;
   String? _error;
 
@@ -52,28 +53,60 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  /// [silent]: veri varken (asagi cekip yenileme) listeyi spinner'a cevirmez.
+  Future<void> _load({bool silent = false, int? page}) async {
+    final pg = page ?? _page;
+    if (!silent || _items.isEmpty) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final results = await Future.wait([
-        _repo.movements(warehouseId: widget.warehouseId),
-        _repo.productNames(),
-        _repo.warehouseNames(),
-        _repo.userNames(),
+        _repo.movementsPage(
+            warehouseId: widget.warehouseId,
+            type: _filter,
+            page: pg,
+            limit: _pageSize),
+        if (_warehouses.isEmpty) _repo.warehouseNames(),
+        if (_users.isEmpty) _repo.userNames(),
       ]);
+      final res = results[0] as ({List<Map<String, dynamic>> items, int total});
+      var i = 1;
+      final warehouses = _warehouses.isEmpty
+          ? results[i++] as Map<String, String>
+          : _warehouses;
+      final users =
+          _users.isEmpty ? results[i++] as Map<String, String> : _users;
+      // Urun adi yanitta (product_name) gelir; eski API icin eksikleri oku.
+      final missing = {
+        for (final m in res.items)
+          if ((m['product_name'] ?? '').toString().isEmpty &&
+              !_products.containsKey((m['product_id'] ?? '').toString()))
+            (m['product_id'] ?? '').toString(),
+      };
+      final products = missing.isEmpty
+          ? _products
+          : {..._products, ...await _repo.productNames(need: missing)};
       if (!mounted) return;
       setState(() {
-        _items = results[0] as List<Map<String, dynamic>>;
-        _products = results[1] as Map<String, String>;
-        _warehouses = results[2] as Map<String, String>;
-        _users = results[3] as Map<String, String>;
+        _items = res.items;
+        _total = res.total;
+        _products = products;
+        _warehouses = warehouses;
+        _users = users;
         _loading = false;
+        _error = null;
+        _page = pg;
       });
     } catch (e) {
       if (!mounted) return;
+      if (silent && _items.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+        return;
+      }
       setState(() {
         _error = apiErrorMessage(e);
         _loading = false;
@@ -81,20 +114,14 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     }
   }
 
-  List<Map<String, dynamic>> get _filtered => _filter.isEmpty
-      ? _items
-      : _items.where((m) => m['type'] == _filter).toList();
-
-  int _countOf(String key) => key.isEmpty
-      ? _items.length
-      : _items.where((m) => m['type'] == key).length;
+  void _setFilter(String v) {
+    setState(() => _filter = v);
+    _load(page: 1);
+  }
 
   String _wh(dynamic id) => _warehouses[(id ?? '').toString()] ?? '-';
 
-  String _dt(dynamic v) {
-    final s = (v ?? '').toString().replaceFirst('T', ' ');
-    return s.length >= 16 ? s.substring(0, 16) : s;
-  }
+  String _dt(dynamic v) => dateTimeText(v);
 
   _MoveTone _tone(String type, AppPalette p) {
     switch (type) {
@@ -113,101 +140,31 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final title = widget.warehouseId != null
-        ? 'Hareketler · ${_warehouses[widget.warehouseId] ?? ''}'
-        : 'Depo Hareketleri';
-
-    final body = Column(children: [
-      _filters(p),
-      Expanded(child: _list(p)),
-    ]);
-
-    if (isWide(context)) {
-      return Column(children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-          decoration: BoxDecoration(
-            color: p.surface,
-            border: Border(bottom: BorderSide(color: p.line)),
-          ),
-          child: Row(children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => widget.warehouseId != null
-                  ? context.goWarehouseDetail('${widget.warehouseId}')
-                  : context.goWarehouses(),
-            ),
-            const SizedBox(width: 4),
-            Text(title,
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
-          ]),
-        ),
-        Expanded(child: body),
-      ]);
-    }
-    return Scaffold(
-      body: body,
+    final whName = _warehouses[widget.warehouseId];
+    return ShellTitle(
+      title: widget.warehouseId != null && whName != null
+          ? context.l10n.stockMovementsTitle(whName)
+          : null,
+      child: Scaffold(
+        body: Column(children: [
+          _filters(p),
+          Expanded(child: _list(p)),
+        ]),
+      ),
     );
   }
 
   Widget _filters(AppPalette p) {
-    final entries = [const MapEntry('', 'Tumu'), ..._typeLabels.entries];
-    return SizedBox(
-      height: 56,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-        itemCount: entries.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final e = entries[i];
-          final selected = _filter == e.key;
-          final count = _countOf(e.key);
-          return GestureDetector(
-            onTap: () => setState(() => _filter = e.key),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: selected ? p.primary : p.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: selected ? p.primary : p.line2),
-                boxShadow: selected ? null : p.shadowSm,
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(
-                  e.value,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? Colors.white : p.ink2,
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : p.surfaceAlt,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: selected ? Colors.white : p.ink3,
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          );
-        },
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: HanioFilterChips(
+        filters: [
+          HanioFilter('', context.l10n.stockFilterAll),
+          for (final e in stockMoveTypeLabels.entries)
+            HanioFilter(e.key, e.value),
+        ],
+        selected: _filter,
+        onSelect: _setFilter,
       ),
     );
   }
@@ -215,61 +172,44 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   Widget _list(AppPalette p) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.error_outline, color: p.danger, size: 30),
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: p.ink2)),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: _load, child: const Text('Tekrar dene')),
-        ]),
-      );
-    }
-    final items = _filtered;
-    if (items.isEmpty) {
       return RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 40, 16, 116),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 60, 16, 116),
+          children: [HanioError(message: _error, onRetry: _load)],
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _load(silent: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 116),
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: p.line2),
+            if (_filter.isNotEmpty)
+              HanioNoResults(
+                  title: context.l10n.stockMovementsNoResultsTitle,
+                  subtitle: context.l10n.stockMovementsNoResultsSubtitle,
+                  onClear: () => _setFilter(''))
+            else
+              HanioEmptyState(
+                icon: Icons.inbox_outlined,
+                title: context.l10n.stockMovementsEmptyTitle,
+                subtitle: context.l10n.stockMovementsEmptySubtitle,
               ),
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-              child: Column(children: [
-                Icon(Icons.inbox_outlined, color: p.ink3, size: 34),
-                const SizedBox(height: 10),
-                Text('Hareket yok',
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
-                const SizedBox(height: 4),
-                Text('Bu filtrede stok hareketi bulunmuyor.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: p.ink3)),
-              ]),
-            ),
           ],
         ),
       );
     }
+    final items = _items;
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(silent: true),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
-            child: Text('Stok Hareketleri',
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
-          ),
           Container(
             decoration: BoxDecoration(
               color: p.surface,
@@ -285,6 +225,13 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
               ],
             ),
           ),
+          HanioPager(
+            page: _page,
+            pageSize: _pageSize,
+            total: _total,
+            noun: context.l10n.stockMovementsPagerNoun,
+            onPage: (v) => _load(page: v, silent: true),
+          ),
         ],
       ),
     );
@@ -293,7 +240,11 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   Widget _moveRow(AppPalette p, Map<String, dynamic> m, {required bool last}) {
     final type = (m['type'] ?? '').toString();
     final tone = _tone(type, p);
-    final product = _products[(m['product_id'] ?? '').toString()] ?? 'Urun';
+    final pn = (m['product_name'] ?? '').toString();
+    final product = pn.isNotEmpty
+        ? pn
+        : _products[(m['product_id'] ?? '').toString()] ??
+            context.l10n.stockProductFallback;
     final user = _users[(m['user_id'] ?? '').toString()] ?? '';
     final where = type == 'transfer'
         ? '${_wh(m['from_warehouse_id'])} → ${_wh(m['to_warehouse_id'])}'
@@ -302,7 +253,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     final sign = type == 'in' ? '+' : (type == 'out' ? '-' : '');
 
     final sub = [
-      '${_typeLabels[type] ?? type}  ·  $where',
+      '${stockMoveLabel(m)}  ·  $where',
       if (user.isNotEmpty) user,
       if (note.isNotEmpty) note,
     ].where((e) => e.isNotEmpty).join('  ·  ');
@@ -334,17 +285,15 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
                   product,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface),
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w800, color: p.onSurface),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   sub,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: p.ink3),
+                  style: context.type.caption,
                 ),
               ],
             ),
@@ -355,13 +304,13 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
             children: [
               Text(
                 '$sign${qty(m['quantity'])}',
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: tone.ink),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w800, color: tone.ink),
               ),
               const SizedBox(height: 2),
               Text(
-                _dt(m['created_at']),
-                style: TextStyle(fontSize: 11, color: p.ink3),
+                _dt(m['occurred_at'] ?? m['created_at']),
+                style: context.type.micro.copyWith(fontWeight: FontWeight.w400),
               ),
             ],
           ),

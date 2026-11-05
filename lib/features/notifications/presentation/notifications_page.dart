@@ -6,6 +6,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/shell/hub_inset.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../data/notification_item.dart';
 import '../data/notification_repository.dart';
 import '../logic/notification_labels.dart';
@@ -13,6 +14,7 @@ import '../logic/notification_target.dart';
 import '../logic/notifications_cubit.dart';
 import '../logic/unread_badge_cubit.dart';
 import '../notifications_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Bildirim kutusu: yeniden eskiye, okunmamislar vurgulu. Kayda dokununca
 /// okundu yapilir ve hedef (orn. teklif detayi) acilir.
@@ -33,13 +35,20 @@ class NotificationsPage extends StatelessWidget {
                 ? const _WebView()
                 : ShellAppBarActions(
                     actions: () => [
-                      IconButton(
-                        tooltip: 'Tümünü okundu işaretle',
-                        onPressed: () => _markAll(context),
-                        icon: const Icon(Icons.done_all),
+                      // Kabuk appbar'i baska bir agacta cizer: cubit acikca
+                      // verilir; okunmamis yoksa dugme pasif.
+                      BlocBuilder<NotificationsCubit, NotificationsState>(
+                        bloc: context.read<NotificationsCubit>(),
+                        buildWhen: (a, b) => a.unread != b.unread,
+                        builder: (_, s) => IconButton(
+                          tooltip: context.l10n.notificationsMarkAllRead,
+                          onPressed:
+                              s.unread == 0 ? null : () => _markAll(context),
+                          icon: const Icon(Icons.done_all),
+                        ),
                       ),
                       IconButton(
-                        tooltip: 'Bildirim tercihleri',
+                        tooltip: context.l10n.notificationsPrefsTooltip,
                         onPressed: () => context.goNotificationPrefs(),
                         icon: const Icon(Icons.tune),
                       ),
@@ -74,25 +83,31 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Bildirimler', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.notificationsTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<NotificationsCubit, NotificationsState>(
             buildWhen: (a, b) => a.unread != b.unread,
             builder: (_, s) => Text(
-                s.unread > 0 ? '· ${s.unread} okunmamış' : '',
-                style: TextStyle(color: p.ink3, fontSize: 12)),
+                s.unread > 0
+                    ? context.l10n.notificationsUnreadCount(s.unread)
+                    : '',
+                style: context.type.caption),
           ),
           const Spacer(),
           OutlinedButton.icon(
             onPressed: () => context.goNotificationPrefs(),
             icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Tercihler'),
+            label: Text(context.l10n.notificationsPrefsButton),
           ),
           const SizedBox(width: 8),
-          FilledButton.icon(
-            onPressed: () => _markAll(context),
-            icon: const Icon(Icons.done_all, size: 18),
-            label: const Text('Tümünü okundu işaretle'),
+          BlocBuilder<NotificationsCubit, NotificationsState>(
+            buildWhen: (a, b) => a.unread != b.unread,
+            builder: (_, s) => FilledButton.icon(
+              onPressed: s.unread == 0 ? null : () => _markAll(context),
+              icon: const Icon(Icons.done_all, size: 18),
+              label: Text(context.l10n.notificationsMarkAllRead),
+            ),
           ),
         ]),
       ),
@@ -113,33 +128,33 @@ class _List extends StatelessWidget {
         if (s.status == NotificationsStatus.loading && s.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        // Hata ve bos durumda da asagi cekip yenilenebilir.
+        Widget scrollable(Widget child) => RefreshIndicator(
+              onRefresh: () => context.read<NotificationsCubit>().load(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16, 48, 16, bottom),
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: child,
+                    ),
+                  ),
+                ],
+              ),
+            );
         if (s.status == NotificationsStatus.error && s.items.isEmpty) {
-          return Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.error_outline, color: p.danger, size: 34),
-              const SizedBox(height: 10),
-              Text(s.error ?? 'Hata', style: TextStyle(color: p.ink2)),
-              const SizedBox(height: 12),
-              FilledButton(
-                  onPressed: () => context.read<NotificationsCubit>().load(),
-                  child: const Text('Tekrar dene')),
-            ]),
-          );
+          return scrollable(HanioError(
+              message: s.error ?? context.l10n.notificationsLoadError,
+              onRetry: () => context.read<NotificationsCubit>().load()));
         }
         if (s.items.isEmpty) {
-          return Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.notifications_none, color: p.ink3, size: 40),
-              const SizedBox(height: 10),
-              Text('Henüz bildirim yok',
-                  style: TextStyle(color: p.ink2, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(
-                  'Teklif imzaları ve hafta içi 10:00 günlük rapor burada görünür.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.ink3, fontSize: 12.5)),
-            ]),
-          );
+          return scrollable(HanioEmptyState(
+            icon: Icons.notifications_none,
+            title: context.l10n.notificationsEmptyTitle,
+            subtitle: context.l10n.notificationsEmptySubtitle,
+          ));
         }
         final now = DateTime.now();
         return RefreshIndicator(
@@ -157,6 +172,29 @@ class _List extends StatelessWidget {
               itemCount: s.items.length + (s.hasMore ? 1 : 0),
               itemBuilder: (context, i) {
                 if (i >= s.items.length) {
+                  if (s.loadMoreError != null) {
+                    return Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.error_outline,
+                                size: 18, color: p.danger),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                  context.l10n.notificationsLoadMoreError(
+                                      '${s.loadMoreError}'),
+                                  style: context.type.bodySm),
+                            ),
+                            TextButton(
+                                onPressed: () => context
+                                    .read<NotificationsCubit>()
+                                    .loadMore(retry: true),
+                                child: Text(context.l10n.commonRetry)),
+                          ]),
+                    );
+                  }
                   return const Padding(
                     padding: EdgeInsets.all(16),
                     child: Center(
@@ -233,21 +271,18 @@ class _Tile extends StatelessWidget {
                           child: Text(item.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: p.onSurface,
+                              style: context.type.button.copyWith(
                                   fontWeight: unread
                                       ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  fontSize: 14.5)),
+                                      : FontWeight.w600)),
                         ),
                         const SizedBox(width: 8),
                         Text(notificationTimeLabel(item.createdAt, now),
-                            style: TextStyle(color: p.ink3, fontSize: 12)),
+                            style: context.type.caption),
                       ]),
                       const SizedBox(height: 4),
                       Text(item.body,
-                          style: TextStyle(
-                              color: p.ink2, fontSize: 13.5, height: 1.35)),
+                          style: context.type.bodySm.copyWith(height: 1.35)),
                     ]),
               ),
               if (unread) ...[

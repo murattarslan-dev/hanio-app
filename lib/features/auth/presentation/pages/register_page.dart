@@ -7,6 +7,7 @@ import '../../data/auth_repository.dart';
 import '../../logic/login_cubit.dart';
 import 'register_page_mobile.dart';
 import 'register_page_web.dart';
+import '../../../../l10n/l10n.dart';
 
 class RegisterPage extends StatelessWidget {
   const RegisterPage({super.key});
@@ -22,7 +23,9 @@ class RegisterPage extends StatelessWidget {
           } else if (state.status == LoginStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.error ?? 'Hata')));
+              ..showSnackBar(SnackBar(
+                  content:
+                      Text(state.error ?? context.l10n.commonGenericError)));
           }
         },
         child: const ResponsiveLayout(

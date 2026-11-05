@@ -13,6 +13,9 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # gen-l10n ciktisi (lib/l10n) intl'i dogrudan kullanir; surum
+  # flutter_localizations'in sabitledigi surumdur.
+  intl: any
   cupertino_icons: ^1.0.8
   flutter_bloc: ^9.1.1
   bloc: ^9.2.1
@@ -63,11 +66,17 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Kullanici metinleri lib/l10n/app_tr.arb'de (l10n.yaml); pub get ile uretilir.
+  generate: true
   assets:
     - assets/hanio_logo.svg
     - assets/textures/hay.png
     - assets/textures/hay_dark.png
     - assets/onboarding/
+    # PDF yazi tipi (Noto Sans, OFL; Latin alt kumesi ~100 KB): PDF cevrimdisi da
+    # Turkce harflerle uretilsin diye pakete gomulu (eskiden her seferinde agdan).
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
 
 # Ikon uretimi: once SVG'leri PNG'ye cevir (asagidaki Docker komutu), sonra:
 #   dart run flutter_launcher_icons

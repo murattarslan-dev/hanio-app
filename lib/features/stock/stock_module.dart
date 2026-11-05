@@ -22,7 +22,9 @@ export 'logic/stock_lots.dart'
         dayParam,
         daysLeft,
         isExpired,
-        stockReasonLabels;
+        stockReasonLabels,
+        stockMoveTypeLabels,
+        stockMoveLabel;
 export 'presentation/widgets/expiry_chip.dart' show ExpiryChip, LotChip;
 export 'presentation/widgets/lots_sheet.dart' show showLotsSheet;
 
@@ -33,6 +35,8 @@ class StockRoutes {
       ? '/home/stock-movements?warehouse_id=$warehouseId'
       : '/home/stock-movements';
   static const receipts = '/home/stock-receipts';
+  static String receiptsFor({String? warehouseId}) =>
+      warehouseId != null ? '$receipts?warehouse_id=$warehouseId' : receipts;
   static const receiptCreate = '/home/stock-receipts/new';
   static const expiringAll = '/home/stock-expiring';
   static String newReceipt({String? warehouseId}) => warehouseId != null
@@ -57,8 +61,11 @@ List<RouteBase> stockRoutes() => [
       ),
       GoRoute(
         path: 'stock-receipts',
-        pageBuilder: (_, s) =>
-            fadePage(s, const ReceiptsListPage(), key: 'stock-receipts'),
+        pageBuilder: (_, s) {
+          final wh = s.uri.queryParameters['warehouse_id'];
+          return fadePage(s, ReceiptsListPage(warehouseId: wh),
+              key: 'stock-receipts-${wh ?? 'all'}');
+        },
         routes: [
           // Sabit alt rota ':id'den ONCE.
           GoRoute(
@@ -103,7 +110,8 @@ List<RouteBase> stockRoutes() => [
 extension StockNav on BuildContext {
   void goStockMovements({String? warehouseId}) =>
       go(StockRoutes.movements(warehouseId: warehouseId));
-  void goStockReceipts() => go(StockRoutes.receipts);
+  void goStockReceipts({String? warehouseId}) =>
+      go(StockRoutes.receiptsFor(warehouseId: warehouseId));
   void goNewStockReceipt({String? warehouseId}) =>
       go(StockRoutes.newReceipt(warehouseId: warehouseId));
   void goStockReceiptDetail(String id) => go(StockRoutes.receipt(id));

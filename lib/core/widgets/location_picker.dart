@@ -3,6 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../l10n/l10n.dart';
+import '../theme/app_theme.dart';
+
 const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const _fallback = LatLng(39.925533, 32.866287); // Ankara (Turkiye merkezi)
 
@@ -21,23 +24,26 @@ class LocationPickerField extends StatelessWidget {
     required this.lat,
     required this.lng,
     required this.onChanged,
-    this.label = 'Konum',
+    this.label,
     this.enabled = true,
   });
 
   final double? lat;
   final double? lng;
   final void Function(double? lat, double? lng) onChanged;
-  final String label;
+
+  /// Bos ise "Konum".
+  final String? label;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final has = lat != null && lng != null;
+    final l = context.l10n;
     return InputDecorator(
       decoration: InputDecoration(
-        labelText: label,
+        labelText: label ?? l.coreLocationLabel,
         border: const OutlineInputBorder(),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
@@ -50,13 +56,13 @@ class LocationPickerField extends StatelessWidget {
             child: Text(
               has
                   ? '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}'
-                  : 'Secilmedi',
+                  : l.coreLocationNotSet,
               style: TextStyle(color: has ? null : scheme.outline),
             ),
           ),
           if (has && enabled)
             IconButton(
-              tooltip: 'Kaldir',
+              tooltip: l.coreLocationRemove,
               icon: const Icon(Icons.close, size: 18),
               onPressed: () => onChanged(null, null),
             ),
@@ -73,7 +79,7 @@ class LocationPickerField extends StatelessWidget {
                   }
                 : null,
             icon: const Icon(Icons.map_outlined, size: 18),
-            label: Text(has ? 'Degistir' : 'Haritadan sec'),
+            label: Text(has ? l.coreLocationChange : l.coreLocationPick),
           ),
         ],
       ),
@@ -113,8 +119,8 @@ class LocationPreview extends StatelessWidget {
                 point: point,
                 width: 40,
                 height: 40,
-                child: const Icon(Icons.location_on,
-                    color: Color(0xFFDC2626), size: 36),
+                child: Icon(Icons.location_on,
+                    color: context.palette.danger, size: 36),
               ),
             ]),
           ],
@@ -147,10 +153,11 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _useMyLocation() async {
+    final l = context.l10n;
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        _snack('Konum servisi kapali');
+        _snack(l.coreLocationServiceOff);
         return;
       }
       var perm = await Geolocator.checkPermission();
@@ -159,7 +166,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
       }
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
-        _snack('Konum izni verilmedi');
+        _snack(l.coreLocationPermissionDenied);
         return;
       }
       final pos = await Geolocator.getCurrentPosition();
@@ -167,7 +174,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
       setState(() => _selected = here);
       _map.move(here, 16);
     } catch (e) {
-      _snack('Konum alinamadi');
+      _snack(l.coreLocationFailed);
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -176,6 +183,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final l = context.l10n;
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -187,9 +195,10 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(children: [
                 Expanded(
-                    child: Text('Konum sec',
+                    child: Text(l.coreLocationDialogTitle,
                         style: Theme.of(context).textTheme.titleLarge)),
                 IconButton(
+                    tooltip: l.commonClose,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context)),
               ]),
@@ -212,8 +221,8 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                         point: _selected,
                         width: 44,
                         height: 44,
-                        child: const Icon(Icons.location_on,
-                            color: Color(0xFFDC2626), size: 40),
+                        child: Icon(Icons.location_on,
+                            color: context.palette.danger, size: 40),
                       ),
                     ]),
                   ],
@@ -223,6 +232,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                   bottom: 12,
                   child: FloatingActionButton.small(
                     heroTag: 'loc-me',
+                    tooltip: l.coreLocationUseMine,
                     onPressed: _locating ? null : _useMyLocation,
                     child: _locating
                         ? const SizedBox(
@@ -247,7 +257,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(context, _selected),
                   icon: const Icon(Icons.check),
-                  label: const Text('Sec'),
+                  label: Text(l.coreLocationSelect),
                 ),
               ]),
             ),

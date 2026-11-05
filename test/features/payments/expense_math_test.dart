@@ -189,7 +189,7 @@ void main() {
     expect(late.label, startsWith('Gecikti'));
     expect(vatPeriodStatus(p(paid: 48776.02), today).tone, VatTone.paid);
     expect(vatPeriodStatus(p(payable: 0, carry: 1500), today).label,
-        'Sonraki aya devreden 1.500,00');
+        'Sonraki aya devreden 1.500,00 TRY');
     expect(vatPeriodStatus(p(payable: 0), today).label, 'Ödenecek KDV yok');
     expect(vatPeriodStatus(p(closed: false), today).tone, VatTone.open);
   });

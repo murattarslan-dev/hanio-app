@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../di/locator.dart';
 import '../network/api_error.dart';
 import '../network/dio_client.dart';
@@ -29,7 +30,8 @@ class ImportExportMenu extends StatelessWidget {
       ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _download(BuildContext context, String path, String name) async {
-    _snack(context, 'İndiriliyor…');
+    final l = context.l10n;
+    _snack(context, l.coreImportDownloading);
     try {
       final resp = await _dio.get(path,
           options: Options(responseType: ResponseType.bytes));
@@ -39,13 +41,16 @@ class ImportExportMenu extends StatelessWidget {
           bytes: bytes,
           fileExtension: 'xlsx',
           mimeType: MimeType.other);
-      if (context.mounted) _snack(context, 'İndirildi: $name.xlsx');
+      if (context.mounted) {
+        _snack(context, l.coreImportDownloaded('$name.xlsx'));
+      }
     } catch (e) {
       if (context.mounted) _snack(context, apiErrorMessage(e));
     }
   }
 
   Future<void> _import(BuildContext context) async {
+    final l = context.l10n;
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['xlsx'],
@@ -55,10 +60,10 @@ class ImportExportMenu extends StatelessWidget {
     final file = picked.files.first;
     final bytes = file.bytes;
     if (bytes == null) {
-      if (context.mounted) _snack(context, 'Dosya okunamadı');
+      if (context.mounted) _snack(context, l.coreImportReadFailed);
       return;
     }
-    if (context.mounted) _snack(context, 'Yükleniyor…');
+    if (context.mounted) _snack(context, l.coreImportUploading);
     try {
       final form = FormData.fromMap({
         'file': MultipartFile.fromBytes(bytes, filename: file.name),
@@ -66,7 +71,7 @@ class ImportExportMenu extends StatelessWidget {
       final resp = await _dio.post('$basePath/import', data: form);
       final n = resp.data['data']?['imported'] ?? 0;
       if (context.mounted) {
-        _snack(context, '$n kayıt içe aktarıldı');
+        _snack(context, l.coreImportDone(n is num ? n.toInt() : 0));
         onImported();
       }
     } catch (e) {
@@ -76,8 +81,9 @@ class ImportExportMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return PopupMenuButton<String>(
-      tooltip: 'İçe / Dışa aktar',
+      tooltip: l.coreImportMenuTooltip,
       icon: const Icon(Icons.import_export),
       onSelected: (v) {
         switch (v) {
@@ -90,26 +96,26 @@ class ImportExportMenu extends StatelessWidget {
             _import(context);
         }
       },
-      itemBuilder: (_) => const [
+      itemBuilder: (_) => [
         PopupMenuItem(
             value: 'template',
             child: ListTile(
-                leading: Icon(Icons.description_outlined),
-                title: Text('Şablon indir'),
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l.coreImportTemplate),
                 dense: true,
                 contentPadding: EdgeInsets.zero)),
         PopupMenuItem(
             value: 'export',
             child: ListTile(
-                leading: Icon(Icons.download_outlined),
-                title: Text('Dışa aktar (Excel)'),
+                leading: const Icon(Icons.download_outlined),
+                title: Text(l.coreImportExport),
                 dense: true,
                 contentPadding: EdgeInsets.zero)),
         PopupMenuItem(
             value: 'import',
             child: ListTile(
-                leading: Icon(Icons.upload_file_outlined),
-                title: Text('İçe aktar (Excel)'),
+                leading: const Icon(Icons.upload_file_outlined),
+                title: Text(l.coreImportImport),
                 dense: true,
                 contentPadding: EdgeInsets.zero)),
       ],

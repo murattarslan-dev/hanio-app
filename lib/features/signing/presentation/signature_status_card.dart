@@ -8,6 +8,8 @@ import '../../../core/network/file_links.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../l10n/l10n.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
 import '../logic/signing_status.dart';
@@ -38,6 +40,7 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   Map<String, dynamic>? _req;
   bool _loading = true;
   bool _busy = false;
+  String? _loadError;
 
   String get _orderId => '${widget.order['id']}';
 
@@ -55,11 +58,19 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   }
 
   Future<void> _load() async {
+    if (_loadError != null && mounted) {
+      setState(() {
+        _loadError = null;
+        _loading = true;
+      });
+    }
     try {
       final rows = await _repo.requests(_orderId);
       if (mounted) setState(() => _req = currentSignatureRequest(rows));
-    } catch (_) {
-      // Kart sessizce gizlenir; detay sayfasi calismaya devam eder.
+    } catch (e) {
+      // Kart gizlenmez: imza durumu (ve islak imza yukleme) gorunmezse
+      // kullanici teklifin beklemede oldugunu anlamaz. Hata + tekrar dene.
+      if (mounted) setState(() => _loadError = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -79,11 +90,19 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     }
   }
 
-  Future<void> _cancel() => _run(() async {
-        await _repo.cancel(_orderId, '${_req!['id']}');
-        _snack('İmza linki iptal edildi');
-        await _load();
-      });
+  Future<void> _cancel() async {
+    final l = context.l10n;
+    final ok = await confirmAction(context,
+        title: l.signingCardCancelTitle,
+        message: l.signingCardCancelMessage,
+        confirmLabel: l.signingCardCancelLink);
+    if (!ok || !mounted) return;
+    await _run(() async {
+      await _repo.cancel(_orderId, '${_req!['id']}');
+      _snack(l.signingCardLinkCancelled);
+      await _load();
+    });
+  }
 
   Future<void> _sharePdf() => _run(() async {
         final doc = SignDocument(_req!);
@@ -96,6 +115,7 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   }
 
   Future<void> _upload() async {
+    final l = context.l10n;
     final src = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -105,17 +125,17 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: const Text('PDF seç'),
+            title: Text(l.signingCardPickPdf),
             onTap: () => Navigator.pop(ctx, 'pdf'),
           ),
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Fotoğraf çek'),
+            title: Text(l.signingCardTakePhoto),
             onTap: () => Navigator.pop(ctx, 'camera'),
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Galeriden seç'),
+            title: Text(l.signingCardPickGallery),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
           const SizedBox(height: 8),
@@ -144,12 +164,21 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
         }
       }
     } catch (_) {
-      return _snack('Dosya seçilemedi');
+      return _snack(l.signingCardFilePickFailed);
     }
     if (bytes == null) return;
     if (bytes.length > _maxUploadBytes) {
-      return _snack('Dosya en fazla 15 MB olabilir');
+      return _snack(l.signingCardFileTooLarge);
     }
+    if (!mounted) return;
+    // Yukleme teklifi kesin olarak onaylar (cari/odeme plani baslar).
+    final ok = await confirmAction(context,
+        title: l.signingCardConfirmTitle,
+        message: l.signingCardConfirmMessage(
+            name.isEmpty ? l.signingCardSelectedFile : name),
+        confirmLabel: l.signingCardUploadConfirm,
+        destructive: false);
+    if (!ok) return;
     final lower = name.toLowerCase();
     final mime = lower.endsWith('.pdf')
         ? 'application/pdf'
@@ -160,7 +189,7 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     await _run(() async {
       await _repo.uploadSigned(_orderId, '${_req!['id']}', data,
           name.isEmpty ? 'imzali-belge.jpg' : name, mime);
-      _snack('İmzalı belge yüklendi, teklif onaylandı');
+      _snack(l.signingCardUploaded);
       await _load();
       widget.onChanged();
     });
@@ -169,8 +198,10 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   @override
   Widget build(BuildContext context) {
     final r = _req;
-    if (_loading || r == null) return const SizedBox.shrink();
     final p = context.palette;
+    final l = context.l10n;
+    if (_loadError != null) return _errorCard(p);
+    if (_loading || r == null) return const SizedBox.shrink();
     final status = r['status'];
     final link = r['method'] == 'link';
     final draft = widget.order['status'] == 'draft';
@@ -186,18 +217,22 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
       if (link && (r['recipient_email'] ?? '').toString().isNotEmpty)
         '${(r['recipient_name'] ?? '').toString().isEmpty ? '' : '${r['recipient_name']} · '}${r['recipient_email']}',
       if (link && r['sent_at'] != null)
-        'Gönderildi: ${trDateTime(r['sent_at'])}',
+        l.signingCardSent(trDateTime(r['sent_at'])),
       if (r['viewed_at'] != null && status != 'signed')
-        'Açıldı: ${trDateTime(r['viewed_at'])}',
+        l.signingCardViewed(trDateTime(r['viewed_at'])),
       if (status == 'signed')
         link
-            ? 'İmzalayan: ${r['signer_name'] ?? ''} · ${trDateTime(r['signed_at'])}'
-            : 'Yüklendi: ${trDateTime(r['signed_at'])}${(r['file_name'] ?? '').toString().isEmpty ? '' : ' · ${r['file_name']}'}',
+            ? l.signingCardSignedBy(
+                '${r['signer_name'] ?? ''}', trDateTime(r['signed_at']))
+            : l.signingCardUploadedAt(
+                trDateTime(r['signed_at']),
+                (r['file_name'] ?? '').toString().isEmpty
+                    ? ''
+                    : ' · ${r['file_name']}'),
       if (status == 'declined' &&
           (r['decline_reason'] ?? '').toString().trim().isNotEmpty)
-        'Gerekçe: ${r['decline_reason']}',
-      if (status == 'pending' && !link)
-        'İki tarafın imzaladığı belgeyi yükleyince teklif onaylanır.',
+        l.signingCardReason('${r['decline_reason']}'),
+      if (status == 'pending' && !link) l.signingCardWetHint,
     ];
 
     final actions = <Widget>[
@@ -205,37 +240,37 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
         FilledButton.tonalIcon(
           onPressed: _busy ? null : _sharePdf,
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-          label: const Text('İmzalı PDF'),
+          label: Text(l.signingCardSignedPdf),
         ),
       if (status == 'signed' && !link)
         FilledButton.tonalIcon(
           onPressed: _openUploaded,
           icon: const Icon(Icons.open_in_new, size: 18),
-          label: const Text('Yüklenen belge'),
+          label: Text(l.signingCardUploadedFile),
         ),
       if (signatureOpen(r) && !link) ...[
         FilledButton.icon(
           onPressed: _busy ? null : _upload,
           icon: const Icon(Icons.upload_file, size: 18),
-          label: const Text('İmzalı belgeyi yükle'),
+          label: Text(l.signingCardUploadSigned),
         ),
         OutlinedButton.icon(
           onPressed: _busy ? null : _sharePdf,
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-          label: const Text('PDF'),
+          label: Text(l.signingCardPdf),
         ),
       ],
       if (signatureOpen(r) && link)
         OutlinedButton.icon(
           onPressed: _busy ? null : _cancel,
           icon: const Icon(Icons.link_off, size: 18),
-          label: const Text('Linki iptal et'),
+          label: Text(l.signingCardCancelLink),
         ),
       if (draft && !signatureOpen(r) && widget.onResend != null)
         OutlinedButton.icon(
           onPressed: widget.onResend,
           icon: const Icon(Icons.refresh, size: 18),
-          label: const Text('Yeniden gönder'),
+          label: Text(l.signingCardResend),
         ),
     ];
 
@@ -261,17 +296,10 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(link ? 'UZAKTAN İMZA' : 'ISLAK İMZA',
-                  style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .6,
-                      color: p.ink3)),
-              Text(signatureStatusLabel(r),
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+              Text(link ? l.signingCardRemote : l.signingCardWet,
+                  style: context.type.micro.copyWith(
+                      fontWeight: FontWeight.w800, letterSpacing: .6)),
+              Text(signatureStatusLabel(r), style: context.type.title),
             ]),
           ),
           if (_busy)
@@ -282,12 +310,12 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
         ]),
         if (lines.isNotEmpty) ...[
           const SizedBox(height: 10),
-          for (final l in lines)
+          for (final line in lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: Text(l,
-                  style:
-                      TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+              child: Text(line,
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, height: 1.35)),
             ),
         ],
         if (actions.isNotEmpty) ...[
@@ -297,4 +325,24 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
       ]),
     );
   }
+
+  Widget _errorCard(AppPalette p) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.line),
+        ),
+        child: Row(children: [
+          Icon(Icons.error_outline, color: p.danger, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(context.l10n.signingCardLoadError('$_loadError'),
+                style:
+                    context.type.label.copyWith(fontWeight: FontWeight.w400)),
+          ),
+          TextButton(onPressed: _load, child: Text(context.l10n.commonRetry)),
+        ]),
+      );
 }

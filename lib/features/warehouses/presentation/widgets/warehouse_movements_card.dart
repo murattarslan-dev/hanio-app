@@ -3,33 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../stock/stock_module.dart' show stockMoveLabel;
 
-const _labels = {
-  'in': 'Giriş',
-  'out': 'Çıkış',
-  'transfer': 'Transfer',
-  'adjustment': 'Sayım'
-};
 const _icons = {
   'in': Icons.south_west,
   'out': Icons.north_east,
   'transfer': Icons.swap_horiz,
   'adjustment': Icons.tune,
 };
-const _months = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
 
 /// Hareketin bu depodaki yonu: +giris, -cikis, = sayim.
 /// Transferde kaynak depo icin cikis, hedef depo icin giris sayilir.
@@ -53,6 +35,8 @@ class WarehouseMovementsCard extends StatelessWidget {
     required this.movements,
     required this.names,
     required this.onSeeAll,
+    this.error,
+    this.onRetry,
   });
 
   final String warehouseId;
@@ -60,36 +44,61 @@ class WarehouseMovementsCard extends StatelessWidget {
   final Map<String, String> names;
   final VoidCallback onSeeAll;
 
+  /// Hareketler alinamadiysa kisa hata + "Tekrar dene" ("hareket yok" degil).
+  final String? error;
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     return HanioSectionCard(
-      label: 'Son Hareketler',
-      action: movements.isEmpty
+      label: context.l10n.warehousesRecentMovements,
+      action: movements.isEmpty || error != null
           ? null
           : InkWell(
               onTap: onSeeAll,
               borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Text('Tümü',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: p.primaryInk)),
+              child: Container(
+                // Dokunma hedefi >= 44 dp; Align icerigi ortalar, genislige yayilmaz.
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Align(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(context.l10n.warehousesSeeAll,
+                        style: context.type.bodySm.copyWith(
+                            fontWeight: FontWeight.w800, color: p.primaryInk))),
               ),
             ),
-      child: movements.isEmpty
+      child: error != null
           ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Center(
-                  child: Text('Henüz hareket yok',
-                      style: TextStyle(fontSize: 13.5, color: p.ink3))),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Icon(Icons.error_outline, size: 18, color: p.danger),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text(error!,
+                        style: context.type.bodySm.copyWith(color: p.danger))),
+                if (onRetry != null)
+                  TextButton(
+                      style:
+                          TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                      onPressed: onRetry,
+                      child: Text(context.l10n.commonRetry)),
+              ]),
             )
-          : Column(children: [
-              for (var i = 0; i < movements.length; i++)
-                _row(context, movements[i], last: i == movements.length - 1),
-            ]),
+          : movements.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Center(
+                      child: Text(context.l10n.warehousesNoMovements,
+                          style: context.type.bodySm.copyWith(color: p.ink3))),
+                )
+              : Column(children: [
+                  for (var i = 0; i < movements.length; i++)
+                    _row(context, movements[i],
+                        last: i == movements.length - 1),
+                ]),
     );
   }
 
@@ -103,12 +112,9 @@ class WarehouseMovementsCard extends StatelessWidget {
       '-' => (p.accentBg, p.accentInk),
       _ => (p.surfaceAlt, p.ink2),
     };
-    final at =
-        DateTime.tryParse('${m['occurred_at'] ?? m['created_at']}')?.toLocal();
-    final when =
-        at == null ? '' : '${at.day} ${_months[at.month - 1]} ${at.year}';
+    final when = dayText(m['occurred_at'] ?? m['created_at']);
     final note = (m['note'] ?? '').toString();
-    final sub = [_labels[type] ?? type, when, if (note.isNotEmpty) note]
+    final sub = [stockMoveLabel(m), when, if (note.isNotEmpty) note]
         .where((e) => e.isNotEmpty)
         .join(' · ');
 
@@ -131,24 +137,23 @@ class WarehouseMovementsCard extends StatelessWidget {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(names['${m['product_id']}'] ?? 'Ürün',
+            Text(
+                names['${m['product_id']}'] ??
+                    context.l10n.warehousesProductFallback,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
             const SizedBox(height: 2),
             Text(sub,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                style: context.type.caption),
           ]),
         ),
         const SizedBox(width: 10),
         Text('$sign${qty(m['quantity'])}',
-            style: TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
       ]),
     );
   }

@@ -4,12 +4,18 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/core/widgets/hanio_ui.dart';
 import 'package:hanio_app/features/partners/data/partner_insights.dart';
 import 'package:hanio_app/features/partners/presentation/widgets/partner_visuals.dart';
+import 'package:hanio_app/l10n/l10n.dart';
+
+import 'support/l10n_app.dart';
 
 /// Partner detayindaki grafik/rozet parcalari, dar (mobil) ve genis (web)
 /// genisliklerde tasma (overflow) uretmemeli.
 void main() {
   Widget host(Widget child, {double width = 360}) => MaterialApp(
         theme: AppTheme.light(),
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
         home: Scaffold(
           body: Center(
             child: SizedBox(width: width, child: ListView(children: [child])),
@@ -61,19 +67,26 @@ void main() {
   });
 
   test('Net bakiye alacak/borc/kapali durumlarini ayirt eder', () {
+    final l = lookupAppLocalizations(testLocale);
     expect(PartnerNet.of(const {'current_balance': 1500}).kind,
         NetKind.receivable);
     expect(
         PartnerNet.of(const {'current_balance': -1500}).kind, NetKind.payable);
     expect(PartnerNet.of(const {'current_balance': 0}).kind, NetKind.settled);
-    // Tutar her zaman mutlak deger olarak yazilir (yon renkle anlatilir).
-    expect(PartnerNet.of(const {'current_balance': -1500}).text, '1.500 TRY');
+    // Tutar mutlak deger olarak yazilir; yon renge ek olarak etiketle anlatilir.
+    expect(
+        PartnerNet.of(const {'current_balance': -1500}).text, '1.500,00 TRY');
+    expect(PartnerNet.of(const {'current_balance': -1500}).label(l), 'Borç');
+    expect(PartnerNet.of(const {'current_balance': 1500.5}).labeledText(l),
+        '1.500,50 TRY · Alacak');
+    expect(
+        PartnerNet.of(const {'current_balance': 0}).labeledText(l), '0,00 TRY');
   });
 
   test('tlCompact kisaltmalari para birimi koduyla uretir', () {
     expect(tlCompact(1200000), '1,2 Mn TRY');
     expect(tlCompact(860000), '860 B TRY');
-    expect(tlCompact(4200), '4.200 TRY');
+    expect(tlCompact(4200), '4.200,00 TRY');
   });
 }
 

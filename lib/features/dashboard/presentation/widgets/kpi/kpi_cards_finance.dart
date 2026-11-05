@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../../partners/partners_module.dart';
 import '../../../../payments/payments_module.dart';
 import '../../../logic/kpi_format.dart';
@@ -9,28 +10,30 @@ import 'kpi_card_parts.dart';
 import 'kpi_def.dart';
 import 'kpi_visuals.dart';
 
-const _methodLabels = {
-  'cash': 'Nakit',
-  'credit_card': 'Kredi kartı',
-  'eft': 'EFT / Havale',
-  'check': 'Çek',
-  'promissory_note': 'Senet',
-};
+String? _methodLabel(AppLocalizations l, String k) => switch (k) {
+      'cash' => l.dashboardKpiMethodCash,
+      'credit_card' => l.dashboardKpiMethodCreditCard,
+      'eft' => l.dashboardKpiMethodEft,
+      'check' => l.dashboardKpiMethodCheck,
+      'promissory_note' => l.dashboardKpiMethodNote,
+      _ => null,
+    };
 
-const _accountTypes = {
-  'cash': 'Kasa',
-  'credit_card': 'Kredi kartı',
-  'bank': 'Banka',
-  'check_portfolio': 'Çek portföyü',
-};
+String? _accountType(AppLocalizations l, String k) => switch (k) {
+      'cash' => l.dashboardKpiAccountCash,
+      'credit_card' => l.dashboardKpiAccountCreditCard,
+      'bank' => l.dashboardKpiAccountBank,
+      'check_portfolio' => l.dashboardKpiAccountCheckPortfolio,
+      _ => null,
+    };
 
 /// Tahsilat, alacak, kasa ve cek kartlari.
 List<KpiDef> financeKpis() => [
       KpiDef(
         id: 'finance.collected',
         module: KpiModule.finance,
-        title: 'Tahsilat',
-        description: 'Dönemde alınan ödemelerin toplamı',
+        title: (l) => l.dashboardKpiFinanceCollectedTitle,
+        description: (l) => l.dashboardKpiFinanceCollectedDesc,
         icon: Icons.savings_outlined,
         sizes: const [KpiSize.s, KpiSize.w, KpiSize.l],
         onTap: (c) => c.goPayments(),
@@ -40,24 +43,24 @@ List<KpiDef> financeKpis() => [
       KpiDef(
         id: 'finance.overdue',
         module: KpiModule.finance,
-        title: 'Gecikmiş alacak',
-        description: 'Vadesi geçmiş, tahsil edilmemiş taksitler',
+        title: (l) => l.dashboardKpiFinanceOverdueTitle,
+        description: (l) => l.dashboardKpiFinanceOverdueDesc,
         icon: Icons.error_outline,
         snapshot: true,
         sizes: const [KpiSize.s],
-        onTap: (c) => c.goPayments(),
+        onTap: (c) => c.goCollections(),
         builder: (c, s, d) => kBigBody(c,
             value: moneyShort(d.d('amount')),
             color: d.d('amount') > 0 ? c.palette.danger : null,
             caption: d.i('count') == 0
-                ? 'Gecikmiş taksit yok'
-                : '${d.i('count')} siparişte gecikme'),
+                ? c.l10n.dashboardKpiOverdueNone
+                : c.l10n.dashboardKpiOverdueOrders(d.i('count'))),
       ),
       KpiDef(
         id: 'finance.upcoming',
         module: KpiModule.finance,
-        title: 'Yaklaşan vadeler',
-        description: 'Önümüzdeki 30 gün içinde vadesi gelecek taksitler',
+        title: (l) => l.dashboardKpiFinanceUpcomingTitle,
+        description: (l) => l.dashboardKpiFinanceUpcomingDesc,
         icon: Icons.event_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
@@ -66,10 +69,12 @@ List<KpiDef> financeKpis() => [
           final p = c.palette;
           final minis = kMiniRow([
             KpiMini(
-                label: '7 gün içinde',
+                label: c.l10n.dashboardKpiWithin7Days,
                 value: moneyShort(d.d('total_7')),
                 color: p.accentInk),
-            KpiMini(label: '30 gün içinde', value: moneyShort(d.d('total_30'))),
+            KpiMini(
+                label: c.l10n.dashboardKpiWithin30Days,
+                value: moneyShort(d.d('total_30'))),
           ]);
           return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,16 +82,18 @@ List<KpiDef> financeKpis() => [
                 minis,
                 const SizedBox(height: 6),
                 Expanded(
-                  child: KpiFitList(empty: 'Yaklaşan vade yok', children: [
-                    for (final e in d.items())
-                      KpiListRow(
-                        avatar: false,
-                        title: '${e['customer_name'] ?? e['code'] ?? '—'}',
-                        subtitle:
-                            '${e['code'] ?? ''} · ${shortDate(e['due_date'])}',
-                        trailing: moneyShort(kd(e['amount'])),
-                      ),
-                  ]),
+                  child: KpiFitList(
+                      empty: c.l10n.dashboardKpiUpcomingNone,
+                      children: [
+                        for (final e in d.items())
+                          KpiListRow(
+                            avatar: false,
+                            title: '${e['customer_name'] ?? e['code'] ?? '—'}',
+                            subtitle:
+                                '${e['code'] ?? ''} · ${shortDate(e['due_date'])}',
+                            trailing: moneyShort(kd(e['amount'])),
+                          ),
+                      ]),
                 ),
               ]);
         },
@@ -94,8 +101,8 @@ List<KpiDef> financeKpis() => [
       KpiDef(
         id: 'finance.aging',
         module: KpiModule.finance,
-        title: 'Alacak yaşlandırma',
-        description: 'Açık alacakların gecikme gününe göre dağılımı',
+        title: (l) => l.dashboardKpiFinanceAgingTitle,
+        description: (l) => l.dashboardKpiFinanceAgingDesc,
         icon: Icons.hourglass_bottom,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
@@ -115,15 +122,14 @@ List<KpiDef> financeKpis() => [
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: LayoutBuilder(builder: (context, cs) {
-                    final barMax = cs.maxHeight - 34;
+                    final barMax = cs.maxHeight - 38;
                     final f = mx <= 0 ? 0.0 : kd(b[i]['amount']) / mx;
                     return Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           FittedBox(
                             child: Text(numShort(kd(b[i]['amount'])),
-                                style: TextStyle(
-                                    fontSize: 10.5,
+                                style: context.type.micro.copyWith(
                                     fontWeight: FontWeight.w800,
                                     color: p.onSurface)),
                           ),
@@ -140,7 +146,8 @@ List<KpiDef> financeKpis() => [
                           Text('${b[i]['label']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 9.5, color: p.ink3)),
+                              style: context.type.micro
+                                  .copyWith(fontWeight: FontWeight.w400)),
                         ]);
                   }),
                 ),
@@ -151,8 +158,8 @@ List<KpiDef> financeKpis() => [
       KpiDef(
         id: 'finance.accounts',
         module: KpiModule.finance,
-        title: 'Kasa & banka',
-        description: 'Aktif kasa ve banka hesaplarının güncel bakiyeleri',
+        title: (l) => l.dashboardKpiFinanceAccountsTitle,
+        description: (l) => l.dashboardKpiFinanceAccountsDesc,
         icon: Icons.account_balance_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
@@ -160,31 +167,34 @@ List<KpiDef> financeKpis() => [
         builder: (c, s, d) =>
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           KpiMini(
-              label: 'Toplam (TL karşılığı)',
+              label: c.l10n.dashboardKpiAccountsTotal,
               value: moneyShort(d.d('total_try')),
               color: c.palette.primary),
           const SizedBox(height: 4),
           Expanded(
-            child: KpiFitList(empty: 'Hesap yok', rowHeight: 36, children: [
-              for (final a in d.items())
-                KpiListRow(
-                  avatar: false,
-                  title: '${a['name'] ?? ''}',
-                  subtitle: _accountTypes['${a['type']}'] ?? '',
-                  trailing:
-                      moneyShortCur(kd(a['balance']), '${a['currency'] ?? ''}'),
-                  trailingColor: kd(a['balance']) < 0 ? c.palette.danger : null,
-                ),
-            ]),
+            child: KpiFitList(
+                empty: c.l10n.dashboardKpiNoAccounts,
+                rowHeight: 36,
+                children: [
+                  for (final a in d.items())
+                    KpiListRow(
+                      avatar: false,
+                      title: '${a['name'] ?? ''}',
+                      subtitle: _accountType(c.l10n, '${a['type']}') ?? '',
+                      trailing: moneyShortCur(
+                          kd(a['balance']), '${a['currency'] ?? ''}'),
+                      trailingColor:
+                          kd(a['balance']) < 0 ? c.palette.danger : null,
+                    ),
+                ]),
           ),
         ]),
       ),
       KpiDef(
         id: 'finance.checks',
         module: KpiModule.finance,
-        title: 'Çek & senet portföyü',
-        description:
-            'Portföydeki çek/senetler ve 30 gün içinde vadesi gelenler',
+        title: (l) => l.dashboardKpiFinanceChecksTitle,
+        description: (l) => l.dashboardKpiFinanceChecksDesc,
         icon: Icons.receipt_outlined,
         snapshot: true,
         sizes: const [KpiSize.s, KpiSize.w],
@@ -193,16 +203,17 @@ List<KpiDef> financeKpis() => [
           if (s == KpiSize.s) {
             return kBigBody(c,
                 value: moneyShort(d.d('amount')),
-                caption:
-                    '${d.i('count')} evrak · ${d.i('due_30_count')} tanesi 30 günde');
+                caption: c.l10n.dashboardKpiChecksSmall(
+                    d.i('count'), d.i('due_30_count')));
           }
           return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             kMiniRow([
               KpiMini(
-                  label: 'Portföyde (${d.i('count')})',
+                  label: c.l10n.dashboardKpiChecksInPortfolio(d.i('count')),
                   value: moneyShort(d.d('amount'))),
               KpiMini(
-                  label: '30 gün içinde (${d.i('due_30_count')})',
+                  label:
+                      c.l10n.dashboardKpiWithin30DaysCount(d.i('due_30_count')),
                   value: moneyShort(d.d('due_30_amount')),
                   color: c.palette.accentInk),
             ]),
@@ -219,24 +230,24 @@ List<KpiDef> financeKpis() => [
       KpiDef(
         id: 'finance.bounced',
         module: KpiModule.finance,
-        title: 'Karşılıksız',
-        description: 'Karşılıksız çıkan çek ve senetler',
+        title: (l) => l.dashboardKpiFinanceBouncedTitle,
+        description: (l) => l.dashboardKpiFinanceBouncedDesc,
         icon: Icons.report_gmailerrorred_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
-        onTap: (c) => c.goChecks(),
+        onTap: (c) => c.goChecks(status: PaymentRoutes.bouncedChecks),
         builder: (c, s, d) => kBigBody(c,
             value: moneyShort(d.d('amount')),
             color: d.i('count') > 0 ? c.palette.danger : null,
             caption: d.i('count') == 0
-                ? 'Karşılıksız evrak yok'
-                : '${d.i('count')} çek / senet'),
+                ? c.l10n.dashboardKpiBouncedNone
+                : c.l10n.dashboardKpiBouncedCount(d.i('count'))),
       ),
       KpiDef(
         id: 'finance.top_debtors',
         module: KpiModule.finance,
-        title: 'En borçlu müşteriler',
-        description: 'Cari bakiyesi en yüksek müşteriler',
+        title: (l) => l.dashboardKpiFinanceTopDebtorsTitle,
+        description: (l) => l.dashboardKpiFinanceTopDebtorsDesc,
         icon: Icons.person_search_outlined,
         snapshot: true,
         sizes: const [KpiSize.w, KpiSize.l],
@@ -247,8 +258,8 @@ List<KpiDef> financeKpis() => [
       KpiDef(
         id: 'finance.payment_methods',
         module: KpiModule.finance,
-        title: 'Tahsilat yöntemleri',
-        description: 'Dönemdeki tahsilatların ödeme yöntemine göre dağılımı',
+        title: (l) => l.dashboardKpiFinancePaymentMethodsTitle,
+        description: (l) => l.dashboardKpiFinancePaymentMethodsDesc,
         icon: Icons.credit_card_outlined,
         sizes: const [KpiSize.w, KpiSize.l],
         onTap: (c) => c.goPayments(),
@@ -256,7 +267,7 @@ List<KpiDef> financeKpis() => [
           final p = c.palette;
           final items = d.items();
           if (items.isEmpty) {
-            return const KpiEmpty(text: 'Bu dönemde tahsilat yok');
+            return KpiEmpty(text: c.l10n.dashboardKpiNoCollections);
           }
           final total = items.fold<double>(0, (a, e) => a + kd(e['amount']));
           return kDonutLegend(
@@ -265,14 +276,15 @@ List<KpiDef> financeKpis() => [
               [
                 for (var i = 0; i < items.length && i < 5; i++)
                   (
-                    _methodLabels['${items[i]['method']}'] ??
+                    _methodLabel(c.l10n, '${items[i]['method']}') ??
                         '${items[i]['method']}',
                     kd(items[i]['amount']),
                     moneyShort(kd(items[i]['amount'])),
                     p.chartSeries[i % p.chartSeries.length],
                   ),
               ],
-              center: kCenter(c, numShort(total), 'TL'));
+              center: kCenter(
+                  c, numShort(total), c.l10n.dashboardKpiCenterCurrency));
         },
       ),
     ];

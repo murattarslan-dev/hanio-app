@@ -4,9 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
 import '../logic/privacy_notice.dart';
+import '../../../l10n/l10n.dart';
 
 /// Sirketin musterilerine gosterdigi KVKK aydinlatma metni. Musteri verisinin
 /// veri sorumlusu sirkettir; metin imza sayfasinda, imza mailinde ve teklif
@@ -27,6 +31,9 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
   bool _loading = true;
   bool _editing = false;
   bool _saving = false;
+  String _editStart = ''; // duzenleme basindaki metin (kirli kontrolu)
+
+  bool get _dirty => _editing && _editor.text != _editStart;
 
   @override
   void initState() {
@@ -67,10 +74,27 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
   void _startEdit() {
     final i = _info!;
     _editor.text = i.custom ?? i.template;
+    _editStart = _editor.text;
     setState(() => _editing = true);
   }
 
+  Future<void> _cancelEdit() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (mounted) setState(() => _editing = false);
+  }
+
+  Future<void> _resetToDefault() async {
+    if (!await confirmAction(context,
+        title: context.l10n.settingsPrivacyResetTitle,
+        message: context.l10n.settingsPrivacyResetMessage,
+        confirmLabel: context.l10n.settingsPrivacyReset)) {
+      return;
+    }
+    await _save(reset: true);
+  }
+
   Future<void> _save({bool reset = false}) async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
       final info = PrivacyNoticeInfo.fromJson(await _repo.savePrivacyNotice(
@@ -80,8 +104,9 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
         _info = info;
         _editing = false;
       });
-      _snack(
-          reset ? 'Varsayılan metne dönüldü' : 'Aydınlatma metni kaydedildi');
+      _snack(reset
+          ? context.l10n.settingsPrivacyResetDone
+          : context.l10n.settingsPrivacySaved);
     } catch (e) {
       _snack(apiErrorMessage(e));
     } finally {
@@ -91,7 +116,7 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
 
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _info!.publicUrl));
-    _snack('Bağlantı kopyalandı');
+    if (mounted) _snack(context.l10n.settingsPrivacyLinkCopied);
   }
 
   @override
@@ -104,36 +129,37 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
     }
     if (_error != null) {
       return Scaffold(
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.error_outline, color: p.danger, size: 40),
-            const SizedBox(height: 12),
-            Text(_error!,
-                textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _load, child: const Text('Tekrar dene')),
-          ]),
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(24, 80, 24, 116),
+            children: [HanioError(message: _error, onRetry: _load)],
+          ),
         ),
       );
     }
     final i = _info!;
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-              children: [
-                _intro(p),
-                if (i.missing.isNotEmpty) ...[
+      body: UnsavedChangesGuard(
+        dirty: _dirty,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                children: [
+                  _intro(p),
+                  if (i.missing.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _missing(p, i.missing)
+                  ],
                   const SizedBox(height: 12),
-                  _missing(p, i.missing)
-                ],
-                const SizedBox(height: 12),
-                _linkCard(p, i),
-                const SizedBox(height: 12),
-                if (_editing) _editorCard(p) else _previewCard(p, i, isOwner),
-              ]),
+                  _linkCard(p, i),
+                  const SizedBox(height: 12),
+                  if (_editing) _editorCard(p) else _previewCard(p, i, isOwner),
+                ]),
+          ),
         ),
       ),
     );
@@ -151,10 +177,8 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
       );
 
   Widget _intro(AppPalette p) => Text(
-        'Müşterilerinize ait bilgilerin (ad, telefon, e-posta, imza) veri sorumlusu firmanızdır. '
-        'Bu metin imza sayfasında, imza e-postasında ve teklif PDF\'inde bağlantı olarak müşteriye sunulur. '
-        'Varsayılan şablon genel bir taslaktır; yayına almadan önce hukuk danışmanınıza onaylatmanızı öneririz.',
-        style: TextStyle(fontSize: 13, height: 1.5, color: p.ink2),
+        context.l10n.settingsPrivacyIntro,
+        style: context.type.bodySm.copyWith(color: p.onSurface, height: 1.5),
       );
 
   Widget _missing(AppPalette p, List<String> fields) => Container(
@@ -166,10 +190,10 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Şirket bilgilerinde eksik: ${missingFieldLabels(fields).join(', ')}. '
-              'Metinde bu alanlar "(belirtilmemiş)" olarak görünür. Ayarlar\'daki şirket kartından tamamlayın.',
-              style:
-                  TextStyle(fontSize: 12.8, height: 1.45, color: p.onSurface),
+              context.l10n.settingsPrivacyMissing(
+                  missingFieldLabels(fields).join(', ')),
+              style: context.type.bodySm
+                  .copyWith(height: 1.45, color: p.onSurface),
             ),
           ),
         ]),
@@ -183,15 +207,15 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Herkese açık bağlantı',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+              Text(context.l10n.settingsPrivacyPublicLink,
+                  style: context.type.caption),
               const SizedBox(height: 2),
               SelectableText(i.publicUrl,
-                  style: TextStyle(fontSize: 13, color: p.onSurface)),
+                  style: context.type.bodySm.copyWith(color: p.onSurface)),
             ]),
           ),
           IconButton(
-              tooltip: 'Kopyala',
+              tooltip: context.l10n.settingsPrivacyCopy,
               onPressed: _copyLink,
               icon: const Icon(Icons.copy, size: 18)),
         ]),
@@ -206,27 +230,28 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
               decoration: BoxDecoration(
                   color: p.primaryTint,
                   borderRadius: BorderRadius.circular(999)),
-              child: Text(i.isDefault ? 'Varsayılan şablon' : 'Özel metin',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: p.primaryInk)),
+              child: Text(
+                  i.isDefault
+                      ? context.l10n.settingsPrivacyDefault
+                      : context.l10n.settingsPrivacyCustom,
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w700, color: p.primaryInk)),
             ),
             const Spacer(),
             if (isOwner)
               TextButton.icon(
                   onPressed: _startEdit,
                   icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Düzenle')),
+                  label: Text(context.l10n.settingsPrivacyEdit)),
           ]),
           const SizedBox(height: 12),
           SelectableText(i.text,
-              style:
-                  TextStyle(fontSize: 13.5, height: 1.55, color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(height: 1.55, color: p.onSurface)),
           if (!isOwner) ...[
             const SizedBox(height: 12),
-            Text('Metni yalnızca şirket sahibi düzenleyebilir.',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text(context.l10n.settingsPrivacyOwnerOnly,
+                style: context.type.caption),
           ],
         ]),
       );
@@ -235,9 +260,10 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
         p,
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-            'Yer tutucular şirket bilgilerinizle otomatik doldurulur: '
-            '{{UNVAN}}, {{ADRES}}, {{EPOSTA}}, {{TELEFON}}',
-            style: TextStyle(fontSize: 12.5, height: 1.45, color: p.ink3),
+            context.l10n.settingsPrivacyPlaceholders(
+                '{{UNVAN}}, {{ADRES}}, {{EPOSTA}}, {{TELEFON}}'),
+            style: context.type.label.copyWith(
+                fontWeight: FontWeight.w400, height: 1.45, color: p.ink3),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -245,7 +271,9 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
             minLines: 12,
             maxLines: 30,
             maxLength: kPrivacyNoticeMaxChars,
-            style: const TextStyle(fontSize: 13.5, height: 1.5),
+            // Kirli durumu (geri/vazgec onayi) guncellensin.
+            onChanged: (_) => setState(() {}),
+            style: context.type.bodySm.copyWith(height: 1.5),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -255,15 +283,20 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
               children: [
                 if (!_info!.isDefault)
                   TextButton(
-                      onPressed: _saving ? null : () => _save(reset: true),
-                      child: const Text('Varsayılana dön')),
+                      onPressed: _saving ? null : _resetToDefault,
+                      child: Text(context.l10n.settingsPrivacyReset)),
                 OutlinedButton(
-                    onPressed:
-                        _saving ? null : () => setState(() => _editing = false),
-                    child: const Text('Vazgeç')),
+                    onPressed: _saving ? null : _cancelEdit,
+                    child: Text(context.l10n.commonCancelForm)),
                 FilledButton(
                     onPressed: _saving ? null : _save,
-                    child: const Text('Kaydet')),
+                    child: _saving
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: p.onPrimary))
+                        : Text(context.l10n.commonSave)),
               ]),
         ]),
       );

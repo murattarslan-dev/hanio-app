@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
 
+import '../../support/l10n_app.dart';
+
 import 'mock_order_repository.dart';
 
 /// Genel toplam: (100*10 + 250*4) * 1.2 = 2400.
@@ -56,8 +58,12 @@ Future<void> _pump(WidgetTester tester, MockOrderRepository repo) async {
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -87,9 +93,9 @@ void main() {
     await _pump(tester, repo);
 
     expect(find.text('Ödeme tarihi'), findsOneWidget);
-    expect(find.text('03 Eki 2026'),
+    expect(find.text('03.10.2026'),
         findsNWidgets(3)); // siparis tarihi + odeme tarihi + takvim satiri
-    expect(find.text('03 Kas 2026'), findsNothing);
+    expect(find.text('03.11.2026'), findsNothing);
 
     await _save(tester);
     expect(_sentPlan(repo), [
@@ -101,11 +107,11 @@ void main() {
     final repo = MockOrderRepository(order: _draft());
     await _pump(tester, repo);
 
-    await _tap(tester, find.text('03 Eki 2026').first);
+    await _tap(tester, find.text('03.10.2026').first);
     await tester.tap(find.text('20'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text(_okLabel(tester)));
     await tester.pumpAndSettle();
-    expect(find.text('20 Eki 2026'), findsWidgets);
+    expect(find.text('20.10.2026'), findsWidgets);
 
     await _save(tester);
     expect(_sentPlan(repo).single['due_date'], '2026-10-20T00:00:00Z');
@@ -118,16 +124,16 @@ void main() {
     await _tap(tester, find.text('Vadeli'));
 
     expect(find.text('İlk ödeme tarihi'), findsOneWidget);
-    expect(find.text('03 Kas 2026'), findsWidgets); // varsayilan +1 ay
+    expect(find.text('03.11.2026'), findsWidgets); // varsayilan +1 ay
 
-    await _tap(tester, find.text('03 Kas 2026').first);
+    await _tap(tester, find.text('03.11.2026').first);
     await tester.tap(find.text('15'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text(_okLabel(tester)));
     await tester.pumpAndSettle();
 
-    expect(find.text('15 Kas 2026'), findsWidgets);
-    expect(find.text('15 Ara 2026'), findsOneWidget);
-    expect(find.text('15 Oca 2027'), findsOneWidget);
+    expect(find.text('15.11.2026'), findsWidgets);
+    expect(find.text('15.12.2026'), findsOneWidget);
+    expect(find.text('15.01.2027'), findsOneWidget);
 
     await _save(tester);
     final plan = _sentPlan(repo);
@@ -161,8 +167,8 @@ void main() {
     await _pump(tester, repo);
 
     expect(find.text('İlk ödeme tarihi'), findsOneWidget);
-    expect(find.text('15 Eki 2026'), findsWidgets);
-    expect(find.text('28 Kas 2026'), findsOneWidget);
+    expect(find.text('15.10.2026'), findsWidgets);
+    expect(find.text('28.11.2026'), findsOneWidget);
     expect(find.text('Sıfırla'), findsOneWidget);
 
     await _save(tester);
@@ -222,3 +228,8 @@ void main() {
     expect(_sentPlan(repo).map((e) => e['amount']), [1200.0, 1200.0]);
   });
 }
+
+/// Tarih secicinin onay dugmesi (Turkce yerelde "Tamam").
+String _okLabel(WidgetTester tester) =>
+    MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog)))
+        .okButtonLabel;

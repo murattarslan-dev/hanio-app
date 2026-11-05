@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
 import '../../../core/widgets/partner_picker.dart';
 import 'widgets/return_form_parts.dart';
+import '../../../l10n/l10n.dart';
 
 /// Iade olustur: partner -> siparis -> iade edilen kalemler (miktar teslim
 /// edilen - iade edilenle sinirli) -> depo -> para iadesi.
@@ -65,11 +68,35 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
   final _noteC = TextEditingController();
   final _settle = SettleState();
   bool _submitting = false;
+  bool _saved = false;
 
   @override
   void initState() {
     super.initState();
+    _noteC.addListener(_onNote);
     _load();
+  }
+
+  void _onNote() => setState(() {});
+
+  /// Satirlara miktar/seri girildi mi (yon/partner/siparis degisirse silinir).
+  bool get _hasEntries => _lines.any(
+      (l) => l.qtyC.text.trim().isNotEmpty || l.serialC.text.trim().isNotEmpty);
+
+  bool get _dirty =>
+      !_saved &&
+      (_hasEntries ||
+          _reason != null ||
+          _settle.enabled ||
+          _noteC.text.trim().isNotEmpty);
+
+  /// Girilen satirlar silinecekse once onay ister.
+  Future<bool> _confirmClearLines() async {
+    if (!_hasEntries) return true;
+    return confirmAction(context,
+        title: context.l10n.returnsClearLinesTitle,
+        message: context.l10n.returnsClearLinesMessage,
+        confirmLabel: context.l10n.returnsClearLinesConfirm);
   }
 
   @override
@@ -88,10 +115,16 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
           [_repo.warehouseNames(activeOnly: true), _repo.cashAccounts()]);
       final cid = widget.customerId;
       String? name;
+      String? warn;
       if (cid != null) {
         try {
           name = '${(await _repo.partner(cid))['name'] ?? ''}';
-        } catch (_) {}
+        } catch (e) {
+          // Secim id ile yapilir; ad alinamadiysa kullanici bilgilendirilir.
+          if (!mounted) return;
+          name = context.l10n.returnsCustomer;
+          warn = context.l10n.returnsCustomerLoadError(apiErrorMessage(e));
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -99,6 +132,10 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
         _accounts = res[1] as List<Map<String, dynamic>>;
         _loading = false;
       });
+      if (warn != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warn)));
+      }
       if (cid != null) {
         await _onCustomer(cid, name: name, selectOrder: widget.orderId);
       }
@@ -113,12 +150,30 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
   }
 
   bool get _purchase => _direction == 'purchase';
-  String get _partnerLabel => _purchase ? 'Tedarikçi' : 'Müşteri';
+  String get _partnerLabel =>
+      _purchase ? context.l10n.returnsSupplier : context.l10n.returnsCustomer;
 
-  void _setDirection(String d) {
+  Future<void> _setDirection(String d) async {
     if (d == _direction) return;
+    if (!await _confirmClearLines() || !mounted) return;
     setState(() => _direction = d);
     _onCustomer(null);
+  }
+
+  Future<void> _pickCustomer(String id, String name) async {
+    if (id == _customerId) return;
+    if (!await _confirmClearLines() || !mounted) return;
+    await _onCustomer(id, name: name);
+  }
+
+  Future<void> _pickOrder(String? id) async {
+    if (id == _orderId) return;
+    if (!await _confirmClearLines() || !mounted) {
+      // Dropdown eski secime donsun.
+      setState(() {});
+      return;
+    }
+    await _onOrder(id);
   }
 
   Future<void> _onCustomer(String? id,
@@ -220,24 +275,29 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('$_partnerLabel seçin');
-    if (_orderId == null) return _snack('Sipariş seçin');
+    final l10n = context.l10n;
+    if (_customerId == null) {
+      return _snack(l10n.returnsPickPartner(_partnerLabel));
+    }
+    if (_orderId == null) return _snack(l10n.returnsPickOrder);
     final picked = _picked;
-    if (picked.isEmpty) return _snack('İade edilecek miktar girin');
+    if (picked.isEmpty) return _snack(l10n.returnsEnterQty);
     for (final l in picked) {
-      if (l.error != null) return _snack('${l.name}: ${l.error}');
+      if (l.error != null) {
+        return _snack(l10n.returnsLineError(l.name, l.error!));
+      }
       if (l.isCategory && l.productId == null) {
-        return _snack('${l.name}: iade edilen ürünü seçin');
+        return _snack(l10n.returnsLinePickProduct(l.name));
       }
     }
-    if (_warehouseId == null) return _snack('Depo seçin');
+    if (_warehouseId == null) return _snack(l10n.returnsPickWarehouse);
     if (_settle.enabled) {
-      if (_settle.amount <= 0) return _snack('Tutar girin');
+      if (_settle.amount <= 0) return _snack(l10n.returnsEnterAmount);
       if (_settle.amount > _max + 0.005) {
         return _snack(
-            'Kasaya en fazla ${money(_max, currency: _currency)} işlenebilir');
+            l10n.returnsSettleTooMuch(money(_max, currency: _currency)));
       }
-      if (_settle.accountId == null) return _snack('Kasa seçin');
+      if (_settle.accountId == null) return _snack(l10n.returnsPickCash);
     }
     final body = <String, dynamic>{
       'kind': 'return',
@@ -258,7 +318,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     try {
       final r = await _repo.create(body);
       if (!mounted) return;
-      _snack('${r['code'] ?? 'İade'} kaydedildi');
+      setState(() => _saved = true);
+      _snack(l10n.returnsSaved('${r['code'] ?? l10n.returnsSavedFallback}'));
       context.goReturnDetail('${r['id']}');
     } catch (e) {
       if (mounted) {
@@ -276,17 +337,20 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     if (_loadError != null) {
       return Scaffold(body: HanioError(message: _loadError, onRetry: _retry));
     }
-    return Scaffold(
-      body: Column(children: [
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: _form(context)),
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Scaffold(
+        body: Column(children: [
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: _form(context)),
+            ),
           ),
-        ),
-        _footer(context),
-      ]),
+          _footer(context),
+        ]),
+      ),
     );
   }
 
@@ -300,6 +364,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
 
   Widget _form(BuildContext context) {
     final p = context.palette;
+    final l10n = context.l10n;
     return ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
@@ -307,32 +372,40 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
           if (widget.orderId == null) ...[
             Row(children: [
               Expanded(
-                child: choiceSegment(context, Icons.south_west, 'Satış iadesi',
-                    !_purchase, () => _setDirection('sale'),
+                child: choiceSegment(
+                    context,
+                    Icons.south_west,
+                    l10n.returnsDirSale,
+                    !_purchase,
+                    () => _setDirection('sale'),
                     key: const ValueKey('dir-sale')),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: choiceSegment(context, Icons.north_east, 'Alış iadesi',
-                    _purchase, () => _setDirection('purchase'),
+                child: choiceSegment(
+                    context,
+                    Icons.north_east,
+                    l10n.returnsDirPurchase,
+                    _purchase,
+                    () => _setDirection('purchase'),
                     key: const ValueKey('dir-purchase')),
               ),
             ]),
             const SizedBox(height: 12),
           ],
           HanioSectionCard(
-            label: '$_partnerLabel ve sipariş',
+            label: l10n.returnsPartnerAndOrder(_partnerLabel),
             child: Column(children: [
               HanioField(
                 label: _partnerLabel,
                 child: PartnerPickerField(
                   key: const ValueKey('customer'),
                   name: _customerName,
-                  title: '$_partnerLabel seç',
+                  title: l10n.returnsPickPartnerTitle(_partnerLabel),
                   search: (q) => _repo.searchPartners(
                       q: q, role: _purchase ? 'supplier' : 'customer'),
                   onPicked: (m) =>
-                      _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                      _pickCustomer('${m['id']}', '${m['name'] ?? ''}'),
                 ),
               ),
               if (_customerId != null) ...[
@@ -343,36 +416,35 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                   infoBox(
                       context,
                       _purchase
-                          ? 'Bu tedarikçiden teslim alınmış, iade edilebilir bir alış siparişi yok.'
+                          ? l10n.returnsNoPurchaseOrders
                           : widget.productId != null
-                              ? 'Bu müşteriye okutulan ürünün teslim edildiği, iade edilebilir bir sipariş yok.'
-                              : 'Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.')
+                              ? l10n.returnsNoOrdersForScanned
+                              : l10n.returnsNoOrders)
                 else
                   HanioField(
-                    label: 'Sipariş',
+                    label: l10n.returnsOrder,
                     child: DropdownButtonFormField<String>(
-                      key: ValueKey('order-$_customerId'),
+                      key: ValueKey('order-$_customerId-$_orderId'),
                       initialValue: _orderId,
                       isExpanded: true,
-                      style: TextStyle(
-                          fontSize: 14, color: context.palette.onSurface),
+                      style: context.type.body,
                       icon: Icon(Icons.expand_more,
                           size: 20, color: context.palette.ink3),
-                      decoration: const InputDecoration(
-                          hintText: 'Seçin…', isDense: true),
+                      decoration: InputDecoration(
+                          hintText: l10n.returnsSelectHint, isDense: true),
                       items: [
                         for (final o in _orders)
                           DropdownMenuItem(
                             value: '${o['id']}',
                             child: Text(
-                              '${(o['code'] ?? '').toString().isEmpty ? 'Sipariş' : o['code']} · '
-                              '${(o['order_date'] ?? '').toString().split('T').first} · '
+                              '${(o['code'] ?? '').toString().isEmpty ? l10n.returnsOrder : o['code']} · '
+                              '${dayText(o['order_date'])} · '
                               '${money(o['grand_total'], currency: (o['currency'] ?? '').toString())}',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                       ],
-                      onChanged: (v) => _onOrder(v),
+                      onChanged: _pickOrder,
                     ),
                   ),
               ],
@@ -382,8 +454,8 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
             const SizedBox(height: 12),
             HanioSectionCard(
               label: _purchase
-                  ? 'Tedarikçiye iade edilen ürünler'
-                  : 'İade edilen ürünler',
+                  ? l10n.returnsSectionSupplierProducts
+                  : l10n.returnsSectionReturnedProducts,
               child: _loadingItems
                   ? const LinearProgressIndicator()
                   : Column(children: [
@@ -394,25 +466,25 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                             onChanged: () => setState(() {})),
                       if (_lines.isNotEmpty &&
                           _lines.every((l) => l.returnable <= 0))
-                        infoBox(context,
-                            'Bu siparişte iade edilebilecek teslim edilmiş ürün kalmamış.'),
+                        infoBox(context, l10n.returnsNothingReturnable),
                     ]),
             ),
             const SizedBox(height: 12),
             HanioSectionCard(
-              label: 'Depo ve ayrıntı',
+              label: l10n.returnsSectionWarehouseDetails,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
                       Expanded(
                         child: HanioField(
-                          label: _purchase ? 'Çıktığı depo' : 'Girdiği depo',
+                          label: _purchase
+                              ? l10n.returnsWarehouseOut
+                              : l10n.returnsWarehouseIn,
                           child: DropdownButtonFormField<String>(
                             initialValue: _warehouseId,
                             isExpanded: true,
-                            style: TextStyle(
-                                fontSize: 14, color: context.palette.onSurface),
+                            style: context.type.body,
                             icon: Icon(Icons.expand_more,
                                 size: 20, color: context.palette.ink3),
                             decoration: const InputDecoration(isDense: true),
@@ -431,7 +503,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: HanioField(
-                            label: 'Tarih',
+                            label: l10n.returnsDate,
                             child: DateField(
                                 value: _date,
                                 onChanged: (d) => setState(() => _date = d))),
@@ -439,7 +511,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                     ]),
                     const SizedBox(height: 12),
                     HanioField(
-                      label: 'Neden',
+                      label: l10n.returnsReason,
                       child: Wrap(spacing: 8, runSpacing: 8, children: [
                         for (final r in returnReasons)
                           choicePill(
@@ -452,44 +524,44 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                     ),
                     const SizedBox(height: 12),
                     HanioField(
-                      label: 'Not',
+                      label: l10n.returnsNote,
                       child: TextField(
                           controller: _noteC,
                           maxLines: 2,
-                          decoration: const InputDecoration(
-                              hintText: 'Opsiyonel', isDense: true)),
+                          decoration: InputDecoration(
+                              hintText: l10n.returnsOptional, isDense: true)),
                     ),
                   ]),
             ),
             const SizedBox(height: 12),
             HanioSectionCard(
-              label: 'Para iadesi',
+              label: l10n.returnsSectionRefund,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    summaryRow(context, 'İade tutarı (KDV dahil)',
+                    summaryRow(context, l10n.returnsAmountInclVat,
                         money(_totals.returned, currency: _currency),
                         strong: true),
                     summaryRow(
                         context,
                         _purchase
-                            ? 'Tedarikçiye borcumuzdan düşülecek'
-                            : 'Siparişin açık borcundan düşülecek',
+                            ? l10n.returnsDeductFromSupplierDebt
+                            : l10n.returnsDeductFromOrderDebt,
                         money(_credit, currency: _currency),
                         color: p.primaryInk),
                     summaryRow(
                         context,
                         _purchase
-                            ? 'Kalan (tedarikçiden alınacak)'
-                            : 'Kalan (iade edilebilir)',
+                            ? l10n.returnsRemainingFromSupplier
+                            : l10n.returnsRemainingRefundable,
                         money(_max, currency: _currency)),
                     const SizedBox(height: 6),
                     if (_totals.returned > 0 && _max <= 0)
                       infoBox(
                           context,
                           _purchase
-                              ? 'Tutarın tamamı tedarikçiye olan sipariş borcundan düşülecek.'
-                              : 'Tutarın tamamı siparişin açık borcundan düşülecek; para iadesi gerekmez.')
+                              ? l10n.returnsAllDeductedSupplier
+                              : l10n.returnsAllDeductedOrder)
                     else if (_max > 0)
                       SettleSection(
                         state: _settle,
@@ -497,12 +569,10 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                         max: _max,
                         incoming: _purchase,
                         currency: _currency,
-                        title: _purchase
-                            ? 'Tedarikçiden para iadesini kasaya al'
-                            : null,
-                        subtitle: _purchase
-                            ? 'Kapatılırsa tutar tedarikçinin carisinde alacağımız olarak kalır.'
-                            : null,
+                        title:
+                            _purchase ? l10n.returnsSupplierRefundToCash : null,
+                        subtitle:
+                            _purchase ? l10n.returnsSupplierRefundHint : null,
                         onChanged: () => setState(() {}),
                       ),
                   ]),
@@ -520,18 +590,19 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('İade tutarı',
-                    style: TextStyle(color: p.ink3, fontSize: 12)),
+                Text(context.l10n.returnsReturnAmount,
+                    style: context.type.caption),
                 const SizedBox(height: 2),
                 Text(money(_totals.returned, currency: _currency),
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: p.primaryInk)),
+                    style: context.type.kpi.copyWith(color: p.primaryInk)),
               ]),
         ),
-        OutlinedButton(
-            onPressed: () => context.goReturns(), child: const Text('İptal')),
+        // leave() guard'i bulsun diye guard'in altindaki context.
+        Builder(
+            builder: (ctx) => OutlinedButton(
+                onPressed: () =>
+                    UnsavedChangesGuard.leave(ctx, fallback: context.goReturns),
+                child: Text(context.l10n.commonCancelForm))),
         const SizedBox(width: 8),
         FilledButton(
           key: const ValueKey('save-return'),
@@ -541,7 +612,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
+              : Text(context.l10n.commonSave),
         ),
       ]),
     );

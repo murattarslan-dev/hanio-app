@@ -29,12 +29,17 @@ class LeadDetailCubit extends Cubit<LeadDetailState> {
   final LeadRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const LeadDetailState(status: LeadDetailStatus.loading));
+  /// [silent]: veri varken spinner'a donmez; sessiz yenileme hatasi mevcut
+  /// veriyi silmez.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == LeadDetailStatus.loaded;
+    if (!keep) emit(const LeadDetailState(status: LeadDetailStatus.loading));
     try {
       final lead = await _repo.detail(id);
+      if (isClosed) return;
       emit(LeadDetailState(status: LeadDetailStatus.loaded, lead: lead));
     } catch (e) {
+      if (isClosed || keep) return;
       emit(LeadDetailState(
           status: LeadDetailStatus.error, error: apiErrorMessage(e)));
     }
@@ -43,7 +48,7 @@ class LeadDetailCubit extends Cubit<LeadDetailState> {
   Future<String?> setStatus(String status, {String? lostReason}) async {
     try {
       await _repo.setStatus(id, status, lostReason: lostReason);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -54,7 +59,7 @@ class LeadDetailCubit extends Cubit<LeadDetailState> {
   Future<({String? error, String? partnerId})> convert() async {
     try {
       final partner = await _repo.convert(id);
-      await load();
+      await load(silent: true);
       return (error: null, partnerId: partner['id']?.toString());
     } catch (e) {
       return (error: apiErrorMessage(e), partnerId: null);

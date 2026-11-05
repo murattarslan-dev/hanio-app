@@ -9,6 +9,7 @@ import 'package:hanio_app/features/dashboard/presentation/widgets/kpi/kpi_board.
 import 'package:hanio_app/features/dashboard/presentation/widgets/kpi/kpi_catalog.dart';
 
 import 'kpi_sample_data.dart';
+import '../../support/l10n_app.dart';
 
 class _FakeRepo implements DashboardRepository {
   _FakeRepo({this.remote});
@@ -127,6 +128,9 @@ void main() {
         DashboardCubit(repo, allowedSizes: kKpiSizes, autoLoad: false);
     await tester.runAsync(cubit.load);
     await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      locale: testLocale,
+      supportedLocales: const [testLocale],
       theme: AppTheme.light(),
       home: Scaffold(
         body: BlocProvider.value(
@@ -144,17 +148,27 @@ void main() {
     await tester.pump();
     expect(find.text('Kart ekle'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Kaldır').last);
+    await tester.tap(find.byTooltip('Gecikmiş alacak kartını kaldır'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(cubit.state.layout.map((s) => s.id), ['sales.revenue']);
 
-    await tester.tap(find.byTooltip('Boyut: Geniş'));
+    // Kaldirma "Geri al" ile geri alinir.
+    await tester.pump(const Duration(seconds: 1)); // SnackBar girisi
+    await tester.tap(find.text('Geri al'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(cubit.state.layout.map((s) => s.id),
+        ['sales.revenue', 'finance.overdue']);
+    cubit.removeCard('finance.overdue');
+    await tester.pumpAndSettle();
+    expect(cubit.state.layout.map((s) => s.id), ['sales.revenue']);
+
+    await tester.tap(find.byTooltip('Boyutu değiştir (şu an Geniş)'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(cubit.state.layout.single.size, KpiSize.s);
 
     await tester.tap(find.text('Bitti'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(repo.saved.single, const [KpiSlot('sales.revenue', KpiSize.s)]);
+    expect(repo.saved.last, const [KpiSlot('sales.revenue', KpiSize.s)]);
     expect(tester.takeException(), isNull);
     await cubit.close();
   });

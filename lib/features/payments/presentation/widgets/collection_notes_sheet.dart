@@ -6,6 +6,7 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/collection_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Carinin tahsilat takibi paneli: gecmis (not / soz) + yeni kayit formu.
 /// Donus: bir sey kaydedildiyse true (liste yenilenir).
@@ -62,6 +63,12 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
   bool _changed = false;
   bool _saving = false;
 
+  /// Durumu degistirilen kayit (dugmeleri kilitler).
+  String? _busyId;
+
+  /// Panelin kendi SnackBar alani: sayfanin SnackBar'i panelin arkasinda kalir.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
   String _kind = 'promise';
   DateTime? _date;
   final _noteC = TextEditingController();
@@ -113,7 +120,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
       amount = parseNum(_amountC.text);
       err = validatePromise(_date, amount, DateTime.now());
     } else if (note.isEmpty) {
-      err = 'Not yaz';
+      err = context.l10n.paymentsNoteRequired;
     }
     setState(() => _formError = err);
     if (err != null) return;
@@ -146,16 +153,51 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
     }
   }
 
-  Future<void> _setStatus(String id, String status) async {
+  /// Soz/not kapatma: onay sorulmaz, hemen islenir; SnackBar'daki "Geri al"
+  /// kaydi yeniden acar (PATCH status=open). Istek surerken satir kilitli.
+  Future<void> _setStatus(Map<String, dynamic> n, String status) async {
+    if (_busyId != null) return;
+    final id = '${n['id']}';
+    setState(() => _busyId = id);
     try {
       await widget.repo.updateCollectionNote(id, status);
       _changed = true;
       await _load();
-    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      _messenger.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(noteClosedMessage('${n['kind']}', status)),
+          action: SnackBarAction(
+              label: context.l10n.commonUndo, onPressed: () => _reopen(id)),
+        ));
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _busyId = null);
     }
+  }
+
+  /// "Geri al": kapatilan kaydi yeniden acar.
+  Future<void> _reopen(String id) async {
+    if (!mounted || _busyId != null) return;
+    setState(() => _busyId = id);
+    try {
+      await widget.repo.updateCollectionNote(id, 'open');
+      _changed = true;
+      await _load();
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  void _showError(Object e) {
+    if (!mounted) return;
+    _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
   }
 
   Future<void> _pickDate() async {
@@ -177,34 +219,42 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-            16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
-        children: [
-          Text(widget.customerName,
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
-          const SizedBox(height: 2),
-          Text('Tahsilat takibi', style: TextStyle(color: p.ink3)),
-          const SizedBox(height: 14),
-          _form(p),
-          const SizedBox(height: 18),
-          const HanioSectionLabel('Geçmiş'),
-          const SizedBox(height: 8),
-          if (_loading)
-            const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()))
-          else if (_error != null)
-            HanioError(message: _error, onRetry: _load)
-          else if (_notes.isEmpty)
-            Text('Henüz takip kaydı yok.', style: TextStyle(color: p.ink3))
-          else
-            for (final n in _notes) _noteTile(p, n),
-        ],
+      child: ScaffoldMessenger(
+        key: _messenger,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: false,
+          body: _list(p),
+        ),
       ),
+    );
+  }
+
+  Widget _list(AppPalette p) {
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      children: [
+        Text(widget.customerName, style: context.type.subtitle),
+        const SizedBox(height: 2),
+        Text(context.l10n.paymentsCollectionsTitle,
+            style: TextStyle(color: p.ink3)),
+        const SizedBox(height: 14),
+        _form(p),
+        const SizedBox(height: 18),
+        HanioSectionLabel(context.l10n.paymentsNotesHistory),
+        const SizedBox(height: 8),
+        if (_loading)
+          const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()))
+        else if (_error != null)
+          HanioError(message: _error, onRetry: _load)
+        else if (_notes.isEmpty)
+          Text(context.l10n.paymentsNotesEmpty, style: TextStyle(color: p.ink3))
+        else
+          for (final n in _notes) _noteTile(p, n),
+      ],
     );
   }
 
@@ -212,9 +262,12 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'promise', label: Text('Ödeme sözü')),
-            ButtonSegment(value: 'note', label: Text('Not')),
+          segments: [
+            ButtonSegment(
+                value: 'promise',
+                label: Text(context.l10n.paymentsNoteKindPromise)),
+            ButtonSegment(
+                value: 'note', label: Text(context.l10n.paymentsNoteKindNote)),
           ],
           selected: {_kind},
           onSelectionChanged: (s) => setState(() {
@@ -227,26 +280,27 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
           Row(children: [
             Expanded(
               child: HanioField(
-                label: 'Söz tarihi',
+                label: context.l10n.paymentsPromiseDate,
                 child: OutlinedButton.icon(
                   key: const ValueKey('promise-date'),
                   onPressed: _pickDate,
                   icon: const Icon(Icons.event, size: 18),
                   label: Text(_date == null
-                      ? 'Tarih seç'
-                      : '${_date!.day.toString().padLeft(2, '0')}.${_date!.month.toString().padLeft(2, '0')}.${_date!.year}'),
+                      ? context.l10n.paymentsPickDate
+                      : dayText(_date)),
                 ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: HanioField(
-                label: 'Tutar (TRY)',
+                label: context.l10n.paymentsAmountTryLabel,
                 child: TextField(
                   key: const ValueKey('promise-amount'),
                   controller: _amountC,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(isDense: true),
                 ),
               ),
@@ -255,27 +309,37 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
           const SizedBox(height: 10),
         ],
         HanioField(
-          label: _kind == 'promise' ? 'Not (opsiyonel)' : 'Not',
+          label: _kind == 'promise'
+              ? context.l10n.paymentsNoteOptionalLabel
+              : context.l10n.paymentsNoteKindNote,
           child: TextField(
             key: const ValueKey('collection-note'),
             controller: _noteC,
             maxLines: 3,
             minLines: 1,
-            decoration: const InputDecoration(
-                isDense: true, hintText: 'Görüşme notu, ödeme şekli…'),
+            decoration: InputDecoration(
+                isDense: true, hintText: context.l10n.paymentsNoteHint),
           ),
         ),
         if (_formError != null) ...[
           const SizedBox(height: 8),
-          Text(_formError!, style: TextStyle(color: p.danger, fontSize: 13)),
+          Text(_formError!,
+              style: context.type.bodySm.copyWith(color: p.danger)),
         ],
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,
           child: FilledButton.icon(
             onPressed: _saving ? null : _save,
-            icon: const Icon(Icons.check, size: 18),
-            label: Text(_kind == 'promise' ? 'Sözü kaydet' : 'Notu kaydet'),
+            icon: _saving
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.check, size: 18),
+            label: Text(_kind == 'promise'
+                ? context.l10n.paymentsPromiseSave
+                : context.l10n.paymentsNoteSave),
           ),
         ),
       ]),
@@ -305,7 +369,8 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
                 size: 18, color: p.ink3),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(promise ? promiseText(n) : 'Not',
+              child: Text(
+                  promise ? promiseText(n) : context.l10n.paymentsNoteKindNote,
                   style: TextStyle(
                       fontWeight: FontWeight.w700, color: p.onSurface)),
             ),
@@ -317,31 +382,38 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
             Text(note, style: TextStyle(color: p.ink2)),
           ],
           const SizedBox(height: 4),
-          Text([_trDate(at), if (user.isNotEmpty) user].join(' · '),
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+          Text([at, if (user.isNotEmpty) user].join(' · '),
+              style: context.type.caption),
           if (open) ...[
             const SizedBox(height: 6),
-            Wrap(spacing: 8, children: [
-              if (promise) ...[
+            if (_busyId == '${n['id']}')
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: LinearProgressIndicator(minHeight: 2),
+              )
+            else
+              Wrap(spacing: 8, children: [
+                if (promise) ...[
+                  TextButton(
+                      onPressed:
+                          _busyId != null ? null : () => _setStatus(n, 'kept'),
+                      child: Text(context.l10n.paymentsPromiseKept)),
+                  TextButton(
+                      onPressed: _busyId != null
+                          ? null
+                          : () => _setStatus(n, 'broken'),
+                      child: Text(context.l10n.paymentsPromiseBroken)),
+                ],
                 TextButton(
-                    onPressed: () => _setStatus('${n['id']}', 'kept'),
-                    child: const Text('Tutuldu')),
-                TextButton(
-                    onPressed: () => _setStatus('${n['id']}', 'broken'),
-                    child: const Text('Tutulmadı')),
-              ],
-              TextButton(
-                  onPressed: () => _setStatus('${n['id']}', 'cancelled'),
-                  child: const Text('Geri çek')),
-            ]),
+                    style: TextButton.styleFrom(foregroundColor: p.danger),
+                    onPressed: _busyId != null
+                        ? null
+                        : () => _setStatus(n, 'cancelled'),
+                    child: Text(context.l10n.paymentsPromiseWithdraw)),
+              ]),
           ],
         ]),
       ),
     );
-  }
-
-  String _trDate(String iso) {
-    final s = iso.split('-');
-    return s.length == 3 ? '${s[2]}.${s[1]}.${s[0]}' : iso;
   }
 }

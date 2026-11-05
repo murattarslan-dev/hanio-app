@@ -42,4 +42,11 @@ extension SettingsNav on BuildContext {
   void goTeam() => go(SettingsRoutes.team);
   void goSessions() => go(SettingsRoutes.sessions);
   void goPrivacyNotice() => go(SettingsRoutes.privacyNotice);
+
+  // Ayarlar sayfasindan acilan alt sayfalar: rota yollari /home altinda
+  // kardes oldugu icin go ile acilinca kabuk geri oku Ana sayfaya donerdi.
+  // push ile acilir; geri Ayarlar'a doner.
+  void pushTeam() => push(SettingsRoutes.team);
+  void pushSessions() => push(SettingsRoutes.sessions);
+  void pushPrivacyNotice() => push(SettingsRoutes.privacyNotice);
 }

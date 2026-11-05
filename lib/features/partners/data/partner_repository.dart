@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
-import '../../crud/model/field_def.dart';
-import '../../crud/model/module_config.dart';
+import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 import '../logic/partner_revenue.dart';
 import 'partner_insights.dart';
 import 'partner_overdue.dart';
@@ -127,11 +127,20 @@ class PartnerRepository {
   ///   GET /customers/:id/top-products         (en cok alinan urunler — teslim edilen miktara gore)
   ///   GET /customers/:id/stats                (ort. tahsilat suresi)
   Future<PartnerInsights> insights(String id) async {
+    // Yan kartlarin hatasi sayfayi dusurmez, ilgili kartta gosterilir.
+    String? topError;
+    String? statsError;
     final results = await Future.wait([
       _orders(id),
       _paymentsIn(id),
-      _topProducts(id),
-      _avgCollectionDays(id),
+      _topProducts(id).catchError((Object e) {
+        topError = apiErrorMessage(e);
+        return const <PartnerTopProduct>[];
+      }),
+      _avgCollectionDays(id).catchError((Object e) {
+        statsError = apiErrorMessage(e);
+        return null;
+      }),
     ]);
     final orders =
         results[0] as ({List<Map<String, dynamic>> items, int total});
@@ -151,20 +160,6 @@ class PartnerRepository {
     ];
 
     // --- odemeler: son 7 ay + son 3 hareket
-    const monthNames = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara'
-    ];
     final buckets = <String, double>{};
     for (final p in payments) {
       final d = DateTime.tryParse((p['received_at'] ?? '').toString());
@@ -177,7 +172,7 @@ class PartnerRepository {
     for (var i = 6; i >= 0; i--) {
       final m = DateTime(now.year, now.month - i, 1);
       months.add(PartnerMonthBar(
-        label: monthNames[m.month - 1],
+        label: l10nCurrent.calendarMonthShort('${m.month}'),
         value: buckets['${m.year}-${m.month}'] ?? 0,
         tone: i == 0 ? BarTone.strong : (i <= 2 ? BarTone.mid : BarTone.soft),
       ));
@@ -201,12 +196,14 @@ class PartnerRepository {
       revenue12m: revenue12m,
       orderCount: orders.total,
       avgCollectionDays: avgCollectionDays,
+      avgCollectionError: statsError,
       payments: PartnerPayments(
           total: total,
           deltaPercent: delta,
           months: months,
           recent: recentPayments),
       topProducts: topProducts,
+      topProductsError: topError,
       recentOrders: recentOrders,
     );
   }
@@ -241,33 +238,25 @@ class PartnerRepository {
   }
 
   /// Partnerin en cok aldigi urunler (iptal disi satis kalemleri, miktar DESC).
-  /// Ikincil bir kart oldugu icin hata detay ekranini dusurmez; bos liste doner.
+  /// Hata [insights] icinde yakalanir ve kartta gosterilir.
   Future<List<PartnerTopProduct>> _topProducts(String customerId) async {
-    try {
-      final resp = await _dio.get('/customers/$customerId/top-products',
-          queryParameters: {'limit': 4});
-      final data = (resp.data['data'] as List?) ?? const [];
-      return [
-        for (final e in data)
-          PartnerTopProduct(
-            name: ((e as Map)['name'] ?? '').toString(),
-            quantity: (e['quantity'] as num?)?.toDouble() ?? 0,
-          ),
-      ];
-    } catch (_) {
-      return const [];
-    }
+    final resp = await _dio.get('/customers/$customerId/top-products',
+        queryParameters: {'limit': 4});
+    final data = (resp.data['data'] as List?) ?? const [];
+    return [
+      for (final e in data)
+        PartnerTopProduct(
+          name: ((e as Map)['name'] ?? '').toString(),
+          quantity: (e['quantity'] as num?)?.toDouble() ?? 0,
+        ),
+    ];
   }
 
-  /// Ortalama tahsilat suresi (gun). Dagitilmis tahsilat yoksa ya da istek
-  /// basarisizsa null — kart "—" gosterir.
+  /// Ortalama tahsilat suresi (gun). Dagitilmis tahsilat yoksa null — kart
+  /// "—" gosterir. Hata [insights] icinde yakalanir.
   Future<int?> _avgCollectionDays(String customerId) async {
-    try {
-      final resp = await _dio.get('/customers/$customerId/stats');
-      return (resp.data['data']?['avg_collection_days'] as num?)?.toInt();
-    } catch (_) {
-      return null;
-    }
+    final resp = await _dio.get('/customers/$customerId/stats');
+    return (resp.data['data']?['avg_collection_days'] as num?)?.toInt();
   }
 
   /// Tutari TRY'ye normalize eder (kasa/cari her zaman TRY tutuluyor).
@@ -277,12 +266,16 @@ class PartnerRepository {
     return a * (r <= 0 ? 1 : r);
   }
 
-  static const _orderStatusLabels = {
-    'draft': 'Taslak',
-    'confirmed': 'Onaylandı',
-    'delivered': 'Teslim',
-    'cancelled': 'İptal',
-  };
+  static String _orderStatusLabel(String status) {
+    final l = l10nCurrent;
+    return switch (status) {
+      'draft' => l.partnersOrderStatusDraft,
+      'confirmed' => l.partnersOrderStatusConfirmed,
+      'delivered' => l.partnersOrderStatusDelivered,
+      'cancelled' => l.partnersOrderStatusCancelled,
+      _ => status,
+    };
+  }
 
   static PartnerRecentOrder _toRecentOrder(Map<String, dynamic> o) {
     final status = (o['status'] ?? '').toString();
@@ -290,34 +283,16 @@ class PartnerRepository {
     final code = (o['code'] ?? '').toString();
     return PartnerRecentOrder(
       id: (o['id'] ?? '').toString(),
-      title: code.isEmpty ? 'Sipariş' : code,
-      subtitle: date == null ? '' : _dayLabel(date),
+      title: code.isEmpty ? l10nCurrent.partnersOrderFallback : code,
+      subtitle: date == null ? '' : dayText(date),
       amount: _try(o['grand_total'], o['fx_rate_to_try']),
-      status: _orderStatusLabels[status] ?? status,
+      status: _orderStatusLabel(status),
       tone: switch (status) {
         'confirmed' || 'delivered' => OrderTone.teal,
         'cancelled' => OrderTone.danger,
         _ => OrderTone.neutral,
       },
     );
-  }
-
-  static String _dayLabel(DateTime d) {
-    const m = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara'
-    ];
-    return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 
   // ---- contacts ----
@@ -334,20 +309,3 @@ class PartnerRepository {
       _dio.patch('/contacts/$id', data: body);
   Future<void> deleteContact(String id) async => _dio.delete('/contacts/$id');
 }
-
-/// Baglanti ekle/duzenle formu (openCrudForm ile kullanilir).
-final contactFormConfig = ModuleConfig(
-  key: 'contacts',
-  path: 'contacts',
-  title: 'Baglanti',
-  icon: Icons.person_outline,
-  color: const Color(0xFF0F766E),
-  itemTitle: (m) => (m['name'] ?? '').toString(),
-  fields: const [
-    FieldDef('name', 'Ad Soyad', required: true),
-    FieldDef('title', 'Unvan'),
-    FieldDef('phone', 'Telefon', type: FieldType.phone),
-    FieldDef('email', 'E-posta', type: FieldType.email),
-    FieldDef('is_primary', 'Birincil baglanti', type: FieldType.toggle),
-  ],
-);

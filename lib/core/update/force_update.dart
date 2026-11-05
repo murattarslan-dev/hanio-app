@@ -52,11 +52,15 @@ class ForceUpdate {
     var id = 'com.murattarslan.hanio';
     try {
       id = (await PackageInfo.fromPlatform()).packageName;
-    } catch (_) {}
+    } catch (_) {
+      // Bilincli: paket adi okunamazsa varsayilan kimlik kullanilir.
+    }
     final market = Uri.parse('market://details?id=$id');
     try {
       if (await launchUrl(market, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {}
+    } catch (_) {
+      // Bilincli: Play Store acilamazsa asagida web magazasi denenir.
+    }
     await launchUrl(
         Uri.parse('https://play.google.com/store/apps/details?id=$id'),
         mode: LaunchMode.externalApplication);

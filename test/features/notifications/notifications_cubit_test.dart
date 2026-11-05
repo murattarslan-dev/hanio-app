@@ -25,6 +25,7 @@ class _FakeRepo implements NotificationRepository {
   final List<NotificationItem> all;
   final read = <String>[];
   bool failSave = false;
+  bool failPage2 = false;
   List<NotificationPref> savedPrefs = const [
     NotificationPref(kind: 'sign.signed', pushEnabled: true),
     NotificationPref(kind: 'sign.declined', pushEnabled: true),
@@ -35,6 +36,7 @@ class _FakeRepo implements NotificationRepository {
   @override
   Future<({List<NotificationItem> items, int total, int unread})> list(
       {int page = 1, int limit = 20}) async {
+    if (failPage2 && page > 1) throw Exception('ag hatasi');
     final start = (page - 1) * limit;
     final items = all.skip(start).take(limit).toList();
     return (items: items, total: all.length, unread: _unread);
@@ -85,6 +87,25 @@ void main() {
       expect(c.state.items.length, 25);
       expect(c.state.hasMore, isFalse);
       expect(badges.last, 3);
+      await c.close();
+    });
+
+    test('sonraki sayfa hatasi: hata satiri, tekrar dene ile devam', () async {
+      final repo = _FakeRepo([for (var i = 0; i < 25; i++) _n('$i')])
+        ..failPage2 = true;
+      final c = NotificationsCubit(repo);
+      await _settle();
+      await c.loadMore();
+      expect(c.state.loadingMore, isFalse);
+      expect(c.state.loadMoreError, isNotNull);
+      expect(c.state.items.length, NotificationsCubit.pageSize);
+      // Kaydirma tekrar tetiklese de otomatik denemez.
+      repo.failPage2 = false;
+      await c.loadMore();
+      expect(c.state.items.length, NotificationsCubit.pageSize);
+      await c.loadMore(retry: true);
+      expect(c.state.loadMoreError, isNull);
+      expect(c.state.items.length, 25);
       await c.close();
     });
 

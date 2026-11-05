@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/di/locator.dart';
+import '../../../core/push/push_service.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/shell/hub_inset.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/notification_repository.dart';
 import '../logic/notification_labels.dart';
 import '../logic/notification_prefs_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tur bazli push tercihleri. Kapali tur bildirim kutusuna yine yazilir;
 /// yalniz telefona/tarayiciya bildirim gitmez.
@@ -35,19 +38,20 @@ class _Body extends StatelessWidget {
         if (s.prefs.isEmpty) {
           return Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(s.error ?? 'Tercih bulunamadı',
+              Text(s.error ?? context.l10n.notificationsPrefsNotFound,
                   style: TextStyle(color: p.ink2)),
               const SizedBox(height: 12),
               FilledButton(
                   onPressed: () =>
                       context.read<NotificationPrefsCubit>().load(),
-                  child: const Text('Tekrar dene')),
+                  child: Text(context.l10n.commonRetry)),
             ]),
           );
         }
         return ListView(
           padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
           children: [
+            const _PermissionBanner(),
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
@@ -61,17 +65,14 @@ class _Body extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Anlık bildirimler',
-                            style: TextStyle(
-                                color: p.onSurface,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15)),
+                        Text(context.l10n.notificationsPrefsPushTitle,
+                            style: context.type.title),
                         const SizedBox(height: 4),
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: Text(
-                              'Kapattığın türler telefona ya da tarayıcıya gönderilmez, bildirim kutusunda yine görünür.',
-                              style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                          child: Text(context.l10n.notificationsPrefsPushHint,
+                              style: context.type.label.copyWith(
+                                  fontWeight: FontWeight.w400, color: p.ink3)),
                         ),
                         const SizedBox(height: 6),
                         for (final pref in s.prefs)
@@ -97,8 +98,9 @@ class _Body extends StatelessWidget {
                             subtitle: notificationKindHints[pref.kind] == null
                                 ? null
                                 : Text(notificationKindHints[pref.kind]!,
-                                    style: TextStyle(
-                                        color: p.ink3, fontSize: 12.5)),
+                                    style: context.type.label.copyWith(
+                                        fontWeight: FontWeight.w400,
+                                        color: p.ink3)),
                           ),
                       ]),
                 ),
@@ -107,6 +109,79 @@ class _Body extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Cihazin bildirim izni kapaliysa: anahtarlar acik gorunse de bildirim
+/// gelmez. Uyari + "İzin ver" (sistem penceresi acilmazsa ayarlara yonlendirir).
+class _PermissionBanner extends StatefulWidget {
+  const _PermissionBanner();
+
+  @override
+  State<_PermissionBanner> createState() => _PermissionBannerState();
+}
+
+class _PermissionBannerState extends State<_PermissionBanner> {
+  bool? _allowed;
+  bool _busy = false;
+
+  PushService? get _push =>
+      sl.isRegistered<PushService>() ? sl<PushService>() : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final a = await _push?.notificationsAllowed();
+    if (mounted) setState(() => _allowed = a);
+  }
+
+  Future<void> _ask() async {
+    setState(() => _busy = true);
+    final a = await _push?.requestNotificationPermission();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _allowed = a;
+    });
+    if (a != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.notificationsPermissionDenied)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_allowed != false) return const SizedBox.shrink();
+    final p = context.palette;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: p.accentBg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(children: [
+            Icon(Icons.notifications_off_outlined, color: p.accentInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(context.l10n.notificationsPermissionOff,
+                  style: TextStyle(color: p.accentInk, height: 1.35)),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+                onPressed: _busy ? null : _ask,
+                child: Text(context.l10n.notificationsPermissionAllow)),
+          ]),
+        ),
+      ),
     );
   }
 }

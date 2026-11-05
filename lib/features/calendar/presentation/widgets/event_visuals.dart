@@ -4,12 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../orders/orders_module.dart';
 import '../../../payments/payments_module.dart';
 import '../../../tasks/tasks_module.dart';
 import '../../../visits/visits_module.dart';
 import '../../data/calendar_event.dart';
 import '../../logic/calendar_cubit.dart';
+import '../calendar_l10n.dart';
 
 /// Tur ikonu. Takvim hucresinde kucuk, gun detayinda kutu icinde kullanilir.
 IconData eventIcon(CalendarEventType t) => switch (t) {
@@ -44,9 +46,17 @@ void openEvent(BuildContext context, CalendarEvent e) {
     CalendarCubit? cubit;
     try {
       cubit = context.read<CalendarCubit>();
-    } catch (_) {}
-    context.openForecast(fc).then((changed) {
-      if (changed) cubit?.load();
+    } catch (_) {
+      // Takvim disindan (ust agacta cubit yok) acildiysa yenilenecek liste yok.
+    }
+    void reload() {
+      final c = cubit;
+      if (c != null && !c.isClosed) c.load();
+    }
+
+    // "Geri al" (gizleme geri alindi) da takvimi yeniler.
+    context.openForecast(fc, onRestored: reload).then((changed) {
+      if (changed) reload();
     });
     return;
   }
@@ -79,7 +89,7 @@ class CalendarEventTile extends StatelessWidget {
     final done = e.status == 'done';
     final sub = [
       if (e.time != null) e.time!,
-      e.type.label,
+      eventTypeLabel(context.l10n, e.type),
       if (e.subtitle.isNotEmpty) e.subtitle,
     ].join(' · ');
     final status = e.statusLabel;
@@ -96,7 +106,7 @@ class CalendarEventTile extends StatelessWidget {
         child: Icon(eventIcon(e.type), size: 19, color: fg),
       ),
       title: Text(
-        e.title.isEmpty ? e.type.label : e.title,
+        e.title.isEmpty ? eventTypeLabel(context.l10n, e.type) : e.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: done
@@ -112,8 +122,7 @@ class CalendarEventTile extends StatelessWidget {
               // Tahmin: yaklasik, italik ve soluk (gercek kayitlardan ayrilsin).
               Text(
                 '≈ ${e.status == 'out' ? '−' : ''}${money(e.amount, currency: e.currency)}',
-                style: TextStyle(
-                    fontSize: 14,
+                style: context.type.body.copyWith(
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w700,
                     color: p.ink3),
@@ -121,8 +130,7 @@ class CalendarEventTile extends StatelessWidget {
             else if (e.amount != null)
               Text(
                 '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
-                style: TextStyle(
-                    fontSize: 14,
+                style: context.type.body.copyWith(
                     fontWeight: FontWeight.w800,
                     color: e.type == CalendarEventType.payable
                         ? p.danger
@@ -130,8 +138,7 @@ class CalendarEventTile extends StatelessWidget {
               ),
             if (status.isNotEmpty)
               Text(status,
-                  style: TextStyle(
-                      fontSize: 11.5,
+                  style: context.type.caption.copyWith(
                       fontWeight: FontWeight.w800,
                       color: e.overdue || e.status == 'missed'
                           ? p.danger
@@ -167,11 +174,8 @@ class DayTypeIcons extends StatelessWidget {
           Icon(eventIcon(t), size: size, color: eventColors(p, t).$1),
         if (more > 0)
           Text('+$more',
-              style: TextStyle(
-                  fontSize: size - 2,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  color: p.ink3)),
+              style: context.type.micro
+                  .copyWith(height: 1.1, fontWeight: FontWeight.w800)),
       ],
     );
   }

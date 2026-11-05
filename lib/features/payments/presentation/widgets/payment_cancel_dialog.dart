@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Iptal onayi: neden (opsiyonel) + ters kayit uyarisi. Onaylanirsa neden
 /// metnini (bos olabilir), vazgecilirse null doner.
@@ -32,38 +33,43 @@ class _CancelDialogState extends State<_CancelDialog> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AlertDialog(
-      title: Text('${widget.title} iptal edilsin mi?'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-              color: p.dangerBg, borderRadius: BorderRadius.circular(10)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Text(
-                    'Kasa, cari ve taksit etkisi ters kayıtla geri alınır. Kayıt silinmez, "İptal edildi" olarak kalır.',
-                    style: TextStyle(fontSize: 12.5, color: p.danger))),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('cancel-reason'),
-          controller: _c,
-          maxLines: 2,
-          decoration: const InputDecoration(
-              labelText: 'Neden (opsiyonel)', hintText: 'Örn. yanlış tutar'),
-        ),
-      ]),
+      title: Text(context.l10n.paymentsCancelDialogTitle(widget.title)),
+      // Kucuk ekranda / klavye acikken tasmasin.
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+                color: p.dangerBg, borderRadius: BorderRadius.circular(10)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(context.l10n.paymentsCancelDialogWarning,
+                      style: context.type.label.copyWith(color: p.danger))),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('cancel-reason'),
+            controller: _c,
+            maxLines: 2,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+                labelText: context.l10n.paymentsCancelReasonLabel,
+                hintText: context.l10n.paymentsCancelReasonHint),
+          ),
+        ]),
+      ),
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: p.danger),
+            style: FilledButton.styleFrom(
+                backgroundColor: p.danger, foregroundColor: p.onPrimary),
             onPressed: () => Navigator.of(context).pop(_c.text),
-            child: const Text('İptal et')),
+            child: Text(context.l10n.paymentsCancelConfirm)),
       ],
     );
   }

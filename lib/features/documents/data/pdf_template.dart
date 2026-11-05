@@ -4,10 +4,12 @@
 /// NULL ise [PdfTemplate.defaults] kullanilir; varsayilanlar eski sabit
 /// tasarimin BIREBIR aynisidir, yani mevcut sirketler icin gorunum degismez.
 ///
-/// Bu dosya bilerek saf Dart'tir: ne `package:flutter` ne `package:pdf`
-/// import eder. Renkler hex string olarak tutulur; render eden taraf
-/// [hexToArgb] ile kendi renk tipini uretir.
+/// Bu dosya `package:pdf` import etmez. Renkler hex string olarak tutulur;
+/// render eden taraf [hexToArgb] ile kendi renk tipini uretir. Etiketler
+/// uygulama dilindedir (`l10nCurrent`).
 library;
+
+import '../../../l10n/l10n.dart';
 
 /// '#0F766E' / '0F766E' / '#FF0F766E' -> 0xFF0F766E. Cozulemezse null.
 int? hexToArgb(String? hex) {
@@ -24,19 +26,27 @@ String argbToHex(int argb) =>
 
 /// Belge tipleri. Siparis kaydindan turetilir (bkz. [DocKind.fromOrder]).
 enum DocKind {
-  draft('draft', 'TEKLİF', 'Teklif'),
-  sales('sales', 'SATIŞ ÖZETİ', 'Satış Özeti'),
-  purchase('purchase', 'ALIŞ ÖZETİ', 'Alış Özeti');
+  draft('draft'),
+  sales('sales'),
+  purchase('purchase');
 
-  const DocKind(this.key, this.defaultTitle, this.screenTitle);
+  const DocKind(this.key);
 
   final String key;
 
   /// PDF'in sag ust kosesindeki buyuk baslik (kullanici degistirebilir).
-  final String defaultTitle;
+  String get defaultTitle => switch (this) {
+        DocKind.draft => l10nCurrent.documentsDocTitleDraft,
+        DocKind.sales => l10nCurrent.documentsDocTitleSales,
+        DocKind.purchase => l10nCurrent.documentsDocTitlePurchase,
+      };
 
   /// Uygulama ici ekran basligi (sabit).
-  final String screenTitle;
+  String get screenTitle => switch (this) {
+        DocKind.draft => l10nCurrent.ordersDocKindDraft,
+        DocKind.sales => l10nCurrent.ordersDocKindSales,
+        DocKind.purchase => l10nCurrent.ordersDocKindPurchase,
+      };
 
   static DocKind fromOrder({required bool isDraft, required bool isPurchase}) {
     if (isDraft) return DocKind.draft;
@@ -63,24 +73,24 @@ class ItemColumns {
   /// Urun adi belgeyi anlamsiz kilmamak icin kapatilamaz.
   static const mandatory = <String>{name};
 
-  static const labels = <String, String>{
-    name: 'ÜRÜN',
-    qty: 'MİKTAR',
-    unitPrice: 'BİRİM FİYAT',
-    discount: 'İSKONTO',
-    vat: 'KDV',
-    total: 'TUTAR',
-  };
+  static Map<String, String> get labels => {
+        name: l10nCurrent.documentsColName,
+        qty: l10nCurrent.documentsColQty,
+        unitPrice: l10nCurrent.documentsColUnitPrice,
+        discount: l10nCurrent.documentsColDiscount,
+        vat: l10nCurrent.documentsColVat,
+        total: l10nCurrent.documentsColTotal,
+      };
 
-  /// Editorde gosterilen kisa Turkce ad.
-  static const shortLabels = <String, String>{
-    name: 'Ürün adı',
-    qty: 'Miktar',
-    unitPrice: 'Birim fiyat',
-    discount: 'İskonto',
-    vat: 'KDV',
-    total: 'Tutar',
-  };
+  /// Editorde gosterilen kisa ad.
+  static Map<String, String> get shortLabels => {
+        name: l10nCurrent.documentsColShortName,
+        qty: l10nCurrent.documentsColShortQty,
+        unitPrice: l10nCurrent.documentsColShortUnitPrice,
+        discount: l10nCurrent.documentsColShortDiscount,
+        vat: l10nCurrent.documentsColShortVat,
+        total: l10nCurrent.documentsColShortTotal,
+      };
 
   static const flex = <String, double>{
     name: 3.6,
@@ -107,14 +117,14 @@ class TotalRows {
   /// Genel toplamsiz belge olmaz.
   static const mandatory = <String>{grand};
 
-  static const labels = <String, String>{
-    subtotal: 'Ara toplam',
-    tax: 'KDV',
-    grand: 'Genel Toplam',
-    fx: 'TRY karşılığı',
-    paid: 'Ödenen',
-    remaining: 'Kalan',
-  };
+  static Map<String, String> get labels => {
+        subtotal: l10nCurrent.documentsTotalSubtotal,
+        tax: l10nCurrent.documentsTotalTax,
+        grand: l10nCurrent.documentsTotalGrand,
+        fx: l10nCurrent.documentsTotalFx,
+        paid: l10nCurrent.documentsTotalPaid,
+        remaining: l10nCurrent.documentsTotalRemaining,
+      };
 }
 
 /// Belge bolumleri. Listedeki SIRA, PDF'teki sirayi belirler.
@@ -128,36 +138,40 @@ class SectionKeys {
   static const terms = 'terms';
   static const signature = 'signature';
 
-  static const labels = <String, String>{
-    parties: 'Taraflar',
-    items: 'Ürün tablosu',
-    totals: 'Toplamlar',
-    installments: 'Ödeme takvimi',
-    notes: 'Sipariş notu',
-    terms: 'Şartlar / açıklama',
-    signature: 'İmza alanı',
-  };
+  static Map<String, String> get labels => {
+        parties: l10nCurrent.documentsSectionParties,
+        items: l10nCurrent.documentsSectionItems,
+        totals: l10nCurrent.documentsSectionTotals,
+        installments: l10nCurrent.documentsSectionInstallments,
+        notes: l10nCurrent.documentsSectionNotes,
+        terms: l10nCurrent.documentsSectionTerms,
+        signature: l10nCurrent.documentsSectionSignature,
+      };
 
-  static const hints = <String, String>{
-    parties: 'Müşteri/tedarikçi bilgisi ve sipariş durumu kutuları',
-    items: 'Kalemler tablosu',
-    totals: 'Ara toplam, KDV, genel toplam',
-    installments: 'Taksit varsa vade tablosu',
-    notes: 'Siparişteki not alanı',
-    terms: 'Her belgede çıkacak sabit metin',
-    signature: 'Altta iki imza kutusu',
-  };
+  static Map<String, String> get hints => {
+        parties: l10nCurrent.documentsSectionPartiesHint,
+        items: l10nCurrent.documentsSectionItemsHint,
+        totals: l10nCurrent.documentsSectionTotalsHint,
+        installments: l10nCurrent.documentsSectionInstallmentsHint,
+        notes: l10nCurrent.documentsSectionNotesHint,
+        terms: l10nCurrent.documentsSectionTermsHint,
+        signature: l10nCurrent.documentsSectionSignatureHint,
+      };
 }
 
 /// Logo konumu.
 enum LogoPos {
-  left('left', 'Solda'),
-  right('right', 'Sağda'),
-  none('none', 'Gizli');
+  left('left'),
+  right('right'),
+  none('none');
 
-  const LogoPos(this.key, this.label);
+  const LogoPos(this.key);
   final String key;
-  final String label;
+  String get label => switch (this) {
+        LogoPos.left => l10nCurrent.documentsLogoLeft,
+        LogoPos.right => l10nCurrent.documentsLogoRight,
+        LogoPos.none => l10nCurrent.documentsLogoNone,
+      };
 
   static LogoPos byKey(String? key) => LogoPos.values
       .firstWhere((e) => e.key == key, orElse: () => LogoPos.left);
@@ -165,12 +179,15 @@ enum LogoPos {
 
 /// Kagit boyutu.
 enum PaperSize {
-  a4('a4', 'A4'),
-  letter('letter', 'Letter');
+  a4('a4'),
+  letter('letter');
 
-  const PaperSize(this.key, this.label);
+  const PaperSize(this.key);
   final String key;
-  final String label;
+  String get label => switch (this) {
+        PaperSize.a4 => l10nCurrent.documentsPaperA4,
+        PaperSize.letter => l10nCurrent.documentsPaperLetter,
+      };
 
   static PaperSize byKey(String? key) => PaperSize.values
       .firstWhere((e) => e.key == key, orElse: () => PaperSize.a4);

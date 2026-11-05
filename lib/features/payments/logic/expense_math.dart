@@ -1,4 +1,5 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Odeme (para cikisi) formunda gider / maas / vergi-SGK ve gelir-gider KPI
 /// etiketleri (saf, testli). Hesap API'de yapilir (wallet/expense_logic.go);
@@ -9,30 +10,32 @@ import '../../../core/utils/format.dart';
 const inKinds = ['partner', 'income'];
 const outKinds = ['partner', 'expense', 'payroll', 'tax'];
 
-const kindLabels = {
-  'partner': 'Cari',
-  'income': 'Diğer gelir',
-  'expense': 'Gider',
-  'payroll': 'Maaş',
-  'tax': 'Vergi / SGK',
-};
+Map<String, String> get kindLabels => {
+      'partner': l10nCurrent.paymentsKindPartner,
+      'income': l10nCurrent.paymentsKindIncome,
+      'expense': l10nCurrent.paymentsKindExpense,
+      'payroll': l10nCurrent.paymentsKindPayroll,
+      'tax': l10nCurrent.paymentsKindTax,
+    };
 
 /// API'deki expense_kind'in liste/detaydaki adi.
-const expenseKindLabels = {
-  'expense': 'Gider',
-  'payroll': 'Maaş',
-  'tax': 'Vergi / SGK ödemesi',
-};
+Map<String, String> get expenseKindLabels => {
+      'expense': l10nCurrent.paymentsKindExpense,
+      'payroll': l10nCurrent.paymentsKindPayroll,
+      'tax': l10nCurrent.paymentsExpenseKindTax,
+    };
 
-const taxTypeLabels = {
-  'income_tax': 'Gelir vergisi (muhtasar)',
-  'stamp_tax': 'Damga vergisi',
-  'sgk': 'SGK primi',
-  'vat': 'KDV',
-  'other': 'Diğer vergi / harç',
-};
+Map<String, String> get taxTypeLabels => {
+      'income_tax': l10nCurrent.paymentsTaxTypeIncomeTax,
+      'stamp_tax': l10nCurrent.paymentsTaxTypeStamp,
+      'sgk': l10nCurrent.paymentsTaxTypeSgk,
+      'vat': l10nCurrent.paymentsVat,
+      'other': l10nCurrent.paymentsTaxTypeOther,
+    };
 
-/// Formdaki oneriler; kategori serbest metindir.
+/// Formdaki oneriler; kategori serbest metindir. Secilen oneri kayda
+/// (API'ye) aynen yazilir; sirketin kategori listesi tek dilde kalsin diye
+/// yerellestirilmez (bilincli istisna).
 const defaultExpenseCategories = [
   'Kira',
   'Elektrik',
@@ -134,23 +137,33 @@ List<DateTime> periodOptions(DateTime today) => [
       for (var i = -1; i < 12; i++) DateTime(today.year, today.month - i),
     ];
 
-const _months = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];
+/// Ay adi (1-12): "Ekim".
+String monthName(int month) {
+  final l = l10nCurrent;
+  return [
+    l.paymentsMonthJanuary,
+    l.paymentsMonthFebruary,
+    l.paymentsMonthMarch,
+    l.paymentsMonthApril,
+    l.paymentsMonthMay,
+    l.paymentsMonthJune,
+    l.paymentsMonthJuly,
+    l.paymentsMonthAugust,
+    l.paymentsMonthSeptember,
+    l.paymentsMonthOctober,
+    l.paymentsMonthNovember,
+    l.paymentsMonthDecember,
+  ][month - 1];
+}
+
+/// Ay kisaltmasi (ilk 3 harf): "Kas".
+String shortMonthName(int month) {
+  final m = monthName(month);
+  return m.length <= 3 ? m : m.substring(0, 3);
+}
 
 /// "Ekim 2026".
-String periodLabel(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+String periodLabel(DateTime d) => '${monthName(d.month)} ${d.year}';
 
 /// API "2026-10" / "2026-10-01T00:00:00Z" -> "Ekim 2026" (bos ise '').
 String periodText(dynamic v) {
@@ -176,14 +189,14 @@ String paymentPartyLabel(Map<String, dynamic> p) {
       final n = (p['employee_name'] ?? '').toString();
       final per = periodText(p['period']);
       return [
-        'Maaş',
+        l10nCurrent.paymentsKindPayroll,
         if (n.isNotEmpty) n,
         if (per.isNotEmpty) per,
       ].join(' · ');
     case 'tax':
       final per = periodText(p['period']);
       return [
-        taxTypeLabels[p['tax_type']] ?? 'Vergi / SGK',
+        taxTypeLabels[p['tax_type']] ?? l10nCurrent.paymentsKindTax,
         if (per.isNotEmpty) per,
       ].join(' · ');
   }
@@ -230,13 +243,16 @@ class InsightRange {
 
 List<InsightRange> insightRanges(DateTime today) {
   final d = DateTime(today.year, today.month, today.day);
+  final l = l10nCurrent;
   return [
-    InsightRange('month', 'Bu ay', DateTime(d.year, d.month), d),
-    InsightRange('last_month', 'Geçen ay', DateTime(d.year, d.month - 1),
-        DateTime(d.year, d.month, 0)),
-    InsightRange('quarter', 'Son 3 ay', DateTime(d.year, d.month - 2), d),
-    InsightRange('year', 'Bu yıl', DateTime(d.year), d),
-    const InsightRange('all', 'Tümü', null, null),
+    InsightRange(
+        'month', l.paymentsRangeThisMonth, DateTime(d.year, d.month), d),
+    InsightRange('last_month', l.paymentsRangeLastMonth,
+        DateTime(d.year, d.month - 1), DateTime(d.year, d.month, 0)),
+    InsightRange(
+        'quarter', l.paymentsRangeQuarter, DateTime(d.year, d.month - 2), d),
+    InsightRange('year', l.paymentsRangeThisYear, DateTime(d.year), d),
+    InsightRange('all', l.paymentsRangeAll, null, null),
   ];
 }
 
@@ -247,12 +263,14 @@ String defaultInsightRange(DateTime today) =>
 /// Donem aciklamasi: "Bu ay (1–3 Kasım 2026)", "Tümü (tüm kayıtlar)".
 String rangeCaption(InsightRange r, DateTime today) {
   final f = r.from, t = r.to;
-  if (f == null || t == null) return '${r.label} (tüm kayıtlar)';
-  final m = _months[t.month - 1];
+  if (f == null || t == null) {
+    return l10nCurrent.paymentsRangeCaptionAll(r.label);
+  }
+  final m = monthName(t.month);
   final span = f.year == t.year && f.month == t.month
       ? '${f.day}–${t.day} $m ${t.year}'
-      : '${f.day} ${_months[f.month - 1]}${f.year == t.year ? '' : ' ${f.year}'} – ${t.day} $m ${t.year}';
-  return '${r.label} ($span)';
+      : '${f.day} ${monthName(f.month)}${f.year == t.year ? '' : ' ${f.year}'} – ${t.day} $m ${t.year}';
+  return l10nCurrent.paymentsRangeCaption(r.label, span);
 }
 
 /// Tahmini vergi kartinda gosterilecek veri var mi (gelir ya da gider)?
@@ -284,42 +302,48 @@ enum VatTone { open, due, overdue, paid, none }
   final day = DateTime(today.year, today.month, today.day);
   final late =
       due != null && day.isAfter(DateTime(due.year, due.month, due.day));
+  final l = l10nCurrent;
   if (v['closed'] != true) {
     return (
-      label: 'Devam ediyor (ay sonunda kesinleşir)',
+      label: l.paymentsVatStatusOpen,
       tone: VatTone.open,
       amount: payable,
       remaining: remaining
     );
   }
   if (remaining > 0.005) {
-    final when = due == null ? '' : ' · son gün ${dayText(due)}';
+    final when = due == null ? '' : l.paymentsVatStatusLastDay(dayText(due));
     final draft = v['draft_id'] != null;
     return (
       label: late
-          ? 'Gecikti$when'
+          ? l.paymentsVatStatusLate(when)
           : draft
-              ? 'Onay bekliyor$when'
-              : 'Ödenecek$when',
+              ? l.paymentsVatStatusAwaiting(when)
+              : l.paymentsVatStatusDue(when),
       tone: late ? VatTone.overdue : VatTone.due,
       amount: remaining,
       remaining: remaining
     );
   }
   if (payable > 0.005) {
-    return (label: 'Ödendi', tone: VatTone.paid, amount: payable, remaining: 0);
+    return (
+      label: l.paymentsVatStatusPaid,
+      tone: VatTone.paid,
+      amount: payable,
+      remaining: 0
+    );
   }
   final carry = _n(v['carry_out']);
   if (carry > 0.005) {
     return (
-      label: 'Sonraki aya devreden ${money(carry)}',
+      label: l.paymentsVatStatusCarry(money(carry, currency: 'TRY')),
       tone: VatTone.none,
       amount: 0,
       remaining: 0
     );
   }
   return (
-    label: 'Ödenecek KDV yok',
+    label: l.paymentsVatStatusNone,
     tone: VatTone.none,
     amount: 0,
     remaining: 0
@@ -417,6 +441,5 @@ class ForecastEntry {
       };
 
   /// "12 Kas" (ay kisaltmasi).
-  String get shortDate =>
-      '${date.day} ${_months[date.month - 1].substring(0, 3)}';
+  String get shortDate => '${date.day} ${shortMonthName(date.month)}';
 }

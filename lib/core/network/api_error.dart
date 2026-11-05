@@ -1,36 +1,43 @@
 import 'package:dio/dio.dart';
 
+import '../../l10n/l10n.dart';
+
 /// API hata zarfindan ({error:{message}}) okunabilir mesaj cikarir.
 String apiErrorMessage(Object e) {
+  final l = l10nCurrent;
   if (e is DioException) {
     final d = e.response?.data;
     if (e.response?.statusCode == 426) {
-      return 'Uygulamanın yeni bir sürümü var. Devam etmek için güncelleyin.';
+      return l.coreErrorUpgradeRequired;
     }
     if (d is Map && d['error'] is Map && d['error']['code'] == 'no_credits') {
-      return 'Teklif hakkınız bitti. Yeni teklif oluşturmak için hak paketi alın.';
+      return l.coreErrorNoCredits;
     }
     final code = d is Map && d['error'] is Map ? d['error']['code'] : null;
     if (code == 'expired_lot') {
-      return 'Son kullanma tarihi geçmiş parti: ${expiredLotNames(e) ?? ''}'
-          .trim();
+      return l.coreErrorExpiredLot(expiredLotNames(e) ?? '').trim();
     }
     if (code == 'warehouse_has_stock') {
-      return 'Depoda stok var. Önce başka depoya transfer edin ya da sayımla sıfırlayın.';
+      return l.coreErrorWarehouseHasStock;
     }
     if (code == 'sku_taken') {
-      return 'Bu stok kodu başka bir üründe kullanılıyor.';
+      return l.coreErrorSkuTaken;
     }
     if (d is Map && d['error'] is Map && d['error']['message'] != null) {
       return d['error']['message'].toString();
     }
     if (e.type == DioExceptionType.connectionError ||
         e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
-      return 'Baglanti kurulamadi. Tekrar dene.';
+      return l.coreErrorConnection;
+    }
+    final status = e.response?.statusCode ?? 0;
+    if (status >= 500) {
+      return l.coreErrorServer;
     }
   }
-  return 'Bir seyler ters gitti. Tekrar dene.';
+  return l.coreErrorUnknown;
 }
 
 /// API `400 expired_lot` hatasi mi (SKT'si gecmis parti onaysiz cikamaz).

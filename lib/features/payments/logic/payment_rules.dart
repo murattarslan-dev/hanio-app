@@ -1,17 +1,18 @@
 import 'dart:math';
 
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tahsilat kurallari ve etiketleri (saf fonksiyonlar). Hesaplar API'de
 /// yapilir; burada yalniz gosterim ve paylasim metni uretilir.
 
-const paymentStatusLabels = {
-  'cleared': 'Kesinleşti',
-  'cancelled': 'İptal edildi',
-  'bounced': 'Karşılıksız',
-  'pending': 'Bekliyor',
-  'draft': 'Taslak',
-};
+Map<String, String> get paymentStatusLabels => {
+      'cleared': l10nCurrent.paymentsStatusCleared,
+      'cancelled': l10nCurrent.paymentsStatusCancelled,
+      'bounced': l10nCurrent.paymentsStatusBounced,
+      'pending': l10nCurrent.paymentsStatusPending,
+      'draft': l10nCurrent.paymentsStatusDraft,
+    };
 
 /// Otomatik KDV taslagi: kasaya islemez, odeyince onaylanir.
 bool isDraft(Map<String, dynamic> p) => p['status'] == 'draft';
@@ -28,18 +29,18 @@ int? draftDaysLeft(dynamic due, DateTime today) {
 /// " · 3 gün kaldı", " · bugün", " · 5 gün gecikti" (null ise '').
 String draftDueText(int? days) => switch (days) {
       null => '',
-      0 => ' · bugün',
-      > 0 => ' · $days gün kaldı',
-      _ => ' · ${-days} gün gecikti',
+      0 => ' · ${l10nCurrent.paymentsDueTodayShort}',
+      > 0 => ' · ${l10nCurrent.paymentsDaysLeft(days)}',
+      _ => ' · ${l10nCurrent.paymentsDaysLate(-days)}',
     };
 
-const paymentMethodNames = {
-  'cash': 'Nakit',
-  'eft': 'Havale/EFT',
-  'credit_card': 'Kart',
-  'check': 'Çek',
-  'promissory_note': 'Senet',
-};
+Map<String, String> get paymentMethodNames => {
+      'cash': l10nCurrent.paymentsMethodCash,
+      'eft': l10nCurrent.paymentsMethodEft,
+      'credit_card': l10nCurrent.paymentsMethodCard,
+      'check': l10nCurrent.paymentsMethodCheck,
+      'promissory_note': l10nCurrent.paymentsMethodNote,
+    };
 
 double _n(dynamic v) => v is num ? v.toDouble() : (parseNum(v) ?? 0);
 
@@ -47,8 +48,9 @@ double _n(dynamic v) => v is num ? v.toDouble() : (parseNum(v) ?? 0);
 String paymentTitle(Map<String, dynamic> p) {
   final code = (p['code'] ?? '').toString();
   if (code.isNotEmpty) return code;
-  final dir = p['direction'] == 'out' ? 'Ödeme' : 'Tahsilat';
-  return dir;
+  return p['direction'] == 'out'
+      ? l10nCurrent.paymentsChipOut
+      : l10nCurrent.paymentsChipIn;
 }
 
 /// Acikta (siparise baglanmamis) tutar var mi.
@@ -70,37 +72,37 @@ String newIdempotencyKey([Random? rnd]) {
 String receiptShareText(Map<String, dynamic> p, {String companyName = ''}) {
   final out = p['direction'] == 'out';
   final cur = (p['currency'] ?? 'TRY').toString();
-  final date = (p['received_at'] ?? '').toString().split('T').first;
   final method = paymentMethodNames[p['method']] ?? (p['method'] ?? '');
+  final l = l10nCurrent;
   final b = StringBuffer()
-    ..writeln(out ? 'Ödeme bilgisi' : 'Tahsilat makbuzu')
-    ..writeln('No: ${paymentTitle(p)}')
-    ..writeln('Tarih: ${_trDate(date)}')
-    ..writeln('Tutar: ${money(p['amount'], currency: cur)} ($method)');
+    ..writeln(out ? l.paymentsReceiptTitleOut : l.paymentsReceiptTitleIn)
+    ..writeln(l.paymentsReceiptNo(paymentTitle(p)))
+    ..writeln(l.paymentsReceiptDate(dayText(p['received_at'])))
+    ..writeln(
+        l.paymentsReceiptAmount(money(p['amount'], currency: cur), '$method'));
   final allocs = (p['allocations'] as List?) ?? const [];
   if (allocs.isNotEmpty) {
-    b.writeln(out ? 'Kapanan siparişler:' : 'Ödenen siparişler:');
+    b.writeln(out ? l.paymentsReceiptOrdersOut : l.paymentsReceiptOrdersIn);
     for (final a in allocs) {
       final m = Map<String, dynamic>.from(a as Map);
-      b.writeln(
-          '- ${m['order_code'] ?? ''} / ${m['seq'] ?? ''}. taksit: ${money(m['amount'], currency: (m['order_currency'] ?? cur).toString())}');
+      b.writeln(l.paymentsReceiptAllocLine(
+          '${m['order_code'] ?? ''}',
+          '${m['seq'] ?? ''}',
+          money(m['amount'],
+              currency: (m['order_currency'] ?? cur).toString())));
     }
   }
   if (hasUnallocated(p)) {
-    b.writeln('Avans: ${money(p['unallocated_amount'], currency: cur)}');
+    b.writeln(l
+        .paymentsReceiptAdvance(money(p['unallocated_amount'], currency: cur)));
   }
-  if (p['status'] == 'cancelled') b.writeln('Bu kayıt iptal edilmiştir.');
+  if (p['status'] == 'cancelled') b.writeln(l.paymentsReceiptCancelled);
   if (companyName.isNotEmpty) b.write(companyName);
   return b.toString().trimRight();
 }
 
-String _trDate(String iso) {
-  final p = iso.split('-');
-  return p.length == 3 ? '${p[2]}.${p[1]}.${p[0]}' : iso;
-}
-
 /// Kartla tahsilat kosullari: "3 taksit · komisyon %5,2 (52,00 TRY) · hesaba
-/// geçiş 2026-11-29". Kart bilgisi yoksa bos.
+/// geçiş 29.11.2026". Kart bilgisi yoksa bos.
 String cardTermsText(Map<String, dynamic> p) {
   final n = (p['card_installments'] as num?)?.toInt();
   if (n == null) return '';
@@ -111,11 +113,32 @@ String cardTermsText(Map<String, dynamic> p) {
           .toStringAsFixed(2)
           .replaceAll(RegExp(r'0+$'), '')
           .replaceAll('.', ',');
+  final l = l10nCurrent;
   final parts = [
-    n <= 1 ? 'Tek çekim' : '$n taksit',
-    'komisyon %$rateS (${money(p['commission_amount'], currency: 'TRY')})',
+    n <= 1 ? l.paymentsSingleShotTitle : l.paymentsInstallments(n),
+    l.paymentsCardTermsCommission(
+        rateS, money(p['commission_amount'], currency: 'TRY')),
     if (p['value_date'] != null)
-      'hesaba geçiş ${p['value_date'].toString().split('T').first}',
+      l.paymentsCardTermsValueDate(dayText(p['value_date'])),
   ];
   return parts.join(' · ');
 }
+
+/// Kategori adi + kayit sayisi (`GET /payments/categories?with_counts=1`).
+typedef CategoryCount = ({String category, int count});
+
+/// Yeniden adlandirma/birlestirmede etkilenecek kayit sayisi. API eslemeyi
+/// buyuk/kucuk harf ve bosluk duyarsiz yapar: ayni yazimin tum varyantlari
+/// sayilir.
+int categoryRenameImpact(List<CategoryCount> rows, String from) {
+  final key = from.trim().toLowerCase();
+  var n = 0;
+  for (final r in rows) {
+    if (r.category.trim().toLowerCase() == key) n += r.count;
+  }
+  return n;
+}
+
+/// Onay metnindeki etki satiri: "12 kayıt etkilenecek."
+String categoryImpactText(int n) =>
+    n <= 0 ? '' : l10nCurrent.paymentsCategoryImpact(n);

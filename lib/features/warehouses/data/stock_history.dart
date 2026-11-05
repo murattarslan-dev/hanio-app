@@ -3,27 +3,38 @@
 library;
 
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Gruplama: urun | kategori | marka (API `group` parametresi).
 enum StockGroup {
-  product('product', 'Ürün'),
-  category('category', 'Kategori'),
-  brand('brand', 'Marka');
+  product('product'),
+  category('category'),
+  brand('brand');
 
-  const StockGroup(this.api, this.label);
+  const StockGroup(this.api);
   final String api;
-  final String label;
+
+  String get label => switch (this) {
+        StockGroup.product => l10nCurrent.warehousesReportGroupProduct,
+        StockGroup.category => l10nCurrent.warehousesReportGroupCategory,
+        StockGroup.brand => l10nCurrent.warehousesReportGroupBrand,
+      };
 }
 
 /// Zaman araligi (son N gun). Dilim (gun/hafta/ay) API'de otomatik secilir.
 enum StockRange {
-  d30(30, '30 gün'),
-  d90(90, '90 gün'),
-  y1(365, '12 ay');
+  d30(30),
+  d90(90),
+  y1(365);
 
-  const StockRange(this.days, this.label);
+  const StockRange(this.days);
   final int days;
-  final String label;
+
+  String get label => switch (this) {
+        StockRange.d30 => l10nCurrent.warehousesReportRange30,
+        StockRange.d90 => l10nCurrent.warehousesReportRange90,
+        StockRange.y1 => l10nCurrent.warehousesReportRange1y,
+      };
 }
 
 class StockSeries {
@@ -75,22 +86,18 @@ class StockHistory {
       );
 }
 
-const _months = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
+/// Grafik EKSENI etiketi (dar alan icin kisa bicim; docs/terimler.md'deki
+/// `dayText` kurali eksen tiklerine uygulanmaz): aylik dilimde "Eki 26",
+/// digerlerinde "5 Eki". Ipucu metni icin [stockDateTooltip].
+String stockDateLabel(DateTime d, String interval) {
+  final l = l10nCurrent;
+  final m = l.warehousesMonthShort('${d.month}');
+  return interval == 'month'
+      ? l.warehousesChartAxisMonth(m, '${d.year % 100}'.padLeft(2, '0'))
+      : l.warehousesChartAxisDay(d.day, m);
+}
 
-/// Eksen/ipucu etiketi: aylik dilimde "Eki 26", digerlerinde "11 Eki".
-String stockDateLabel(DateTime d, String interval) => interval == 'month'
-    ? '${_months[d.month - 1]} ${d.year % 100}'
-    : '${d.day} ${_months[d.month - 1]}';
+/// Grafik ipucu (tooltip) tarihi: gun/hafta diliminde `dayText`
+/// (28.10.2026), aylik dilimde ay etiketi ("Eki 26").
+String stockDateTooltip(DateTime d, String interval) =>
+    interval == 'month' ? stockDateLabel(d, interval) : dayText(d);

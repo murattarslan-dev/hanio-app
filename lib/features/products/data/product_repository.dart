@@ -31,6 +31,7 @@ class ProductRepository {
     String? brand,
     double? priceMin,
     double? priceMax,
+    bool lowStock = false,
     int page = 1,
     int limit = 20,
   }) async {
@@ -42,6 +43,7 @@ class ProductRepository {
       if (brand != null && brand.isNotEmpty) 'brand': brand,
       if (priceMin != null) 'price_min': priceMin,
       if (priceMax != null) 'price_max': priceMax,
+      if (lowStock) 'low_stock': 1,
     });
     final data = (resp.data['data'] as List?) ?? const [];
     final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? data.length;

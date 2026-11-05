@@ -4,6 +4,7 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/products/data/product_repository.dart';
 import 'package:hanio_app/features/products/logic/product_detail_cubit.dart';
 import 'package:hanio_app/features/products/presentation/widgets/product_stocks_table.dart';
+import '../../support/l10n_app.dart';
 
 /// Yalniz detay + depo stoklarini taklit eden [ProductRepository].
 class _MockProductRepository implements ProductRepository {
@@ -38,6 +39,9 @@ Map<String, dynamic> _row(String id, String name, num q, {num reserved = 0}) =>
 Future<void> _pump(WidgetTester tester, Widget child) =>
     tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
+      localizationsDelegates: testLocalizationsDelegates,
+      locale: testLocale,
+      supportedLocales: const [testLocale],
       home: Scaffold(body: child),
     ));
 

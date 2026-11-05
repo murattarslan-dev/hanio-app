@@ -6,6 +6,7 @@ import '../../../../core/utils/contact_links.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../logic/collection_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 double _n(dynamic v) => v is num ? v.toDouble() : (parseNum(v) ?? 0);
 
@@ -45,16 +46,14 @@ class CollectionCard extends StatelessWidget {
     Widget amount(String label, dynamic v, {Color? color}) => Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(label, style: context.type.caption),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(money(v, currency: 'TRY'),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.5,
-                      color: color ?? p.onSurface)),
+                  style: context.type.button
+                      .copyWith(color: color ?? p.onSurface)),
             ),
           ]),
         );
@@ -69,10 +68,7 @@ class CollectionCard extends StatelessWidget {
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15.5,
-                      color: p.onSurface)),
+                  style: context.type.title),
               const SizedBox(height: 2),
               Text(
                   [
@@ -81,10 +77,10 @@ class CollectionCard extends StatelessWidget {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      color: days > 0 ? p.danger : p.ink3,
-                      fontWeight: days > 0 ? FontWeight.w700 : null)),
+                  style: context.type.label.copyWith(
+                    color: days > 0 ? p.danger : p.ink3,
+                    fontWeight: days > 0 ? FontWeight.w700 : null,
+                  )),
             ]),
           ),
           if (overdue > 0.005 && agingLabels[bucket] != null) ...[
@@ -95,10 +91,10 @@ class CollectionCard extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         Row(children: [
-          amount('Vadesi geçen', overdue,
+          amount(context.l10n.paymentsCollOverdue, overdue,
               color: overdue > 0.005 ? p.danger : null),
-          amount('7 gün içinde', item['due_week_amount']),
-          amount('Açık alacak', item['open_amount']),
+          amount(context.l10n.paymentsCollDueWeek, item['due_week_amount']),
+          amount(context.l10n.paymentsCollOpen, item['open_amount']),
         ]),
         if (promise != null) ...[
           const SizedBox(height: 10),
@@ -117,7 +113,7 @@ class CollectionCard extends StatelessWidget {
               child: Text(promiseText(promise),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                  style: context.type.label),
             ),
           ]),
         ],
@@ -127,8 +123,10 @@ class CollectionCard extends StatelessWidget {
             '“${last['note']}”${(last['user_name'] ?? '').toString().isEmpty ? '' : ' — ${last['user_name']}'}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 12.5, color: p.ink3, fontStyle: FontStyle.italic),
+            style: context.type.label.copyWith(
+              color: p.ink3,
+              fontStyle: FontStyle.italic,
+            ),
           ),
         ],
         const SizedBox(height: 10),
@@ -136,27 +134,27 @@ class CollectionCard extends StatelessWidget {
           FilledButton.icon(
             onPressed: onCollect,
             icon: const Icon(Icons.payments_outlined, size: 18),
-            label: const Text('Tahsilat al'),
+            label: Text(context.l10n.paymentsCollectAction),
           ),
           OutlinedButton.icon(
             onPressed: onNote,
             icon: const Icon(Icons.edit_note, size: 18),
-            label: const Text('Not / söz'),
+            label: Text(context.l10n.paymentsCollNoteAction),
           ),
           if (phone.isNotEmpty) ...[
             IconButton(
-              tooltip: 'Ara',
+              tooltip: context.l10n.paymentsCallTooltip,
               onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
               icon: Icon(Icons.call_outlined, color: p.primary),
             ),
             IconButton(
-              tooltip: 'WhatsApp',
+              tooltip: context.l10n.paymentsWhatsAppTooltip,
               onPressed: () => openWhatsAppChat(phone, ''),
               icon: Icon(Icons.chat_outlined, color: p.primary),
             ),
           ],
           IconButton(
-            tooltip: 'Partner detayı',
+            tooltip: context.l10n.paymentsPartnerDetailTooltip,
             onPressed: onPartner,
             icon: Icon(Icons.person_outline, color: p.ink3),
           ),

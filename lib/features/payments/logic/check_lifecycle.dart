@@ -1,35 +1,37 @@
 /// Cek/senet yasam dongusu etiketleri (API: POST /checks/:id/{action}).
 library;
 
-const checkStatusLabels = {
-  'in_portfolio': 'Portföyde',
-  'deposited': 'Tahsilde',
-  'collected': 'Tahsil edildi',
-  'bounced': 'Karşılıksız',
-  'returned': 'İade edildi',
-  'endorsed': 'Ciro edildi',
-  'cancelled': 'İptal',
-};
+import '../../../l10n/l10n.dart';
 
-/// Aksiyon dugmeleri (sirasiyla).
-const checkActionLabels = {
-  'deposit': 'Bankaya tahsile ver',
-  'collect': 'Tahsil edildi',
-  'bounce': 'Karşılıksız',
-  'return': 'Kişiye iade et',
-};
+Map<String, String> get checkStatusLabels => {
+      'in_portfolio': l10nCurrent.paymentsCheckStatusInPortfolio,
+      'deposited': l10nCurrent.paymentsCheckStatusDeposited,
+      'collected': l10nCurrent.paymentsCheckStatusCollected,
+      'bounced': l10nCurrent.paymentsCheckStatusBounced,
+      'returned': l10nCurrent.paymentsCheckStatusReturned,
+      'endorsed': l10nCurrent.paymentsCheckStatusEndorsed,
+      'cancelled': l10nCurrent.paymentsCheckStatusCancelled,
+    };
+
+/// Aksiyon dugmeleri (sirasiyla). Dugme bir eylemdir; durum adi degil.
+Map<String, String> get checkActionLabels => {
+      'deposit': l10nCurrent.paymentsCheckActionDeposit,
+      'collect': l10nCurrent.paymentsCheckActionCollect,
+      'bounce': l10nCurrent.paymentsCheckActionBounce,
+      'return': l10nCurrent.paymentsCheckActionReturn,
+    };
 
 /// Gecmis satiri basliklari (check_events.action).
-const checkEventLabels = {
-  'receive': 'Portföye alındı',
-  'deposit': 'Bankaya tahsile verildi',
-  'collect': 'Tahsil edildi',
-  'bounce': 'Karşılıksız çıktı',
-  'return': 'Kişiye iade edildi',
-  'endorse': 'Tedarikçiye ciro edildi',
-  'endorse_cancel': 'Ciro iptal edildi, portföye döndü',
-  'cancel': 'Tahsilat iptal edildi',
-};
+Map<String, String> get checkEventLabels => {
+      'receive': l10nCurrent.paymentsCheckEventReceive,
+      'deposit': l10nCurrent.paymentsCheckEventDeposit,
+      'collect': l10nCurrent.paymentsCheckEventCollect,
+      'bounce': l10nCurrent.paymentsCheckEventBounce,
+      'return': l10nCurrent.paymentsCheckEventReturn,
+      'endorse': l10nCurrent.paymentsCheckEventEndorse,
+      'endorse_cancel': l10nCurrent.paymentsCheckEventEndorseCancel,
+      'cancel': l10nCurrent.paymentsCheckEventCancel,
+    };
 
 /// Aksiyon icin kasa/hesap secimi gerekir mi (deposit: banka zorunlu,
 /// collect: paranin girecegi hesap; bos ise tahsile verilen hesap).
@@ -39,21 +41,20 @@ bool checkActionNeedsAccount(String action) =>
 /// Onay metni (kullanici geri alamaz).
 String checkActionConfirm(String action, {bool endorsed = false}) =>
     switch (action) {
-      'deposit' => 'Çek/senet bankaya tahsile verilecek. Para hareketi olmaz.',
-      'collect' =>
-        'Tutar portföyden çıkar ve seçilen hesaba girer. Bu işlem geri alınamaz.',
+      'deposit' => l10nCurrent.paymentsCheckConfirmDeposit,
+      'collect' => l10nCurrent.paymentsCheckConfirmCollect,
       'bounce' => endorsed
-          ? 'Tedarikçiden geri dönen çek/senet karşılıksız işlenecek: tedarikçiye borcunuz ve keşidecinin borcu geri yazılır, ilgili taksitler yeniden açılır.'
-          : 'Karşılıksız işlenecek: portföyden çıkar, müşteri yeniden borçlanır ve ilgili taksitler yeniden açılır. Bu işlem geri alınamaz.',
-      'return' => 'Karşılıksız çek/senet kişiye fiziksel olarak iade edildi.',
+          ? l10nCurrent.paymentsCheckConfirmBounceEndorsed
+          : l10nCurrent.paymentsCheckConfirmBounce,
+      'return' => l10nCurrent.paymentsCheckConfirmReturn,
       _ => '',
     };
 
 /// Portfoy filtre cipleri: (etiket, status sorgusu).
-const checkFilterChips = [
-  ('Portföyde', 'in_portfolio'),
-  ('Tahsilde', 'deposited'),
-  ('Tahsil edildi', 'collected'),
-  ('Ciro edildi', 'endorsed'),
-  ('Karşılıksız', 'bounced,returned'),
-];
+List<(String, String)> get checkFilterChips => [
+      (l10nCurrent.paymentsCheckStatusInPortfolio, 'in_portfolio'),
+      (l10nCurrent.paymentsCheckStatusDeposited, 'deposited'),
+      (l10nCurrent.paymentsCheckStatusCollected, 'collected'),
+      (l10nCurrent.paymentsCheckStatusEndorsed, 'endorsed'),
+      (l10nCurrent.paymentsCheckStatusBounced, 'bounced,returned'),
+    ];

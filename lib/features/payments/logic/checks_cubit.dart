@@ -2,40 +2,30 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../l10n/l10n.dart';
 import '../data/payment_repository.dart';
+import 'expense_math.dart' show shortMonthName;
 
 // Durum etiketleri yasam dongusu dosyasinda (tek kaynak).
 export 'check_lifecycle.dart' show checkStatusLabels;
 
-const checkKindLabels = {'check': 'Çek', 'promissory_note': 'Senet'};
-
-const _months = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
+Map<String, String> get checkKindLabels => {
+      'check': l10nCurrent.paymentsCheckKindCheck,
+      'promissory_note': l10nCurrent.paymentsCheckKindNote,
+    };
 
 /// API tarihini "10 Ara 2026" bicimine cevirir; bos/gecersizse ''.
 String checkDate(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
-  return d == null ? '' : '${d.day} ${_months[d.month - 1]} ${d.year}';
+  return d == null ? '' : '${d.day} ${shortMonthName(d.month)} ${d.year}';
 }
 
 /// Vadeye kalan gun metni (portfoydekiler icin).
 String dueText(int days) => days < 0
-    ? 'vadesi ${-days} gün geçti'
+    ? l10nCurrent.paymentsCheckDueOverdue(-days)
     : days == 0
-        ? 'vadesi bugün'
-        : '$days gün kaldı';
+        ? l10nCurrent.paymentsCheckDueToday
+        : l10nCurrent.paymentsDaysLeft(days);
 
 enum ChecksStatus { loading, loaded, error }
 
@@ -95,7 +85,11 @@ class ChecksState extends Equatable {
 }
 
 class ChecksCubit extends Cubit<ChecksState> {
-  ChecksCubit(this._repo) : super(const ChecksState()) {
+  /// [status]: ilk durum filtresi (rota `?status=`); null = portfoy.
+  ChecksCubit(this._repo, {String? status})
+      : super(status == null
+            ? const ChecksState()
+            : ChecksState(filter: status)) {
     load();
   }
 
@@ -140,9 +134,13 @@ class CheckDetailState extends Equatable {
     this.payment,
     this.endorsedPayment,
     this.error,
+    this.busy = false,
   });
 
   final CheckDetailStatus status;
+
+  /// Yasam dongusu aksiyonu suruyor (dugmeler kilitli).
+  final bool busy;
   final Map<String, dynamic> check;
   final List<Map<String, dynamic>> attachments;
 
@@ -166,10 +164,12 @@ class CheckDetailState extends Equatable {
         actions,
         payment,
         endorsedPayment,
-        error
+        error,
+        busy,
       ];
 
-  CheckDetailState copyWith({List<Map<String, dynamic>>? attachments}) =>
+  CheckDetailState copyWith(
+          {List<Map<String, dynamic>>? attachments, bool? busy}) =>
       CheckDetailState(
         status: status,
         check: check,
@@ -178,6 +178,7 @@ class CheckDetailState extends Equatable {
         actions: actions,
         payment: payment,
         endorsedPayment: endorsedPayment,
+        busy: busy ?? this.busy,
       );
 }
 
@@ -230,6 +231,9 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
   /// Basarida guncel detay yansir; hata mesaji ya da null doner.
   Future<String?> act(String action,
       {String? accountId, DateTime? date, String? note}) async {
+    // Cift gonderim olmasin: islem surerken ikinci aksiyon yok sayilir.
+    if (state.busy) return null;
+    emit(state.copyWith(busy: true));
     try {
       final d = await _repo.checkAction(id, action,
           accountId: accountId, date: date, note: note);
@@ -237,6 +241,7 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
       emit(_fromDetail(d));
       return null;
     } catch (e) {
+      if (!isClosed) emit(state.copyWith(busy: false));
       return apiErrorMessage(e);
     }
   }

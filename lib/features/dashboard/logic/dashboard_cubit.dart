@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../l10n/l10n.dart';
 import '../data/dashboard_repository.dart';
 import 'kpi_layout.dart';
 
@@ -19,6 +20,7 @@ class DashboardState extends Equatable {
     this.layout = kDefaultKpiLayout,
     this.metrics = const {},
     this.rates = const [],
+    this.ratesFailed = false,
     this.editing = false,
     this.fetching = false,
     this.error,
@@ -31,6 +33,9 @@ class DashboardState extends Equatable {
   /// Metrik anahtari -> veri (yalniz gecerli donem icin).
   final Map<String, dynamic> metrics;
   final List rates;
+
+  /// Kurlar alinamadi: header "Kur alinamadi" + tekrar dene gosterir.
+  final bool ratesFailed;
   final bool editing;
 
   /// Metrikler arka planda yenileniyor (eldeki veri gosterilmeye devam eder).
@@ -48,6 +53,7 @@ class DashboardState extends Equatable {
     List<KpiSlot>? layout,
     Map<String, dynamic>? metrics,
     List? rates,
+    bool? ratesFailed,
     bool? editing,
     bool? fetching,
     String? error,
@@ -58,14 +64,24 @@ class DashboardState extends Equatable {
         layout: layout ?? this.layout,
         metrics: metrics ?? this.metrics,
         rates: rates ?? this.rates,
+        ratesFailed: ratesFailed ?? this.ratesFailed,
         editing: editing ?? this.editing,
         fetching: fetching ?? this.fetching,
         error: error,
       );
 
   @override
-  List<Object?> get props =>
-      [status, period, layout, metrics, rates, editing, fetching, error];
+  List<Object?> get props => [
+        status,
+        period,
+        layout,
+        metrics,
+        rates,
+        ratesFailed,
+        editing,
+        fetching,
+        error
+      ];
 }
 
 class DashboardCubit extends Cubit<DashboardState> {
@@ -114,9 +130,15 @@ class DashboardCubit extends Cubit<DashboardState> {
   Future<void> _loadRates() async {
     try {
       final r = await _repo.rates();
-      emit(state.copyWith(rates: r));
-    } catch (_) {}
+      if (!isClosed) emit(state.copyWith(rates: r, ratesFailed: false));
+    } catch (_) {
+      // Kur hatasi header'da "Kur alinamadi" olarak gorunur (retryRates).
+      if (!isClosed) emit(state.copyWith(ratesFailed: true));
+    }
   }
+
+  /// Header'daki kurlari yeniden dener.
+  Future<void> retryRates() => _loadRates();
 
   /// [keys] metriklerini ceker. replace: donem degisti, eski veriyi at.
   Future<void> _fetch(List<String> keys, {bool replace = false}) async {
@@ -169,6 +191,12 @@ class DashboardCubit extends Cubit<DashboardState> {
 
   void removeCard(String id) => _setLayout(removeKpiSlot(state.layout, id));
 
+  /// Kaldirmayi geri alma ("Geri al"): onceki duzeni geri yukler.
+  void restoreLayout(List<KpiSlot> layout) {
+    _setLayout(layout);
+    ensureMetrics(layout.map((s) => s.id));
+  }
+
   void moveCard(int from, int to) =>
       _setLayout(moveKpiSlot(state.layout, from, to));
 
@@ -201,7 +229,7 @@ class DashboardCubit extends Cubit<DashboardState> {
       _dirty = true;
       if (!isClosed) {
         emit(state.copyWith(
-            error: 'Düzen kaydedilemedi: ${apiErrorMessage(e)}'));
+            error: l10nCurrent.dashboardLayoutSaveError(apiErrorMessage(e))));
       }
     }
   }

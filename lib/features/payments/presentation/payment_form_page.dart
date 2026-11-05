@@ -5,8 +5,10 @@ import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/category_field.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/partner_picker.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import '../../auth/data/models/user.dart';
@@ -21,6 +23,9 @@ import 'payments_list_page.dart' show paymentMethodLabels;
 import '../logic/checks_cubit.dart' show checkDate, dueText;
 import 'cash_accounts_page.dart' show showNewCashAccountDialog;
 import 'widgets/check_attachments.dart';
+import 'widgets/info_tip.dart';
+import 'widgets/inline_retry.dart';
+import '../../../l10n/l10n.dart';
 
 class PaymentFormPage extends StatefulWidget {
   /// [endorseCheckId]: portfoydeki bu cek/senedi tedarikciye vermek icin
@@ -94,6 +99,24 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   List<Map<String, dynamic>> _accounts = const [];
   bool _loading = true;
 
+  /// Ilk yukleme (kasalar, siparis/cari, senet) hatasi: form acilmaz,
+  /// "Tekrar dene" gosterilir ("kasa yok" ile karismasin).
+  String? _loadError;
+
+  /// Yukleme bitti mi (on doldurma degisiklik sayilmasin).
+  bool _ready = false;
+
+  /// Kullanici bir alani degistirdi mi (cikista onay sorulur).
+  bool _dirty = false;
+
+  /// Alan hatalari (alan anahtari -> mesaj) ve kaydirma hedefleri.
+  final Map<String, String> _errors = {};
+  final Map<String, GlobalKey> _fieldKeys = {};
+  GlobalKey _fk(String k) => _fieldKeys.putIfAbsent(k, GlobalKey.new);
+
+  /// Bordro kalemleri katlanir bolumu ("Son bordroyu kopyala" acar).
+  final _payrollCtl = ExpansibleController();
+
   /// Ayni formun tekrar gonderimi ikinci kayit acmasin (API Idempotency-Key).
   final String _idemKey = newIdempotencyKey();
 
@@ -141,6 +164,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   /// Sirketin kullandigi kategoriler (yon basina; otomatik tamamlama).
   List<String> _usedCategories = const [];
+
+  /// Yan veri hatalari (sessiz gizlenmez; ilgili bolumde "Tekrar dene").
+  String? _categoriesError;
+  String? _posRatesError;
+  String? _vatDraftsError;
   String? _categoriesFor;
 
   // portfoyden ciro (odeme)
@@ -180,7 +208,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     if (u == null) {
       try {
         u = context.read<AuthCubit>().state.user;
-      } catch (_) {}
+      } catch (_) {
+        // AuthCubit yok (onizleme/test): asagidaki varsayilan gecerli.
+      }
     }
     // Kullanici bilinmiyorsa (onizleme/test) kisitlama yok; API yine denetler.
     return u == null || u.role == 'owner';
@@ -210,7 +240,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   /// Gider/gelir turlerinde cek/senet yok.
   List<MapEntry<String, String>> get _methods => [
-        for (final e in paymentMethodLabels.entries)
+        for (final e in paymentMethodLabels(context.l10n).entries)
           if (_partner || (e.key != 'check' && e.key != 'promissory_note')) e
       ];
 
@@ -220,9 +250,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     _categoriesFor = dir;
     try {
       final list = await _repo.paymentCategories(direction: dir);
-      if (mounted && _direction == dir) setState(() => _usedCategories = list);
-    } catch (_) {
+      if (mounted && _direction == dir) {
+        setState(() {
+          _usedCategories = list;
+          _categoriesError = null;
+        });
+      }
+    } catch (e) {
       _categoriesFor = null;
+      // Oneriler olmadan da yazilabilir: alan altinda ipucu + tekrar dene.
+      if (mounted && _direction == dir) {
+        setState(() => _categoriesError = apiErrorMessage(e));
+      }
     }
   }
 
@@ -294,12 +333,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!mounted || _accountId != id) return;
       setState(() {
         _posRates = rates;
+        _posRatesError = null;
         if (!cardInstallmentOptions(rates).contains(_installments)) {
           _installments = 1;
         }
       });
-    } catch (_) {
+    } catch (e) {
       _posRatesFor = null;
+      if (mounted && _accountId == id) {
+        setState(() => _posRatesError = apiErrorMessage(e));
+      }
     }
   }
 
@@ -313,6 +356,63 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   @override
   void initState() {
     super.initState();
+    for (final e in {
+      'amount': _amountC,
+      'fx': _fxC,
+      'ref': _refC,
+      'note': _noteC,
+      'checkNo': _checkNoC,
+      'bank': _bankC,
+      'drawer': _drawerC,
+      'guarantor': _guarantorC,
+      'category': _categoryC,
+      'base': _baseC,
+      'withhold': _withholdC,
+      'gross': _grossC,
+    }.entries) {
+      _watch(e.value, e.key);
+    }
+    for (final c in [
+      _sgkEC,
+      _unempEC,
+      _incomeTaxC,
+      _stampTaxC,
+      _otherDedC,
+      _sgkErC,
+      _unempErC,
+    ]) {
+      _watch(c, 'gross');
+    }
+    _load();
+  }
+
+  /// Metin gercekten degisince formu kirli say ve alanin hatasini kaldir
+  /// (secim/odak degisimi sayilmaz).
+  void _watch(TextEditingController c, String field) {
+    var last = c.text;
+    c.addListener(() {
+      if (c.text == last) return;
+      last = c.text;
+      _touch(field);
+    });
+  }
+
+  /// Kullanici degisikligi: form kirli, [field] hatasi temizlenir.
+  void _touch([String? field]) {
+    if (!_ready || !mounted) return;
+    final clear = field != null && _errors.containsKey(field);
+    if (_dirty && !clear) return;
+    setState(() {
+      _dirty = true;
+      if (field != null) _errors.remove(field);
+    });
+  }
+
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     _load();
   }
 
@@ -360,11 +460,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       List<Map<String, dynamic>> mine = const [];
       try {
         mine = await _repo.cashAccounts(mine: true);
-      } catch (_) {}
+      } catch (_) {
+        // Yalniz kendi kasasini onsecmek icin; olmazsa kullanici kasayi secer.
+      }
       Map<String, double> rates = const {};
       try {
         rates = await _repo.latestRates();
-      } catch (_) {}
+      } catch (_) {
+        // Kur yalniz kur alanini on doldurur; bossa kullanici elle yazar.
+      }
       if (!mounted) return;
       setState(() {
         // Cek/senet portfoyu otomatik yonetilir (API); kasa seciminde gosterilmez.
@@ -394,10 +498,13 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         });
         await _loadEndorsable();
       }
+      _ready = true;
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
-      _snack(apiErrorMessage(e));
+      setState(() {
+        _loading = false;
+        _loadError = apiErrorMessage(e);
+      });
     }
   }
 
@@ -416,7 +523,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     String name = '';
     try {
       name = ((await _repo.partner(cid))['name'] ?? '').toString();
-    } catch (_) {}
+    } catch (e) {
+      // Cari secili kalir (id ile), yalniz adi gelmedi: kullaniciya soylenir.
+      if (mounted) _snack(apiErrorMessage(e));
+    }
     if (!mounted) return;
     await _onCustomer(cid, name: name);
     if (oid == null || !mounted) return;
@@ -478,6 +588,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     for (final a in _allocs) {
       a.dispose();
     }
+    _payrollCtl.dispose();
     // Kaydedilmeden cikildi: yuklenen faturalar kayda baglanmadi, silinsin.
     if (!_saved) {
       for (final f in _invoiceFiles) {
@@ -490,6 +601,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   void _discard(Map<String, dynamic> f) {
     final url = (f['url'] ?? '').toString();
     if (url.isEmpty) return;
+    // Kayda baglanmamis dosyanin temizligi en iyi caba; form zaten kapaniyor.
     _repo.discardUpload(url).catchError((_) {});
   }
 
@@ -505,8 +617,21 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           out['${e['period']}'] = Map<String, dynamic>.from(e);
         }
       }
-      if (mounted) setState(() => _vatDrafts = out);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _vatDrafts = out;
+          _vatDraftsError = null;
+        });
+      }
+    } catch (e) {
+      // Taslak denetlenemedi: cift odeme riski var, kullaniciya soylenir.
+      if (mounted) {
+        setState(() {
+          _vatDrafts = null;
+          _vatDraftsError = apiErrorMessage(e);
+        });
+      }
+    }
   }
 
   Map<String, dynamic>? get _vatDraft {
@@ -541,6 +666,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   Future<void> _copyLastPayroll() async {
     final id = _employeeId;
     if (id == null) return;
+    final l = context.l10n;
     setState(() => _copyingPayroll = true);
     try {
       final r = await _repo.list(
@@ -548,7 +674,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               expenseKind: 'payroll', employeeId: id, status: 'cleared'),
           limit: 1);
       if (r.items.isEmpty) {
-        _snack('Bu personelin önceki bordrosu yok');
+        _snack(l.paymentsFormNoPreviousPayroll);
         return;
       }
       final d = await _repo.detail('${r.items.first['id']}');
@@ -569,8 +695,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           e.value.text = v > 0 ? numToInput(v) : '';
         }
       });
-      _snack(
-          '${periodText(d['period'])} bordrosu kopyalandı; değişen kalemleri düzeltin');
+      // Kopyalanan kalemler gorunsun (degisenler duzeltilecek).
+      if (_kind == 'payroll') _payrollCtl.expand();
+      _snack(l.paymentsFormPayrollCopied(periodText(d['period'])));
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
     } finally {
@@ -662,6 +789,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!mounted) return;
       setState(() {
         _allocs = insts.map((e) => _Alloc(e)).toList();
+        for (final a in _allocs) {
+          _watch(a.amountC, 'alloc');
+        }
         _loadingInst = false;
       });
     } catch (e) {
@@ -702,46 +832,90 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           _receivedAt = d;
         }
       });
+      _touch(checkDue ? 'due' : null);
     }
   }
 
   String _iso(DateTime d) =>
       '${d.toIso8601String().split('T').first}T00:00:00Z';
 
-  Future<void> _submit() async {
-    if (_partner && _customerId == null) {
-      return _snack(_direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç');
-    }
+  /// Alan dogrulamasi: hatalar alan altinda gosterilir, ilk hataliya kaydirilir.
+  /// Hata yoksa true.
+  bool _validate() {
+    final l = context.l10n;
+    final errs = <String, String>{};
     final category = _categoryC.text.trim();
-    if (_kind == 'expense') {
-      if (category.isEmpty) return _snack('Gider kategorisi gir');
-      if (_num(_baseC) <= 0) return _snack('KDV hariç tutarı gir');
-      if (_expenseTotal.total <= 0) return _snack('Stopaj tutarı geçemez');
-    }
-    if (_kind == 'payroll') {
-      if (_employeeId == null) return _snack('Personel seç');
-      if (_num(_grossC) <= 0) return _snack('Brüt ücreti gir');
-      if (_payrollNet <= 0) return _snack('Kesintiler brüt ücreti geçemez');
+    if (_partner && _customerId == null) {
+      errs['partner'] = _direction == 'out'
+          ? l.paymentsFormPickSupplier
+          : l.paymentsFormPickCustomer;
     }
     if (_kind == 'income' && category.isEmpty) {
-      return _snack('Gelir kategorisi gir');
+      errs['category'] = l.paymentsFormIncomeCategoryRequired;
     }
-    if (_expense && _accountId == null) return _snack('Kasa/hesap seç');
-    final noteName = _method == 'check' ? 'çek' : 'senet';
-    if (_endorseMode && _picked.isEmpty) {
-      return _snack('Portföyden verilecek $noteName seç');
+    if (_kind == 'expense') {
+      if (category.isEmpty) {
+        errs['category'] = l.paymentsFormExpenseCategoryRequired;
+      }
+      if (_num(_baseC) <= 0) {
+        errs['base'] = l.paymentsFormBaseRequired;
+      } else if (_expenseTotal.total <= 0) {
+        errs['withhold'] = l.paymentsFormWithholdingTooHigh;
+      }
     }
-    if (_amount <= 0) return _snack('Tutar gir');
+    if (_kind == 'payroll') {
+      if (_employeeId == null) errs['employee'] = l.paymentsFormPickEmployee;
+      if (_num(_grossC) <= 0) {
+        errs['gross'] = l.paymentsFormGrossRequired;
+      } else if (_payrollNet <= 0) {
+        errs['gross'] = l.paymentsFormDeductionsTooHigh;
+      }
+    }
+    if (!_endorseMode &&
+        _kind != 'expense' &&
+        _kind != 'payroll' &&
+        _amount <= 0) {
+      errs['amount'] = l.paymentsFormAmountRequired;
+    }
     if (!_endorseMode && _currency != 'TRY' && _fxRate <= 0) {
-      return _snack('Kur girin');
-    }
-    if (_isNote && !_endorseMode && _checkDue == null) {
-      return _snack('Vade tarihi seç');
+      errs['fx'] = l.paymentsFormFxRequired;
     }
     if (_allocated - _amount > 0.05) {
-      return _snack(
-          'Dagitim (${money(_allocated)}) tutardan (${money(_amount)}) fazla olamaz');
+      errs['alloc'] = l.paymentsFormAllocTooHigh(
+          money(_allocated, currency: _cur), money(_amount, currency: _cur));
     }
+    if (_expense && _accountId == null) {
+      errs['account'] = l.paymentsFormPickAccount;
+    }
+    if (_isNote && !_endorseMode && _checkDue == null) {
+      errs['due'] = l.paymentsFormPickDue;
+    }
+    if (_endorseMode && _picked.isEmpty) {
+      errs['notes'] = _method == 'check'
+          ? l.paymentsFormPickPortfolioCheck
+          : l.paymentsFormPickPortfolioNote;
+    }
+    setState(() => _errors
+      ..clear()
+      ..addAll(errs));
+    if (errs.isEmpty) return true;
+    final first = errs.keys.first;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _fieldKeys[first]?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(ctx,
+            alignment: 0.1, duration: const Duration(milliseconds: 250));
+      } else {
+        _snack(errs[first]!);
+      }
+    });
+    return false;
+  }
+
+  Future<void> _submit() async {
+    if (!_validate()) return;
+    final category = _categoryC.text.trim();
     final allocations = [
       for (final a in _allocs)
         if (a.amount > 0) {'installment_id': a.inst['id'], 'amount': a.amount},
@@ -787,6 +961,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       await _repo.create(body, idempotencyKey: _idemKey);
       _saved = true;
       if (!mounted) return;
+      // Kayit tamam: onaysiz cik. Formu acan sayfaya (siparis, partner, takip)
+      // sonucla don; dogrudan acildiysa listeye git.
+      setState(() => _dirty = false);
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(true);
       } else {
@@ -800,6 +977,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     }
   }
 
+  /// Formdan cik: kirliyse onay sorar; formu acan sayfaya, yoksa listeye.
+  /// (Koruma bu State'in altinda oldugundan onay burada sorulur.)
+  Future<void> _leave() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (!mounted) return;
+    setState(() => _dirty = false);
+    await UnsavedChangesGuard.leave(context,
+        force: true, fallback: () => context.goPayments());
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -809,20 +996,33 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               body: Center(child: CircularProgressIndicator()),
             );
     }
+    if (_loadError != null) {
+      final err = Padding(
+        padding: const EdgeInsets.all(24),
+        child: HanioError(message: _loadError, onRetry: _retry),
+      );
+      return isWide(context)
+          ? Material(type: MaterialType.transparency, child: err)
+          : Scaffold(body: err);
+    }
     final content = Column(children: [
       Expanded(child: _formList(context)),
       _footer(context),
     ]);
     if (isWide(context)) {
       // Kabuk disinda da (test/onizleme) alanlar Material bulsun.
-      return Material(
-        type: MaterialType.transparency,
-        child:
-            Column(children: [_webHeader(context), Expanded(child: content)]),
+      return UnsavedChangesGuard(
+        dirty: _dirty,
+        child: Material(
+          type: MaterialType.transparency,
+          child:
+              Column(children: [_webHeader(context), Expanded(child: content)]),
+        ),
       );
     }
-    return Scaffold(
-      body: content,
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Scaffold(body: content),
     );
   }
 
@@ -867,20 +1067,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         Expanded(
           child: Text(
               _expense
-                  ? 'Yeni ${(kindLabels[_kind] ?? 'gider').toLowerCase()} ödemesi'
+                  ? context.l10n.paymentsFormTitleExpense((kindLabels[_kind] ??
+                          context.l10n.paymentsFormKindFallback)
+                      .toLowerCase())
                   : _direction == 'out'
-                      ? 'Yeni ödeme'
-                      : 'Yeni tahsilat',
+                      ? context.l10n.paymentsFormTitleOut
+                      : context.l10n.paymentsFormTitleIn,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.kpi),
         ),
         IconButton(
+          tooltip: context.l10n.commonCancelForm,
           icon: Icon(Icons.close, color: p.ink2),
-          onPressed: () => context.goPayments(),
+          onPressed: _leave,
         ),
       ]),
     );
@@ -889,35 +1089,57 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   // ---- ortak stil yardimcilari (tasarim input stili) ----
 
   Widget _sectionLabel(String t) {
-    final p = context.palette;
-    return Text(t.toUpperCase(),
-        style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.ink3));
+    return Text(trUpper(t),
+        style: context.type.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ));
   }
 
   Widget _fieldLabel(String t) {
-    final p = context.palette;
-    return Text(t,
-        style: TextStyle(
-            fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2));
+    return Text(t, style: context.type.label);
   }
 
-  Widget _labeled(String label, Widget child) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _fieldLabel(label),
-          const SizedBox(height: 6),
-          child,
-        ],
-      );
+  /// Etiketli alan. [field]: hata kaydirma hedefi; [showError]: alan kendi
+  /// errorText'ini gostermiyorsa (secici, tarih) hata altta yazilir.
+  /// [info]: etiketin yaninda (i) aciklamasi.
+  Widget _labeled(String label, Widget child,
+      {String? field, bool showError = false, String? info}) {
+    final col = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (info == null)
+          _fieldLabel(label)
+        else
+          Row(children: [
+            Flexible(child: _fieldLabel(label)),
+            InfoTip(info, size: 15),
+          ]),
+        SizedBox(height: info == null ? 6 : 0),
+        child,
+        if (showError && field != null) _errLine(field),
+      ],
+    );
+    return field == null ? col : KeyedSubtree(key: _fk(field), child: col);
+  }
 
-  InputDecoration _dec({String? hint}) {
+  /// Alan altindaki hata satiri (TextField disindaki alanlar icin).
+  Widget _errLine(String field) {
+    final e = _errors[field];
+    if (e == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, left: 4),
+      child: Text(e,
+          style: context.type.caption.copyWith(color: context.palette.danger)),
+    );
+  }
+
+  InputDecoration _dec({String? hint, String? error}) {
     final p = context.palette;
     return InputDecoration(
       hintText: hint,
+      errorText: error,
+      errorMaxLines: 3,
       isDense: true,
       filled: true,
       fillColor: p.surfaceAlt,
@@ -944,28 +1166,40 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   }) {
     final p = context.palette;
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? p.primary : p.surface,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? p.primary : p.surface,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: selected ? p.primary : p.line2),
+            side: BorderSide(color: selected ? p.primary : p.line2),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 16, color: selected ? p.onPrimary : p.ink2),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: selected ? p.onPrimary : p.ink2)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              onTap();
+              _touch();
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child:
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 16, color: selected ? p.onPrimary : p.ink2),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: selected ? p.onPrimary : p.ink2,
+                      )),
+                ),
+              ]),
             ),
-          ]),
+          ),
         ),
       ),
     );
@@ -978,41 +1212,56 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     required VoidCallback onTap,
   }) {
     final p = context.palette;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? p.primary : p.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? p.primary : p.line2),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? p.primary : p.surface,
+        shape: StadiumBorder(
+            side: BorderSide(color: selected ? p.primary : p.line2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            onTap();
+            _touch();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            child: Text(label,
+                style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: selected ? p.onPrimary : p.ink2,
+                )),
+          ),
         ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: selected ? p.onPrimary : p.ink2)),
       ),
     );
   }
 
-  Widget _dateField(String text, VoidCallback onTap) {
+  Widget _dateField(String text, VoidCallback onTap, {bool error = false}) {
     final p = context.palette;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-        decoration: BoxDecoration(
-          color: p.surfaceAlt,
+    return Semantics(
+      button: true,
+      child: Material(
+        color: p.surfaceAlt,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: p.line2),
+          side: BorderSide(color: error ? p.danger : p.line2),
         ),
-        child: Row(children: [
-          Expanded(
-              child: Text(text,
-                  style: TextStyle(fontSize: 14, color: p.onSurface))),
-          Icon(Icons.calendar_today_outlined, size: 18, color: p.ink3),
-        ]),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 46),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+            child: Row(children: [
+              Expanded(child: Text(text, style: context.type.body)),
+              Icon(Icons.calendar_today_outlined, size: 18, color: p.ink3),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -1026,28 +1275,27 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 _partner
-                    ? 'Dağıtılan: ${money(_allocated, currency: _cur)}'
+                    ? context.l10n.paymentsFormAllocated(
+                        money(_allocated, currency: _cur))
                     : _expense
-                        ? 'Kasadan çıkacak'
-                        : 'Tutar',
+                        ? context.l10n.paymentsFormOutOfCash
+                        : context.l10n.paymentsAmountLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: p.ink3, fontSize: 12)),
+                style: context.type.caption),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(money(_amount, currency: _cur),
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: p.primaryInk)),
+                  style: context.type.kpi.copyWith(color: p.primaryInk)),
             ),
           ]),
         ),
         const SizedBox(width: 12),
         OutlinedButton(
-          onPressed: () => context.goPayments(),
+          key: const ValueKey('form-cancel'),
+          onPressed: _leave,
           style: OutlinedButton.styleFrom(
             foregroundColor: p.ink2,
             side: BorderSide(color: p.line2),
@@ -1056,10 +1304,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            textStyle:
-                const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+            textStyle: context.type.button,
           ),
-          child: const Text('İptal'),
+          child: Text(context.l10n.commonCancelForm),
         ),
         const SizedBox(width: 8),
         FilledButton(
@@ -1069,7 +1316,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
+              : Text(context.l10n.commonSave),
         ),
       ]),
     );
@@ -1091,14 +1338,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 Row(children: [
                   _segChip(
                     icon: Icons.south_west,
-                    label: 'Tahsilat',
+                    label: context.l10n.paymentsChipIn,
                     selected: _direction == 'in',
                     onTap: () => _setMode(direction: 'in'),
                   ),
                   const SizedBox(width: 8),
                   _segChip(
                     icon: Icons.north_east,
-                    label: 'Ödeme',
+                    label: context.l10n.paymentsChipOut,
                     selected: _direction == 'out',
                     onTap: () => _setMode(direction: 'out'),
                   ),
@@ -1107,14 +1354,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
                 // Tur: cari / gelir / gider / maas / vergi
                 _labeled(
-                  _direction == 'out' ? 'Ödeme türü' : 'Kaynak',
+                  _direction == 'out'
+                      ? context.l10n.paymentsFormKindOut
+                      : context.l10n.paymentsFormKindIn,
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final k in _kinds)
                       _pill(
                           label: k == 'partner'
                               ? (_direction == 'out'
-                                  ? 'Tedarikçi / cari'
-                                  : 'Müşteri')
+                                  ? context.l10n.paymentsFormKindSupplier
+                                  : context.l10n.paymentsInfoCustomer)
                               : kindLabels[k]!,
                           selected: _kind == k,
                           onTap: () => _setKind(k)),
@@ -1125,24 +1374,32 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 // Partner
                 if (_partner) ...[
                   _labeled(
-                    _direction == 'out' ? 'Tedarikçi' : 'Müşteri',
+                    _direction == 'out'
+                        ? context.l10n.paymentsInfoSupplier
+                        : context.l10n.paymentsInfoCustomer,
                     PartnerPickerField(
                       key: ValueKey('partner-$_direction'),
                       name: _customerName,
-                      title:
-                          _direction == 'out' ? 'Tedarikçi seç' : 'Müşteri seç',
+                      title: _direction == 'out'
+                          ? context.l10n.paymentsFormPickSupplier
+                          : context.l10n.paymentsFormPickCustomer,
                       search: (q) => _repo.searchPartners(
                           q: q,
                           role: _direction == 'out' ? 'supplier' : 'customer'),
-                      onPicked: (m) =>
-                          _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                      onPicked: (m) {
+                        _onCustomer('${m['id']}', name: '${m['name'] ?? ''}');
+                        _touch('partner');
+                      },
                     ),
+                    field: 'partner',
+                    showError: true,
                   ),
                   const SizedBox(height: 12),
                 ],
 
                 if (_kind == 'income') ...[
-                  _categoryField(defaultIncomeCategories, 'Gelir kategorisi'),
+                  _categoryField(defaultIncomeCategories,
+                      context.l10n.paymentsFormIncomeCategory),
                   const SizedBox(height: 12),
                 ],
                 if (_kind == 'expense') ..._expenseFields(),
@@ -1154,17 +1411,27 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   const SizedBox.shrink()
                 else if (_endorseMode)
                   _labeled(
-                      'Tutar',
-                      _readOnlyBox(money(_amount, currency: _cur),
-                          'Seçilen ${_method == 'check' ? 'çeklerin' : 'senetlerin'} toplamı'))
+                      context.l10n.paymentsAmountLabel,
+                      _readOnlyBox(
+                          money(_amount, currency: _cur),
+                          _method == 'check'
+                              ? context.l10n.paymentsFormSelectedChecksTotal
+                              : context.l10n.paymentsFormSelectedNotesTotal))
                 else
-                  _labeled('Tutar', _numField(_amountC, 'Tutar')),
+                  _labeled(
+                      context.l10n.paymentsAmountLabel,
+                      _numField(_amountC, context.l10n.paymentsAmountLabel,
+                          error: _errors['amount'],
+                          action: _currency == 'TRY'
+                              ? TextInputAction.done
+                              : TextInputAction.next),
+                      field: 'amount'),
                 const SizedBox(height: 12),
 
                 // Doviz cipleri
                 if (!_endorseMode)
                   _labeled(
-                    'Döviz',
+                    context.l10n.paymentsFormCurrency,
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -1180,18 +1447,26 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 if (!_endorseMode && _currency != 'TRY') ...[
                   const SizedBox(height: 12),
                   _labeled(
-                      'Kur (1 $_currency = ? TRY)', _numField(_fxC, 'Kur')),
+                      context.l10n.paymentsFormFxLabel(_currency),
+                      _numField(_fxC, context.l10n.paymentsFormFxHint,
+                          error: _errors['fx'], action: TextInputAction.done),
+                      field: 'fx'),
                   if (_fxRate > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('TRY karşılığı: ${money(_amount * _fxRate)}',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                      child: Text(
+                          context.l10n.paymentsFormTryEquivalent(
+                              money(_amount * _fxRate, currency: 'TRY')),
+                          style: context.type.caption),
                     ),
                 ],
-                const SizedBox(height: 12),
+
+                // Acik taksitler / dagitim (yalniz cari): tutarin hemen altinda.
+                if (_partner) ..._allocSection(),
+                const SizedBox(height: 14),
 
                 // Yontem cipleri
-                _sectionLabel('Yöntem'),
+                _sectionLabel(context.l10n.paymentsFilterMethod),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -1210,11 +1485,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 // Kasa/Hesap (cek/senet kasaya girmez)
                 if (_isNote)
                   _infoBox(_endorseMode
-                      ? 'Seçilen ${_method == 'check' ? 'çekler' : 'senetler'} Çek/Senet Portföyü hesabından çıkar, tedarikçinin borcundan düşülür.'
-                      : '${_method == 'check' ? 'Çek' : 'Senet'} Çek/Senet Portföyü hesabına girer; vadesinden önce tedarikçiye verilebilir.')
+                      ? (_method == 'check'
+                          ? context.l10n.paymentsFormEndorseInfoCheck
+                          : context.l10n.paymentsFormEndorseInfoNote)
+                      : (_method == 'check'
+                          ? context.l10n.paymentsFormPortfolioInfoCheck
+                          : context.l10n.paymentsFormPortfolioInfoNote))
                 else
                   _labeled(
-                    'Kasa/Hesap',
+                    context.l10n.paymentsInfoAccount,
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1223,10 +1502,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                           key: ValueKey('account-$_accountId'),
                           initialValue: _accountId,
                           isExpanded: true,
-                          decoration: _dec(hint: 'Seçilmedi'),
+                          decoration: _dec(
+                              hint: context.l10n.paymentsFilterNotSelected,
+                              error: _errors['account']),
                           items: [
-                            const DropdownMenuItem(
-                                value: null, child: Text('Seçilmedi')),
+                            DropdownMenuItem(
+                                value: null,
+                                child: Text(
+                                    context.l10n.paymentsFilterNotSelected)),
                             for (final a in _accounts)
                               DropdownMenuItem(
                                   value: a['id'].toString(),
@@ -1236,6 +1519,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                           ],
                           onChanged: (v) {
                             setState(() => _accountId = v);
+                            _touch('account');
                             _loadPosRates();
                           },
                         ),
@@ -1244,21 +1528,21 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                             padding: const EdgeInsets.only(top: 6),
                             child: Row(children: [
                               Expanded(
-                                child: Text(
-                                    'Henüz kasa ya da banka hesabı yok.',
-                                    style: TextStyle(
-                                        fontSize: 12.5, color: p.ink3)),
+                                child: Text(context.l10n.paymentsFormNoAccounts,
+                                    style: context.type.label
+                                        .copyWith(color: p.ink3)),
                               ),
                               TextButton.icon(
                                 key: const ValueKey('form-add-account'),
                                 onPressed: _addAccount,
                                 icon: const Icon(Icons.add, size: 18),
-                                label: const Text('Kasa ekle'),
+                                label: Text(context.l10n.paymentsCashAdd),
                               ),
                             ]),
                           ),
                       ],
                     ),
+                    field: 'account',
                   ),
                 if (_isCardPos) ...[
                   const SizedBox(height: 12),
@@ -1267,72 +1551,114 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 const SizedBox(height: 12),
 
                 // Tarih
-                _labeled('Tarih',
+                _labeled(context.l10n.paymentsDateLabel,
                     _dateField(dayText(_receivedAt), () => _pickDate(false))),
-                const SizedBox(height: 12),
-
-                // Referans
-                _labeled('Referans no',
-                    TextField(controller: _refC, decoration: _dec())),
-                const SizedBox(height: 12),
-
-                // Not
-                _labeled(
-                    'Not',
-                    TextField(
-                        controller: _noteC, maxLines: 3, decoration: _dec())),
-                const SizedBox(height: 12),
-
-                // Fatura / belge: kamera, galeri ya da PDF (istege bagli).
-                _labeled(
-                  'Fatura / belge (isteğe bağlı)',
-                  CheckAttachmentsField(
-                    key: const ValueKey('invoice-files'),
-                    files: _invoiceFiles,
-                    upload: _repo.uploadInvoice,
-                    onAdded: (f) async => setState(() => _invoiceFiles.add(f)),
-                    onRemove: (f) async {
-                      setState(() => _invoiceFiles.remove(f));
-                      _discard(f);
-                    },
-                  ),
-                ),
 
                 // Cek/Senet: tahsilatta bilgiler + belgeler, odemede portfoyden secim
                 if (_isNote && !_endorseMode) ..._noteFields(),
                 if (_endorseMode) ..._portfolioPicker(),
+                const SizedBox(height: 8),
 
-                // Acik taksitler / dagitim (yalniz cari)
-                if (_partner) ...[
-                  const SizedBox(height: 20),
-                  Row(children: [
-                    Expanded(child: _sectionLabel('Açık taksitler')),
-                    if (_allocs.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: _distribute,
-                        icon: const Icon(Icons.auto_fix_high, size: 18),
-                        label: const Text('Tutarı dağıt'),
-                      ),
-                  ]),
-                  const SizedBox(height: 8),
-                  _autoSwitch(),
-                  const SizedBox(height: 4),
-                  if (_customerId == null)
-                    _hintBox(_direction == 'out'
-                        ? 'Önce tedarikçi seç.'
-                        : 'Önce müşteri seç.')
-                  else if (_loadingInst)
-                    const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: LinearProgressIndicator())
-                  else if (_allocs.isEmpty)
-                    _hintBox('Açık taksit yok.')
-                  else
-                    for (final a in _allocs) _allocCard(a),
-                ],
+                // Referans, not ve fatura: katlanir "Ek bilgiler" (doluysa acik).
+                _extraSection(),
               ],
             ));
   }
+
+  /// Referans no, not ve fatura / belge: istege bagli alanlar katlanir.
+  Widget _extraSection() {
+    final filled = [
+      if (_refC.text.trim().isNotEmpty) context.l10n.paymentsFormExtraRef,
+      if (_noteC.text.trim().isNotEmpty) context.l10n.paymentsFormExtraNote,
+      if (_invoiceFiles.isNotEmpty)
+        context.l10n.paymentsFormExtraFiles(_invoiceFiles.length),
+    ];
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('extra-info'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        initiallyExpanded: filled.isNotEmpty,
+        maintainState: true,
+        title: _sectionLabel(context.l10n.paymentsFormExtraTitle),
+        subtitle: Text(
+            filled.isEmpty
+                ? context.l10n.paymentsFormExtraEmpty
+                : context.l10n.paymentsFormExtraFilled(filled.join(', ')),
+            style: context.type.caption),
+        children: [
+          _labeled(
+              context.l10n.paymentsFormRefLabel,
+              TextField(
+                  controller: _refC,
+                  textInputAction: TextInputAction.next,
+                  decoration: _dec(hint: context.l10n.paymentsFormRefHint))),
+          const SizedBox(height: 12),
+          _labeled(
+              context.l10n.paymentsInfoNote,
+              TextField(
+                  controller: _noteC,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.newline,
+                  decoration: _dec())),
+          const SizedBox(height: 12),
+          // Fatura / belge: kamera, galeri ya da PDF (istege bagli).
+          _labeled(
+            context.l10n.paymentsFormInvoiceLabel,
+            CheckAttachmentsField(
+              key: const ValueKey('invoice-files'),
+              files: _invoiceFiles,
+              upload: _repo.uploadInvoice,
+              onAdded: (f) async {
+                setState(() => _invoiceFiles.add(f));
+                _touch();
+              },
+              onRemove: (f) async {
+                setState(() => _invoiceFiles.remove(f));
+                _discard(f);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Acik taksitler ve dagitim (cari kayitlarda tutarin altinda).
+  List<Widget> _allocSection() => [
+        const SizedBox(height: 20),
+        KeyedSubtree(
+          key: _fk('alloc'),
+          child: Row(children: [
+            Expanded(
+                child:
+                    _sectionLabel(context.l10n.paymentsFormOpenInstallments)),
+            if (_allocs.isNotEmpty)
+              TextButton.icon(
+                onPressed: _distribute,
+                icon: const Icon(Icons.auto_fix_high, size: 18),
+                label: Text(context.l10n.paymentsFormDistribute),
+              ),
+          ]),
+        ),
+        _errLine('alloc'),
+        const SizedBox(height: 8),
+        _autoSwitch(),
+        const SizedBox(height: 4),
+        if (_customerId == null)
+          _hintBox(_direction == 'out'
+              ? context.l10n.paymentsFormPickSupplierFirst
+              : context.l10n.paymentsFormPickCustomerFirst)
+        else if (_loadingInst)
+          const Padding(
+              padding: EdgeInsets.all(8), child: LinearProgressIndicator())
+        else if (_allocs.isEmpty)
+          _hintBox(context.l10n.paymentsFormNoInstallments)
+        else
+          for (final a in _allocs) _allocCard(a),
+      ];
 
   // ---- gider / maas / vergi alanlari ----
 
@@ -1341,13 +1667,28 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   /// kullandigi kategoriler (GET /payments/categories), sonra varsayilanlar.
   Widget _categoryField(List<String> defaults, String label) => _labeled(
         label,
-        CategoryField(
-          key: ValueKey('expense-category-$_direction'),
-          controller: _categoryC,
-          categories: [..._usedCategories, ...defaults],
-          decoration: _dec(hint: 'Örn. ${defaults.first}'),
-          textInputAction: TextInputAction.next,
-        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CategoryField(
+            key: ValueKey('expense-category-$_direction'),
+            controller: _categoryC,
+            categories: [..._usedCategories, ...defaults],
+            decoration: _dec(
+                hint: context.l10n.paymentsFormCategoryHint(defaults.first),
+                error: _errors['category']),
+            textInputAction: TextInputAction.next,
+          ),
+          if (_categoriesError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: InlineRetry(
+                key: const ValueKey('categories-error'),
+                dense: true,
+                message: context.l10n.paymentsFormCategoriesError,
+                onRetry: _loadCategories,
+              ),
+            ),
+        ]),
+        field: 'category',
       );
 
   /// Iki alan yan yana; dar ekranda alt alta.
@@ -1361,19 +1702,25 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               ]),
       );
 
-  Widget _money(String label, TextEditingController c, {Key? key}) => _labeled(
-      label,
-      TextField(
-        key: key,
-        controller: c,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [ThousandsInputFormatter()],
-        decoration: _dec(hint: '0'),
-        onChanged: (_) => setState(() {}),
-      ));
+  Widget _money(String label, TextEditingController c,
+          {Key? key, String? field, String? info}) =>
+      _labeled(
+          label,
+          TextField(
+            key: key,
+            controller: c,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+            inputFormatters: [ThousandsInputFormatter()],
+            decoration:
+                _dec(hint: '0', error: field == null ? null : _errors[field]),
+            onChanged: (_) => setState(() {}),
+          ),
+          field: field,
+          info: info);
 
   Widget _periodField() => _labeled(
-        'Dönem',
+        context.l10n.paymentsPeriod,
         DropdownButtonFormField<DateTime>(
           key: ValueKey('period-$_kind'),
           initialValue: _period,
@@ -1383,19 +1730,24 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             for (final d in {...periodOptions(DateTime.now()), _period})
               DropdownMenuItem(value: d, child: Text(periodLabel(d))),
           ],
-          onChanged: (v) => setState(() => _period = v ?? _period),
+          onChanged: (v) {
+            setState(() => _period = v ?? _period);
+            _touch();
+          },
         ),
       );
 
   List<Widget> _expenseFields() {
     final t = _expenseTotal;
     return [
-      _categoryField(defaultExpenseCategories, 'Gider kategorisi'),
+      _categoryField(
+          defaultExpenseCategories, context.l10n.paymentsFormExpenseCategory),
       const SizedBox(height: 12),
-      _money('Tutar (KDV hariç)', _baseC, key: const ValueKey('expense-base')),
+      _money(context.l10n.paymentsFormBaseAmount, _baseC,
+          key: const ValueKey('expense-base'), field: 'base'),
       const SizedBox(height: 12),
       _labeled(
-        'KDV oranı',
+        context.l10n.paymentsFormVatRate,
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final r in vatRateOptions)
             _pill(
@@ -1405,13 +1757,21 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         ]),
       ),
       const SizedBox(height: 12),
-      _money('Stopaj (varsa)', _withholdC,
-          key: const ValueKey('expense-withholding')),
+      _money(context.l10n.paymentsFormWithholding, _withholdC,
+          key: const ValueKey('expense-withholding'),
+          field: 'withhold',
+          info: PaymentTerms.withholding(context)),
       const SizedBox(height: 12),
       _labeled(
-        'Ödenecek',
-        _readOnlyBox(money(t.total, currency: _currency),
-            'KDV ${money(t.vat, currency: _currency)}${_num(_withholdC) > 0 ? ' · stopaj ${money(_num(_withholdC), currency: _currency)} (gelir vergisi olarak tahakkuk eder)' : ''}'),
+        context.l10n.paymentsFormPayable,
+        _readOnlyBox(
+            money(t.total, currency: _currency),
+            context.l10n.paymentsFormExpenseSummary(
+                money(t.vat, currency: _currency),
+                _num(_withholdC) > 0
+                    ? context.l10n.paymentsFormExpenseWithholdingPart(
+                        money(_num(_withholdC), currency: _currency))
+                    : '')),
       ),
       const SizedBox(height: 12),
     ];
@@ -1419,19 +1779,24 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   List<Widget> _payrollFields() {
     final net = _payrollNet;
+    final gross = _num(_grossC);
     final cost = employerCost(
-        gross: _num(_grossC),
+        gross: gross,
         sgkEmployer: _num(_sgkErC),
         unemploymentEmployer: _num(_unempErC));
+    final deductions = gross - net;
+    final employer = cost - gross;
     return [
       _pair(
         _labeled(
-          'Personel',
+          context.l10n.paymentsPayrollEmployee,
           DropdownButtonFormField<String>(
             key: const ValueKey('payroll-employee'),
             initialValue: _employeeId,
             isExpanded: true,
-            decoration: _dec(hint: 'Seç'),
+            decoration: _dec(
+                hint: context.l10n.paymentsFormPick,
+                error: _errors['employee']),
             items: [
               for (final u in _users)
                 DropdownMenuItem(
@@ -1439,8 +1804,12 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                     child: Text('${u['name'] ?? u['email'] ?? ''}',
                         maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
-            onChanged: (v) => setState(() => _employeeId = v),
+            onChanged: (v) {
+              setState(() => _employeeId = v);
+              _touch('employee');
+            },
           ),
+          field: 'employee',
         ),
         _periodField(),
       ),
@@ -1456,33 +1825,57 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.content_copy, size: 18),
-            label: const Text('Son bordroyu kopyala'),
+            label: Text(context.l10n.paymentsFormCopyPayroll),
           ),
         ),
       const SizedBox(height: 12),
-      _money('Brüt ücret', _grossC, key: const ValueKey('payroll-gross')),
-      const SizedBox(height: 14),
-      _sectionLabel('Çalışan kesintileri'),
+      _money(context.l10n.paymentsPayrollGross, _grossC,
+          key: const ValueKey('payroll-gross'), field: 'gross'),
       const SizedBox(height: 8),
-      _pair(_money('SGK primi (işçi)', _sgkEC),
-          _money('İşsizlik (işçi)', _unempEC)),
-      const SizedBox(height: 12),
-      _pair(
-          _money('Gelir vergisi', _incomeTaxC,
-              key: const ValueKey('payroll-income-tax')),
-          _money('Damga vergisi', _stampTaxC)),
-      const SizedBox(height: 12),
-      _money('Diğer kesinti (avans, icra vb.)', _otherDedC),
-      const SizedBox(height: 14),
-      _sectionLabel('İşveren payı'),
-      const SizedBox(height: 8),
-      _pair(_money('SGK primi (işveren)', _sgkErC),
-          _money('İşsizlik (işveren)', _unempErC)),
-      const SizedBox(height: 12),
+      // Kesinti ve isveren kalemleri katlanir; ozet ve net her zaman gorunur.
+      Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: const ValueKey('payroll-items'),
+          controller: _payrollCtl,
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          maintainState: true,
+          title: _sectionLabel(context.l10n.paymentsFormPayrollItems),
+          subtitle: Text(
+              context.l10n.paymentsFormPayrollItemsSummary(
+                  money(deductions, currency: _currency),
+                  money(employer, currency: _currency)),
+              style: context.type.caption),
+          children: [
+            _sectionLabel(context.l10n.paymentsFormEmployeeDeductions),
+            const SizedBox(height: 8),
+            _pair(_money(context.l10n.paymentsFormSgkEmployee, _sgkEC),
+                _money(context.l10n.paymentsPayrollUnempEmployee, _unempEC)),
+            const SizedBox(height: 12),
+            _pair(
+                _money(context.l10n.paymentsPayrollIncomeTax, _incomeTaxC,
+                    key: const ValueKey('payroll-income-tax')),
+                _money(context.l10n.paymentsPayrollStampTax, _stampTaxC)),
+            const SizedBox(height: 12),
+            _money(context.l10n.paymentsFormOtherDeduction, _otherDedC),
+            const SizedBox(height: 14),
+            _sectionLabel(context.l10n.paymentsFormEmployerShare),
+            const SizedBox(height: 8),
+            _pair(_money(context.l10n.paymentsFormSgkEmployer, _sgkErC),
+                _money(context.l10n.paymentsPayrollUnempEmployer, _unempErC)),
+          ],
+        ),
+      ),
+      const SizedBox(height: 4),
       _labeled(
-        'Net ödenecek',
-        _readOnlyBox(money(net, currency: _currency),
-            'İşveren toplam maliyeti ${money(cost, currency: _currency)} · vergi ve SGK "Vergi / SGK" ödemesiyle kapanır'),
+        context.l10n.paymentsFormNetPayable,
+        _readOnlyBox(
+            money(net, currency: _currency),
+            context.l10n.paymentsFormEmployerCostNote(
+                money(cost, currency: _currency))),
+        info: PaymentTerms.accrual(context),
       ),
       const SizedBox(height: 12),
     ];
@@ -1490,7 +1883,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   List<Widget> _taxFields() => [
         _labeled(
-          'Vergi / SGK türü',
+          context.l10n.paymentsFormTaxType,
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final e in taxTypeLabels.entries)
               _pill(
@@ -1512,10 +1905,19 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   List<Widget> _vatNotice() {
     final p = context.palette;
     final d = _vatDraft;
+    if (d == null && _vatDraftsError != null) {
+      return [
+        InlineRetry(
+          key: const ValueKey('vat-drafts-error'),
+          message: context.l10n.paymentsFormVatDraftsError('$_vatDraftsError'),
+          onRetry: _loadVatDrafts,
+        ),
+        const SizedBox(height: 12),
+      ];
+    }
     if (d == null) {
       return [
-        _hintBox(
-            'KDV otomatik hesaplanır: kapanan ay için taslak ödeme açılır. Buradan girilen KDV ödemesi o ayın taslağından düşülür.'),
+        _hintBox(context.l10n.paymentsFormVatAutoHint),
         const SizedBox(height: 12),
       ];
     }
@@ -1531,21 +1933,21 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              '${periodLabel(_period)} için otomatik KDV taslağı var (${money(rem, currency: 'TRY')}).',
-              style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.onSurface)),
+              context.l10n.paymentsFormVatDraftExists(
+                  periodLabel(_period), money(rem, currency: 'TRY')),
+              style: context.type.bodySm.copyWith(
+                fontWeight: FontWeight.w700,
+                color: p.onSurface,
+              )),
           const SizedBox(height: 4),
-          Text(
-              'Ödediyseniz taslağı onaylayın; ayrıca kayıt girmeyin. Kısmi ödeme de taslaktan onaylanır.',
-              style: TextStyle(fontSize: 12.5, color: p.ink2)),
+          Text(context.l10n.paymentsFormVatDraftHint,
+              style: context.type.label),
           const SizedBox(height: 8),
           FilledButton.icon(
             key: const ValueKey('vat-draft-open'),
-            onPressed: () => context.goPaymentDetail('${d['draft_id']}'),
+            onPressed: () => _openVatDraft('${d['draft_id']}'),
             icon: const Icon(Icons.task_alt, size: 18),
-            label: const Text('Taslağı aç ve onayla'),
+            label: Text(context.l10n.paymentsFormVatDraftOpen),
           ),
         ]),
       ),
@@ -1553,51 +1955,68 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     ];
   }
 
+  /// Taslaga gec: form kirliyse (girilen bilgiler ve yuklenen faturalar
+  /// kaybolur) once onay sorulur.
+  Future<void> _openVatDraft(String id) async {
+    if (_dirty &&
+        !await confirmAction(context,
+            title: context.l10n.paymentsFormLeaveTitle,
+            message: _invoiceFiles.isEmpty
+                ? context.l10n.paymentsFormLeaveToDraft
+                : context.l10n.paymentsFormLeaveToDraftFiles,
+            confirmLabel: context.l10n.paymentsFormOpenDraft)) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _dirty = false);
+    context.goPaymentDetail(id);
+  }
+
   List<Widget> _noteFields() {
     final senet = _method == 'promissory_note';
     return [
       const SizedBox(height: 20),
-      _sectionLabel(senet ? 'Senet' : 'Çek'),
+      _sectionLabel(senet
+          ? context.l10n.paymentsCheckKindNote
+          : context.l10n.paymentsCheckKindCheck),
       const SizedBox(height: 10),
-      _labeled(senet ? 'Senet no' : 'Çek no',
-          TextField(controller: _checkNoC, decoration: _dec())),
+      _labeled(
+          senet
+              ? context.l10n.paymentsFormNoteNo
+              : context.l10n.paymentsFormCheckNo,
+          _text(_checkNoC)),
       const SizedBox(height: 12),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (senet)
-          Expanded(
-              child: _labeled('Borçlu',
-                  TextField(controller: _drawerC, decoration: _dec())))
-        else ...[
-          Expanded(
-              child: _labeled(
-                  'Banka', TextField(controller: _bankC, decoration: _dec()))),
-          const SizedBox(width: 10),
-          Expanded(
-              child: _labeled('Keşideci',
-                  TextField(controller: _drawerC, decoration: _dec()))),
-        ],
-        if (senet) ...[
-          const SizedBox(width: 10),
-          Expanded(
-              child: _labeled('Kefil (opsiyonel)',
-                  TextField(controller: _guarantorC, decoration: _dec()))),
-        ],
-      ]),
+      if (senet)
+        _pair(
+            _labeled(context.l10n.paymentsCheckDebtor, _text(_drawerC)),
+            _labeled(
+                context.l10n.paymentsFormGuarantorOptional, _text(_guarantorC)))
+      else
+        _pair(_labeled(context.l10n.paymentsCheckBank, _text(_bankC)),
+            _labeled(context.l10n.paymentsCheckDrawer, _text(_drawerC))),
       const SizedBox(height: 12),
       _labeled(
-        'Vade',
+        context.l10n.paymentsCheckDueLabel,
         _dateField(
-          _checkDue == null ? 'Seçilmedi' : dayText(_checkDue),
+          _checkDue == null
+              ? context.l10n.paymentsFilterNotSelected
+              : dayText(_checkDue),
           () => _pickDate(true),
+          error: _errors['due'] != null,
         ),
+        field: 'due',
+        showError: true,
       ),
       const SizedBox(height: 14),
       _labeled(
-        'Belgeler (fotoğraf / PDF)',
+        context.l10n.paymentsFormNoteFiles,
         CheckAttachmentsField(
           files: _files,
           upload: _repo.uploadFile,
-          onAdded: (f) async => setState(() => _files.add(f)),
+          onAdded: (f) async {
+            setState(() => _files.add(f));
+            _touch();
+          },
           onRemove: (f) async => setState(() => _files.remove(f)),
         ),
       ),
@@ -1606,24 +2025,23 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   List<Widget> _portfolioPicker() {
     final p = context.palette;
-    final noun = _method == 'check' ? 'çek' : 'senet';
     return [
       const SizedBox(height: 20),
-      Row(children: [
-        Expanded(child: _sectionLabel('Portföyden ver')),
+      Row(key: _fk('notes'), children: [
+        Expanded(child: _sectionLabel(context.l10n.paymentsFormFromPortfolio)),
         if (_selectedNotes.isNotEmpty)
-          Text('${_selectedNotes.length} seçili',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.primaryInk)),
+          Text(context.l10n.paymentsFormSelectedCount(_selectedNotes.length),
+              style: context.type.label.copyWith(color: p.primaryInk)),
       ]),
+      _errLine('notes'),
       const SizedBox(height: 8),
       if (_loadingNotes)
         const Padding(
             padding: EdgeInsets.all(8), child: LinearProgressIndicator())
       else if (_endorsable.isEmpty)
-        _hintBox('Portföyde vadesi gelmemiş $noun yok.')
+        _hintBox(_method == 'check'
+            ? context.l10n.paymentsFormNoPortfolioChecks
+            : context.l10n.paymentsFormNoPortfolioNotes)
       else
         for (final c in _endorsable) _noteTile(c),
     ];
@@ -1642,8 +2060,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(
-            () => on ? _selectedNotes.remove(id) : _selectedNotes.add(id)),
+        onTap: () {
+          setState(
+              () => on ? _selectedNotes.remove(id) : _selectedNotes.add(id));
+          _touch('notes');
+        },
         child: Container(
           padding: const EdgeInsets.fromLTRB(6, 10, 14, 10),
           decoration: BoxDecoration(
@@ -1654,29 +2075,37 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           child: Row(children: [
             Checkbox(
               value: on,
-              onChanged: (v) => setState(() => v == true
-                  ? _selectedNotes.add(id)
-                  : _selectedNotes.remove(id)),
+              onChanged: (v) {
+                setState(() => v == true
+                    ? _selectedNotes.add(id)
+                    : _selectedNotes.remove(id));
+                _touch('notes');
+              },
             ),
             Expanded(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(no.isEmpty ? (from.isEmpty ? 'Senet' : from) : no,
+                    Text(
+                        no.isEmpty
+                            ? (from.isEmpty
+                                ? context.l10n.paymentsCheckKindNote
+                                : from)
+                            : no,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                        style: context.type.body
+                            .copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(
                       [
                         if (no.isNotEmpty && from.isNotEmpty) from,
-                        'Vade $due${days == null ? '' : ' · ${dueText(days)}'}',
-                        if (files > 0) '$files belge'
+                        context.l10n.paymentsFormNoteDue(
+                            due, days == null ? '' : ' · ${dueText(days)}'),
+                        if (files > 0)
+                          context.l10n.paymentsFormNoteFilesCount(files)
                       ].join(' · '),
-                      style: TextStyle(fontSize: 12, color: p.ink3),
+                      style: context.type.caption,
                     ),
                   ]),
             ),
@@ -1688,10 +2117,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 child: Text(
                     money(c['amount'],
                         currency: (c['currency'] ?? 'TRY').toString()),
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                    style: context.type.body
+                        .copyWith(fontWeight: FontWeight.w800)),
               ),
             ),
           ]),
@@ -1711,10 +2138,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
-        Text(hint, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+        Text(value, style: context.type.title),
+        Text(hint, style: context.type.caption),
       ]),
     );
   }
@@ -1731,7 +2156,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         const SizedBox(width: 8),
         Expanded(
             child: Text(text,
-                style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
+                style: context.type.label.copyWith(color: p.primaryInk))),
       ]),
     );
   }
@@ -1741,7 +2166,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     final p = context.palette;
     final pv = _cardPreview;
     return _labeled(
-      'Taksit',
+      context.l10n.paymentsFormInstallment,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final n in cardInstallmentOptions(_posRates))
@@ -1753,7 +2178,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         ]),
         const SizedBox(height: 8),
         if (pv == null)
-          _hintBox('Bu taksit POS tablosunda tanımlı değil.')
+          _hintBox(context.l10n.paymentsFormInstallmentNotDefined)
         else
           Container(
             key: const ValueKey('card-preview'),
@@ -1762,17 +2187,29 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             decoration: BoxDecoration(
                 color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
             child: Text(
-              'Komisyon %${rateText(pv.rate)} · ${money(pv.commission, currency: 'TRY')}\n'
-              'Hesaba geçecek ${money(pv.net, currency: 'TRY')} · ${checkDate(pv.valueDate.toIso8601String())}',
-              style: TextStyle(fontSize: 13, color: p.ink2, height: 1.4),
+              context.l10n.paymentsFormCardPreview(
+                  rateText(pv.rate),
+                  money(pv.commission, currency: 'TRY'),
+                  money(pv.net, currency: 'TRY'),
+                  checkDate(pv.valueDate.toIso8601String())),
+              style: context.type.bodySm.copyWith(height: 1.4),
             ),
           ),
-        if (_posRates.isEmpty)
+        if (_posRatesError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-                'Taksit tablosu yok; hesabın varsayılan oranıyla tek çekim. Tablo: Kasalar → POS hesabı.',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+            child: InlineRetry(
+              key: const ValueKey('pos-rates-error'),
+              message:
+                  context.l10n.paymentsFormPosRatesError('$_posRatesError'),
+              onRetry: _loadPosRates,
+            ),
+          )
+        else if (_posRates.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(context.l10n.paymentsFormNoPosRates,
+                style: context.type.caption),
           ),
       ]),
     );
@@ -1789,17 +2226,24 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       ),
       child: Text(text,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: p.ink3)),
+          style: context.type.bodySm.copyWith(color: p.ink3)),
     );
   }
 
-  Widget _numField(TextEditingController c, String hint) => TextField(
+  Widget _numField(TextEditingController c, String hint,
+          {String? error, TextInputAction action = TextInputAction.next}) =>
+      TextField(
         controller: c,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: action,
         inputFormatters: [ThousandsInputFormatter()],
-        decoration: _dec(hint: hint),
+        decoration: _dec(hint: hint, error: error),
         onChanged: (_) => setState(() {}),
       );
+
+  /// Tek satir metin alani (sonraki alana gecer).
+  Widget _text(TextEditingController c) => TextField(
+      controller: c, textInputAction: TextInputAction.next, decoration: _dec());
 
   Widget _allocCard(_Alloc a) {
     final p = context.palette;
@@ -1813,29 +2257,37 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: p.line2),
       ),
-      child: Row(children: [
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                '${code.isEmpty ? 'Sipariş' : code}  ·  ${a.inst['seq'] ?? ''}. taksit',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
-            const SizedBox(height: 3),
-            Text(
-                'Vade: $due  ·  Kalan: ${money(a.remaining, currency: a.currency)}',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
-          ]),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-            width: 120,
-            child: _numField(a.amountC, 'Ödenecek (${a.currency})')),
-      ]),
+      child: LayoutBuilder(builder: (context, box) {
+        final info =
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              context.l10n.paymentsAllocRowTitle(
+                  code.isEmpty ? context.l10n.paymentsOrderFallback : code,
+                  '${a.inst['seq'] ?? ''}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text(
+              context.l10n.paymentsFormAllocDue(
+                  due, money(a.remaining, currency: a.currency)),
+              style: context.type.caption),
+        ]);
+        // Dagitim tutari taksitin para birimindedir.
+        final field = _numField(
+            a.amountC, context.l10n.paymentsFormAllocToInstallment(a.currency));
+        // Dar ekranda alan alta iner (ipucu kesilmesin).
+        if (box.maxWidth < 420) {
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [info, const SizedBox(height: 8), field]);
+        }
+        return Row(children: [
+          Expanded(child: info),
+          const SizedBox(width: 10),
+          SizedBox(width: 180, child: field),
+        ]);
+      }),
     );
   }
 
@@ -1847,15 +2299,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       contentPadding: EdgeInsets.zero,
       dense: true,
       value: _autoAllocate,
-      onChanged: (v) => setState(() => _autoAllocate = v),
-      title: Text('Kalanı otomatik dağıt (en eski vade)',
-          style: TextStyle(
-              fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+      onChanged: (v) {
+        setState(() => _autoAllocate = v);
+        _touch();
+      },
+      title: Text(context.l10n.paymentsFormAutoAllocate,
+          style: context.type.bodySm.copyWith(
+            fontWeight: FontWeight.w700,
+            color: p.onSurface,
+          )),
       subtitle: Text(
           _autoAllocate
-              ? 'Dağıtılmayan tutar en eski vadeli açık taksitlere bağlanır.'
-              : 'Dağıtılmayan tutar avans olarak açıkta kalır.',
-          style: TextStyle(fontSize: 12, color: p.ink3)),
+              ? context.l10n.paymentsFormAutoAllocateOn
+              : context.l10n.paymentsFormAutoAllocateOff,
+          style: context.type.caption),
     );
   }
 }

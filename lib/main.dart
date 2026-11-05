@@ -22,6 +22,7 @@ import 'features/notifications/logic/notification_target.dart';
 import 'features/notifications/logic/unread_badge_cubit.dart';
 import 'features/onboarding/logic/onboarding_cubit.dart';
 import 'features/settings/logic/settings_cubit.dart';
+import 'l10n/l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -115,7 +116,8 @@ class HanioApp extends StatelessWidget {
         builder: (context, settings) {
           return MaterialApp.router(
             // Web'de tab basligi zengin (SEO); mobilde gorev yoneticisi sade.
-            title: kIsWeb ? 'Hanio — Saha Satış, CRM ve Ön Muhasebe' : 'Hanio',
+            onGenerateTitle: (ctx) =>
+                kIsWeb ? ctx.l10n.coreAppTitleWeb : 'Hanio',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
@@ -127,11 +129,18 @@ class HanioApp extends StatelessWidget {
             // haftanin pazartesiden baslamasi bu ayardan gelir.
             locale: const Locale('tr', 'TR'),
             supportedLocales: const [Locale('tr', 'TR')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             // Zemin + saman kagidi dokusu tum ekranlarin ARKASINDA
             // (scaffold'lar saydam; doku her ekranda gorunur). Koyu temada
             // doku yok, duz koyu gri zemin.
             builder: (context, child) {
+              // Context'siz kod (form dogrulayicilari, apiErrorMessage) etkin
+              // dili buradan okur.
+              setL10nCurrent(Localizations.of<AppLocalizations>(
+                  context, AppLocalizations));
               final palette = context.palette;
               final isDark = Theme.of(context).brightness == Brightness.dark;
               return DecoratedBox(

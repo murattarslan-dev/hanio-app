@@ -1,4 +1,5 @@
 import '../../../core/utils/barcode.dart';
+import '../../../l10n/l10n.dart';
 import 'stock_lots.dart';
 
 /// Giris belgesinde bir urunun parti/seri satiri.
@@ -52,32 +53,41 @@ class ReceiptLine {
 
 /// Satirin gonderilmeden once kontrolu (API ile ayni kurallar). Hata yoksa null.
 String? validateReceiptLine(ReceiptLine l) {
-  final name = '${l.product['name'] ?? 'Ürün'}';
-  if (l.quantity <= 0) return '$name: miktar girin';
+  final t = l10nCurrent;
+  final name = '${l.product['name'] ?? t.stockProductFallback}';
+  if (l.quantity <= 0) return t.stockReceiptLineEnterQty(name);
   if (!l.tracked) return null;
   if (l.tracking == 'serial' && l.quantity != l.quantity.truncateToDouble()) {
-    return '$name: seri takipli üründe miktar tam sayı olmalı';
+    return t.stockReceiptLineSerialWhole(name);
   }
   final seen = <String>{};
   for (final x in l.lots) {
     if (l.tracking == 'serial') {
-      if (x.serialNo.trim().isEmpty) return '$name: seri no boş';
+      if (x.serialNo.trim().isEmpty) return t.stockReceiptLineSerialEmpty(name);
       if (!seen.add(x.serialNo.trim())) {
-        return '$name: seri no tekrar ediyor (${x.serialNo.trim()})';
+        return t.stockReceiptLineSerialRepeated(name, x.serialNo.trim());
       }
     } else {
-      if (x.lotNo.trim().isEmpty) return '$name: lot no boş';
-      if (x.quantity <= 0) return '$name: ${x.lotNo} için miktar girin';
+      if (x.lotNo.trim().isEmpty) return t.stockReceiptLineLotEmpty(name);
+      if (x.quantity <= 0) return t.stockReceiptLineLotEnterQty(name, x.lotNo);
     }
     if (l.requiresExpiry && x.expiry == null) {
-      return '$name: ${x.serialNo.isNotEmpty ? x.serialNo : x.lotNo} için SKT zorunlu';
+      return t.stockReceiptLineExpiryRequired(
+          name, x.serialNo.isNotEmpty ? x.serialNo : x.lotNo);
     }
   }
   if (l.lotTotal > l.quantity + 0.00005) {
-    return '$name: lot/seri toplamı (${l.lotTotal}) miktarı (${l.quantity}) aşıyor';
+    return t.stockReceiptLineOverQty(name, '${l.lotTotal}', '${l.quantity}');
   }
   return null;
 }
+
+/// Okutma reddedildiginde (ayni seri ikinci kez) mesajin oneki (etkin dilde;
+/// seri no yer tutucusu metnin sonundadir).
+String get receiptScanDuplicate => l10nCurrent.stockScanSerialDuplicate('');
+
+/// [applyReceiptScan] mesaji bir hata mi (satira bir sey islenmedi)?
+bool isReceiptScanError(String msg) => msg.startsWith(receiptScanDuplicate);
 
 /// Okutulan GS1 kodunu (GTIN eslesmesi cagiran tarafindan yapilir) urunun
 /// satirina isler: satir yoksa eklenir; seri modunda seri no eklenir ve
@@ -89,18 +99,19 @@ String applyReceiptScan(
   var line = lines.where((l) => l.productId == id).firstOrNull;
   final isNew = line == null;
   line ??= ReceiptLine(product: product);
-  final name = '${product['name'] ?? 'Ürün'}';
+  final t = l10nCurrent;
+  final name = '${product['name'] ?? t.stockProductFallback}';
   String msg;
   switch (line.tracking) {
     case 'serial':
       final s = gs1?.serial;
       if (s == null || s.isEmpty) {
-        msg = '$name: kodda seri no yok, elle girin';
+        msg = t.stockScanNoSerialInCode(name);
         line.quantity += 1;
         break;
       }
       if (line.lots.any((x) => x.serialNo == s)) {
-        return 'Seri no zaten ekli: $s';
+        return t.stockScanSerialDuplicate(s);
       }
       line.lots.add(ReceiptLot(
           serialNo: s,
@@ -110,12 +121,12 @@ String applyReceiptScan(
       if (line.quantity < line.lots.length) {
         line.quantity = line.lots.length.toDouble();
       }
-      msg = '$name · seri $s';
+      msg = t.stockScanSerialAdded(name, s);
     case 'lot':
       final lot = gs1?.lot;
       line.quantity += 1;
       if (lot == null || lot.isEmpty) {
-        msg = '$name +1 (kodda parti yok)';
+        msg = t.stockScanNoLotInCode(name);
         break;
       }
       final ex = line.lots.where((x) => x.lotNo == lot).firstOrNull;
@@ -129,11 +140,13 @@ String applyReceiptScan(
             expiry: gs1?.expiry,
             production: gs1?.production));
       }
-      msg = '$name · lot $lot'
-          '${gs1?.expiry != null ? ' · SKT ${dayLabel(gs1!.expiry)}' : ''}';
+      msg = t.stockScanLotAdded(name, lot) +
+          (gs1?.expiry != null
+              ? t.stockScanExpirySuffix(dayLabel(gs1!.expiry))
+              : '');
     default:
       line.quantity += 1;
-      msg = '$name +1';
+      msg = t.stockScanPlusOne(name);
   }
   if (isNew) lines.add(line);
   return msg;

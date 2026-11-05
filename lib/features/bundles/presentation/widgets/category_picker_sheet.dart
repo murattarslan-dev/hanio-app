@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_pricing.dart';
 import '../../data/bundle_repository.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Pakete kategori bileseni ("50 Abutment") eklemek icin kategori secer.
 /// Donus: secilen kategoriler [categoryProduct] haritasi olarak; iptalde null.
@@ -42,6 +44,16 @@ class _CategoryPickerState extends State<_CategoryPicker> {
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  void _load() {
+    if (_error != null) {
+      setState(() {
+        _error = null;
+        _loading = true;
+      });
+    }
     _repo.categories().then((c) {
       if (!mounted) return;
       setState(() {
@@ -69,16 +81,14 @@ class _CategoryPickerState extends State<_CategoryPicker> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-        child: Text('Kategori ekle',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        child: Text(context.l10n.bundlesCategoryPickerTitle,
+            style: context.type.subtitle),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
         child: Text(
-          'Müşteri bu miktarı kategorideki ürünlerden teslimatta seçerek alır '
-          '(ör. 50 Abutment: 10 tane 3102, 40 tane 3101).',
-          style: TextStyle(fontSize: 12, color: p.ink3),
+          context.l10n.bundlesCategoryPickerHint,
+          style: context.type.caption,
         ),
       ),
       Expanded(child: _body(p)),
@@ -89,8 +99,8 @@ class _CategoryPickerState extends State<_CategoryPicker> {
           child: FilledButton(
             onPressed: _selected.isEmpty ? null : _done,
             child: Text(_selected.isEmpty
-                ? 'Kategori seç'
-                : '${_selected.length} kategori ekle'),
+                ? context.l10n.bundlesCategoryPickerSelect
+                : context.l10n.bundlesCategoryPickerAdd(_selected.length)),
           ),
         ),
       ),
@@ -100,16 +110,14 @@ class _CategoryPickerState extends State<_CategoryPicker> {
   Widget _body(AppPalette p) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+      return HanioError(message: _error, onRetry: _load);
     }
     if (_cats.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-              'Henüz kategorili ürün yok. Ürün kartında "Kategori" alanını doldurun.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: p.ink3)),
+          child: Text(context.l10n.bundlesCategoryPickerEmpty,
+              textAlign: TextAlign.center, style: TextStyle(color: p.ink3)),
         ),
       );
     }
@@ -136,9 +144,13 @@ class _CategoryPickerState extends State<_CategoryPicker> {
                   TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
           subtitle: Text(
             taken
-                ? 'Pakette zaten var'
-                : '$count ürün · ort. ${money(parseNum(c['avg_price']) ?? 0)} / ${c['unit'] ?? 'adet'}',
-            style: TextStyle(fontSize: 12, color: p.ink3),
+                ? context.l10n.bundlesCategoryPickerTaken
+                // avg_price API'de TRY karsiligidir.
+                : context.l10n.bundlesCategoryPickerRow(
+                    count,
+                    money(parseNum(c['avg_price']) ?? 0, currency: 'TRY'),
+                    '${c['unit'] ?? context.l10n.bundlesUnitFallback}'),
+            style: context.type.caption,
           ),
         );
       },

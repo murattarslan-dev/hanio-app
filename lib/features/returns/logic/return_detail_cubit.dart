@@ -27,8 +27,19 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
   final ReturnRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const ReturnDetailState());
+  /// Asagi cekip yenileme: veri varken spinner gosterilmez; hata olursa
+  /// mevcut kayit ekranda kalir.
+  /// Hata mesajini (ya da null) dondurur.
+  Future<String?> refresh() async {
+    _refreshError = null;
+    await load(silent: state.item != null);
+    return _refreshError;
+  }
+
+  String? _refreshError;
+
+  Future<void> load({bool silent = false}) async {
+    if (!silent) emit(const ReturnDetailState());
     try {
       final r = await _repo.detail(id);
       final names = '${r['customer_name'] ?? ''}'.isNotEmpty
@@ -37,7 +48,10 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
       Map<String, String> wh = const {};
       try {
         wh = await _repo.warehouseNames();
-      } catch (_) {}
+      } catch (_) {
+        // Depo adi yalniz etiket: alinamazsa "Depo" satiri gizlenir, kayit
+        // ve tutarlar etkilenmez.
+      }
       emit(ReturnDetailState(
         loading: false,
         item: r,
@@ -45,6 +59,10 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
         warehouseName: wh['${r['warehouse_id']}'] ?? '',
       ));
     } catch (e) {
+      if (silent) {
+        _refreshError = apiErrorMessage(e);
+        return;
+      }
       emit(ReturnDetailState(loading: false, error: apiErrorMessage(e)));
     }
   }

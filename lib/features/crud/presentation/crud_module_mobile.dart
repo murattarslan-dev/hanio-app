@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
+import 'crud_module_page.dart' show crudEmptyState;
 import 'widgets/crud_form.dart';
 
 class CrudModuleMobile extends StatelessWidget {
@@ -29,9 +32,10 @@ class CrudModuleMobile extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: TextField(
                 onSubmitted: (q) => context.read<CrudCubit>().load(q),
+                textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Ara',
+                  hintText: context.l10n.crudSearchHint,
                   prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
                 ),
               ),
@@ -53,75 +57,48 @@ class _CrudCardList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-
     return BlocBuilder<CrudCubit, CrudState>(
       builder: (context, state) {
+        final cubit = context.read<CrudCubit>();
         switch (state.status) {
           case CrudStatus.loading:
             return const Center(child: CircularProgressIndicator());
           case CrudStatus.error:
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            return RefreshIndicator(
+              onRefresh: () => cubit.load(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 60, 16, 116),
                 children: [
-                  Icon(Icons.error_outline, color: p.danger, size: 28),
-                  const SizedBox(height: 10),
-                  Text(
-                    state.error ?? 'Hata',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: p.ink2, fontSize: 13.5),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => context.read<CrudCubit>().load(),
-                    child: const Text('Tekrar dene'),
-                  ),
+                  HanioError(message: state.error, onRetry: cubit.load)
                 ],
               ),
             );
           case CrudStatus.loaded:
             if (state.items.isEmpty) {
-              return Center(
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: p.line2),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(config.icon, color: p.ink3, size: 26),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Kayit yok',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                          color: p.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+              return RefreshIndicator(
+                onRefresh: () => cubit.load(null, true),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                  children: [crudEmptyState(context, config, cubit)],
                 ),
               );
             }
             return RefreshIndicator(
-              onRefresh: () => context.read<CrudCubit>().load(),
+              onRefresh: () => cubit.load(null, true),
               child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
                 itemCount: state.items.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final item = state.items[i];
-                  final subtitle = config.itemSubtitle?.call(item);
+                  final subtitle =
+                      config.itemSubtitle?.call(item, context.l10n);
                   return _CrudRowCard(
                     config: config,
-                    title: config.itemTitle(item),
+                    title: config.itemTitle(item, context.l10n),
                     subtitle: subtitle,
                     onTap: () => openItemForm(
                       context,
@@ -190,11 +167,8 @@ class _CrudRowCard extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
-                        color: p.onSurface,
-                      ),
+                      style: context.type.button
+                          .copyWith(fontWeight: FontWeight.w700),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -202,7 +176,7 @@ class _CrudRowCard extends StatelessWidget {
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.ink3),
+                        style: context.type.caption,
                       ),
                     ],
                   ],

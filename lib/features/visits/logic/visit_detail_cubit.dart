@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
 import '../data/visit_repository.dart';
+import 'visit_rules.dart';
 
 enum VisitDetailStatus { loading, loaded, error }
 
@@ -31,17 +32,21 @@ class VisitDetailCubit extends Cubit<VisitDetailState> {
   final VisitRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const VisitDetailState(status: VisitDetailStatus.loading));
+  /// [silent]: veri varken spinner'a donmez; sessiz yenileme hatasi mevcut
+  /// veriyi silmez.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == VisitDetailStatus.loaded;
+    if (!keep) emit(const VisitDetailState(status: VisitDetailStatus.loading));
     try {
       final visit = await _repo.detail(id);
-      Map<String, String> names = const {};
-      try {
-        names = await _repo.partnerNames();
-      } catch (_) {}
+      final names = await _repo.partnerNames(
+          [(visit['customer_id'] ?? '').toString()],
+          known: visitNamesFromRows([visit], state.names));
+      if (isClosed) return;
       emit(VisitDetailState(
           status: VisitDetailStatus.loaded, visit: visit, names: names));
     } catch (e) {
+      if (isClosed || keep) return;
       emit(VisitDetailState(
           status: VisitDetailStatus.error, error: apiErrorMessage(e)));
     }
@@ -50,7 +55,7 @@ class VisitDetailCubit extends Cubit<VisitDetailState> {
   Future<String?> checkOut(Map<String, dynamic> body) async {
     try {
       await _repo.checkOut(id, body);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

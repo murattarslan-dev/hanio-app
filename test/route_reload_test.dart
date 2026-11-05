@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/router/route_reload.dart';
 import 'package:hanio_app/core/router/route_transitions.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
+import 'support/l10n_app.dart';
 
 /// Gercek uygulamanin rota yapisini (ShellRoute + /home altinda nested
 /// liste -> detay) taklit eder ve liste sayfasinin, ustundeki detay/form
@@ -59,7 +60,11 @@ void main() {
       (tester) async {
     var reappearCount = 0;
     final router = buildRouter((_) => reappearCount++);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
+        routerConfig: router));
     await tester.pumpAndSettle();
 
     expect(find.text('list'), findsOneWidget);
@@ -83,7 +88,11 @@ void main() {
       (tester) async {
     var reappearCount = 0;
     final router = buildRouter((_) => reappearCount++);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
+        routerConfig: router));
     await tester.pumpAndSettle();
 
     router.go('/home/list/detail');
@@ -103,8 +112,12 @@ void main() {
     final completer = Completer<void>();
     final router = buildRouter((_) => completer.future);
     // _TopRefreshBar palette (accent) kullaniyor -> tema sart.
-    await tester.pumpWidget(
-        MaterialApp.router(routerConfig: router, theme: AppTheme.light()));
+    await tester.pumpWidget(MaterialApp.router(
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
+        routerConfig: router,
+        theme: AppTheme.light()));
     await tester.pumpAndSettle();
 
     // Baslangicta yenileme yok -> cubuk yok.

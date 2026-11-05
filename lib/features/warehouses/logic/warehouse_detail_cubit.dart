@@ -16,6 +16,8 @@ class WarehouseDetailState extends Equatable {
     this.expiring = 0,
     this.expired = 0,
     this.error,
+    this.movementsError,
+    this.expiringError,
   });
 
   final WarehouseDetailStatus status;
@@ -28,6 +30,11 @@ class WarehouseDetailState extends Equatable {
   final int expired;
   final String? error;
 
+  /// Ek bilgiler alinamazsa detay yine acilir; ilgili kart hatayi gosterir
+  /// ("hareket yok" / "0" gibi gorunmez).
+  final String? movementsError;
+  final String? expiringError;
+
   bool get active => warehouse['is_active'] != false;
 
   /// Stok degeri (TRY): miktar x agirlikli ortalama maliyet.
@@ -35,8 +42,18 @@ class WarehouseDetailState extends Equatable {
       0, (s, e) => s + ((e['stock_value'] as num?)?.toDouble() ?? 0));
 
   @override
-  List<Object?> get props =>
-      [status, warehouse, stocks, movements, names, expiring, expired, error];
+  List<Object?> get props => [
+        status,
+        warehouse,
+        stocks,
+        movements,
+        names,
+        expiring,
+        expired,
+        error,
+        movementsError,
+        expiringError,
+      ];
 }
 
 class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
@@ -48,21 +65,33 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
   final WarehouseRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const WarehouseDetailState(status: WarehouseDetailStatus.loading));
+  /// [silent]: veri varken (aksiyon sonrasi / sayfaya donunce) spinner'a
+  /// cevirmeden yeniler; hata olursa mevcut veri korunur.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == WarehouseDetailStatus.loaded;
+    if (!keep) {
+      emit(const WarehouseDetailState(status: WarehouseDetailStatus.loading));
+    }
     try {
       final warehouse = await _repo.detail(id);
       final stocks = await _repo.stocks(id);
       final names = await _repo.productNames();
-      // Hareketler ek bilgi: alinamazsa detay yine acilir.
+      // Hareketler ve SKT sayisi ek bilgi: alinamazsa detay yine acilir,
+      // hata ilgili kartta "Tekrar dene" ile gorunur.
       var movements = const <Map<String, dynamic>>[];
+      String? movementsError;
       try {
         movements = await _repo.movements(id);
-      } catch (_) {}
+      } catch (e) {
+        movementsError = apiErrorMessage(e);
+      }
       var exp = (total: 0, expired: 0);
+      String? expiringError;
       try {
         exp = await _repo.expiringCount(id);
-      } catch (_) {}
+      } catch (e) {
+        expiringError = apiErrorMessage(e);
+      }
       emit(WarehouseDetailState(
         status: WarehouseDetailStatus.loaded,
         warehouse: warehouse,
@@ -70,6 +99,8 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
         movements: movements,
         expiring: exp.total,
         expired: exp.expired,
+        movementsError: movementsError,
+        expiringError: expiringError,
         names: {
           ...names,
           // Ad listesi 100 urunle sinirli; depodaki urunlerin adi stok satirinda gelir.
@@ -79,6 +110,7 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
         },
       ));
     } catch (e) {
+      if (keep) return;
       emit(WarehouseDetailState(
           status: WarehouseDetailStatus.error, error: apiErrorMessage(e)));
     }
@@ -92,7 +124,7 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
       } else {
         await _repo.deactivate(id);
       }
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

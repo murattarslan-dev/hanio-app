@@ -3,26 +3,35 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/expired_lot_confirm.dart';
 import '../../../bundles/bundles_module.dart';
 import '../../../entitlements/entitlements_module.dart';
 import '../../../stock/stock_module.dart';
 import '../../data/warehouse_repository.dart';
+import '../../logic/stock_op_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Stok islemi: bu depodan cikis, baska depoya transfer ya da hizli giris.
 /// Urun aramali seciciden (ad/stok kodu/barkod) secilir; takipli urunde
 /// parti/seri girilir (bos birakilirsa FEFO: SKT'si en yakin parti once).
 /// Cikista neden (fire, kirik...), giriste birim maliyet ve tarih alinir.
-/// Basariliysa Navigator.pop(context, true).
+/// Basariliysa Navigator.pop(context, true). Hata diyalog icinde gosterilir;
+/// girilen bilgi varken kapatmak onay ister (barrierDismissible: false ile ac).
 class StockOpDialog extends StatefulWidget {
   const StockOpDialog(
       {super.key,
       required this.warehouseId,
       required this.names,
+      this.stocks = const [],
       this.initialType = 'out'});
 
   final String warehouseId;
   final Map<String, String> names; // productId -> ad
+
+  /// Bu deponun stok satirlari: cikis/transferde kullanilabilir miktari
+  /// gostermek icin.
+  final List<Map<String, dynamic>> stocks;
   final String initialType; // in | out | transfer
 
   @override
@@ -41,7 +50,18 @@ class _StockOpDialogState extends State<StockOpDialog> {
   String _reason = '';
   DateTime _date = DateTime.now();
   List<Map<String, dynamic>> _warehouses = const [];
+  bool _whLoading = true;
+  String? _whError;
   bool _submitting = false;
+  String? _error;
+
+  bool get _dirty =>
+      _product != null ||
+      _qty.text.trim().isNotEmpty ||
+      _cost.text.trim().isNotEmpty;
+
+  /// Transfer icin baska aktif depo yok (yukleme basarili ve liste bos).
+  bool get _noTarget => !_whLoading && _whError == null && _warehouses.isEmpty;
 
   @override
   void initState() {
@@ -50,13 +70,33 @@ class _StockOpDialogState extends State<StockOpDialog> {
   }
 
   Future<void> _loadWarehouses() async {
+    setState(() {
+      _whLoading = true;
+      _whError = null;
+    });
     try {
       final all = await _repo.list(active: true, limit: 100);
       if (!mounted) return;
-      setState(() => _warehouses = all.items
-          .where((w) => w['id'].toString() != widget.warehouseId)
-          .toList());
-    } catch (_) {}
+      setState(() {
+        _whLoading = false;
+        _warehouses = all.items
+            .where((w) => w['id'].toString() != widget.warehouseId)
+            .toList();
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _whLoading = false;
+          _whError = apiErrorMessage(e);
+        });
+      }
+    }
+  }
+
+  Future<void> _close() async {
+    if (_submitting) return;
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (mounted) Navigator.pop(context, false);
   }
 
   @override
@@ -67,14 +107,16 @@ class _StockOpDialogState extends State<StockOpDialog> {
     super.dispose();
   }
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  /// Diyalog icinde satir ici hata (SnackBar diyalogun arkasinda kalir).
+  void _snack(String m) => setState(() => _error = m);
 
   double get _quantity => double.tryParse(unformatInput(_qty.text)) ?? 0;
 
   Future<void> _pickProduct() async {
     final picked = await showProductPicker(context,
-        title: 'Ürün seç', single: true, direction: 'purchase');
+        title: context.l10n.warehousesOpPickProduct,
+        single: true,
+        direction: 'purchase');
     if (picked == null || picked.isEmpty || !mounted) return;
     setState(() {
       _product = picked.first;
@@ -86,8 +128,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
   Future<void> _submit() async {
     final pid = _product?['id'];
     final quantity = _quantity;
-    if (pid == null) return _snack('Ürün seç');
-    if (quantity <= 0) return _snack('Geçerli miktar gir');
+    if (pid == null) return _snack(context.l10n.warehousesOpPickProduct);
+    if (quantity <= 0) return _snack(context.l10n.warehousesOpInvalidQty);
     final err = _serial.validate(quantity, required: false);
     if (err != null) return _snack(err);
     final lots = _serial.toJson();
@@ -101,7 +143,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
       if (_reason.isNotEmpty) 'reason': _reason,
     };
     if (_type == 'transfer') {
-      if (_target == null) return _snack('Hedef depo seç');
+      if (_target == null) return _snack(context.l10n.warehousesOpPickTarget);
       body['from_warehouse_id'] = widget.warehouseId;
       body['to_warehouse_id'] = _target;
     } else {
@@ -110,7 +152,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
     final cost = parseNum(unformatInput(_cost.text));
     if (_type == 'in' && cost != null) body['unit_cost'] = cost;
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       final done = await runWithExpiredConfirm(context, (allow) async {
         await _repo.moveStock(body, allowExpired: allow);
@@ -137,7 +182,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
         initialDate: _date,
         firstDate: DateTime(now.year - 3),
         lastDate: now,
-        helpText: 'Hareket tarihi');
+        helpText: context.l10n.warehousesOpDateHelp);
     if (d != null) setState(() => _date = d);
   }
 
@@ -145,13 +190,30 @@ class _StockOpDialogState extends State<StockOpDialog> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final name = _product == null ? null : '${_product!['name'] ?? ''}';
+    final balance = _product == null || _type == 'in'
+        ? null
+        : stockBalanceOf(widget.stocks, '${_product!['id']}');
+    final warn = balance == null ? null : stockOpWarning(balance, _quantity);
     final sub = _product == null
         ? ''
         : ['${_product!['sku'] ?? ''}', '${_product!['barcode'] ?? ''}']
             .where((e) => e.isNotEmpty)
             .join(' · ');
+    return PopScope(
+      canPop: !_dirty && !_submitting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: _dialog(context, p, name, sub, balance, warn),
+    );
+  }
+
+  Widget _dialog(BuildContext context, AppPalette p, String? name, String sub,
+      StockBalance? balance, String? warn) {
+    final l = context.l10n;
+    final unit = _product?['unit'];
     return AlertDialog(
-      title: const Text('Stok işlemi'),
+      title: Text(l.warehousesOpTitle),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -161,15 +223,19 @@ class _StockOpDialogState extends State<StockOpDialog> {
             children: [
               SegmentedButton<String>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'in', label: Text('Giriş')),
-                  ButtonSegment(value: 'out', label: Text('Çıkış')),
-                  ButtonSegment(value: 'transfer', label: Text('Transfer')),
+                segments: [
+                  ButtonSegment(value: 'in', label: Text(l.warehousesOpIn)),
+                  ButtonSegment(value: 'out', label: Text(l.warehousesOpOut)),
+                  ButtonSegment(
+                      value: 'transfer',
+                      label: Text(l.warehousesOpTransfer),
+                      enabled: !_noTarget || _type == 'transfer'),
                 ],
                 selected: {_type},
                 onSelectionChanged: (s) => setState(() {
                   _type = s.first;
                   _reason = '';
+                  _error = null;
                 }),
               ),
               const SizedBox(height: 14),
@@ -177,23 +243,21 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 borderRadius: BorderRadius.circular(12),
                 onTap: _pickProduct,
                 child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Ürün'),
+                  decoration:
+                      InputDecoration(labelText: l.warehousesOpProductLabel),
                   child: Row(children: [
                     Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name ?? 'Ara ya da barkod okut…',
+                            Text(name ?? l.warehousesOpProductHint,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 14,
+                                style: context.type.body.copyWith(
                                     color:
                                         name == null ? p.ink3 : p.onSurface)),
                             if (sub.isNotEmpty)
-                              Text(sub,
-                                  style:
-                                      TextStyle(fontSize: 11.5, color: p.ink3)),
+                              Text(sub, style: context.type.caption),
                           ]),
                     ),
                     Icon(Icons.search, size: 20, color: p.ink3),
@@ -210,8 +274,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
                     inputFormatters: [ThousandsInputFormatter()],
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                        labelText:
-                            'Miktar${_product == null ? '' : ' (${_product!['unit'] ?? 'adet'})'}'),
+                        labelText: _product == null
+                            ? l.warehousesOpQtyLabel
+                            : l.warehousesOpQtyUnitLabel(
+                                '${_product!['unit'] ?? 'adet'}')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -219,22 +285,37 @@ class _StockOpDialogState extends State<StockOpDialog> {
                   child: InkWell(
                     onTap: _pickDate,
                     child: InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Tarih'),
-                      child: Text(dayLabel(_date)),
+                      decoration:
+                          InputDecoration(labelText: l.warehousesOpDateLabel),
+                      child: Text(dayText(_date)),
                     ),
                   ),
                 ),
               ]),
+              if (balance != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                    balance.quantity == 0
+                        ? l.warehousesOpNoStock
+                        : l.warehousesOpBalance(
+                                qty(balance.quantity), qty(balance.available)) +
+                            (unit == null ? '' : ' $unit'),
+                    style: context.type.caption),
+                if (warn != null)
+                  Text(warn,
+                      style: context.type.caption.copyWith(color: p.accentInk)),
+              ],
               if (_type == 'in') ...[
                 const SizedBox(height: 12),
                 TextField(
                   controller: _cost,
+                  onChanged: (_) => setState(() {}),
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
-                  decoration: const InputDecoration(
-                      labelText: 'Birim maliyet (TRY, isteğe bağlı)',
-                      helperText: 'Ortalama maliyete katılır'),
+                  decoration: InputDecoration(
+                      labelText: l.warehousesOpCostLabel,
+                      helperText: l.warehousesOpCostHelper),
                 ),
               ],
               if (_type == 'out') ...[
@@ -242,7 +323,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 DropdownButtonFormField<String>(
                   initialValue: _reason.isEmpty ? null : _reason,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Neden'),
+                  decoration:
+                      InputDecoration(labelText: l.warehousesOpReasonLabel),
                   items: [
                     for (final e in stockReasonLabels.entries)
                       if (e.key != 'sayim')
@@ -251,12 +333,32 @@ class _StockOpDialogState extends State<StockOpDialog> {
                   onChanged: (v) => setState(() => _reason = v ?? ''),
                 ),
               ],
-              if (_type == 'transfer') ...[
+              if (_type == 'transfer' && _whLoading) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(),
+              ] else if (_type == 'transfer' && _whError != null) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: Text(l.warehousesOpWarehousesError('$_whError'),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w400, color: p.danger)),
+                  ),
+                  TextButton(
+                      onPressed: _loadWarehouses, child: Text(l.commonRetry)),
+                ]),
+              ] else if (_type == 'transfer' && _noTarget) ...[
+                const SizedBox(height: 12),
+                Text(l.warehousesOpNoTarget,
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400)),
+              ] else if (_type == 'transfer') ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _target,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Hedef depo'),
+                  decoration:
+                      InputDecoration(labelText: l.warehousesOpTargetLabel),
                   items: [
                     for (final w in _warehouses)
                       DropdownMenuItem(
@@ -272,10 +374,14 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 if (_type != 'in')
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                        'Parti girmezseniz önce lotsuz stok, sonra SKT\'si en yakın parti (FEFO) düşülür.',
-                        style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                    child: Text(l.warehousesOpFefoHint,
+                        style: context.type.caption),
                   ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!,
+                    style: context.type.bodySm.copyWith(color: p.danger)),
               ],
             ],
           ),
@@ -283,16 +389,18 @@ class _StockOpDialogState extends State<StockOpDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: _submitting ? null : () => Navigator.pop(context, false),
-            child: const Text('İptal')),
+            onPressed: _submitting ? null : _close,
+            child: Text(l.commonCancelForm)),
         FilledButton(
-          onPressed: _submitting ? null : _submit,
+          onPressed: _submitting || (_type == 'transfer' && _noTarget)
+              ? null
+              : _submit,
           child: _submitting
               ? const SizedBox(
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
+              : Text(l.commonSave),
         ),
       ],
     );

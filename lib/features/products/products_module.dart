@@ -13,6 +13,9 @@ class ProductRoutes {
   static const list = '/home/m/products';
   static const create = '/home/m/products/new';
 
+  /// Kritik stoktaki urunler (liste "Kritik stok" filtresiyle acilir).
+  static const lowStock = '/home/m/products?low_stock=1';
+
   /// Okutulan barkoddan yeni urun: barkod (ve varsa takip turu) dolu gelir,
   /// kayitta form kapanir ve olusan urunun id'si cagirana doner.
   static String createFromScan(String barcode, {String? tracking}) =>
@@ -28,8 +31,11 @@ class ProductRoutes {
 List<RouteBase> productRoutes() => [
       GoRoute(
         path: 'm/products',
-        pageBuilder: (_, s) =>
-            fadePage(s, const ProductsListPage(), key: 'm-products'),
+        pageBuilder: (_, s) {
+          final low = s.uri.queryParameters['low_stock'] == '1';
+          return fadePage(s, ProductsListPage(lowStock: low),
+              key: low ? 'm-products-low' : 'm-products');
+        },
         routes: [
           GoRoute(
             path: 'new',
@@ -62,6 +68,7 @@ List<RouteBase> productRoutes() => [
 
 extension ProductNav on BuildContext {
   void goProducts() => go(ProductRoutes.list);
+  void goProductsLowStock() => go(ProductRoutes.lowStock);
   void goNewProduct() => go(ProductRoutes.create);
 
   /// Barkod taramasinda bulunamayan urunu ekle; kaydedilirse urun id'si doner.

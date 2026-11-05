@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/stock_repository.dart';
 import '../../logic/stock_lots.dart';
 import 'expiry_chip.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Bir urunun depodaki partileri (FEFO sirasiyla: SKT'si en yakin once),
 /// lotsuz bakiyesi ve stoktaki seri numaralari.
@@ -52,13 +54,21 @@ class _LotsSheetState extends State<_LotsSheet> {
   @override
   void initState() {
     super.initState();
-    StockRepository()
-        .lots(warehouseId: widget.warehouseId, productId: widget.productId)
-        .then((d) {
-      if (mounted) setState(() => _data = d);
-    }).catchError((Object e) {
-      if (mounted) setState(() => _error = apiErrorMessage(e));
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _error = null;
+      _data = null;
     });
+    try {
+      final d = await StockRepository()
+          .lots(warehouseId: widget.warehouseId, productId: widget.productId);
+      if (mounted) setState(() => _data = d);
+    } catch (e) {
+      if (mounted) setState(() => _error = apiErrorMessage(e));
+    }
   }
 
   @override
@@ -67,7 +77,7 @@ class _LotsSheetState extends State<_LotsSheet> {
     final d = _data;
     Widget body;
     if (_error != null) {
-      body = Center(child: Text(_error!));
+      body = HanioError(message: _error, onRetry: _load);
     } else if (d == null) {
       body = const Center(child: CircularProgressIndicator());
     } else {
@@ -80,36 +90,35 @@ class _LotsSheetState extends State<_LotsSheet> {
           Map<String, dynamic>.from(e as Map)
       ];
       final lotless = (d['lotless'] as num?)?.toDouble() ?? 0;
+      final l = context.l10n;
       body = ListView(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           children: [
-            Text('Çıkışta önce SKT\'si en yakın parti kullanılır (FEFO).',
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            Text(l.stockLotsFefoHint,
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
             const SizedBox(height: 10),
             for (var i = 0; i < lots.length; i++)
               _tile(
                 p,
                 leading: '${i + 1}',
-                title: 'Lot ${lots[i]['lot_no']}',
-                sub:
-                    'Giriş ${dayLabel(parseDay(lots[i]['first_received_at']))}',
+                title: l.stockLotLabel('${lots[i]['lot_no']}'),
+                sub: l.stockLotsReceivedAt(
+                    dayLabel(parseDay(lots[i]['first_received_at']))),
                 qtyText: qty(lots[i]['quantity']),
                 expiry: parseDay(lots[i]['expiry_date']),
               ),
             if (lotless != 0)
               _tile(p,
                   leading: '–',
-                  title: 'Lotsuz bakiye',
-                  sub: 'Parti girilmeden alınmış stok',
+                  title: l.stockLotsLotless,
+                  sub: l.stockLotsLotlessSub,
                   qtyText: qty(lotless)),
             if (serials.isNotEmpty) ...[
               const SizedBox(height: 14),
-              Text('STOKTAKİ SERİLER · ${serials.length}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .5,
-                      color: p.ink3)),
+              Text(l.stockLotsSerialsTitle(serials.length),
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w800, letterSpacing: .5)),
               const SizedBox(height: 6),
               for (final s in serials)
                 _tile(p,
@@ -117,14 +126,14 @@ class _LotsSheetState extends State<_LotsSheet> {
                     title: '${s['serial_no']}',
                     sub: '${s['lot_no'] ?? ''}'.isEmpty
                         ? ''
-                        : 'Lot ${s['lot_no']}',
+                        : l.stockLotLabel('${s['lot_no']}'),
                     qtyText: '1',
                     expiry: parseDay(s['expiry_date'])),
             ],
             if (lots.isEmpty && serials.isEmpty && lotless == 0)
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Bu depoda stok yok',
+                child: Text(l.stockNoStockHere,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.ink3)),
               ),
@@ -133,9 +142,7 @@ class _LotsSheetState extends State<_LotsSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-        child: Text(widget.productName,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        child: Text(widget.productName, style: context.type.subtitle),
       ),
       Expanded(child: body),
     ]);
@@ -159,30 +166,22 @@ class _LotsSheetState extends State<_LotsSheet> {
             radius: 14,
             backgroundColor: p.primaryTint,
             child: Text(leading,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk))),
+                style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w800, color: p.primaryInk))),
         const SizedBox(width: 12),
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
-            if (sub.isNotEmpty)
-              Text(sub, style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
+            if (sub.isNotEmpty) Text(sub, style: context.type.caption),
             if (expiry != null) ...[
               const SizedBox(height: 4),
               ExpiryChip(expiry),
             ],
           ]),
         ),
-        Text('$qtyText ${widget.unit}',
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text('$qtyText ${widget.unit}', style: context.type.title),
       ]),
     );
   }

@@ -8,6 +8,7 @@ import '../../logic/auth_cubit.dart';
 import '../../logic/otp_cubit.dart';
 import 'otp_page_mobile.dart';
 import 'otp_page_web.dart';
+import '../../../../l10n/l10n.dart';
 
 class OtpPage extends StatelessWidget {
   const OtpPage({super.key, required this.email});
@@ -25,7 +26,9 @@ class OtpPage extends StatelessWidget {
           } else if (state.status == OtpStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.error ?? 'Hata')));
+              ..showSnackBar(SnackBar(
+                  content:
+                      Text(state.error ?? context.l10n.commonGenericError)));
           }
         },
         child: ResponsiveLayout(

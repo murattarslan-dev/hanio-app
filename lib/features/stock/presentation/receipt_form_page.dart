@@ -7,11 +7,14 @@ import '../../../core/utils/barcode.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/widgets/partner_picker.dart';
 import '../../bundles/bundles_module.dart';
+import '../../warehouses/warehouses_module.dart';
 import '../data/stock_repository.dart';
 import '../logic/receipt_lines.dart';
 import '../stock_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Stok giris belgesi (irsaliye/fatura karsiligi): depo, tedarikci, belge no,
 /// tarih ve cok satirli urun girisi. Takipli urunde parti/seri + SKT girilir;
@@ -34,28 +37,50 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
   String? _warehouseId;
   String? _supplierId, _supplierName;
   DateTime _date = DateTime.now();
-  bool _loading = true, _saving = false;
+  bool _loading = true, _saving = false, _saved = false;
+  String? _loadError;
+
+  /// Kullanici bir sey girdiyse (satir, tedarikci, belge no, not) kirli.
+  bool get _dirty =>
+      !_saved &&
+      (_lines.isNotEmpty ||
+          _supplierId != null ||
+          _docC.text.trim().isNotEmpty ||
+          _noteC.text.trim().isNotEmpty);
 
   @override
   void initState() {
     super.initState();
     _warehouseId = widget.warehouseId;
+    _docC.addListener(_onText);
+    _noteC.addListener(_onText);
     _load();
   }
 
+  void _onText() => setState(() {});
+
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
       final w = await _repo.warehouseNames(activeOnly: true);
       if (!mounted) return;
       setState(() {
         _warehouses = w;
+        if (_warehouseId != null && !w.containsKey(_warehouseId)) {
+          _warehouseId = null;
+        }
         if (_warehouseId == null && w.length == 1) _warehouseId = w.keys.first;
         _loading = false;
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _loading = false);
-        _snack(apiErrorMessage(e));
+        setState(() {
+          _loading = false;
+          _loadError = apiErrorMessage(e);
+        });
       }
     }
   }
@@ -72,7 +97,7 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
 
   Future<void> _addProducts() async {
     final picked = await showProductPicker(context,
-        title: 'Girişe ürün ekle',
+        title: context.l10n.stockReceiptAddProducts,
         direction: 'purchase',
         existingIds: {for (final l in _lines) l.productId});
     if (picked == null || !mounted) return;
@@ -83,23 +108,77 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
     });
   }
 
-  /// Barkod okut: GS1 ise GTIN'den urun bulunur, lot/seri/SKT satira yazilir.
+  /// Surekli okutma: her kod (GS1 ise GTIN'den) urunu bulur; satir yoksa
+  /// eklenir, varsa miktar/lot/seri islenir. Bir barkoda birden cok urun
+  /// uyarsa kullaniciya sorulur.
   Future<void> _scan() async {
-    final code = await showBarcodeScanner(context);
-    if (code == null || code.trim().isEmpty || !mounted) return;
+    final n = await showContinuousScanner(context,
+        title: context.l10n.stockReceiptScanTitle, onCode: _onScanCode);
+    if (n > 0 && mounted) _snack(context.l10n.stockScansProcessed(n));
+  }
+
+  Future<String?> _onScanCode(String code) async {
+    final l10n = context.l10n;
+    if (code.trim().isEmpty) return l10n.stockScanEmptyCode;
     try {
       final found = await _repo.productsByBarcode(code);
-      if (!mounted) return;
+      if (!mounted) return null;
       if (found.isEmpty) {
-        return _snack('Bu barkoda ait ürün yok (${productBarcodeOf(code)})');
+        return l10n.stockScanNoProduct(productBarcodeOf(code));
       }
+      final product =
+          found.length == 1 ? found.first : await _chooseProduct(found);
+      if (product == null || !mounted) return l10n.stockScanNoProductPicked;
       late final String msg;
-      setState(
-          () => msg = applyReceiptScan(_lines, found.first, parseGs1(code)));
-      _snack(msg);
+      setState(() => msg = applyReceiptScan(_lines, product, parseGs1(code)));
+      return isReceiptScanError(msg) ? msg : null;
     } catch (e) {
-      if (mounted) _snack(apiErrorMessage(e));
+      return apiErrorMessage(e);
     }
+  }
+
+  /// Ayni barkodu tasiyan birden cok urun: hangisi?
+  Future<Map<String, dynamic>?> _chooseProduct(
+          List<Map<String, dynamic>> found) =>
+      showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: Text(ctx.l10n.stockScanMultipleProducts),
+          children: [
+            for (final f in found)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, f),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                      [
+                        '${f['name'] ?? ctx.l10n.stockProductFallback}',
+                        if ('${f['sku'] ?? ''}'.isNotEmpty) '${f['sku']}',
+                      ].join(' · '),
+                      style: context.type.body),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  /// Satiri kaldirir; SnackBar'dan geri alinabilir.
+  void _removeLine(int i) {
+    final line = _lines[i];
+    setState(() => _lines.removeAt(i));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(context.l10n.stockLineRemoved(
+            '${line.product['name'] ?? context.l10n.stockProductFallback}')),
+        action: SnackBarAction(
+          label: context.l10n.commonUndo,
+          onPressed: () {
+            if (!mounted) return;
+            setState(() => _lines.insert(i.clamp(0, _lines.length), line));
+          },
+        ),
+      ));
   }
 
   Future<void> _pickDate() async {
@@ -109,13 +188,15 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
         initialDate: _date,
         firstDate: DateTime(now.year - 3),
         lastDate: now,
-        helpText: 'Giriş tarihi');
+        helpText: context.l10n.stockReceiptDate);
     if (d != null) setState(() => _date = d);
   }
 
   Future<void> _save() async {
-    if (_warehouseId == null) return _snack('Depo seçin');
-    if (_lines.isEmpty) return _snack('En az bir ürün ekleyin');
+    final l10n = context.l10n;
+    if (_warehouseId == null) return _snack(l10n.stockPickWarehouse);
+    if (_saving) return;
+    if (_lines.isEmpty) return _snack(l10n.stockReceiptNeedsLine);
     for (final l in _lines) {
       final err = validateReceiptLine(l);
       if (err != null) return _snack(err);
@@ -132,7 +213,9 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
       });
       if (!mounted) return;
       final rc = Map<String, dynamic>.from(r['receipt'] as Map? ?? const {});
-      _snack('${rc['code'] ?? 'Giriş'} kaydedildi');
+      setState(() => _saved = true);
+      _snack(l10n.stockReceiptSaved(
+          '${rc['code'] ?? l10n.stockReceiptFallbackTitle}'));
       context.goStockReceiptDetail('${rc['id']}');
     } catch (e) {
       if (mounted) {
@@ -147,145 +230,207 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (_loadError != null) {
+      return Scaffold(body: HanioError(message: _loadError, onRetry: _load));
+    }
     final p = context.palette;
     final totalQty = _lines.fold<double>(0, (s, l) => s + l.quantity);
     final totalCost =
         _lines.fold<double>(0, (s, l) => s + l.quantity * (l.unitCost ?? 0));
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: HanioBody(children: [
-            HanioSectionCard(
-              label: 'Belge',
-              child: Column(children: [
-                HanioField(
-                  label: 'Depo',
-                  child: DropdownButtonFormField<String>(
-                    key: const ValueKey('receipt-warehouse'),
-                    initialValue: _warehouseId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(isDense: true),
-                    hint: const Text('Depo seçin'),
-                    items: [
-                      for (final e in _warehouses.entries)
-                        DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: (v) => setState(() => _warehouseId = v),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                HanioField(
-                  label: 'Tedarikçi',
-                  child: PartnerPickerField(
-                    name: _supplierName,
-                    title: 'Tedarikçi seç',
-                    hint: 'İsteğe bağlı',
-                    search: _repo.searchSuppliers,
-                    onPicked: (m) => setState(() {
-                      _supplierId = '${m['id']}';
-                      _supplierName = '${m['name'] ?? ''}';
-                    }),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                    child: HanioField(
-                      label: 'İrsaliye / fatura no',
-                      child: TextField(
-                          controller: _docC,
-                          decoration: const InputDecoration(
-                              isDense: true, hintText: 'IRS-2026-114')),
+    final l10n = context.l10n;
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Scaffold(
+        body: Column(children: [
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: HanioBody(children: [
+                  if (_warehouses.isEmpty)
+                    HanioEmptyState(
+                      icon: Icons.warehouse_outlined,
+                      title: l10n.stockNoActiveWarehouse,
+                      subtitle: l10n.stockReceiptNeedsWarehouse,
+                      action: HanioButton(l10n.stockAddWarehouse,
+                          icon: Icons.add, onPressed: context.goWarehouses),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: HanioField(
-                      label: 'Giriş tarihi',
-                      child: InkWell(
-                        onTap: _pickDate,
-                        child: InputDecorator(
-                          decoration: const InputDecoration(isDense: true),
-                          child: Row(children: [
-                            Expanded(child: Text(dayLabel(_date))),
-                            Icon(Icons.event_outlined, size: 18, color: p.ink3),
-                          ]),
-                        ),
+                  _header(p),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    HanioButton(l10n.stockAddProduct,
+                        icon: Icons.add,
+                        onPressed: _saving ? null : _addProducts),
+                    HanioButton(l10n.stockScanBarcode,
+                        icon: Icons.qr_code_scanner,
+                        tone: HanioTone.neutral,
+                        onPressed: _saving ? null : _scan),
+                  ]),
+                  if (_lines.isEmpty)
+                    HanioEmptyState(
+                      icon: Icons.move_to_inbox_outlined,
+                      title: l10n.stockReceiptNoLinesTitle,
+                      subtitle: l10n.stockReceiptNoLinesSubtitle,
+                    )
+                  else
+                    for (var i = 0; i < _lines.length; i++)
+                      _LineCard(
+                        key: ObjectKey(_lines[i]),
+                        line: _lines[i],
+                        onChanged: () => setState(() {}),
+                        onRemove: () => _removeLine(i),
                       ),
-                    ),
+                  HanioField(
+                    label: l10n.stockReceiptNote,
+                    child: TextField(
+                        controller: _noteC,
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                            isDense: true, hintText: l10n.stockOptional)),
                   ),
                 ]),
-              ]),
-            ),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              HanioButton('Ürün ekle',
-                  icon: Icons.add, onPressed: _saving ? null : _addProducts),
-              HanioButton('Barkod okut',
-                  icon: Icons.qr_code_scanner,
-                  tone: HanioTone.neutral,
-                  onPressed: _saving ? null : _scan),
-            ]),
-            if (_lines.isEmpty)
-              const HanioEmptyState(
-                icon: Icons.move_to_inbox_outlined,
-                title: 'Henüz ürün eklenmedi',
-                subtitle:
-                    'Ürün ekleyin ya da kutudaki karekodu okutun: GS1 karekodda parti no, seri no ve SKT kendiliğinden dolar.',
-              )
-            else
-              for (var i = 0; i < _lines.length; i++)
-                _LineCard(
-                  key: ObjectKey(_lines[i]),
-                  line: _lines[i],
-                  onChanged: () => setState(() {}),
-                  onRemove: () => setState(() => _lines.removeAt(i)),
-                ),
-            HanioSectionCard(
-              label: 'Özet',
-              child: Column(children: [
-                _sum(p, 'Kalem', '${_lines.length}'),
-                _sum(p, 'Toplam miktar', qty(totalQty)),
-                if (totalCost > 0) _sum(p, 'Toplam maliyet', money(totalCost)),
-                const SizedBox(height: 8),
-                TextField(
-                    controller: _noteC,
-                    decoration: const InputDecoration(
-                        isDense: true, hintText: 'Not (isteğe bağlı)')),
-              ]),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: const ValueKey('receipt-save'),
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.check),
-                label: const Text('Girişi kaydet'),
               ),
             ),
-          ]),
-        ),
+          ),
+          _footer(p, totalQty, totalCost),
+        ]),
       ),
     );
   }
 
-  Widget _sum(AppPalette p, String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          Expanded(
-              child: Text(k, style: TextStyle(fontSize: 13.5, color: p.ink3))),
-          Text(v,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+  Widget _header(AppPalette p) => HanioSectionCard(
+        label: context.l10n.stockReceiptDocSection,
+        child: Column(children: [
+          HanioField(
+            label: context.l10n.stockReceiptWarehouse,
+            child: DropdownButtonFormField<String>(
+              key: const ValueKey('receipt-warehouse'),
+              initialValue: _warehouseId,
+              isExpanded: true,
+              decoration: const InputDecoration(isDense: true),
+              hint: Text(context.l10n.stockPickWarehouse),
+              items: [
+                for (final e in _warehouses.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
+              onChanged: (v) => setState(() => _warehouseId = v),
+            ),
+          ),
+          const SizedBox(height: 12),
+          HanioField(
+            label: context.l10n.stockReceiptSupplier,
+            child: PartnerPickerField(
+              name: _supplierName,
+              title: context.l10n.stockReceiptPickSupplier,
+              hint: context.l10n.stockOptional,
+              search: _repo.searchSuppliers,
+              onPicked: (m) => setState(() {
+                _supplierId = '${m['id']}';
+                _supplierName = '${m['name'] ?? ''}';
+              }),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: HanioField(
+                label: context.l10n.stockReceiptDocNo,
+                child: TextField(
+                    controller: _docC,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                        isDense: true,
+                        hintText: context.l10n.stockReceiptDocNoHint)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: HanioField(
+                label: context.l10n.stockReceiptDate,
+                child: InkWell(
+                  onTap: _pickDate,
+                  child: InputDecorator(
+                    decoration: const InputDecoration(isDense: true),
+                    child: Row(children: [
+                      Expanded(child: Text(dayText(_date))),
+                      Icon(Icons.event_outlined, size: 18, color: p.ink3),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ]),
         ]),
       );
+
+  /// Sabit alt serit: kalem/miktar/maliyet ozeti + Vazgec/Kaydet.
+  /// Dar ekranda (ya da buyuk yazida) ozet dugmelerin ustune alinir; yan
+  /// yana dizilince ozet sutunu ~48 px'e sikisip satirlara bolunuyordu.
+  Widget _footer(AppPalette p, double totalQty, double totalCost) {
+    final l10n = context.l10n;
+    final summary = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l10n.stockReceiptFooterSummary(_lines.length, qty(totalQty)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.caption),
+          const SizedBox(height: 2),
+          Text(
+              totalCost > 0
+                  ? money(totalCost, currency: 'TRY')
+                  : l10n.stockReceiptNoCost,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: totalCost > 0
+                  ? context.type.subtitle.copyWith(color: p.primaryInk)
+                  : context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w800, color: p.ink3)),
+        ]);
+    // leave() guard'i bulsun diye guard'in altindaki context.
+    final cancel = Builder(
+        builder: (ctx) => OutlinedButton(
+            onPressed: () => UnsavedChangesGuard.leave(ctx,
+                fallback: context.goStockReceipts),
+            child: Text(l10n.commonCancelForm)));
+    final save = FilledButton.icon(
+      key: const ValueKey('receipt-save'),
+      onPressed: _saving ? null : _save,
+      icon: _saving
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.check),
+      label: Text(l10n.commonSave),
+    );
+    return HanioBottomBar(
+      child: LayoutBuilder(builder: (context, c) {
+        // Ozet + iki dugme yan yana ~ 440 mantiksal px ister (1.0 olcek).
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        if (c.maxWidth >= 440 * scale) {
+          return Row(children: [
+            Expanded(child: summary),
+            cancel,
+            const SizedBox(width: 8),
+            save,
+          ]);
+        }
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              summary,
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: cancel),
+                const SizedBox(width: 8),
+                Expanded(child: save),
+              ]),
+            ]);
+      }),
+    );
+  }
 }
 
 /// Giris satiri: miktar, birim maliyet ve (takipli urunde) parti/seri satirlari.
@@ -324,16 +469,17 @@ class _LineCardState extends State<_LineCard> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final name = '${l.product['name'] ?? 'Ürün'}';
+    final l10n = context.l10n;
+    final name = '${l.product['name'] ?? l10n.stockProductFallback}';
     final sub = [
       '${l.product['sku'] ?? ''}',
       '${l.product['barcode'] ?? ''}',
       switch (l.tracking) {
-        'lot' => 'Lot takipli',
-        'serial' => 'Seri takipli',
+        'lot' => l10n.stockLotTracked,
+        'serial' => l10n.stockSerialTracked,
         _ => '',
       },
-      if (l.requiresExpiry) 'SKT zorunlu',
+      if (l.requiresExpiry) l10n.stockExpiryRequired,
     ].where((e) => e.isNotEmpty).join(' · ');
     final err = validateReceiptLine(l);
     return HanioCard(
@@ -347,19 +493,16 @@ class _LineCardState extends State<_LineCard> {
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.button),
               if (sub.isNotEmpty)
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: p.ink3)),
+                    style: context.type.caption),
             ]),
           ),
           IconButton(
-              tooltip: 'Kaldır',
+              tooltip: l10n.stockRemove,
               icon: Icon(Icons.close, size: 18, color: p.ink3),
               onPressed: widget.onRemove),
         ]),
@@ -367,7 +510,7 @@ class _LineCardState extends State<_LineCard> {
         Row(children: [
           Expanded(
             child: _NumField(
-              label: 'Miktar (${l.product['unit'] ?? 'adet'})',
+              label: l10n.stockQtyUnitLabel('${l.product['unit'] ?? 'adet'}'),
               value: l.quantity,
               onChanged: (v) {
                 l.quantity = v ?? 0;
@@ -378,7 +521,7 @@ class _LineCardState extends State<_LineCard> {
           const SizedBox(width: 10),
           Expanded(
             child: _NumField(
-              label: 'Birim maliyet (TRY)',
+              label: l10n.stockUnitCostLabel,
               value: l.unitCost,
               onChanged: (v) {
                 l.unitCost = v;
@@ -404,12 +547,12 @@ class _LineCardState extends State<_LineCard> {
                     Expanded(
                       child: Text(
                           l.tracking == 'serial'
-                              ? 'Seri numaraları · ${l.lots.length}/${qty(l.quantity)}'
-                              : 'Partiler · ${qty(l.lotTotal)}/${qty(l.quantity)}',
-                          style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface)),
+                              ? l10n.stockSerialsProgress(
+                                  l.lots.length, qty(l.quantity))
+                              : l10n.stockLotsProgress(
+                                  qty(l.lotTotal), qty(l.quantity)),
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w800, color: p.onSurface)),
                     ),
                     TextButton.icon(
                       onPressed: () => setState(() {
@@ -422,27 +565,60 @@ class _LineCardState extends State<_LineCard> {
                         widget.onChanged();
                       }),
                       icon: const Icon(Icons.add, size: 16),
-                      label: Text(
-                          l.tracking == 'serial' ? 'Seri ekle' : 'Lot ekle'),
+                      label: Text(l.tracking == 'serial'
+                          ? l10n.stockAddSerial
+                          : l10n.stockAddLot),
                     ),
                   ]),
-                  for (final x in l.lots) _lotRow(p, x),
+                  for (final x in l.lots)
+                    KeyedSubtree(key: ObjectKey(x), child: _lotRow(p, x)),
                   if (l.lots.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Text(
-                          'İsteğe bağlı. Girilmeyen miktar lotsuz stoğa yazılır.',
-                          style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                      child: Text(l10n.stockLotsOptionalHint,
+                          style: context.type.caption),
                     ),
                 ]),
           ),
         ],
         if (err != null && l.quantity > 0) ...[
           const SizedBox(height: 6),
-          Text(err, style: TextStyle(fontSize: 12, color: p.danger)),
+          Text(err, style: context.type.caption.copyWith(color: p.danger)),
         ],
       ]),
     );
+  }
+
+  /// Parti/seri satirini kaldirir; SnackBar'dan geri alinabilir.
+  void _removeLot(ReceiptLot x) {
+    final serial = l.tracking == 'serial';
+    final index = l.lots.indexOf(x);
+    final prevQty = l.quantity;
+    l.lots.remove(x);
+    if (serial && l.quantity > l.lots.length && l.lots.isNotEmpty) {
+      l.quantity = l.lots.length.toDouble();
+    }
+    _changed();
+    final label = serial ? x.serialNo.trim() : x.lotNo.trim();
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(label.isEmpty
+            ? (serial ? l10n.stockSerialRowRemoved : l10n.stockLotRowRemoved)
+            : (serial
+                ? l10n.stockSerialRemoved(label)
+                : l10n.stockLotRemoved(label))),
+        action: SnackBarAction(
+          label: l10n.commonUndo,
+          onPressed: () {
+            if (!mounted) return;
+            l.lots.insert(index.clamp(0, l.lots.length), x);
+            l.quantity = prevQty;
+            _changed();
+          },
+        ),
+      ));
   }
 
   Widget _lotRow(AppPalette p, ReceiptLot x) {
@@ -452,6 +628,7 @@ class _LineCardState extends State<_LineCard> {
     final expTone = exp == null
         ? p.ink3
         : (isExpired(exp, today) ? p.danger : p.primaryInk);
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
@@ -469,7 +646,7 @@ class _LineCardState extends State<_LineCard> {
             },
             decoration: InputDecoration(
                 isDense: true,
-                labelText: serial ? 'Seri no' : 'Lot no',
+                labelText: serial ? l10n.stockSerialNo : l10n.stockLotNo,
                 border: const OutlineInputBorder()),
           ),
         ),
@@ -488,40 +665,41 @@ class _LineCardState extends State<_LineCard> {
                 x.quantity = parseNum(unformatInput(v)) ?? 0;
                 _changed();
               },
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                   isDense: true,
-                  labelText: 'Adet',
-                  border: OutlineInputBorder()),
+                  labelText: l10n.stockLotQty,
+                  border: const OutlineInputBorder()),
             ),
           ),
         ],
         const SizedBox(width: 4),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 6)),
-          onPressed: () async {
-            final d = await _pickDay(x.expiry, 'Son kullanma tarihi');
-            if (d != null) {
-              x.expiry = d;
-              _changed();
-            }
-          },
-          icon: Icon(Icons.event_outlined, size: 16, color: expTone),
-          label: Text(exp == null ? 'SKT' : dayLabel(exp),
-              style: TextStyle(fontSize: 12.5, color: expTone)),
+        // SKT dugmesi esnek: dar ekran + buyuk yazida tarih kisalir.
+        Flexible(
+          flex: 2,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6)),
+            onPressed: () async {
+              final d = await _pickDay(x.expiry, l10n.stockExpiryHelp);
+              if (d != null) {
+                x.expiry = d;
+                _changed();
+              }
+            },
+            icon: Icon(Icons.event_outlined, size: 16, color: expTone),
+            label: Text(exp == null ? l10n.stockExpiryShort : dayText(exp),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: expTone)),
+          ),
         ),
         IconButton(
-          tooltip: 'Kaldır',
+          tooltip: l10n.stockRemove,
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.close, size: 16, color: p.ink3),
-          onPressed: () {
-            l.lots.remove(x);
-            if (serial && l.quantity > l.lots.length && l.lots.isNotEmpty) {
-              l.quantity = l.lots.length.toDouble();
-            }
-            _changed();
-          },
+          onPressed: () => _removeLot(x),
         ),
       ]),
     );

@@ -18,13 +18,47 @@ class StockRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<Map<String, String>> productNames() async {
-    final resp = await _dio.get('/products', queryParameters: {'limit': 200});
+  /// Sayfali hareket listesi (GET /stock-movements?page=): `meta.total` ve
+  /// satirda `product_name`. Eski API sayfa parametresini yok sayip duz dizi
+  /// dondurur; o durumda total = gelen kayit sayisi olur.
+  Future<({List<Map<String, dynamic>> items, int total})> movementsPage(
+      {String? warehouseId, String? type, int page = 1, int limit = 50}) async {
+    final resp = await _dio.get('/stock-movements', queryParameters: {
+      if (warehouseId != null && warehouseId.isNotEmpty)
+        'warehouse_id': warehouseId,
+      if (type != null && type.isNotEmpty) 'type': type,
+      'page': page,
+      'limit': limit,
+    });
     final data = (resp.data['data'] as List?) ?? const [];
-    return {
-      for (final e in data)
-        (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
-    };
+    var items = data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    // Eski API type filtresini bilmiyorsa istemcide de suz.
+    if (type != null && type.isNotEmpty) {
+      items = items.where((m) => m['type'] == type).toList();
+    }
+    final total =
+        (resp.data['meta']?['total'] as num?)?.toInt() ?? items.length;
+    return (items: items, total: total);
+  }
+
+  /// Urun id -> ad. [need] verilirse istenen tum id'ler bulunana ya da liste
+  /// bitene kadar sayfa sayfa okunur (API sayfa basina en fazla 100 dondurur;
+  /// en fazla [maxPages] sayfa).
+  Future<Map<String, String>> productNames(
+      {Set<String>? need, int maxPages = 20}) async {
+    final out = <String, String>{};
+    for (var page = 1; page <= maxPages; page++) {
+      final resp = await _dio
+          .get('/products', queryParameters: {'limit': 100, 'page': page});
+      final data = (resp.data['data'] as List?) ?? const [];
+      for (final e in data) {
+        out[(e['id'] ?? '').toString()] = (e['name'] ?? '').toString();
+      }
+      final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? 0;
+      if (data.length < 100 || out.length >= total) break;
+      if (need == null || need.every(out.containsKey)) break;
+    }
+    return out;
   }
 
   Future<Map<String, String>> warehouseNames({bool activeOnly = false}) async {

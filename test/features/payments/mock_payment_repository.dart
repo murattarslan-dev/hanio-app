@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:hanio_app/features/payments/data/payment_repository.dart';
 import 'package:hanio_app/features/payments/logic/card_terms.dart';
 import 'package:hanio_app/features/payments/logic/payment_filter.dart';
+import 'package:hanio_app/features/payments/logic/payment_rules.dart';
 
 /// Testler icin bellek ici [PaymentRepository]. Cagrilari kaydeder;
 /// [failOn] icindeki metotlar hata firlatir.
@@ -272,6 +273,20 @@ class MockPaymentRepository implements PaymentRepository {
       _run('deletePaymentAttachment', [paymentId, attachmentId], () {});
 
   List<String> categories = [];
+
+  /// Kategori -> kayit sayisi (yoksa 1).
+  Map<String, int> categoryCounts = {};
+  @override
+  Future<List<CategoryCount>> paymentCategoryCounts(
+          {required String direction}) =>
+      _run(
+          'paymentCategoryCounts',
+          [direction],
+          () => [
+                for (final c in categories)
+                  (category: c, count: categoryCounts[c] ?? 1)
+              ]);
+
   @override
   Future<List<String>> paymentCategories({required String direction}) =>
       _run('paymentCategories', [direction], () => categories);

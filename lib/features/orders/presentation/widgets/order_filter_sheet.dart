@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/form_values.dart';
+import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../../../core/widgets/partner_picker.dart';
+import '../../../../l10n/l10n.dart';
 import '../../logic/order_list_cubit.dart';
-
-const _deliveryLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi',
-  'delivered': 'Teslim'
-};
+import '../order_labels.dart';
 
 /// Gelismis filtre paneli. Musteri sunucuda aranarak secilir
 /// ([search], `PartnerPickerField`); [customerName] secili musterinin
@@ -73,8 +71,15 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
     super.dispose();
   }
 
-  double? _d(String s) =>
-      s.trim().isEmpty ? null : double.tryParse(s.trim().replaceAll(',', '.'));
+  double? _d(String s) => parseNum(s);
+
+  /// Tarih araligi ters mi (ISO yyyy-mm-dd metinleri sirali karsilastirilir).
+  String? get _dateErr =>
+      _from != null && _to != null && _from!.compareTo(_to!) > 0
+          ? context.l10n.ordersFilterDateOrderError
+          : null;
+
+  String? get _amountErr => rangeText(_min.text, _max.text);
 
   Future<void> _pick(bool from) async {
     final init =
@@ -91,26 +96,33 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
     }
   }
 
-  Widget _dateBox(String label, String? value, VoidCallback onTap,
-          VoidCallback onClear) =>
+  Widget _dateBox(
+          String label, String? value, VoidCallback onTap, VoidCallback onClear,
+          {String? error}) =>
       InkWell(
         onTap: onTap,
         child: InputDecorator(
           decoration: InputDecoration(
             labelText: label,
+            errorText: error,
+            errorMaxLines: 2,
             border: const OutlineInputBorder(),
             suffixIcon: value == null
                 ? const Icon(Icons.calendar_today_outlined, size: 18)
                 : IconButton(
+                    tooltip: context.l10n.ordersFilterRemoveDate(label),
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: onClear),
           ),
-          child: Text(value ?? 'Seçilmedi'),
+          child: Text(value == null
+              ? context.l10n.ordersFilterNotSelected
+              : dayText(value)),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Padding(
       padding: EdgeInsets.only(
           left: 16,
@@ -123,7 +135,8 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(children: [
-                Text('Filtrele', style: Theme.of(context).textTheme.titleLarge),
+                Text(l.ordersFilterTitle,
+                    style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(
@@ -132,13 +145,13 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                           status: widget.current.status,
                           paymentStatus: widget.current.paymentStatus,
                           query: widget.current.query)),
-                  child: const Text('Temizle'),
+                  child: Text(l.ordersFilterClear),
                 ),
               ]),
               const SizedBox(height: 8),
               // Musteri: sunucuda aranir (ilk 100 kayitla sinirli degil).
               HanioField(
-                label: 'Müşteri',
+                label: l.ordersCustomer,
                 child: Row(children: [
                   Expanded(
                     child: PartnerPickerField(
@@ -147,8 +160,8 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                           ? null
                           : (_customerName?.isNotEmpty == true
                               ? _customerName
-                              : 'Seçili müşteri'),
-                      hint: 'Tümü',
+                              : l.ordersFilterSelectedCustomer),
+                      hint: l.ordersListAll,
                       search: widget.search,
                       onPicked: (m) => setState(() {
                         _customer = '${m['id']}';
@@ -158,7 +171,7 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                   ),
                   if (_customer != null)
                     IconButton(
-                        tooltip: 'Müşteriyi kaldır',
+                        tooltip: l.ordersFilterRemoveCustomer,
                         icon: const Icon(Icons.close),
                         onPressed: () => setState(() {
                               _customer = null;
@@ -170,24 +183,27 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
               DropdownButtonFormField<String>(
                 initialValue: _delivery.isEmpty ? null : _delivery,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                    labelText: 'Teslim durumu', border: OutlineInputBorder()),
+                decoration: InputDecoration(
+                    labelText: l.ordersFilterDelivery,
+                    border: const OutlineInputBorder()),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('Tümü')),
-                  for (final e in _deliveryLabels.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  DropdownMenuItem(value: null, child: Text(l.ordersListAll)),
+                  for (final k in orderDeliveryKeys)
+                    DropdownMenuItem(
+                        value: k, child: Text(orderDeliveryLabel(l, k))),
                 ],
                 onChanged: (v) => setState(() => _delivery = v ?? ''),
               ),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                    child: _dateBox('Başlangıç', _from, () => _pick(true),
-                        () => setState(() => _from = null))),
+                    child: _dateBox(l.ordersFilterFrom, _from,
+                        () => _pick(true), () => setState(() => _from = null))),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: _dateBox('Bitiş', _to, () => _pick(false),
-                        () => setState(() => _to = null))),
+                    child: _dateBox(l.ordersFilterTo, _to, () => _pick(false),
+                        () => setState(() => _to = null),
+                        error: _dateErr)),
               ]),
               const SizedBox(height: 12),
               Row(children: [
@@ -196,37 +212,47 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                         controller: _min,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Min tutar',
-                            border: OutlineInputBorder()))),
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                            labelText: l.ordersFilterMinTotal,
+                            border: const OutlineInputBorder()))),
                 const SizedBox(width: 12),
                 Expanded(
                     child: TextField(
                         controller: _max,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Max tutar',
-                            border: OutlineInputBorder()))),
+                        textInputAction: TextInputAction.done,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                            labelText: l.ordersFilterMaxTotal,
+                            errorText: _amountErr,
+                            errorMaxLines: 2,
+                            border: const OutlineInputBorder()))),
               ]),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => Navigator.pop(
-                  context,
-                  OrderFilter(
-                    status: widget.current.status,
-                    paymentStatus: widget.current.paymentStatus,
-                    query: widget.current.query,
-                    deliveryStatus: _delivery,
-                    customerId: _customer,
-                    customerName: _customer == null ? null : _customerName,
-                    dateFrom: _from,
-                    dateTo: _to,
-                    minTotal: _d(_min.text),
-                    maxTotal: _d(_max.text),
-                  ),
-                ),
-                child: const Text('Uygula'),
+                // Ters aralik uygulanmaz (sonuc hep bos olurdu).
+                onPressed: _dateErr != null || _amountErr != null
+                    ? null
+                    : () => Navigator.pop(
+                          context,
+                          OrderFilter(
+                            status: widget.current.status,
+                            paymentStatus: widget.current.paymentStatus,
+                            query: widget.current.query,
+                            deliveryStatus: _delivery,
+                            customerId: _customer,
+                            customerName:
+                                _customer == null ? null : _customerName,
+                            dateFrom: _from,
+                            dateTo: _to,
+                            minTotal: _d(_min.text),
+                            maxTotal: _d(_max.text),
+                          ),
+                        ),
+                child: Text(l.ordersFilterApply),
               ),
             ]),
       ),

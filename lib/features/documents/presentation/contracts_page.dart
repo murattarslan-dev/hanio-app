@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../documents_module.dart';
 
 /// Sirketin sozlesme sablonlari. Teklif formunda "Sozlesme ekle" ile bunlardan
@@ -57,8 +59,8 @@ class _ContractsPageState extends State<ContractsPage> {
         child: FloatingActionButton.extended(
           onPressed: () => _open(),
           icon: const Icon(Icons.add),
-          label: const Text('Yeni sözleşme',
-              style: TextStyle(fontWeight: FontWeight.w800)),
+          label: Text(context.l10n.documentsContractNew,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ),
       body: RefreshIndicator(
@@ -67,12 +69,13 @@ class _ContractsPageState extends State<ContractsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
               children: [
                 Text(
-                  'Tekliflere eklenecek sözleşme metinleri. {partner_adi} gibi alanlar teklif '
-                  'imzaya gönderilirken otomatik doldurulur.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.4),
+                  context.l10n.documentsContractsIntro('{partner_adi}'),
+                  style: context.type.label.copyWith(
+                      color: p.ink3, height: 1.4, fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(height: 14),
                 if (_loading && _items.isEmpty)
@@ -80,7 +83,9 @@ class _ContractsPageState extends State<ContractsPage> {
                       padding: EdgeInsets.all(40),
                       child: Center(child: CircularProgressIndicator()))
                 else if (_error != null)
-                  Text(_error!, style: TextStyle(color: p.danger))
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: HanioError(message: _error, onRetry: _load))
                 else if (_items.isEmpty)
                   _empty(p)
                 else
@@ -96,25 +101,14 @@ class _ContractsPageState extends State<ContractsPage> {
     );
   }
 
-  Widget _empty(AppPalette p) => Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.line),
-        ),
-        child: Column(children: [
-          Icon(Icons.description_outlined, size: 34, color: p.ink3),
-          const SizedBox(height: 10),
-          Text('Henüz sözleşme yok',
-              style:
-                  TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
-          const SizedBox(height: 4),
-          Text(
-              'Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
-        ]),
+  Widget _empty(AppPalette p) => HanioEmptyState(
+        icon: Icons.description_outlined,
+        title: context.l10n.documentsContractsEmptyTitle,
+        subtitle: context.l10n.documentsContractsEmptySubtitle,
+        action: FilledButton.icon(
+            onPressed: () => _open(),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(context.l10n.documentsContractNew)),
       );
 
   Widget _tile(AppPalette p, Map<String, dynamic> t) {
@@ -153,10 +147,7 @@ class _ContractsPageState extends State<ContractsPage> {
                         child: Text((t['name'] ?? '').toString(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: p.onSurface)),
+                            style: context.type.title),
                       ),
                       if (!active) ...[
                         const SizedBox(width: 8),
@@ -166,11 +157,9 @@ class _ContractsPageState extends State<ContractsPage> {
                           decoration: BoxDecoration(
                               color: p.surfaceAlt,
                               borderRadius: BorderRadius.circular(999)),
-                          child: Text('Pasif',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.ink3)),
+                          child: Text(context.l10n.documentsContractPassive,
+                              style: context.type.micro
+                                  .copyWith(fontWeight: FontWeight.w800)),
                         ),
                       ],
                     ]),
@@ -178,7 +167,8 @@ class _ContractsPageState extends State<ContractsPage> {
                     Text(body,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                        style: context.type.label.copyWith(
+                            color: p.ink3, fontWeight: FontWeight.w400)),
                   ]),
             ),
             Icon(Icons.chevron_right, color: p.ink3),

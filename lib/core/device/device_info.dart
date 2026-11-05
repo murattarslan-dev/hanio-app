@@ -14,7 +14,9 @@ Future<Map<String, String>> collectDeviceHeaders() async {
     final pkg = await PackageInfo.fromPlatform();
     headers['X-App-Version'] = pkg.version;
     headers['X-Build-Number'] = pkg.buildNumber;
-  } catch (_) {}
+  } catch (_) {
+    // Bilincli: surum bilgisi istege bagli baslik; okunamazsa gonderilmez.
+  }
 
   // Dil
   headers['X-Language'] = ui.PlatformDispatcher.instance.locale.toLanguageTag();
@@ -47,7 +49,9 @@ Future<Map<String, String>> collectDeviceHeaders() async {
           headers['X-Device-Os'] = defaultTargetPlatform.name;
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    // Bilincli: cihaz bilgisi istege bagli baslik; okunamazsa gonderilmez.
+  }
 
   // Bos degerleri at + header'da satir sonu olmasin (ASCII guvenligi)
   headers.removeWhere((_, v) => v.trim().isEmpty);

@@ -10,7 +10,7 @@ class WarehouseListState extends Equatable {
   const WarehouseListState({
     this.status = WarehouseListStatus.loading,
     this.items = const [],
-    this.filter = '', // '' | main | vehicle | store
+    this.filter = '', // '' | main | vehicle | store | inactive
     this.page = 1,
     this.pageSize = 20,
     this.total = 0,
@@ -50,6 +50,9 @@ class WarehouseListState extends Equatable {
       [status, items, filter, page, pageSize, total, error];
 }
 
+/// Liste filtresinde yalniz pasif depolar.
+const inactiveFilter = 'inactive';
+
 class WarehouseListCubit extends Cubit<WarehouseListState> {
   WarehouseListCubit(this._repo) : super(const WarehouseListState()) {
     load();
@@ -60,8 +63,12 @@ class WarehouseListCubit extends Cubit<WarehouseListState> {
   Future<void> load() async {
     emit(state.copyWith(status: WarehouseListStatus.loading));
     try {
+      final inactive = state.filter == inactiveFilter;
       final r = await _repo.list(
-          type: state.filter, page: state.page, limit: state.pageSize);
+          type: inactive ? null : state.filter,
+          active: inactive ? false : null,
+          page: state.page,
+          limit: state.pageSize);
       emit(state.copyWith(
           status: WarehouseListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {

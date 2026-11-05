@@ -10,6 +10,7 @@ import '../data/partner_repository.dart';
 import '../logic/partner_list_cubit.dart';
 import '../partners_module.dart';
 import 'widgets/partner_visuals.dart';
+import '../../../l10n/l10n.dart';
 
 /// Partner listesi — tasarim prototipindeki "Partnerler" ekrani.
 /// Mobil: yigin kartlar. Web: ayni kartlarin genis (tek satir) varyanti.
@@ -21,7 +22,7 @@ class PartnersListPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => PartnerListCubit(PartnerRepository()),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<PartnerListCubit>().load(),
+        onReappear: (ctx) => ctx.read<PartnerListCubit>().load(silent: true),
         child: isWide(context) ? const _WebView() : const _MobileView(),
       ),
     );
@@ -31,15 +32,15 @@ class PartnersListPage extends StatelessWidget {
 /// Prototipteki filtre cipleri: Tümü / Müşteri / Tedarikçi / Borçlu.
 /// "Borçlu" = vadesi gecmis, odenmemis satis taksiti olan partnerler
 /// (API `overdue=true`); rozet tutari `overdue_amount`tan gelir.
-const _filters = [
-  ('all', 'Tümü'),
-  ('customer', 'Müşteri'),
-  ('supplier', 'Tedarikçi'),
-  ('debtor', 'Borçlu'),
-];
+List<(String, String)> _filters(AppLocalizations l) => [
+      ('all', l.partnersFilterAll),
+      ('customer', l.partnersFilterCustomer),
+      ('supplier', l.partnersFilterSupplier),
+      ('debtor', l.partnersFilterDebtor),
+    ];
 
-List<HanioFilter> _filterChips(PartnerListState s) => [
-      for (final f in _filters)
+List<HanioFilter> _filterChips(BuildContext context, PartnerListState s) => [
+      for (final f in _filters(context.l10n))
         HanioFilter(f.$1, f.$2, count: s.counts.of(f.$1))
     ];
 
@@ -64,23 +65,27 @@ class _MobileView extends StatelessWidget {
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, state) {
         final cubit = context.read<PartnerListCubit>();
+        final filtered = state.q.isNotEmpty || state.filter != 'all';
         final children = <Widget>[
           Row(children: [
-            Text('${state.total} kayıt',
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w600, color: p.ink3)),
+            Text(context.l10n.partnersListCount(state.total),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w600, color: p.ink3)),
             const Spacer(),
             ImportExportMenu(
                 basePath: '/customers',
                 fileBase: 'partnerler',
                 onImported: cubit.load),
             const SizedBox(width: 4),
-            HanioButton('Yeni',
+            HanioButton(context.l10n.partnersNewShort,
                 icon: Icons.add, onPressed: () => context.goNewPartner()),
           ]),
-          _SearchField(initial: state.q, onSubmit: cubit.search),
+          _SearchField(
+              key: ValueKey('partner-q-${state.q}'),
+              initial: state.q,
+              onSubmit: cubit.search),
           HanioFilterChips(
-            filters: _filterChips(state),
+            filters: _filterChips(context, state),
             selected: state.filter,
             onSelect: cubit.setFilter,
           ),
@@ -97,13 +102,16 @@ class _MobileView extends StatelessWidget {
         } else if (state.items.isEmpty) {
           children.add(Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: HanioEmptyState(
-              icon: Icons.people_outline,
-              title: 'Kayıt yok',
-              subtitle: 'İlk partneri ekleyerek başla.',
-              action: HanioButton('Yeni partner',
-                  icon: Icons.add, onPressed: () => context.goNewPartner()),
-            ),
+            child: filtered
+                ? HanioNoResults(onClear: cubit.clearFilters)
+                : HanioEmptyState(
+                    icon: Icons.people_outline,
+                    title: context.l10n.partnersEmptyTitle,
+                    subtitle: context.l10n.partnersEmptySubtitle,
+                    action: HanioButton(context.l10n.partnersNewButton,
+                        icon: Icons.add,
+                        onPressed: () => context.goNewPartner()),
+                  ),
           ));
         } else {
           for (final m in state.items) {
@@ -113,7 +121,12 @@ class _MobileView extends StatelessWidget {
           if (state.total > state.pageSize) children.add(const _Pager());
         }
 
-        return HanioBody(gap: 10, children: children);
+        // Aşağı çekip yenileme: HanioBody (controller'siz ListView) her
+        // zaman kaydirilabilir, bos/hata durumunda da calisir.
+        return RefreshIndicator(
+          onRefresh: () => cubit.load(silent: true),
+          child: HanioBody(gap: 10, children: children),
+        );
       },
     );
   }
@@ -149,18 +162,15 @@ class _MobilePartnerCard extends StatelessWidget {
             ]),
       footer: Row(children: [
         Expanded(
-          child: Text(net.text,
+          child: Text(net.labeledText(context.l10n),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: net.color(p))),
+              style: context.type.title.copyWith(color: net.color(p))),
         ),
         const SizedBox(width: 8),
         Wrap(spacing: 6, children: [
           if (overdue > 0) PartnerDebtorChip(amount: overdue),
-          ...partnerRoleChips(partner),
+          ...partnerRoleChips(context.l10n, partner),
         ]),
       ]),
     );
@@ -168,7 +178,7 @@ class _MobilePartnerCard extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onSubmit, this.initial = ''});
+  const _SearchField({super.key, required this.onSubmit, this.initial = ''});
   final ValueChanged<String> onSubmit;
   final String initial;
 
@@ -177,8 +187,11 @@ class _SearchField extends StatelessWidget {
     return TextFormField(
       initialValue: initial,
       onFieldSubmitted: onSubmit,
-      decoration: const InputDecoration(
-          isDense: true, hintText: 'Ara…', prefixIcon: Icon(Icons.search)),
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+          isDense: true,
+          hintText: context.l10n.partnersSearchHint,
+          prefixIcon: const Icon(Icons.search)),
     );
   }
 }
@@ -188,31 +201,21 @@ class _Pager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
         final cubit = context.read<PartnerListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('$from–$to / ${s.total}',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
-          const SizedBox(width: 8),
-          IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: s.page > 1 ? () => cubit.setPage(s.page - 1) : null,
-              icon: const Icon(Icons.chevron_left, size: 20)),
-          Text('${s.page} / ${s.totalPages}',
-              style:
-                  TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-          IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: s.page < s.totalPages
-                  ? () => cubit.setPage(s.page + 1)
-                  : null,
-              icon: const Icon(Icons.chevron_right, size: 20)),
-        ]);
+        return HanioPager(
+          page: s.page,
+          pageSize: s.pageSize,
+          total: s.total,
+          noun: context.l10n.partnersPagerNoun,
+          onPage: (n) {
+            // Yeni sayfa listenin basindan baslasin.
+            final pos = Scrollable.maybeOf(context)?.position;
+            if (pos != null && pos.hasPixels) pos.jumpTo(0);
+            cubit.setPage(n);
+          },
+        );
       },
     );
   }
@@ -241,13 +244,16 @@ class _WebView extends StatelessWidget {
         } else if (state.items.isEmpty) {
           rows.add(Padding(
             padding: const EdgeInsets.only(top: 30),
-            child: HanioEmptyState(
-              icon: Icons.people_outline,
-              title: 'Kayıt yok',
-              subtitle: 'İlk partneri ekleyerek başla.',
-              action: HanioButton('Yeni partner',
-                  icon: Icons.add, onPressed: () => context.goNewPartner()),
-            ),
+            child: state.q.isNotEmpty || state.filter != 'all'
+                ? HanioNoResults(onClear: cubit.clearFilters)
+                : HanioEmptyState(
+                    icon: Icons.people_outline,
+                    title: context.l10n.partnersEmptyTitle,
+                    subtitle: context.l10n.partnersEmptySubtitle,
+                    action: HanioButton(context.l10n.partnersNewButton,
+                        icon: Icons.add,
+                        onPressed: () => context.goNewPartner()),
+                  ),
           ));
         } else {
           for (var i = 0; i < state.items.length; i++) {
@@ -270,35 +276,33 @@ class _WebView extends StatelessWidget {
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Partnerler',
-                    style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: p.onSurface)),
+                Text(context.l10n.partnersListTitle,
+                    style: context.type.display),
                 const SizedBox(height: 3),
-                Text('${state.total} kayıt',
-                    style: TextStyle(fontSize: 14, color: p.ink3)),
+                Text(context.l10n.partnersListCount(state.total),
+                    style: context.type.body.copyWith(color: p.ink3)),
               ]),
               const Spacer(),
               SizedBox(
                   width: 240,
-                  child:
-                      _SearchField(initial: state.q, onSubmit: cubit.search)),
+                  child: _SearchField(
+                      key: ValueKey('partner-q-${state.q}'),
+                      initial: state.q,
+                      onSubmit: cubit.search)),
               const SizedBox(width: 8),
               ImportExportMenu(
                   basePath: '/customers',
                   fileBase: 'partnerler',
                   onImported: cubit.load),
               const SizedBox(width: 8),
-              HanioButton('Yeni Partner',
+              HanioButton(context.l10n.partnersNewButtonWide,
                   icon: Icons.add, onPressed: () => context.goNewPartner()),
             ]),
             const SizedBox(height: 20),
             Align(
               alignment: Alignment.centerLeft,
               child: HanioFilterChips(
-                filters: _filterChips(state),
+                filters: _filterChips(context, state),
                 selected: state.filter,
                 onSelect: cubit.setFilter,
               ),
@@ -339,10 +343,7 @@ class _WebPartnerCard extends StatelessWidget {
             Text(name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.title),
             if (contact.isNotEmpty) ...[
               const SizedBox(height: 3),
               Row(children: [
@@ -352,18 +353,15 @@ class _WebPartnerCard extends StatelessWidget {
                   child: Text(contact,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, color: p.ink3)),
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
                 ),
               ]),
             ],
           ]),
         ),
         const SizedBox(width: 18),
-        Text(net.text,
-            style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: net.color(p))),
+        Text(net.labeledText(context.l10n),
+            style: context.type.subtitle.copyWith(color: net.color(p))),
         const SizedBox(width: 22),
         SizedBox(
           width: 104,
@@ -372,7 +370,7 @@ class _WebPartnerCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              ...partnerRoleChips(partner),
+              ...partnerRoleChips(context.l10n, partner),
               if (overdue > 0) PartnerDebtorChip(amount: overdue),
             ],
           ),

@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/di/locator.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/push/push_service.dart';
 import '../../../core/storage/token_storage.dart';
 import 'models/user.dart';
 
@@ -48,18 +51,33 @@ class AuthRepository {
       final resp = await _dio.get('/auth/me');
       final data = resp.data['data'] as Map<String, dynamic>;
       return User.fromJson(data['user'] as Map<String, dynamic>);
-    } catch (_) {
-      return null;
+    } on DioException catch (e) {
+      // Yalniz yetki hatasi (401/403, yenileme basarisiz) oturumu yok sayar.
+      // Ag/sunucu hatasinda oturum gecerli olabilir: cagirana iletilir,
+      // acilis ekrani "Tekrar dene" gosterir (girise atmaz).
+      final code = e.response?.statusCode;
+      if (code == 401 || code == 403) return null;
+      rethrow;
     }
   }
 
-  Future<void> logout() async {
+  /// Cikis. Varsayilan yalniz bu oturumu kapatir ve bu cihazin push kaydini
+  /// sildirir (`scope=current`); [allDevices] tum oturumlari kapatir. Web'de
+  /// refresh cookie'sini API siler. Istek basarisiz olsa da yerel oturum
+  /// temizlenir (cikis her zaman tamamlanir).
+  Future<void> logout({bool allDevices = false}) async {
     try {
-      await _dio
-          .post('/auth/logout'); // access token ile; tum oturumlari iptal eder
-    } catch (_) {}
+      await _dio.post('/auth/logout',
+          data: logoutBody(allDevices: allDevices, fid: _currentFid()));
+    } catch (_) {
+      // Ag hatasinda da cikis yerelde tamamlanir; sunucu oturumu suresi
+      // dolunca kendiliginden gecersizlesir.
+    }
     await _storage.clear();
   }
+
+  String? _currentFid() =>
+      sl.isRegistered<PushService>() ? sl<PushService>().currentFid : null;
 
   Future<List<Map<String, dynamic>>> listSessions() async {
     final resp = await _dio.get('/auth/sessions');
@@ -71,22 +89,15 @@ class AuthRepository {
     await _dio.delete('/auth/sessions/$id');
   }
 
-  /// API hata zarfindan ({error:{message}}) okunabilir mesaj cikarir.
-  String errorMessage(Object e) {
-    if (e is DioException) {
-      final data = e.response?.data;
-      if (data is Map &&
-          data['error'] is Map &&
-          data['error']['message'] != null) {
-        return data['error']['message'].toString();
-      }
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.receiveTimeout) {
-        return 'Baglanti kurulamadi. Tekrar dene.';
-      }
-      return 'Bir seyler ters gitti. Tekrar dene.';
-    }
-    return 'Bir seyler ters gitti. Tekrar dene.';
-  }
+  /// Kullaniciya gosterilecek hata metni: ortak `apiErrorMessage`
+  /// (no_credits, 426 surum, baglanti vb. eslemeleri dahil).
+  String errorMessage(Object e) => apiErrorMessage(e);
+}
+
+/// `/auth/logout` govdesi: bu cihaz icin `scope=current` + (varsa) FID; tum
+/// cihazlar icin `scope=all` (API varsayilani).
+Map<String, dynamic> logoutBody({required bool allDevices, String? fid}) {
+  if (allDevices) return {'scope': 'all'};
+  final f = fid?.trim() ?? '';
+  return {'scope': 'current', if (f.isNotEmpty) 'fid': f};
 }

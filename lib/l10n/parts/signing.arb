@@ -1,0 +1,517 @@
+{
+  "signingApprovalSignatureLoadError": "Kayıtlı imzanız alınamadı: {error}",
+  "@signingApprovalSignatureLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "signingApprovalPadTitle": "İmzanız",
+  "signingApprovalPadSubtitle": "Firma adına belgeye eklenecek. Profilinize de kaydedilir.",
+  "signingApprovalSignFirst": "Önce imzanızı ekleyin",
+  "signingApprovalLinkSent": "İmza linki {email} adresine gönderildi",
+  "@signingApprovalLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signingApprovalPdfFailed": "Islak imza talebi açıldı ancak PDF hazırlanamadı ({error}). Tekrar deneyebilir ya da PDF'i teklif detayındaki imza kartından alabilirsin.",
+  "@signingApprovalPdfFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "signingApprovalTitle": "Alışverişi onayla",
+  "signingApprovalSubtitle": "Teklif, müşteri imzaladığında onaylanır. İmzayı nasıl almak istersiniz?",
+  "signingApprovalOpenLink": "Bu teklif için {email} adresine gönderilmiş açık bir imza linki var. Yeni gönderim eski linki iptal eder.",
+  "@signingApprovalOpenLink": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signingApprovalOpenPdf": "Bu teklif için ıslak imza bekleniyor. Yeni gönderim önceki belgeyi geçersiz kılar.",
+  "signingApprovalLinkOption": "Uzaktan imza linki gönder",
+  "signingApprovalRecommended": "Önerilen",
+  "signingApprovalLinkOptionSub": "Müşterinin e-postasına kişiye özel imza linki gider. Sizin imzanız belgeye eklenir; müşteri ekranda imzaladığı anda teklif onaylanır.",
+  "signingApprovalPdfOption": "PDF çıkar, ıslak imza al",
+  "signingApprovalPdfOptionSub": "Belge imzasız çıkar. İki taraf imzaladıktan sonra imzalı halini teklife yüklersiniz; teklif o zaman onaylanır.",
+  "signingApprovalPaperless": "Uzaktan imza kâğıt kullanmaz.",
+  "signingBack": "Geri",
+  "signingApprovalLinkTitle": "Uzaktan imza linki",
+  "signingApprovalLinkSubtitle": "Müşteri linke tıkladığında teklifi ve sözleşmeyi görür, ekranda imzalar.",
+  "signingApprovalYourSignature": "FİRMA ADINA İMZANIZ",
+  "signingApprovalAddSignature": "İmzanızı ekleyin",
+  "signingChange": "Değiştir",
+  "signingApprovalRecipientName": "Alıcı adı",
+  "signingApprovalRecipientEmail": "Alıcı e-posta",
+  "signingApprovalMailInfo": "Mail contract@hanio.app adresinden sizin adınızla yalnızca müşteriye gider; müşterinin yanıtları doğrudan size ulaşır. İmza durumunu teklif detayından izleyebilirsiniz. Link 30 gün geçerlidir; teklifi düzenlerseniz iptal olur.",
+  "signingApprovalSend": "İmzaya gönder",
+  "signingApprovalPdfSubtitle": "Belge firma imzası olmadan, iki imza kutusuyla çıkar. Yazdırıp iki taraf imzaladıktan sonra imzalı halini (PDF ya da fotoğraf) teklif detayından yükleyin. Teklif yükleme anında onaylanır.",
+  "signingApprovalPdfCancelsLink": "Daha önce gönderilmiş açık bir imza linki varsa iptal edilir.",
+  "signingApprovalMakePdf": "PDF oluştur",
+  "signingApprovalRemakePdf": "PDF'i tekrar oluştur",
+  "signingCardCancelTitle": "İmza linki iptal edilsin mi?",
+  "signingCardCancelMessage": "Müşteriye gönderilen link artık açılmaz ve imzalanamaz. Teklifi onaylatmak için yeniden göndermen gerekir. Bu işlem geri alınamaz.",
+  "signingCardCancelLink": "Linki iptal et",
+  "signingCardLinkCancelled": "İmza linki iptal edildi",
+  "signingCardPickPdf": "PDF seç",
+  "signingCardTakePhoto": "Fotoğraf çek",
+  "signingCardPickGallery": "Galeriden seç",
+  "signingCardFilePickFailed": "Dosya seçilemedi",
+  "signingCardFileTooLarge": "Dosya en fazla 15 MB olabilir",
+  "signingCardConfirmTitle": "Teklif onaylansın mı?",
+  "signingCardSelectedFile": "Seçilen belge",
+  "signingCardConfirmMessage": "\"{name}\" iki tarafın imzaladığı belge olarak kaydedilir ve teklif onaylanır. Tutar cari hesaba işlenir, ödeme planı takibe girer. Onaylanan teklif düzenlenemez ve taslağa döndürülemez.",
+  "@signingCardConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signingCardUploadConfirm": "Yükle ve onayla",
+  "signingCardUploaded": "İmzalı belge yüklendi, teklif onaylandı",
+  "signingCardSent": "Gönderildi: {date}",
+  "@signingCardSent": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingCardViewed": "Açıldı: {date}",
+  "@signingCardViewed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingCardSignedBy": "İmzalayan: {name} · {date}",
+  "@signingCardSignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingCardUploadedAt": "Yüklendi: {date}{file}",
+  "@signingCardUploadedAt": {
+    "description": "file bos ya da ' · dosya.pdf'",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "signingCardReason": "Gerekçe: {reason}",
+  "@signingCardReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "signingCardWetHint": "İki tarafın imzaladığı belgeyi yükleyince teklif onaylanır.",
+  "signingCardSignedPdf": "İmzalı PDF",
+  "signingCardUploadedFile": "Yüklenen belge",
+  "signingCardUploadSigned": "İmzalı belgeyi yükle",
+  "signingCardPdf": "PDF",
+  "signingCardResend": "Yeniden gönder",
+  "signingCardRemote": "UZAKTAN İMZA",
+  "signingCardWet": "ISLAK İMZA",
+  "signingCardLoadError": "İmza durumu alınamadı: {error}",
+  "@signingCardLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "signingNoticeTitle": "Aydınlatma Metni",
+  "signingPublicErrNotFound": "Bu imza bağlantısı geçersiz. Bağlantıyı e-postadan eksiksiz açtığınızdan emin olun.",
+  "signingPublicErrCancelled": "Bu bağlantı gönderen firma tarafından iptal edildi. Teklif güncellenmiş olabilir; yeni bağlantı için firmayla iletişime geçin.",
+  "signingPublicErrExpired": "Bu bağlantının süresi doldu. Yeni bağlantı için firmayla iletişime geçin.",
+  "signingPublicErrClosed": "Bu belge artık imzaya açık değil.",
+  "signingPublicErrRateLimited": "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.",
+  "signingPublicInvalidLink": "Bu bağlantı geçersiz.",
+  "signingPublicNameRequired": "Adınızı ve soyadınızı yazın",
+  "signingPublicAcceptBoth": "Devam etmek için iki onay kutusunu da işaretleyin",
+  "signingPublicSignRequired": "Lütfen imza alanına imzanızı atın",
+  "signingPublicDeclineTitle": "Teklifi reddet",
+  "@signingPublicDeclineTitle": {
+    "description": "Ret diyalogu basligi ve imza formundaki ret dugmesi"
+  },
+  "signingPublicDeclineMessage": "Teklif onaylanmayacak ve firmaya bilgi verilecek.",
+  "signingPublicDeclineReason": "Gerekçe (isteğe bağlı)",
+  "signingPublicDeclineConfirm": "Reddet",
+  "signingPublicPdfError": "PDF oluşturulamadı",
+  "signingPublicLoadError": "Belge yüklenemedi",
+  "signingPublicErrorHelp": "Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.",
+  "signingPublicAppOpenFailed": "Uygulama açılamadı: {target}",
+  "@signingPublicAppOpenFailed": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicContactTitle": "Yeni bağlantı için iletişime geçin",
+  "signingPublicWriteEmail": "E-posta yaz",
+  "signingPublicCall": "Ara",
+  "signingPublicSecureBadge": "Güvenli imza · hanio",
+  "signingPublicSigned": "Belge imzalandı",
+  "signingPublicDeclined": "Teklifi reddettiniz",
+  "signingPublicAwaitingOffer": "Teklif imzanızı bekliyor",
+  "signingPublicAwaitingOfferContract": "Teklif ve sözleşme imzanızı bekliyor",
+  "signingPublicIntro": "{sender} · {company}, {date} tarihli teklifi imzanıza sundu.",
+  "@signingPublicIntro": {
+    "description": "sender: gonderen adi (unvan parantez icinde)",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicIntroContract": "{sender} · {company}, {date} tarihli teklifi ve ekindeki sözleşmeyi ({contract}) imzanıza sundu.",
+  "@signingPublicIntroContract": {
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "contract": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicOffer": "Teklif",
+  "signingPublicOfferNo": "Teklif no",
+  "signingPublicOfferDate": "Teklif tarihi",
+  "signingPublicCurrency": "Para birimi",
+  "signingPublicCurrencyValue": "{currency} · kur {rate}",
+  "@signingPublicCurrencyValue": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicAmountInclVat": "Tutar (KDV dahil)",
+  "signingPublicContract": "Sözleşme",
+  "signingPublicDownloadSigned": "İmzalı PDF'i indir",
+  "signingPublicDownload": "Belgeyi PDF olarak indir",
+  "signingPublicHash": "Belge parmak izi (SHA-256): {hash} · ",
+  "@signingPublicHash": {
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicFrozen": "Bu sayfadaki belge gönderildiği anki haliyle sabitlenmiştir.",
+  "signingPublicSeller": "Satıcı",
+  "signingPublicBuyer": "Alıcı",
+  "signingPublicOfferDetail": "Teklif detayı",
+  "signingPublicAmountsExclVat": "Tutarlar KDV hariç",
+  "signingPublicGross": "Brüt toplam",
+  "signingPublicDiscount": "İskonto",
+  "signingPublicSubtotal": "Ara toplam",
+  "signingPublicVat": "KDV",
+  "signingPublicGrandTotal": "Genel toplam",
+  "signingPublicTryEquivalent": "TRY karşılığı",
+  "signingPublicPaymentPlan": "Ödeme planı",
+  "signingPublicDue": "Vade: {date}",
+  "@signingPublicDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicTotal": "Toplam",
+  "signingPublicSignedForCompany": "Firma adına imzalandı",
+  "signingPublicThanks": "Teşekkürler, teklif onaylandı",
+  "signingPublicSignedInfo": "{name} · {date}. İmzalı belge e-postanıza da gönderildi.",
+  "@signingPublicSignedInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicDeclinedInfo": "Teklifi reddettiniz; firmaya bilgi verildi. Fikriniz değişirse firmadan yeni bağlantı isteyebilirsiniz.",
+  "signingPublicYourSignature": "İmzanız",
+  "signingPublicSignHint": "Belgeyi okuduktan sonra bilgilerinizi girin ve aşağıdaki alana parmağınızla imzalayın.",
+  "signingPublicName": "Ad Soyad *",
+  "signingPublicTitle": "Unvan (isteğe bağlı)",
+  "signingPublicClear": "Temizle",
+  "@signingPublicClear": {
+    "description": "Imza alanini temizler"
+  },
+  "signingPublicAcceptOffer": "Teklifi okudum, şartlarını kabul ediyorum.",
+  "signingPublicAcceptOfferContract": "Teklifi ve sözleşme metnini okudum, şartlarını kabul ediyorum.",
+  "signingPublicAcceptNotice": "Kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okudum.",
+  "signingPublicReadNotice": "Aydınlatma metnini oku",
+  "signingPublicSignButton": "İmzala ve onayla",
+  "signingStatusWetPending": "Islak imza bekleniyor",
+  "@signingStatusWetPending": {
+    "description": "Imza talebi durumu (islak imza)"
+  },
+  "signingStatusSent": "Müşteriye gönderildi",
+  "@signingStatusSent": {
+    "description": "Imza talebi durumu: link gonderildi"
+  },
+  "signingStatusViewed": "Müşteri belgeyi açtı",
+  "@signingStatusViewed": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusWetSigned": "İmzalı belge yüklendi",
+  "@signingStatusWetSigned": {
+    "description": "Imza talebi durumu (islak imza)"
+  },
+  "signingStatusSigned": "İmzalandı",
+  "@signingStatusSigned": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusDeclined": "Reddedildi",
+  "@signingStatusDeclined": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusCancelled": "İptal edildi",
+  "@signingStatusCancelled": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusExpired": "Süresi doldu",
+  "@signingStatusExpired": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusUnknown": "Bilinmiyor",
+  "@signingStatusUnknown": {
+    "description": "Imza talebi durumu: bilinmeyen"
+  },
+  "signingAuditDocument": "Belge",
+  "@signingAuditDocument": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditDocOffer": "Teklif",
+  "@signingAuditDocOffer": {
+    "description": "PDF imza kaydi: belge = yalniz teklif"
+  },
+  "signingAuditDocOfferWithContract": "Teklif + {contract}",
+  "@signingAuditDocOfferWithContract": {
+    "description": "PDF imza kaydi: teklif + sozlesme adi",
+    "placeholders": {
+      "contract": {
+        "type": "String"
+      }
+    }
+  },
+  "signingAuditHash": "Belge parmak izi (SHA-256)",
+  "@signingAuditHash": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSender": "Gönderen (firma adına)",
+  "@signingAuditSender": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSentAt": "Gönderim zamanı",
+  "@signingAuditSentAt": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditRecipient": "Alıcı e-posta",
+  "@signingAuditRecipient": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditViewedAt": "İlk görüntülenme",
+  "@signingAuditViewedAt": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSigner": "İmzalayan",
+  "@signingAuditSigner": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSignedAt": "İmza zamanı",
+  "@signingAuditSignedAt": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditIp": "IP adresi",
+  "@signingAuditIp": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditDevice": "Cihaz / tarayıcı",
+  "@signingAuditDevice": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditConsents": "Onaylar",
+  "@signingAuditConsents": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditConsentsValue": "Teklifi ve sözleşmeyi okuduğunu ve kabul ettiğini; KVKK aydınlatma metnini okuduğunu onayladı.",
+  "@signingAuditConsentsValue": {
+    "description": "PDF imza kaydi: imzalayanin verdigi onaylar"
+  },
+  "signingAuditMethod": "Yöntem",
+  "@signingAuditMethod": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditMethodValue": "Basit elektronik imza (e-posta ile iletilen kişiye özel bağlantı) · hanio.app",
+  "@signingAuditMethodValue": {
+    "description": "PDF imza kaydi: imza yontemi"
+  },
+  "signingOfferPackageName": "{name} (paket)",
+  "@signingOfferPackageName": {
+    "description": "Imza sayfasi teklif satiri: paket adi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferPackageDetail": "{qty} paket × {price}",
+  "@signingOfferPackageDetail": {
+    "description": "Imza sayfasi: paket adedi x paket fiyati",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferDiscount": "İskonto −{amount}",
+  "@signingOfferDiscount": {
+    "description": "Imza sayfasi satir iskontosu",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferDiscountQty": "İskonto −{amount} ({qty} adet)",
+  "@signingOfferDiscountQty": {
+    "description": "Imza sayfasi satir iskontosu (adetli)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferTax": "KDV %{rates}",
+  "@signingOfferTax": {
+    "description": "Imza sayfasi satir KDV orani; rates \"20 / %10\" gibi",
+    "placeholders": {
+      "rates": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferSinglePayment": "Tek ödeme",
+  "@signingOfferSinglePayment": {
+    "description": "Odeme plani: tek taksit"
+  },
+  "signingOfferInstallment": "{no}. taksit",
+  "@signingOfferInstallment": {
+    "description": "Odeme plani satiri",
+    "placeholders": {
+      "no": {
+        "type": "int"
+      }
+    }
+  },
+  "signingPartyTax": "VD: {value}",
+  "@signingPartyTax": {
+    "description": "Taraf bilgisi: vergi dairesi + no",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPartyPhone": "Tel: {value}",
+  "@signingPartyPhone": {
+    "description": "Taraf bilgisi: telefon",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPartyContact": "Yetkili: {value}",
+  "@signingPartyContact": {
+    "description": "Taraf bilgisi: yetkili kisi",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocStatusOffer": "Teklif",
+  "@signingDocStatusOffer": {
+    "description": "Dondurulmus belge PDF: siparis durumu (imza oncesi teklif)"
+  },
+  "signingDocStatusDelivered": "Teslim edildi",
+  "@signingDocStatusDelivered": {
+    "description": "Dondurulmus belge PDF: siparis/teslimat durumu"
+  },
+  "signingDocPaymentPartial": "Kısmi ödeme",
+  "@signingDocPaymentPartial": {
+    "description": "Dondurulmus belge PDF: odeme durumu"
+  },
+  "signingDocDeliveryPartial": "Kısmi teslimat",
+  "@signingDocDeliveryPartial": {
+    "description": "Dondurulmus belge PDF: teslimat durumu"
+  },
+  "signingDocSignerCompany": "Firma adına · {company}",
+  "@signingDocSignerCompany": {
+    "description": "PDF imza kutusu rolu",
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocSignerCustomer": "Müşteri · {name}",
+  "@signingDocSignerCustomer": {
+    "description": "PDF imza kutusu rolu",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

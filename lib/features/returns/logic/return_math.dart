@@ -4,6 +4,9 @@ library;
 
 import 'dart:math' as math;
 
+import '../../../core/utils/barcode.dart';
+import '../../../l10n/l10n.dart';
+
 double round2(double v) => (v * 100).roundToDouble() / 100;
 
 /// KDV haric birim fiyat x miktar + KDV.
@@ -55,9 +58,9 @@ double maxSettle(double net, double orderCredit) {
 
 /// Iade miktari hatasi (null = gecerli).
 String? qtyError(double qty, double returnable) {
-  if (qty < 0) return 'Miktar negatif olamaz';
+  if (qty < 0) return l10nCurrent.returnsQtyNegative;
   if (qty > returnable + 0.00005) {
-    return 'En fazla ${_n(returnable)} iade edilebilir';
+    return l10nCurrent.returnsQtyMax(_n(returnable));
   }
   return null;
 }
@@ -97,11 +100,14 @@ double? convertPrice(
   return price * a / b;
 }
 
-const returnKindLabels = {'return': 'İade', 'exchange': 'Değişim'};
+Map<String, String> get returnKindLabels => {
+      'return': l10nCurrent.returnsFilterReturn,
+      'exchange': l10nCurrent.returnsFilterExchange,
+    };
 
 /// Kaydin etiketi: satis iadesi "İade", alis iadesi "Alış iadesi", degisim.
 String returnLabel(Map<String, dynamic> r) => r['direction'] == 'purchase'
-    ? 'Alış iadesi'
+    ? l10nCurrent.returnsFilterPurchase
     : (returnKindLabels['${r['kind']}'] ?? '${r['kind'] ?? ''}');
 const returnReasons = [
   'Hatalı / arızalı',
@@ -110,8 +116,31 @@ const returnReasons = [
   'Son kullanma tarihi',
   'Diğer'
 ];
-const settleMethodLabels = {
-  'cash': 'Nakit',
-  'eft': 'Havale/EFT',
-  'credit_card': 'Kart'
-};
+Map<String, String> get settleMethodLabels => {
+      'cash': l10nCurrent.returnsSettleCash,
+      'eft': l10nCurrent.returnsSettleEft,
+      'credit_card': l10nCurrent.returnsSettleCard,
+    };
+
+/// Okutulan koddan seri/lot degeri: GS1 ise (21) seri ya da (10) parti,
+/// degilse kodun kendisi.
+String scannedTrackingValue(String code, String tracking) {
+  final g = parseGs1(code);
+  final v = tracking == 'serial' ? g?.serial : g?.lot;
+  return (v ?? code).trim();
+}
+
+/// Okutulan seri numarasini virgullu listeye ekler. Ayni seri zaten varsa
+/// metin degismez ve hata mesaji doner.
+({String text, String? error}) appendSerial(String text, String serial) {
+  final s = serial.trim();
+  if (s.isEmpty) return (text: text, error: l10nCurrent.returnsScanNoSerial);
+  final list = [
+    for (final x in text.split(RegExp(r'[,;\s]+')))
+      if (x.isNotEmpty) x
+  ];
+  if (list.contains(s)) {
+    return (text: text, error: l10nCurrent.returnsScanSerialDuplicate(s));
+  }
+  return (text: [...list, s].join(', '), error: null);
+}

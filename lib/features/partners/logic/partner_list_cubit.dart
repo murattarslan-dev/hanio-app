@@ -77,8 +77,12 @@ class PartnerListCubit extends Cubit<PartnerListState> {
 
   final PartnerRepository _repo;
 
-  Future<void> load() async {
-    emit(state.copyWith(status: PartnerListStatus.loading));
+  /// [silent]: aksiyon/geri donus sonrasi yenileme; veri varken mevcut liste
+  /// korunur (yukleme durumuna gecilmez).
+  Future<void> load({bool silent = false}) async {
+    if (!(silent && state.status == PartnerListStatus.loaded)) {
+      emit(state.copyWith(status: PartnerListStatus.loading));
+    }
     try {
       // "debtor" bir rol degil, API'nin overdue=true filtresidir.
       final debtor = state.filter == 'debtor';
@@ -115,6 +119,12 @@ class PartnerListCubit extends Cubit<PartnerListState> {
 
   void search(String q) {
     emit(state.copyWith(q: q, page: 1));
+    load();
+  }
+
+  /// Arama ve filtreyi temizler ("Sonuç yok" durumundaki eylem).
+  void clearFilters() {
+    emit(state.copyWith(q: '', filter: 'all', page: 1));
     load();
   }
 

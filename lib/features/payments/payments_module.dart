@@ -47,6 +47,14 @@ class PaymentRoutes {
   static String cashAccountDetail(String id) =>
       '/home/m/payments/cash-accounts/$id';
   static const checks = '/home/m/payments/checks';
+
+  /// Durum filtreli cek/senet listesi (`checkFilterChips` degeri; ornek
+  /// karsiliksiz: `bouncedChecks`). '' = tumu.
+  static String checksWithStatus(String status) =>
+      Uri(path: checks, queryParameters: {'status': status}).toString();
+
+  /// Karsiliksiz (karsiliksiz + kisiye iade edilmis) cek/senet filtresi.
+  static const bouncedChecks = 'bounced,returned';
   static String checkDetail(String id) => '/home/m/payments/checks/$id';
 
   /// Tahsilat takibi: vadesi gelen/gecen alacaklar, odeme sozleri.
@@ -166,8 +174,11 @@ List<RouteBase> paymentRoutes() => [
           // Cek/senet portfoyu: tahsilat listesinin ALTINDA (':id'den once).
           GoRoute(
             path: 'checks',
-            pageBuilder: (_, s) =>
-                fadePage(s, const ChecksPage(), key: 'checks'),
+            pageBuilder: (_, s) {
+              final st = s.uri.queryParameters['status'];
+              return fadePage(s, ChecksPage(status: st),
+                  key: st == null ? 'checks' : 'checks-$st');
+            },
             routes: [
               GoRoute(
                 path: ':id',
@@ -237,8 +248,10 @@ extension PaymentNav on BuildContext {
   /// Tahmin satiri (GET /payments/forecast item ya da takvim olayinin
   /// `forecast` nesnesi): "Gerceklesti, kaydet" / "Duzenli degil, gizle".
   /// Kayit girildi ya da tahmin gizlendiyse true (cagiran yeniler).
-  Future<bool> openForecast(Map<String, dynamic> json) =>
-      showForecastSheet(this, json);
+  /// [onRestored]: gizleme "Geri al" ile geri alininca (listeyi yenile).
+  Future<bool> openForecast(Map<String, dynamic> json,
+          {VoidCallback? onRestored}) =>
+      showForecastSheet(this, json, onRestored: onRestored);
   void goPaymentInsights({String? accountId}) => go(accountId == null
       ? PaymentRoutes.insights
       : PaymentRoutes.insightsFor(accountId));
@@ -246,7 +259,12 @@ extension PaymentNav on BuildContext {
   void goCashAccounts() => go(PaymentRoutes.cashAccounts);
   void goCashAccountDetail(String id) =>
       go(PaymentRoutes.cashAccountDetail(id));
-  void goChecks() => go(PaymentRoutes.checks);
+
+  /// [status] verilirse liste o durum filtresiyle acilir
+  /// (ornek `PaymentRoutes.bouncedChecks`).
+  void goChecks({String? status}) => go(status == null
+      ? PaymentRoutes.checks
+      : PaymentRoutes.checksWithStatus(status));
   void goCheckDetail(String id) => go(PaymentRoutes.checkDetail(id));
   void goEndorseCheck(String checkId) => go(PaymentRoutes.endorse(checkId));
 }

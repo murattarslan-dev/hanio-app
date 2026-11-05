@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../network/dio_client.dart';
 import 'firebase_config.dart';
 
@@ -43,6 +44,15 @@ class PushService {
 
   /// Onplanda gelen bildirimin data alanlari (rozet yenileme icin).
   Stream<Map<String, String>> get foreground => _foreground.stream;
+
+  /// Bu cihazin API'ye kaydedilmis Firebase Installation ID'si (yoksa null).
+  /// "Bu cihazdan cik" yalniz bu kaydi sildirmek icin gonderir.
+  String? get currentFid {
+    final r = _registered;
+    if (r == null) return null;
+    final i = r.indexOf('|');
+    return i < 0 || i == r.length - 1 ? null : r.substring(i + 1);
+  }
 
   /// main()'de bir kez. Ayar yoksa ya da Firebase baslamazsa sessizce kapali kalir.
   Future<void> init() async {
@@ -92,6 +102,46 @@ class PushService {
     }
   }
 
+  /// Cihazin bildirim izni: true (izinli / gecici), false (reddedilmis),
+  /// null (push kapali ya da durum okunamadi). Tercihler ekrani uyari icin.
+  Future<bool?> notificationsAllowed() async {
+    if (!_ready) return null;
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      switch (s.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+        case AuthorizationStatus.provisional:
+          return true;
+        case AuthorizationStatus.denied:
+        case AuthorizationStatus.deniedPermanently:
+          return false;
+        case AuthorizationStatus.notDetermined:
+          return null;
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Izni yeniden ister ve verildiyse cihazi kaydeder. Sonucu dondurur.
+  /// Android 13+ / tarayici izni bir kez reddedilince sistem penceresi
+  /// yeniden acilmaz; o durumda kullanici cihaz ayarlarindan izin vermeli.
+  Future<bool?> requestNotificationPermission() async {
+    final uid = _userId;
+    if (!_ready) return null;
+    if (uid != null) {
+      _registered = null;
+      await onLoggedIn(uid);
+    } else {
+      try {
+        await FirebaseMessaging.instance.requestPermission();
+      } catch (_) {
+        // Bilincli: izin penceresi acilamazsa durum asagida yeniden okunur.
+      }
+    }
+    return notificationsAllowed();
+  }
+
   /// Oturum kapandiginda: sonraki giriste token yeniden kaydedilsin.
   void onLoggedOut() {
     _userId = null;
@@ -126,7 +176,9 @@ class PushService {
       duration: const Duration(seconds: 6),
       action: data.isEmpty
           ? null
-          : SnackBarAction(label: 'Aç', onPressed: () => _opened.add(data)),
+          : SnackBarAction(
+              label: l10nCurrent.corePushOpen,
+              onPressed: () => _opened.add(data)),
     ));
   }
 }

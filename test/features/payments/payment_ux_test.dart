@@ -9,6 +9,7 @@ import 'package:hanio_app/features/payments/presentation/payment_form_page.dart'
 import 'package:hanio_app/features/payments/presentation/payment_insights_page.dart';
 import 'package:hanio_app/features/payments/presentation/payments_list_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 // UI/UX incelemesi duzeltmeleri: bos durum, kart hatalari, KDV taslak
@@ -48,8 +49,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -118,7 +123,8 @@ void main() {
       ..summaryData = _summary(out: 100, spending: [
         {'key': 'cat:yakit', 'label': 'Yakit', 'amount': 100, 'share': 100}
       ])
-      ..categories = ['Yakit', 'Yakıt'];
+      ..categories = ['Yakit', 'Yakıt']
+      ..categoryCounts = {'Yakit': 7};
     await _pump(tester,
         PaymentInsightsPage(repository: repo, today: DateTime(2026, 11, 20)));
     await _tap(tester, find.byKey(const ValueKey('manage-categories')));
@@ -130,6 +136,11 @@ void main() {
         'Yakıt');
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('category-rename-save')));
+    // Birlestirme gecmisi yeniden yazar: onay sorulur.
+    expect(repo.calls['renameCategory'], isNull);
+    expect(find.textContaining('tüm geçmiş kayıtlar'), findsOneWidget);
+    expect(find.textContaining('7 kayıt etkilenecek.'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Birleştir'));
     expect(repo.calls['renameCategory'], ['Yakit', 'Yakıt', 'out']);
   });
 
@@ -298,5 +309,39 @@ void main() {
     expect(find.textContaining('Son ödeme günü: 28.09.2026'), findsOneWidget);
     expect(find.textContaining('gün gecikti'), findsOneWidget);
     expect(find.text('Banka'), findsNothing);
+  });
+
+  testWidgets('form: kasalar yuklenemezse "kasa yok" degil hata + tekrar dene',
+      (tester) async {
+    final repo = MockPaymentRepository()..failOn.add('cashAccounts');
+    await _pump(tester, PaymentFormPage(repository: repo));
+    expect(find.byKey(const ValueKey('form-add-account')), findsNothing);
+    expect(find.text('Kaydet'), findsNothing);
+    repo.failOn.clear();
+    await _tap(tester, find.text('Tekrar dene'));
+    expect(find.text('Kaydet'), findsOneWidget);
+  });
+
+  testWidgets('form: eksik alan alan altinda yazar, istek gitmez',
+      (tester) async {
+    final repo = MockPaymentRepository();
+    await _pump(tester, PaymentFormPage(repository: repo));
+    await _tap(tester, find.text('Kaydet'));
+    expect(find.text('Müşteri seç'), findsWidgets);
+    expect(find.text('Tutar gir'), findsOneWidget);
+    expect(repo.calls['create'], isNull);
+  });
+
+  testWidgets('form: degisiklik varken "Vazgeç" onay sorar', (tester) async {
+    await _pump(tester, PaymentFormPage(repository: MockPaymentRepository()));
+    await tester.enterText(find.byType(TextField).first, '500');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('form-cancel')));
+    expect(find.text('Değişiklikler kaydedilmedi'), findsOneWidget);
+    await _tap(tester, find.text('Düzenlemeye dön'));
+    expect(find.text('TAHSILATLAR'), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('form-cancel')));
+    await _tap(tester, find.text('Çık'));
+    expect(find.text('TAHSILATLAR'), findsOneWidget);
   });
 }

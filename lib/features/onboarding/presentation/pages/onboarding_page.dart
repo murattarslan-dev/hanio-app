@@ -9,6 +9,7 @@ import '../../../dashboard/dashboard_module.dart';
 import '../../logic/onboarding_cubit.dart';
 import '../widgets/onboarding_slide_view.dart';
 import '../widgets/onboarding_slides.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Onboarding: kabuk DISINDA yasar (appbar/hub yok). Ust satirda marka +
 /// "Atla", ortada kaydirilabilir slaytlar, altta nokta gostergesi + Geri/İleri.
@@ -33,7 +34,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.dispose();
   }
 
-  bool get _isLast => _page == onboardingSlides.length - 1;
+  bool get _isLast => _page == onboardingSlides(context.l10n).length - 1;
 
   void _next() {
     if (_isLast) return _complete();
@@ -52,6 +53,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return BlocListener<OnboardingCubit, OnboardingState>(
       listener: (context, state) {
         if (state is OnboardingCompleted) context.goHome();
+        if (state is OnboardingError) {
+          // Kayit basarisiz olsa da kullanici takilmaz: uygulamaya devam
+          // edilir (oturum yoksa yonlendirme girise goturur). Mesaj kok messenger'da kalir ve
+          // "Tekrar dene" kaydi yeniden dener.
+          final cubit = context.read<OnboardingCubit>();
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              content: Text(state.message),
+              duration: const Duration(seconds: 8),
+              action: SnackBarAction(
+                  label: context.l10n.commonRetry,
+                  onPressed: cubit.markAsComplete),
+            ));
+          context.goHome();
+        }
       },
       child: Scaffold(
         body: SafeArea(
@@ -63,10 +80,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 Expanded(
                   child: PageView.builder(
                     controller: _controller,
-                    itemCount: onboardingSlides.length,
+                    itemCount: onboardingSlides(context.l10n).length,
                     onPageChanged: (i) => setState(() => _page = i),
                     itemBuilder: (_, i) => OnboardingSlideView(
-                        slide: onboardingSlides[i], wide: wide),
+                        slide: onboardingSlides(context.l10n)[i], wide: wide),
                   ),
                 ),
                 Padding(
@@ -74,20 +91,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       wide ? 48 : 20, 8, wide ? 48 : 20, wide ? 20 : 12),
                   child: Row(children: [
                     _Dots(
-                        count: onboardingSlides.length,
+                        count: onboardingSlides(context.l10n).length,
                         index: _page,
                         color: p.primary,
                         muted: p.line2),
                     const Spacer(),
                     if (_page > 0) ...[
-                      HanioButton('Geri',
+                      HanioButton(context.l10n.onboardingBack,
                           icon: Icons.arrow_back_rounded,
                           tone: HanioTone.neutral,
                           onPressed: _prev),
                       const SizedBox(width: 10),
                     ],
                     HanioButton(
-                      _isLast ? 'Başla' : 'İleri',
+                      _isLast
+                          ? context.l10n.onboardingStart
+                          : context.l10n.onboardingNext,
                       icon: _isLast
                           ? Icons.rocket_launch_outlined
                           : Icons.arrow_forward_rounded,
@@ -119,19 +138,14 @@ class _Header extends StatelessWidget {
       child: Row(children: [
         const HanioLogo(size: 30),
         const SizedBox(width: 10),
-        Text('Hanio',
-            style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.4,
-                color: p.onSurface)),
+        Text('Hanio', style: context.type.kpi.copyWith(letterSpacing: -.4)),
         const Spacer(),
         AnimatedOpacity(
           opacity: onSkip == null ? 0 : 1,
           duration: const Duration(milliseconds: 200),
           child: TextButton(
             onPressed: onSkip,
-            child: Text('Atla',
+            child: Text(context.l10n.onboardingSkip,
                 style: TextStyle(fontWeight: FontWeight.w700, color: p.ink2)),
           ),
         ),

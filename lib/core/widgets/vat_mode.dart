@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
@@ -26,12 +27,13 @@ class VatModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return SegmentedButton<VatMode>(
       showSelectedIcon: false,
       style: const ButtonStyle(visualDensity: VisualDensity.compact),
-      segments: const [
-        ButtonSegment(value: VatMode.excl, label: Text('KDV hariç')),
-        ButtonSegment(value: VatMode.incl, label: Text('KDV dahil')),
+      segments: [
+        ButtonSegment(value: VatMode.excl, label: Text(l.coreVatExcl)),
+        ButtonSegment(value: VatMode.incl, label: Text(l.coreVatIncl)),
       ],
       selected: {mode},
       onSelectionChanged: (s) => onChanged(s.first),
@@ -61,12 +63,14 @@ class VatHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final rate = rateLabel ?? '%${qty(ratePct)}';
+    final l = context.l10n;
     final text = mode == VatMode.incl
-        ? 'Kaydedilecek KDV hariç fiyat: ${money(vatExclusive(amount, ratePct), currency: currency)}  ·  KDV $rate'
-        : 'KDV dahil: ${money(vatInclusive(amount, ratePct), currency: currency)}  ·  KDV $rate';
+        ? l.coreVatHintExcl(
+            money(vatExclusive(amount, ratePct), currency: currency), rate)
+        : l.coreVatHintIncl(
+            money(vatInclusive(amount, ratePct), currency: currency), rate);
     return Text(text,
-        style: TextStyle(
-            fontSize: 11.5,
+        style: context.type.caption.copyWith(
             fontWeight:
                 mode == VatMode.incl ? FontWeight.w700 : FontWeight.w500,
             color: mode == VatMode.incl ? p.primaryInk : p.ink3));
