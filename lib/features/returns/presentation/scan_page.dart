@@ -38,6 +38,9 @@ class _ScanPageState extends State<ScanPage> {
   double? _stock;
   String? _error;
 
+  /// Teslimat icin siparisler aranirken cift dokunmayi engeller.
+  bool _delivering = false;
+
   @override
   void initState() {
     super.initState();
@@ -107,7 +110,9 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   Future<void> _deliver() async {
+    if (_delivering) return;
     final pid = '${_product!['id']}';
+    setState(() => _delivering = true);
     try {
       final orders = await _repo.openDeliveryOrders(pid);
       final names = orders.isEmpty
@@ -143,7 +148,7 @@ class _ScanPageState extends State<ScanPage> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(names['${o['customer_id']}'] ?? 'Müşteri'),
                     subtitle: Text(
-                        '${o['code'] ?? 'Sipariş'} · ${(o['order_date'] ?? '').toString().split('T').first}'),
+                        '${o['code'] ?? 'Sipariş'} · ${dayText(o['order_date'])}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(ctx).pop('${o['id']}'),
                   ),
@@ -156,6 +161,8 @@ class _ScanPageState extends State<ScanPage> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
       }
+    } finally {
+      if (mounted) setState(() => _delivering = false);
     }
   }
 
@@ -273,7 +280,7 @@ class _ScanPageState extends State<ScanPage> {
       children.addAll([
         _action(context, Icons.local_shipping_outlined, 'Teslimat yap',
             'Bu ürünü bekleyen siparişe teslim et', _deliver,
-            key: 'act-deliver'),
+            key: 'act-deliver', busy: _delivering),
         _action(
             context,
             Icons.assignment_return_outlined,
@@ -348,15 +355,20 @@ class _ScanPageState extends State<ScanPage> {
 
   Widget _action(BuildContext context, IconData icon, String title,
       String subtitle, VoidCallback onTap,
-      {required String key}) {
+      {required String key, bool busy = false}) {
     final p = context.palette;
     return HanioListCard(
       key: ValueKey(key),
-      onTap: onTap,
+      onTap: busy ? null : onTap,
       leading: HanioAvatar('', icon: icon, size: 40),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: Icon(Icons.chevron_right, color: p.ink3),
+      trailing: busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : Icon(Icons.chevron_right, color: p.ink3),
     );
   }
 }

@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/barcode.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/barcode_scanner.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../bundles/bundles_module.dart' show showProductPicker;
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
@@ -58,11 +62,124 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
   final _noteC = TextEditingController();
   final _settle = SettleState();
   bool _submitting = false;
+  bool _saved = false;
+
+  /// Acilista barkoddan eklenen satir kullanicinin girdisi sayilmaz.
+  int _initialLines = 0;
 
   @override
   void initState() {
     super.initState();
+    _noteC.addListener(_onNote);
     _load();
+  }
+
+  void _onNote() => setState(() {});
+
+  /// Siparis kalemlerine miktar/seri girildi mi (musteri/siparis degisirse silinir).
+  bool get _orderEntries => _orderLines.any(
+      (l) => l.qtyC.text.trim().isNotEmpty || l.serialC.text.trim().isNotEmpty);
+
+  bool get _dirty =>
+      !_saved &&
+      (_orderEntries ||
+          _inLines.length + _outLines.length > _initialLines ||
+          _settle.enabled ||
+          _noteC.text.trim().isNotEmpty);
+
+  /// Siparis kalemlerine girilenler silinecekse once onay ister.
+  Future<bool> _confirmClearOrderLines() async {
+    if (!_orderEntries) return true;
+    return confirmAction(context,
+        title: 'Girilen satırlar silinsin mi?',
+        message:
+            'Seçim değişince siparişten girdiğin miktarlar ve seri/lot numaraları silinir.',
+        confirmLabel: 'Değiştir');
+  }
+
+  Future<void> _pickCustomer(String id, String name) async {
+    if (id == _customerId) return;
+    if (!await _confirmClearOrderLines() || !mounted) return;
+    await _onCustomer(id, name: name);
+  }
+
+  Future<void> _pickOrder(String? id) async {
+    if (id == _orderId) return;
+    if (!await _confirmClearOrderLines() || !mounted) {
+      setState(() {}); // dropdown eski secime donsun
+      return;
+    }
+    await _onOrder(id);
+  }
+
+  /// Surekli okutma: okutulan urun [out] tarafina eklenir; ayni urun varsa
+  /// miktar +1. Alinan tarafta secili siparisin kalemiyse kaleme yazilir.
+  /// GS1 seri/parti varsa seri/lot alanina islenir.
+  Future<void> _scan({required bool out}) async {
+    await showContinuousScanner(context,
+        title: out ? 'Verilen ürünü okut' : 'Alınan ürünü okut',
+        onCode: (code) async {
+      try {
+        final prod = await _repo.productByBarcode(code);
+        if (!mounted) return null;
+        if (prod == null) {
+          return 'Bu barkoda ait ürün yok (${productBarcodeOf(code)})';
+        }
+        final pid = '${prod['id']}';
+        String? err;
+        setState(() => err = _applyScan(prod, pid, code, out: out));
+        return err;
+      } catch (e) {
+        return apiErrorMessage(e);
+      }
+    });
+  }
+
+  String? _applyScan(Map<String, dynamic> prod, String pid, String code,
+      {required bool out}) {
+    TextEditingController qtyC;
+    TextEditingController serialC;
+    String tracking;
+    final orderLine = out
+        ? null
+        : _orderLines
+            .where((l) => l.returnable > 0 && l.matches(pid))
+            .firstOrNull;
+    if (orderLine != null) {
+      qtyC = orderLine.qtyC;
+      serialC = orderLine.serialC;
+      tracking = orderLine.tracking;
+      if (orderLine.isCategory) orderLine.productId ??= pid;
+    } else {
+      final list = out ? _outLines : _inLines;
+      final ex = list.where((l) => '${l.product['id']}' == pid).firstOrNull;
+      if (ex == null) {
+        _addProduct(prod, out: out);
+        final line = list.last;
+        qtyC = line.qtyC;
+        serialC = line.serialC;
+        tracking = line.tracking;
+        qtyC.text = '0';
+      } else {
+        qtyC = ex.qtyC;
+        serialC = ex.serialC;
+        tracking = ex.tracking;
+      }
+    }
+    // Yalniz GS1 kodundaki seri/parti islenir (duz barkod urunun kendisidir).
+    final gs1 = parseGs1(code);
+    if (tracking == 'serial' && gs1?.serial != null) {
+      final r = appendSerial(serialC.text, gs1!.serial!);
+      if (r.error != null) return r.error;
+      serialC.text = r.text;
+    } else if (tracking == 'lot' &&
+        serialC.text.trim().isEmpty &&
+        gs1?.lot != null) {
+      serialC.text = gs1!.lot!;
+    }
+    final cur = double.tryParse(unformatInput(qtyC.text)) ?? 0;
+    qtyC.text = numToInput(cur + 1);
+    return null;
   }
 
   @override
@@ -104,6 +221,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
         _rates = rates;
         _warehouseId = _warehouses.isNotEmpty ? _warehouses.keys.first : null;
         if (product != null) _addProduct(product, out: widget.side == 'out');
+        _initialLines = _inLines.length + _outLines.length;
         _loading = false;
       });
       if (cid != null) await _onCustomer(cid, name: name);
@@ -285,6 +403,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
           (allow) => _repo.create({...body, if (allow) 'allow_expired': true}));
       if (!mounted) return;
       if (r == null) return setState(() => _submitting = false);
+      setState(() => _saved = true);
       _snack('${r['code'] ?? 'Değişim'} kaydedildi');
       context.goReturnDetail('${r['id']}');
     } catch (e) {
@@ -314,17 +433,20 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
         ),
       );
     }
-    return Scaffold(
-      body: Column(children: [
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: _form(context)),
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Scaffold(
+        body: Column(children: [
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: _form(context)),
+            ),
           ),
-        ),
-        _footer(context),
-      ]),
+          _footer(context),
+        ]),
+      ),
     );
   }
 
@@ -345,15 +467,15 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                   name: _customerName,
                   search: (q) => _repo.searchPartners(q: q),
                   onPicked: (m) =>
-                      _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                      _pickCustomer('${m['id']}', '${m['name'] ?? ''}'),
                 ),
               ),
               if (_customerId != null && _orders.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 HanioField(
-                  label: 'İlgili sipariş (opsiyonel)',
+                  label: 'İlgili sipariş (isteğe bağlı)',
                   child: DropdownButtonFormField<String?>(
-                    key: ValueKey('order-$_customerId'),
+                    key: ValueKey('order-$_customerId-$_orderId'),
                     initialValue: _orderId,
                     isExpanded: true,
                     style: TextStyle(
@@ -369,12 +491,12 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                           value: '${o['id']}',
                           child: Text(
                             '${(o['code'] ?? '').toString().isEmpty ? 'Sipariş' : o['code']} · '
-                            '${(o['order_date'] ?? '').toString().split('T').first}',
+                            '${dayText(o['order_date'])}',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],
-                    onChanged: _onOrder,
+                    onChanged: _pickOrder,
                   ),
                 ),
               ],
@@ -383,12 +505,20 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
           const SizedBox(height: 12),
           HanioSectionCard(
             label: 'Müşteriden alınan',
-            action: TextButton.icon(
-              key: const ValueKey('add-in'),
-              onPressed: () => _pick(out: false),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Ürün ekle'),
-            ),
+            action: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                key: const ValueKey('scan-in'),
+                tooltip: 'Barkod okut',
+                icon: const Icon(Icons.qr_code_scanner, size: 20),
+                onPressed: () => _scan(out: false),
+              ),
+              TextButton.icon(
+                key: const ValueKey('add-in'),
+                onPressed: () => _pick(out: false),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Ürün ekle'),
+              ),
+            ]),
             child: Column(children: [
               for (final l in _orderLines)
                 OrderItemLineCard(
@@ -409,12 +539,20 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
           const SizedBox(height: 12),
           HanioSectionCard(
             label: 'Müşteriye verilen',
-            action: TextButton.icon(
-              key: const ValueKey('add-out'),
-              onPressed: () => _pick(out: true),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Ürün ekle'),
-            ),
+            action: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                key: const ValueKey('scan-out'),
+                tooltip: 'Barkod okut',
+                icon: const Icon(Icons.qr_code_scanner, size: 20),
+                onPressed: () => _scan(out: true),
+              ),
+              TextButton.icon(
+                key: const ValueKey('add-out'),
+                onPressed: () => _pick(out: true),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Ürün ekle'),
+              ),
+            ]),
             child: Column(children: [
               for (final l in _outLines)
                 FreeLineCard(
@@ -471,7 +609,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                     controller: _noteC,
                     maxLines: 2,
                     decoration: const InputDecoration(
-                        hintText: 'Opsiyonel', isDense: true)),
+                        hintText: 'İsteğe bağlı', isDense: true)),
               ),
             ]),
           ),
@@ -536,8 +674,12 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                         color: net > 0 ? p.accentInk : p.primaryInk)),
               ]),
         ),
-        OutlinedButton(
-            onPressed: () => context.goReturns(), child: const Text('İptal')),
+        // leave() guard'i bulsun diye guard'in altindaki context.
+        Builder(
+            builder: (ctx) => OutlinedButton(
+                onPressed: () =>
+                    UnsavedChangesGuard.leave(ctx, fallback: context.goReturns),
+                child: const Text('Vazgeç'))),
         const SizedBox(width: 8),
         FilledButton(
           key: const ValueKey('save-exchange'),

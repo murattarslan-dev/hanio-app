@@ -242,7 +242,7 @@ void main() {
 
       expect(find.text('+12'), findsOneWidget);
       expect(find.text('-4'), findsOneWidget);
-      expect(find.text('Giriş · 3 Eki 2026'), findsOneWidget);
+      expect(find.text('Giriş · 03.10.2026'), findsOneWidget);
       await tester.tap(find.text('Tümü'));
       expect(seeAll, 1);
     });

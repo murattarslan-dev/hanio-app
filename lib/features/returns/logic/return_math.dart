@@ -4,6 +4,8 @@ library;
 
 import 'dart:math' as math;
 
+import '../../../core/utils/barcode.dart';
+
 double round2(double v) => (v * 100).roundToDouble() / 100;
 
 /// KDV haric birim fiyat x miktar + KDV.
@@ -115,3 +117,24 @@ const settleMethodLabels = {
   'eft': 'Havale/EFT',
   'credit_card': 'Kart'
 };
+
+/// Okutulan koddan seri/lot degeri: GS1 ise (21) seri ya da (10) parti,
+/// degilse kodun kendisi.
+String scannedTrackingValue(String code, String tracking) {
+  final g = parseGs1(code);
+  final v = tracking == 'serial' ? g?.serial : g?.lot;
+  return (v ?? code).trim();
+}
+
+/// Okutulan seri numarasini virgullu listeye ekler. Ayni seri zaten varsa
+/// metin degismez ve hata mesaji doner.
+({String text, String? error}) appendSerial(String text, String serial) {
+  final s = serial.trim();
+  if (s.isEmpty) return (text: text, error: 'Kodda seri no yok');
+  final list = [
+    for (final x in text.split(RegExp(r'[,;\s]+')))
+      if (x.isNotEmpty) x
+  ];
+  if (list.contains(s)) return (text: text, error: 'Seri no zaten ekli: $s');
+  return (text: [...list, s].join(', '), error: null);
+}

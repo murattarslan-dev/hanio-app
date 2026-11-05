@@ -62,12 +62,16 @@ class _Body extends StatelessWidget {
             child: Center(child: CircularProgressIndicator())));
       } else if (s.status == ReturnListStatus.error) {
         children.add(HanioError(message: s.error, onRetry: cubit.load));
+      } else if (s.items.isEmpty && s.filter.isNotEmpty) {
+        children.add(HanioNoResults(onClear: () => cubit.setFilter('')));
       } else if (s.items.isEmpty) {
-        children.add(const HanioEmptyState(
+        children.add(HanioEmptyState(
           icon: Icons.assignment_return_outlined,
           title: 'Henüz iade ya da değişim yok',
           subtitle:
               'Müşteriden geri alınan ürünler stoğa, ciroya ve cariye otomatik işlenir.',
+          action: HanioButton('İade oluştur',
+              icon: Icons.add, onPressed: () => context.goNewReturn()),
         ));
       } else {
         for (final m in s.items) {
@@ -95,7 +99,7 @@ class _Body extends StatelessWidget {
     final items = (m['items'] as List?) ?? const [];
     final inQty = items.where((e) => e['direction'] != 'out').length;
     final outQty = items.length - inQty;
-    final date = (m['return_date'] ?? '').toString().split('T').first;
+    final date = dayText(m['return_date']);
     final purchase = m['direction'] == 'purchase';
     final cancelled = m['status'] == 'cancelled';
     final name = '${m['customer_name'] ?? ''}'.isNotEmpty

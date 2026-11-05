@@ -79,6 +79,12 @@ String? validateReceiptLine(ReceiptLine l) {
   return null;
 }
 
+/// Okutma reddedildiginde (ayni seri ikinci kez) mesajin oneki.
+const receiptScanDuplicate = 'Seri no zaten ekli: ';
+
+/// [applyReceiptScan] mesaji bir hata mi (satira bir sey islenmedi)?
+bool isReceiptScanError(String msg) => msg.startsWith(receiptScanDuplicate);
+
 /// Okutulan GS1 kodunu (GTIN eslesmesi cagiran tarafindan yapilir) urunun
 /// satirina isler: satir yoksa eklenir; seri modunda seri no eklenir ve
 /// miktar seri sayisina cikar; lot modunda ayni lot +1, yeni lot yeni satir.
@@ -100,7 +106,7 @@ String applyReceiptScan(
         break;
       }
       if (line.lots.any((x) => x.serialNo == s)) {
-        return 'Seri no zaten ekli: $s';
+        return '$receiptScanDuplicate$s';
       }
       line.lots.add(ReceiptLot(
           serialNo: s,

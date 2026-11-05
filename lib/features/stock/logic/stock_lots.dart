@@ -118,3 +118,21 @@ const stockReasonLabels = {
   'skt': 'SKT geçti',
   'diger': 'Diğer',
 };
+
+/// Stok hareketi turu etiketleri (hareket listesi ve depo detayi ayni metni
+/// kullanir).
+const stockMoveTypeLabels = {
+  'in': 'Giriş',
+  'out': 'Çıkış',
+  'transfer': 'Transfer',
+  'adjustment': 'Düzeltme',
+};
+
+/// Hareketin gosterilecek tur etiketi: sayimdan gelen duzeltme "Sayım" olur.
+String stockMoveLabel(Map<String, dynamic> m) {
+  final type = '${m['type'] ?? ''}';
+  if (type == 'adjustment' && '${m['ref_type'] ?? ''}' == 'count') {
+    return 'Sayım';
+  }
+  return stockMoveTypeLabels[type] ?? type;
+}

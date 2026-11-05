@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../partners/partners_module.dart';
@@ -32,33 +34,33 @@ class ReceiptDetailPage extends StatelessWidget {
                 message: s.error,
                 onRetry: context.read<ReceiptDetailCubit>().load);
           }
-          return _content(context, s);
+          final code = '${(s.data!['receipt'] as Map?)?['code'] ?? ''}';
+          return ShellTitle(
+            title: code.isEmpty ? null : code,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                final err = await context.read<ReceiptDetailCubit>().refresh();
+                if (err != null && context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(err)));
+                }
+              },
+              child: _content(context, s),
+            ),
+          );
         }),
       ),
     );
   }
 
   Future<void> _cancel(BuildContext context) async {
-    final p = context.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Giriş iptal edilsin mi?'),
-        content: const Text(
+    final ok = await confirmAction(context,
+        title: 'Giriş iptal edilsin mi?',
+        message:
             'Tüm satırlar aynı parti ve seri numaralarıyla depodan geri çıkarılır. '
-            'Bu partilerden çıkış yapıldıysa iptal edilemez.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: p.danger),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('İptal et')),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
+            'Bu partilerden çıkış yapıldıysa iptal edilemez. Bu işlem geri alınamaz.',
+        confirmLabel: 'Girişi iptal et');
+    if (!ok || !context.mounted) return;
     final err = await context.read<ReceiptDetailCubit>().cancel();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -113,7 +115,7 @@ class ReceiptDetailPage extends StatelessWidget {
               decoration: BoxDecoration(
                   color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                  'Bu belge ${dayLabel(parseDay(r['cancelled_at']))} tarihinde iptal edildi; '
+                  'Bu belge ${dayText(r['cancelled_at'])} tarihinde iptal edildi; '
                   'satırlar aynı partilerle depodan geri çıkarıldı.',
                   style: TextStyle(
                       fontSize: 12.5,
@@ -140,7 +142,8 @@ class ReceiptDetailPage extends StatelessWidget {
               _row(p, 'İrsaliye / fatura no', '${r['document_no'] ?? '—'}'),
               _row(p, 'Giriş tarihi', dayLabel(parseDay(r['received_at']))),
               _row(p, 'Toplam miktar', qty(r['total_quantity'])),
-              if (cost > 0) _row(p, 'Toplam maliyet', money(cost)),
+              if (cost > 0)
+                _row(p, 'Toplam maliyet', money(cost, currency: 'TRY')),
               if ('${r['note'] ?? ''}'.isNotEmpty)
                 _row(p, 'Not', '${r['note']}'),
             ]),
@@ -160,7 +163,12 @@ class ReceiptDetailPage extends StatelessWidget {
                     foregroundColor: p.danger,
                     side: BorderSide(color: p.danger)),
                 onPressed: s.busy ? null : () => _cancel(context),
-                icon: const Icon(Icons.undo),
+                icon: s.busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.undo),
                 label: const Text('Girişi iptal et'),
               ),
             ),

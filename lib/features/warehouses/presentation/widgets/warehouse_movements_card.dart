@@ -3,33 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../stock/stock_module.dart' show stockMoveLabel;
 
-const _labels = {
-  'in': 'Giriş',
-  'out': 'Çıkış',
-  'transfer': 'Transfer',
-  'adjustment': 'Sayım'
-};
 const _icons = {
   'in': Icons.south_west,
   'out': Icons.north_east,
   'transfer': Icons.swap_horiz,
   'adjustment': Icons.tune,
 };
-const _months = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
 
 /// Hareketin bu depodaki yonu: +giris, -cikis, = sayim.
 /// Transferde kaynak depo icin cikis, hedef depo icin giris sayilir.
@@ -103,12 +84,9 @@ class WarehouseMovementsCard extends StatelessWidget {
       '-' => (p.accentBg, p.accentInk),
       _ => (p.surfaceAlt, p.ink2),
     };
-    final at =
-        DateTime.tryParse('${m['occurred_at'] ?? m['created_at']}')?.toLocal();
-    final when =
-        at == null ? '' : '${at.day} ${_months[at.month - 1]} ${at.year}';
+    final when = dayText(m['occurred_at'] ?? m['created_at']);
     final note = (m['note'] ?? '').toString();
-    final sub = [_labels[type] ?? type, when, if (note.isNotEmpty) note]
+    final sub = [stockMoveLabel(m), when, if (note.isNotEmpty) note]
         .where((e) => e.isNotEmpty)
         .join(' · ');
 

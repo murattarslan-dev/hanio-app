@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../orders/orders_module.dart';
@@ -33,7 +35,20 @@ class ReturnDetailPage extends StatelessWidget {
                 message: s.error,
                 onRetry: context.read<ReturnDetailCubit>().load);
           }
-          return _content(context, s);
+          final code = '${s.item!['code'] ?? ''}';
+          return ShellTitle(
+            title: code.isEmpty ? null : code,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                final err = await context.read<ReturnDetailCubit>().refresh();
+                if (err != null && context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(err)));
+                }
+              },
+              child: _content(context, s),
+            ),
+          );
         }),
       ),
     );
@@ -85,10 +100,9 @@ class ReturnDetailPage extends StatelessWidget {
                               color: p.onSurface)),
                       const SizedBox(height: 2),
                       Text(
-                        [
-                          s.customerName,
-                          (r['return_date'] ?? '').toString().split('T').first
-                        ].where((e) => e.isNotEmpty).join(' · '),
+                        [s.customerName, dayText(r['return_date'])]
+                            .where((e) => e.isNotEmpty)
+                            .join(' · '),
                         style: TextStyle(fontSize: 12.5, color: p.ink3),
                       ),
                     ]),
@@ -107,7 +121,7 @@ class ReturnDetailPage extends StatelessWidget {
               decoration: BoxDecoration(
                   color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                'Bu kayıt ${(r['cancelled_at'] ?? '').toString().split('T').first} tarihinde iptal edildi. '
+                'Bu kayıt ${dayText(r['cancelled_at'])} tarihinde iptal edildi. '
                 'Stok, cari, sipariş ve kasa etkileri ters kayıtla geri alındı.'
                 '${'${r['cancel_reason'] ?? ''}'.isNotEmpty ? ' Neden: ${r['cancel_reason']}' : ''}',
                 style: TextStyle(
@@ -217,7 +231,12 @@ class ReturnDetailPage extends StatelessWidget {
                 side: BorderSide(color: p.danger),
                 minimumSize: const Size.fromHeight(46),
               ),
-              icon: const Icon(Icons.undo, size: 18),
+              icon: s.busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.undo, size: 18),
               label: Text(s.busy ? 'İptal ediliyor…' : 'Bu kaydı iptal et'),
             ),
         ]),
@@ -226,10 +245,14 @@ class ReturnDetailPage extends StatelessWidget {
   }
 
   Future<void> _cancel(BuildContext context) async {
-    // null = vazgecildi; aksi halde (bos olabilen) iptal nedeni.
-    final reason = await showDialog<String>(
-        context: context, builder: (_) => const _CancelDialog());
-    if (reason == null || !context.mounted) return;
+    var reason = '';
+    final ok = await confirmAction(
+      context,
+      title: 'Kayıt iptal edilsin mi?',
+      confirmLabel: 'İptal et',
+      content: _CancelReason(onChanged: (v) => reason = v.trim()),
+    );
+    if (!ok || !context.mounted) return;
     final err = await context.read<ReturnDetailCubit>().cancel(reason);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -270,53 +293,47 @@ class ReturnDetailPage extends StatelessWidget {
   }
 }
 
-class _CancelDialog extends StatefulWidget {
-  const _CancelDialog();
+/// Iptal onayinin icerigi: sonuc metni + istege bagli neden alani.
+class _CancelReason extends StatefulWidget {
+  const _CancelReason({required this.onChanged});
+  final ValueChanged<String> onChanged;
 
   @override
-  State<_CancelDialog> createState() => _CancelDialogState();
+  State<_CancelReason> createState() => _CancelReasonState();
 }
 
-class _CancelDialogState extends State<_CancelDialog> {
-  final _reasonC = TextEditingController();
+class _CancelReasonState extends State<_CancelReason> {
+  final _c = TextEditingController();
 
   @override
   void dispose() {
-    _reasonC.dispose();
+    _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Kayıt iptal edilsin mi?'),
-      content: SizedBox(
-        width: 360,
-        child: SingleChildScrollView(
-          child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                    'Stok, cari, sipariş borcu ve kasa hareketleri ters kayıtla geri alınır. Bu işlem geri alınamaz.'),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('cancel-reason'),
-                  controller: _reasonC,
-                  decoration: const InputDecoration(
-                      hintText: 'İptal nedeni (opsiyonel)', isDense: true),
-                ),
-              ]),
-        ),
+    final p = context.palette;
+    return SizedBox(
+      width: 360,
+      child: SingleChildScrollView(
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  'Stok, cari, sipariş borcu ve kasa hareketleri ters kayıtla geri alınır. Bu işlem geri alınamaz.',
+                  style: TextStyle(color: p.ink2, height: 1.4)),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('cancel-reason'),
+                controller: _c,
+                onChanged: widget.onChanged,
+                decoration: const InputDecoration(
+                    hintText: 'İptal nedeni (isteğe bağlı)', isDense: true),
+              ),
+            ]),
       ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç')),
-        FilledButton(
-            onPressed: () => Navigator.pop(context, _reasonC.text.trim()),
-            child: const Text('İptal et')),
-      ],
     );
   }
 }

@@ -18,13 +18,24 @@ class StockRepository {
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<Map<String, String>> productNames() async {
-    final resp = await _dio.get('/products', queryParameters: {'limit': 200});
-    final data = (resp.data['data'] as List?) ?? const [];
-    return {
-      for (final e in data)
-        (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
-    };
+  /// Urun id -> ad. [need] verilirse istenen tum id'ler bulunana ya da liste
+  /// bitene kadar sayfa sayfa okunur (API sayfa basina en fazla 100 dondurur;
+  /// en fazla [maxPages] sayfa).
+  Future<Map<String, String>> productNames(
+      {Set<String>? need, int maxPages = 20}) async {
+    final out = <String, String>{};
+    for (var page = 1; page <= maxPages; page++) {
+      final resp = await _dio
+          .get('/products', queryParameters: {'limit': 100, 'page': page});
+      final data = (resp.data['data'] as List?) ?? const [];
+      for (final e in data) {
+        out[(e['id'] ?? '').toString()] = (e['name'] ?? '').toString();
+      }
+      final total = (resp.data['meta']?['total'] as num?)?.toInt() ?? 0;
+      if (data.length < 100 || out.length >= total) break;
+      if (need == null || need.every(out.containsKey)) break;
+    }
+    return out;
   }
 
   Future<Map<String, String>> warehouseNames({bool activeOnly = false}) async {

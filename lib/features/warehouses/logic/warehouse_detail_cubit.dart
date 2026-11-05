@@ -48,8 +48,13 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
   final WarehouseRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const WarehouseDetailState(status: WarehouseDetailStatus.loading));
+  /// [silent]: veri varken (aksiyon sonrasi / sayfaya donunce) spinner'a
+  /// cevirmeden yeniler; hata olursa mevcut veri korunur.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == WarehouseDetailStatus.loaded;
+    if (!keep) {
+      emit(const WarehouseDetailState(status: WarehouseDetailStatus.loading));
+    }
     try {
       final warehouse = await _repo.detail(id);
       final stocks = await _repo.stocks(id);
@@ -79,6 +84,7 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
         },
       ));
     } catch (e) {
+      if (keep) return;
       emit(WarehouseDetailState(
           status: WarehouseDetailStatus.error, error: apiErrorMessage(e)));
     }
@@ -92,7 +98,7 @@ class WarehouseDetailCubit extends Cubit<WarehouseDetailState> {
       } else {
         await _repo.deactivate(id);
       }
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

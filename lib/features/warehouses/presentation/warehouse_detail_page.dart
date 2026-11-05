@@ -5,7 +5,9 @@ import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -14,7 +16,6 @@ import '../../stock/stock_module.dart';
 import '../data/warehouse_repository.dart';
 import '../logic/warehouse_detail_cubit.dart';
 import '../logic/warehouse_report_cubit.dart';
-import '../warehouses_module.dart';
 import 'warehouses_list_page.dart' show warehouseTypeLabels, warehouseIcon;
 import 'widgets/stock_op_dialog.dart';
 import 'widgets/stock_report_card.dart';
@@ -34,7 +35,7 @@ class WarehouseDetailPage extends StatelessWidget {
       ],
       child: RouteReloadListener(
         onReappear: (ctx) {
-          ctx.read<WarehouseDetailCubit>().load();
+          ctx.read<WarehouseDetailCubit>().load(silent: true);
           ctx.read<WarehouseReportCubit>().load();
         },
         child: _DetailView(id: id),
@@ -43,9 +44,19 @@ class WarehouseDetailPage extends StatelessWidget {
   }
 }
 
-class _DetailView extends StatelessWidget {
+class _DetailView extends StatefulWidget {
   const _DetailView({required this.id});
   final String id;
+
+  @override
+  State<_DetailView> createState() => _DetailViewState();
+}
+
+class _DetailViewState extends State<_DetailView> {
+  String get id => widget.id;
+
+  /// Pasife alma / aktif etme ya da sayim acma suruyor.
+  bool _busy = false;
 
   Future<void> _edit(BuildContext context, Map<String, dynamic> w) async {
     final cfg = moduleByKey('warehouses')!;
@@ -58,36 +69,29 @@ class _DetailView extends StatelessWidget {
         return apiErrorMessage(e);
       }
     });
-    if (context.mounted) context.read<WarehouseDetailCubit>().load();
+    if (context.mounted) {
+      context.read<WarehouseDetailCubit>().load(silent: true);
+    }
   }
 
   /// Depo silinmez: pasife alinir (stok ve hareket gecmisi korunur) ya da
   /// yeniden aktif edilir. Stogu olan depo pasife alinamaz (API reddeder).
   Future<void> _toggleActive(BuildContext context, bool active) async {
-    final p = context.palette;
+    if (_busy) return;
     if (active) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Depo pasife alınsın mı?'),
-          content: const Text(
-              'Pasif depoya giriş, çıkış, transfer ve sayım yapılamaz; seçim listelerinde görünmez. '
-              'Stok ve hareket geçmişi korunur, istediğiniz zaman yeniden aktif edebilirsiniz.'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Vazgeç')),
-            FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: p.danger),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Pasife al')),
-          ],
-        ),
-      );
-      if (ok != true || !context.mounted) return;
+      final ok = await confirmAction(context,
+          title: 'Depo pasife alınsın mı?',
+          message:
+              'Pasif depoya giriş, çıkış, transfer ve sayım yapılamaz; teslimat, iade ve '
+              'transfer seçicilerinde görünmez. Stok ve hareket geçmişi korunur, '
+              'istediğiniz zaman yeniden aktif edebilirsiniz. Stoğu olan depo pasife alınamaz.',
+          confirmLabel: 'Pasife al');
+      if (!ok || !context.mounted) return;
     }
+    setState(() => _busy = true);
     final err = await context.read<WarehouseDetailCubit>().setActive(!active);
     if (!context.mounted) return;
+    setState(() => _busy = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
             err ?? (active ? 'Depo pasife alındı' : 'Depo yeniden aktif'))));
@@ -97,16 +101,22 @@ class _DetailView extends StatelessWidget {
       {String type = 'out'}) async {
     final ok = await showDialog<bool>(
         context: context,
-        builder: (_) =>
-            StockOpDialog(warehouseId: id, names: names, initialType: type));
+        barrierDismissible: false,
+        builder: (_) => StockOpDialog(
+            warehouseId: id,
+            names: names,
+            stocks: context.read<WarehouseDetailCubit>().state.stocks,
+            initialType: type));
     if (ok == true && context.mounted) {
-      context.read<WarehouseDetailCubit>().load();
+      context.read<WarehouseDetailCubit>().load(silent: true);
       context.read<WarehouseReportCubit>().load();
     }
   }
 
   /// Yeni sayim acar (depoda acik sayim varsa API reddeder) ve sayim ekranina gider.
   Future<void> _count(BuildContext context) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
       final countId = await WarehouseRepository().createCount(id);
       if (!context.mounted) return;
@@ -115,6 +125,8 @@ class _DetailView extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -130,49 +142,48 @@ class _DetailView extends StatelessWidget {
                     icon: const Icon(Icons.receipt_long_outlined),
                     onPressed: () => context.goStockMovements(warehouseId: id)),
                 IconButton(
+                    tooltip: 'Düzenle',
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(context, state.warehouse)),
                 IconButton(
                     tooltip: state.active ? 'Pasife al' : 'Aktif et',
-                    icon: Icon(state.active
-                        ? Icons.archive_outlined
-                        : Icons.unarchive_outlined),
-                    onPressed: () => _toggleActive(context, state.active)),
+                    icon: _busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : Icon(state.active
+                            ? Icons.archive_outlined
+                            : Icons.unarchive_outlined),
+                    onPressed: _busy
+                        ? null
+                        : () => _toggleActive(context, state.active)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
           WarehouseDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
-          WarehouseDetailStatus.error =>
-            Center(child: Text(state.error ?? 'Hata')),
-          WarehouseDetailStatus.loaded => _content(context, state),
+          WarehouseDetailStatus.error => HanioError(
+              message: state.error,
+              onRetry: context.read<WarehouseDetailCubit>().load),
+          WarehouseDetailStatus.loaded => RefreshIndicator(
+              onRefresh: () async {
+                await Future.wait([
+                  context.read<WarehouseDetailCubit>().load(silent: true),
+                  context.read<WarehouseReportCubit>().load(),
+                ]);
+              },
+              child: _content(context, state)),
         };
-        if (isWide(context)) {
-          final p = context.palette;
-          return Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(bottom: BorderSide(color: p.line))),
-              child: Row(children: [
-                IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.goWarehouses()),
-                const SizedBox(width: 6),
-                Text('Depo', style: Theme.of(context).textTheme.titleLarge),
-                const Spacer(),
-                ...actions,
-              ]),
-            ),
-            Expanded(child: body),
-          ]);
-        }
-        return Scaffold(
-          body: Column(children: [
-            PageActionBar(actions: actions),
-            Expanded(child: body)
-          ]),
+        final name = '${state.warehouse['name'] ?? ''}';
+        return ShellTitle(
+          title: loaded && name.isNotEmpty ? name : null,
+          child: Scaffold(
+            body: Column(children: [
+              PageActionBar(actions: actions),
+              Expanded(child: body)
+            ]),
+          ),
         );
       },
     );
@@ -227,6 +238,7 @@ class _DetailView extends StatelessWidget {
 
     if (wide) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
         children: [
           Center(
@@ -275,6 +287,7 @@ class _DetailView extends StatelessWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
       children: [
         head,
@@ -379,7 +392,7 @@ class _DetailView extends StatelessWidget {
                 style: TextStyle(fontSize: 13.5, color: p.ink2)),
           ),
           TextButton(
-              onPressed: () => _toggleActive(context, false),
+              onPressed: _busy ? null : () => _toggleActive(context, false),
               child: const Text('Aktif et')),
         ]),
       );
@@ -433,6 +446,7 @@ class _DetailView extends StatelessWidget {
               icon: Icons.fact_check_outlined,
               label: 'Sayım',
               primary: false,
+              busy: _busy,
               onTap: () => _count(context),
             ),
           ),
@@ -446,7 +460,7 @@ class _DetailView extends StatelessWidget {
           ),
           const Spacer(),
           TextButton.icon(
-            onPressed: () => context.goStockReceipts(),
+            onPressed: () => context.goStockReceipts(warehouseId: id),
             icon: const Icon(Icons.receipt_long_outlined, size: 18),
             label: const Text('Giriş belgeleri'),
           ),
@@ -459,6 +473,7 @@ class _DetailView extends StatelessWidget {
       {required IconData icon,
       required String label,
       required bool primary,
+      bool busy = false,
       required VoidCallback onTap}) {
     final p = context.palette;
     return Material(
@@ -466,7 +481,7 @@ class _DetailView extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        onTap: busy ? null : onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: primary
@@ -475,13 +490,21 @@ class _DetailView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: p.accent)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 16, color: primary ? Colors.white : p.accentInk),
+            if (busy)
+              SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: primary ? p.onPrimary : p.accentInk))
+            else
+              Icon(icon, size: 16, color: primary ? p.onPrimary : p.accentInk),
             const SizedBox(width: 8),
             Text(label,
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: primary ? Colors.white : p.accentInk)),
+                    color: primary ? p.onPrimary : p.accentInk)),
           ]),
         ),
       ),

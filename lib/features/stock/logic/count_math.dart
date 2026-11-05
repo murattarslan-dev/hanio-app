@@ -1,3 +1,5 @@
+import '../../../core/utils/barcode.dart';
+
 /// Sayim satiri farki (sayilan - beklenen); sayilmadiysa null.
 double? countDiff(Map<String, dynamic> line) {
   final c = line['counted'];
@@ -30,3 +32,33 @@ bool countLineMatches(Map<String, dynamic> l, String q) {
   return [l['product_name'], l['product_sku'], l['barcode'], l['lot_no']]
       .any((v) => '${v ?? ''}'.toLowerCase().contains(t));
 }
+
+/// Farki olup nedeni secilmemis satirlar (tamamlarken API bunlari "sayim
+/// farki" olarak isler; kullaniciya once gosterilir).
+List<Map<String, dynamic>> countLinesMissingReason(
+        List<Map<String, dynamic>> lines) =>
+    [
+      for (final l in lines)
+        if ((countDiff(l) ?? 0) != 0 && '${l['reason'] ?? ''}'.trim().isEmpty) l
+    ];
+
+/// Okutulan kodun sayimdaki aday satirlari. Urun barkodu (GS1 ise GTIN)
+/// eslesmeli; kodda parti varsa yalniz o partinin satiri, yoksa urunun tum
+/// satirlari doner. Bos liste: sayimda yok (yeni satir eklenmeli).
+List<Map<String, dynamic>> countScanTargets(
+    List<Map<String, dynamic>> lines, String code) {
+  final product = [
+    for (final l in lines)
+      if (sameBarcode(l['barcode'], code)) l
+  ];
+  final lot = parseGs1(code)?.lot?.trim() ?? '';
+  if (lot.isEmpty) return product;
+  return [
+    for (final l in product)
+      if ('${l['lot_no'] ?? ''}'.trim() == lot) l
+  ];
+}
+
+/// Okutmada satirin yeni sayilan miktari (+1).
+double countScanIncrement(Map<String, dynamic> line) =>
+    ((line['counted'] as num?)?.toDouble() ?? 0) + 1;

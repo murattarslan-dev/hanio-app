@@ -7,6 +7,7 @@ import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../../stock/stock_module.dart';
@@ -64,48 +65,37 @@ Future<void> _openCreate(BuildContext context) async {
 class _FilterBar extends StatelessWidget {
   const _FilterBar();
   static const _filters = [
-    ('', 'Tümü'),
-    ('main', 'Merkez'),
-    ('vehicle', 'Araç'),
-    ('store', 'Mağaza')
+    HanioFilter('', 'Tümü'),
+    HanioFilter('main', 'Merkez'),
+    HanioFilter('vehicle', 'Araç'),
+    HanioFilter('store', 'Mağaza'),
+    HanioFilter(inactiveFilter, 'Pasif'),
   ];
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final current = context.select((WarehouseListCubit c) => c.state.filter);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      child: Row(children: [
-        for (final f in _filters)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => context.read<WarehouseListCubit>().setFilter(f.$1),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: current == f.$1 ? p.primary : p.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border:
-                      Border.all(color: current == f.$1 ? p.primary : p.line2),
-                ),
-                child: Text(
-                  f.$2,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: current == f.$1 ? p.onPrimary : p.ink2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
+      child: HanioFilterChips(
+        filters: _filters,
+        selected: current,
+        onSelect: context.read<WarehouseListCubit>().setFilter,
+      ),
     );
   }
 }
+
+/// Liste bos: filtre aktifse "sonuc yok", degilse "Depo ekle" cagrisi.
+Widget _empty(BuildContext context, String filter) => filter.isNotEmpty
+    ? HanioNoResults(
+        onClear: () => context.read<WarehouseListCubit>().setFilter(''))
+    : HanioEmptyState(
+        icon: Icons.warehouse_outlined,
+        title: 'Henüz depo yok',
+        subtitle: 'Stok girişi, sayım ve teslimat için en az bir depo gerekir.',
+        action: HanioButton('Depo ekle',
+            icon: Icons.add, onPressed: () => _openCreate(context)),
+      );
 
 // DESKTOP
 class _WebView extends StatelessWidget {
@@ -190,8 +180,13 @@ class _Table extends StatelessWidget {
               Expanded(
                 child: state.items.isEmpty
                     ? Center(
-                        child:
-                            Text('Depo yok', style: TextStyle(color: p.ink3)))
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 480),
+                              child: _empty(context, state.filter)),
+                        ),
+                      )
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
@@ -283,7 +278,6 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<WarehouseListCubit, WarehouseListState>(
       builder: (context, state) {
         if (state.status == WarehouseListStatus.loading &&
@@ -293,17 +287,22 @@ class _Cards extends StatelessWidget {
         if (state.status == WarehouseListStatus.error) {
           return _errBox(context, state.error);
         }
-        if (state.items.isEmpty) {
-          return Center(
-              child: Text('Depo yok', style: TextStyle(color: p.ink3)));
-        }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-          children: [
-            for (final m in state.items) _card(context, m),
-            const SizedBox(height: 4),
-            const _Pager(),
-          ],
+        final cubit = context.read<WarehouseListCubit>();
+        return RefreshIndicator(
+          onRefresh: cubit.load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+            children: [
+              if (state.items.isEmpty)
+                _empty(context, state.filter)
+              else ...[
+                for (final m in state.items) _card(context, m),
+                const SizedBox(height: 4),
+                const _Pager(),
+              ],
+            ],
+          ),
         );
       },
     );
@@ -407,58 +406,22 @@ Widget _tag(String t, Color bg, Color fg) => Container(
               TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
     );
 
-Widget _errBox(BuildContext context, String? err) {
-  final p = context.palette;
-  return Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.error_outline, color: p.danger, size: 28),
-      const SizedBox(height: 8),
-      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
-      const SizedBox(height: 12),
-      FilledButton(
-          onPressed: () => context.read<WarehouseListCubit>().load(),
-          child: const Text('Tekrar dene')),
-    ]),
-  );
-}
+Widget _errBox(BuildContext context, String? err) => HanioError(
+    message: err, onRetry: () => context.read<WarehouseListCubit>().load());
 
 class _Pager extends StatelessWidget {
   const _Pager();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<WarehouseListCubit, WarehouseListState>(
-      builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
-        final cubit = context.read<WarehouseListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: on ? cb : null,
-            icon: Icon(ic, size: 20));
-        return Container(
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.line),
-            boxShadow: p.shadowSm,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(children: [
-            Text('$from–$to / ${s.total}',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
-            const Spacer(),
-            nav(Icons.chevron_left, s.page > 1,
-                () => cubit.setPage(s.page - 1)),
-            Text('${s.page} / ${s.totalPages}',
-                style:
-                    TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-            nav(Icons.chevron_right, s.page < s.totalPages,
-                () => cubit.setPage(s.page + 1)),
-          ]),
-        );
-      },
+      builder: (context, s) => HanioPager(
+        page: s.page,
+        pageSize: s.pageSize,
+        total: s.total,
+        inline: !isWide(context),
+        noun: 'depo',
+        onPage: context.read<WarehouseListCubit>().setPage,
+      ),
     );
   }
 }

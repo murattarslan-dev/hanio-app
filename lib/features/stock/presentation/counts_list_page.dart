@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../warehouses/warehouses_module.dart';
 import '../data/stock_repository.dart';
 import '../logic/stock_cubits.dart';
 import '../stock_module.dart';
@@ -28,41 +32,77 @@ class CountsListPage extends StatelessWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends StatefulWidget {
   const _Body({required this.repo});
   final StockRepository repo;
 
-  Future<void> _new(BuildContext context) async {
+  @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  bool _busy = false;
+
+  /// Depo secip yeni sayim acar. Depo listesi yuklenemezse hata + tekrar
+  /// dene; aktif depo yoksa "Depo ekle" onerilir.
+  Future<void> _new() async {
+    if (_busy) return;
     final cubit = context.read<CountListCubit>();
-    Map<String, String> wh = const {};
+    setState(() => _busy = true);
     try {
-      wh = await repo.warehouseNames(activeOnly: true);
-    } catch (_) {}
-    if (!context.mounted) return;
-    final picked = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Hangi depo sayılacak?'),
-        children: [
-          for (final e in wh.entries)
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, e.key),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(e.value),
-                )),
-        ],
-      ),
-    );
-    if (picked == null || !context.mounted) return;
-    final r = await cubit.create(picked);
-    if (!context.mounted) return;
-    if (r.error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(r.error!)));
-      return;
+      Map<String, String> wh;
+      try {
+        wh = await widget.repo.warehouseNames(activeOnly: true);
+      } catch (e) {
+        if (!mounted) return;
+        final retry = await confirmAction(context,
+            title: 'Depolar yüklenemedi',
+            message: apiErrorMessage(e),
+            confirmLabel: 'Tekrar dene',
+            destructive: false);
+        if (retry && mounted) {
+          setState(() => _busy = false);
+          return _new();
+        }
+        return;
+      }
+      if (!mounted) return;
+      if (wh.isEmpty) {
+        final add = await confirmAction(context,
+            title: 'Aktif depo yok',
+            message: 'Sayım başlatmak için önce bir depo ekleyin.',
+            confirmLabel: 'Depo ekle',
+            destructive: false);
+        if (add && mounted) context.goWarehouses();
+        return;
+      }
+      final picked = await showDialog<String>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text('Hangi depo sayılacak?'),
+          children: [
+            for (final e in wh.entries)
+              SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, e.key),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(e.value),
+                  )),
+          ],
+        ),
+      );
+      if (picked == null || !mounted) return;
+      final r = await cubit.create(picked);
+      if (!mounted) return;
+      if (r.error != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(r.error!)));
+        return;
+      }
+      context.goStockCountDetail(r.id!);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    context.goStockCountDetail(r.id!);
   }
 
   @override
@@ -73,7 +113,7 @@ class _Body extends StatelessWidget {
       final children = <Widget>[
         Wrap(spacing: 8, runSpacing: 8, children: [
           HanioButton('Yeni sayım',
-              icon: Icons.fact_check_outlined, onPressed: () => _new(context)),
+              icon: Icons.fact_check_outlined, loading: _busy, onPressed: _new),
         ]),
         HanioFilterChips(
           filters: const [
@@ -91,12 +131,16 @@ class _Body extends StatelessWidget {
             child: Center(child: CircularProgressIndicator())));
       } else if (s.error != null) {
         children.add(HanioError(message: s.error, onRetry: cubit.load));
+      } else if (s.items.isEmpty && s.filter.isNotEmpty) {
+        children.add(HanioNoResults(onClear: () => cubit.setFilter('')));
       } else if (s.items.isEmpty) {
-        children.add(const HanioEmptyState(
+        children.add(HanioEmptyState(
           icon: Icons.fact_check_outlined,
           title: 'Henüz sayım yok',
           subtitle:
               'Sayım, depodaki her ürünü ve partiyi beklenen miktarıyla listeler; farklar nedeniyle stoğa işlenir.',
+          action: HanioButton('Yeni sayım',
+              icon: Icons.add, loading: _busy, onPressed: _new),
         ));
       } else {
         for (final m in s.items) {
@@ -106,7 +150,7 @@ class _Body extends StatelessWidget {
             leading: const HanioAvatar('', icon: Icons.fact_check_outlined),
             title: Text('${m['warehouse_name'] ?? ''}'),
             subtitle: Text(
-                '${m['code'] ?? ''} · ${dayLabel(parseDay(m['completed_at'] ?? m['created_at']))}'),
+                '${m['code'] ?? ''} · ${dayText(m['completed_at'] ?? m['created_at'])}'),
             trailing: HanioChip(countStatusLabels[st] ?? st,
                 tone: switch (st) {
                   'draft' => HanioTone.amber,

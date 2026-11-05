@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/stock_repository.dart';
 import '../../logic/stock_lots.dart';
 import 'expiry_chip.dart';
@@ -52,13 +53,21 @@ class _LotsSheetState extends State<_LotsSheet> {
   @override
   void initState() {
     super.initState();
-    StockRepository()
-        .lots(warehouseId: widget.warehouseId, productId: widget.productId)
-        .then((d) {
-      if (mounted) setState(() => _data = d);
-    }).catchError((Object e) {
-      if (mounted) setState(() => _error = apiErrorMessage(e));
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _error = null;
+      _data = null;
     });
+    try {
+      final d = await StockRepository()
+          .lots(warehouseId: widget.warehouseId, productId: widget.productId);
+      if (mounted) setState(() => _data = d);
+    } catch (e) {
+      if (mounted) setState(() => _error = apiErrorMessage(e));
+    }
   }
 
   @override
@@ -67,7 +76,7 @@ class _LotsSheetState extends State<_LotsSheet> {
     final d = _data;
     Widget body;
     if (_error != null) {
-      body = Center(child: Text(_error!));
+      body = HanioError(message: _error, onRetry: _load);
     } else if (d == null) {
       body = const Center(child: CircularProgressIndicator());
     } else {

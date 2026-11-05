@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../data/return_repository.dart';
 import '../logic/return_math.dart';
 import '../returns_module.dart';
@@ -65,11 +67,36 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
   final _noteC = TextEditingController();
   final _settle = SettleState();
   bool _submitting = false;
+  bool _saved = false;
 
   @override
   void initState() {
     super.initState();
+    _noteC.addListener(_onNote);
     _load();
+  }
+
+  void _onNote() => setState(() {});
+
+  /// Satirlara miktar/seri girildi mi (yon/partner/siparis degisirse silinir).
+  bool get _hasEntries => _lines.any(
+      (l) => l.qtyC.text.trim().isNotEmpty || l.serialC.text.trim().isNotEmpty);
+
+  bool get _dirty =>
+      !_saved &&
+      (_hasEntries ||
+          _reason != null ||
+          _settle.enabled ||
+          _noteC.text.trim().isNotEmpty);
+
+  /// Girilen satirlar silinecekse once onay ister.
+  Future<bool> _confirmClearLines() async {
+    if (!_hasEntries) return true;
+    return confirmAction(context,
+        title: 'Girilen satırlar silinsin mi?',
+        message:
+            'Seçim değişince girdiğin iade miktarları ve seri/lot numaraları silinir.',
+        confirmLabel: 'Değiştir');
   }
 
   @override
@@ -115,10 +142,27 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
   bool get _purchase => _direction == 'purchase';
   String get _partnerLabel => _purchase ? 'Tedarikçi' : 'Müşteri';
 
-  void _setDirection(String d) {
+  Future<void> _setDirection(String d) async {
     if (d == _direction) return;
+    if (!await _confirmClearLines() || !mounted) return;
     setState(() => _direction = d);
     _onCustomer(null);
+  }
+
+  Future<void> _pickCustomer(String id, String name) async {
+    if (id == _customerId) return;
+    if (!await _confirmClearLines() || !mounted) return;
+    await _onCustomer(id, name: name);
+  }
+
+  Future<void> _pickOrder(String? id) async {
+    if (id == _orderId) return;
+    if (!await _confirmClearLines() || !mounted) {
+      // Dropdown eski secime donsun.
+      setState(() {});
+      return;
+    }
+    await _onOrder(id);
   }
 
   Future<void> _onCustomer(String? id,
@@ -258,6 +302,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     try {
       final r = await _repo.create(body);
       if (!mounted) return;
+      setState(() => _saved = true);
       _snack('${r['code'] ?? 'İade'} kaydedildi');
       context.goReturnDetail('${r['id']}');
     } catch (e) {
@@ -276,17 +321,20 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
     if (_loadError != null) {
       return Scaffold(body: HanioError(message: _loadError, onRetry: _retry));
     }
-    return Scaffold(
-      body: Column(children: [
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: _form(context)),
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Scaffold(
+        body: Column(children: [
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: _form(context)),
+            ),
           ),
-        ),
-        _footer(context),
-      ]),
+          _footer(context),
+        ]),
+      ),
     );
   }
 
@@ -332,7 +380,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                   search: (q) => _repo.searchPartners(
                       q: q, role: _purchase ? 'supplier' : 'customer'),
                   onPicked: (m) =>
-                      _onCustomer('${m['id']}', name: '${m['name'] ?? ''}'),
+                      _pickCustomer('${m['id']}', '${m['name'] ?? ''}'),
                 ),
               ),
               if (_customerId != null) ...[
@@ -351,7 +399,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                   HanioField(
                     label: 'Sipariş',
                     child: DropdownButtonFormField<String>(
-                      key: ValueKey('order-$_customerId'),
+                      key: ValueKey('order-$_customerId-$_orderId'),
                       initialValue: _orderId,
                       isExpanded: true,
                       style: TextStyle(
@@ -366,13 +414,13 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                             value: '${o['id']}',
                             child: Text(
                               '${(o['code'] ?? '').toString().isEmpty ? 'Sipariş' : o['code']} · '
-                              '${(o['order_date'] ?? '').toString().split('T').first} · '
+                              '${dayText(o['order_date'])} · '
                               '${money(o['grand_total'], currency: (o['currency'] ?? '').toString())}',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                       ],
-                      onChanged: (v) => _onOrder(v),
+                      onChanged: _pickOrder,
                     ),
                   ),
               ],
@@ -457,7 +505,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                           controller: _noteC,
                           maxLines: 2,
                           decoration: const InputDecoration(
-                              hintText: 'Opsiyonel', isDense: true)),
+                              hintText: 'İsteğe bağlı', isDense: true)),
                     ),
                   ]),
             ),
@@ -530,8 +578,12 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                         color: p.primaryInk)),
               ]),
         ),
-        OutlinedButton(
-            onPressed: () => context.goReturns(), child: const Text('İptal')),
+        // leave() guard'i bulsun diye guard'in altindaki context.
+        Builder(
+            builder: (ctx) => OutlinedButton(
+                onPressed: () =>
+                    UnsavedChangesGuard.leave(ctx, fallback: context.goReturns),
+                child: const Text('Vazgeç'))),
         const SizedBox(width: 8),
         FilledButton(
           key: const ValueKey('save-return'),

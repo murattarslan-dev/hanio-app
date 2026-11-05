@@ -10,20 +10,26 @@ import '../stock_module.dart';
 
 /// Stok giris belgeleri (SGF-0001). Ustte yeni giris, SKT ve sayim kisayollari.
 class ReceiptsListPage extends StatelessWidget {
-  const ReceiptsListPage({super.key, this.repository});
+  const ReceiptsListPage({super.key, this.warehouseId, this.repository});
+
+  /// Verilirse yalniz bu deponun giris belgeleri listelenir.
+  final String? warehouseId;
   final StockRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ReceiptListCubit(repository ?? StockRepository())..load(),
-      child: const Scaffold(body: _Body()),
+      create: (_) => ReceiptListCubit(repository ?? StockRepository(),
+          warehouseId: warehouseId)
+        ..load(),
+      child: Scaffold(body: _Body(warehouseId: warehouseId)),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body();
+  const _Body({this.warehouseId});
+  final String? warehouseId;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +39,8 @@ class _Body extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           HanioButton('Stok girişi',
               icon: Icons.move_to_inbox_outlined,
-              onPressed: () => context.goNewStockReceipt()),
+              onPressed: () =>
+                  context.goNewStockReceipt(warehouseId: warehouseId)),
           HanioButton('SKT yaklaşan',
               icon: Icons.event_busy_outlined,
               tone: HanioTone.neutral,
@@ -52,6 +59,21 @@ class _Body extends StatelessWidget {
           selected: s.filter,
           onSelect: cubit.setFilter,
         ),
+        if (warehouseId != null)
+          Row(children: [
+            Expanded(
+              child: Text(
+                  'Depo: ${s.items.isEmpty ? 'seçili depo' : (s.items.first['warehouse_name'] ?? 'seçili depo')}',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: context.palette.ink2)),
+            ),
+            TextButton.icon(
+                onPressed: () => context.goStockReceipts(),
+                icon: const Icon(Icons.close, size: 16),
+                label: const Text('Tüm depolar')),
+          ]),
       ];
       if (s.loading && s.items.isEmpty) {
         children.add(const Padding(
@@ -59,12 +81,18 @@ class _Body extends StatelessWidget {
             child: Center(child: CircularProgressIndicator())));
       } else if (s.error != null) {
         children.add(HanioError(message: s.error, onRetry: cubit.load));
+      } else if (s.items.isEmpty && s.filter.isNotEmpty) {
+        children.add(HanioNoResults(onClear: () => cubit.setFilter('')));
       } else if (s.items.isEmpty) {
-        children.add(const HanioEmptyState(
+        children.add(HanioEmptyState(
           icon: Icons.move_to_inbox_outlined,
           title: 'Henüz giriş belgesi yok',
           subtitle:
               'Tedarikçiden gelen malı irsaliye numarası, parti ve SKT ile tek belgede depoya alın.',
+          action: HanioButton('Stok girişi',
+              icon: Icons.add,
+              onPressed: () =>
+                  context.goNewStockReceipt(warehouseId: warehouseId)),
         ));
       } else {
         for (final m in s.items) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/barcode_scanner.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../logic/return_math.dart';
 
@@ -123,19 +124,46 @@ Widget numInput(TextEditingController c,
       onChanged: (_) => onChanged?.call(),
     );
 
-/// Seri/lot alani (yalniz takipli urunde).
+/// Seri/lot alani (yalniz takipli urunde). Barkod dugmesi: seri takipte
+/// surekli okutma her seriyi listeye ekler; lotta tek okutma parti no yazar.
 Widget serialInput(
     BuildContext context, String tracking, TextEditingController c,
-    {required bool required, Key? key}) {
-  final label = tracking == 'serial' ? 'Seri no' : 'Lot no';
-  final hint =
-      tracking == 'serial' ? 'Virgülle ayırın: SN1, SN2' : 'Parti numarası';
+    {required bool required, Key? key, VoidCallback? onChanged}) {
+  final serial = tracking == 'serial';
+  final label = serial ? 'Seri no' : 'Lot no';
+  final hint = serial ? 'Virgülle ayırın ya da okutun' : 'Parti numarası';
+
+  Future<void> scan() async {
+    if (serial) {
+      await showContinuousScanner(context, title: 'Seri no okut',
+          onCode: (code) async {
+        final r = appendSerial(c.text, scannedTrackingValue(code, 'serial'));
+        if (r.error != null) return r.error;
+        c.text = r.text;
+        onChanged?.call();
+        return null;
+      });
+    } else {
+      final code = await showBarcodeScanner(context);
+      if (code == null || code.trim().isEmpty) return;
+      c.text = scannedTrackingValue(code, 'lot');
+      onChanged?.call();
+    }
+  }
+
   return HanioField(
-    label: required ? '$label (zorunlu)' : '$label (opsiyonel)',
+    label: required ? '$label (zorunlu)' : '$label (isteğe bağlı)',
     child: TextField(
         key: key,
         controller: c,
-        decoration: InputDecoration(hintText: hint, isDense: true)),
+        onChanged: (_) => onChanged?.call(),
+        decoration: InputDecoration(
+            hintText: hint,
+            isDense: true,
+            suffixIcon: IconButton(
+                tooltip: serial ? 'Seri no okut' : 'Lot no okut',
+                icon: const Icon(Icons.qr_code_scanner, size: 20),
+                onPressed: scan))),
   );
 }
 
@@ -235,7 +263,8 @@ class OrderItemLineCard extends StatelessWidget {
           ],
           if (line.tracking != 'none') ...[
             const SizedBox(height: 10),
-            serialInput(context, line.tracking, line.serialC, required: false),
+            serialInput(context, line.tracking, line.serialC,
+                required: false, onChanged: onChanged),
           ],
           const SizedBox(height: 8),
           Align(
@@ -319,7 +348,8 @@ class FreeLineCard extends StatelessWidget {
         ]),
         if (line.tracking != 'none') ...[
           const SizedBox(height: 10),
-          serialInput(context, line.tracking, line.serialC, required: line.out),
+          serialInput(context, line.tracking, line.serialC,
+              required: line.out, onChanged: onChanged),
         ],
         const SizedBox(height: 8),
         Align(
@@ -381,29 +411,38 @@ Widget choiceSegment(BuildContext context, IconData icon, String label,
     bool selected, VoidCallback onTap,
     {Key? key}) {
   final p = context.palette;
-  return GestureDetector(
-    key: key,
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: selected ? p.primary : p.surface,
+  return Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: selected ? p.primary : p.line2),
-      ),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 16, color: selected ? p.onPrimary : p.ink2),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? p.onPrimary : p.ink2)),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? p.primary : p.surface,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: selected ? p.primary : p.line2),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 16, color: selected ? p.onPrimary : p.ink2),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? p.onPrimary : p.ink2)),
+            ),
+          ]),
         ),
-      ]),
+      ),
     ),
   );
 }
@@ -412,20 +451,28 @@ Widget choiceSegment(BuildContext context, IconData icon, String label,
 Widget choicePill(
     BuildContext context, String label, bool selected, VoidCallback onTap) {
   final p = context.palette;
-  return GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-      decoration: BoxDecoration(
-        color: selected ? p.primary : p.surface,
+  return Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: selected ? p.primary : p.line2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+          decoration: BoxDecoration(
+            color: selected ? p.primary : p.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? p.primary : p.line2),
+          ),
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? p.onPrimary : p.ink2)),
+        ),
       ),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: selected ? p.onPrimary : p.ink2)),
     ),
   );
 }
@@ -570,7 +617,8 @@ class DateField extends StatelessWidget {
           context: context,
           initialDate: value,
           firstDate: DateTime(2020),
-          lastDate: DateTime.now().add(const Duration(days: 1)),
+          // Ileri tarihli iade/degisim girilmez.
+          lastDate: DateTime.now(),
         );
         if (d != null) onChanged(d);
       },
@@ -578,7 +626,7 @@ class DateField extends StatelessWidget {
         decoration: const InputDecoration(isDense: true),
         child: Row(children: [
           Expanded(
-              child: Text(shortDateOf(value),
+              child: Text(dayText(value),
                   style: TextStyle(fontSize: 14, color: p.onSurface))),
           Icon(Icons.calendar_today_outlined, size: 18, color: p.ink3),
         ]),
@@ -586,6 +634,3 @@ class DateField extends StatelessWidget {
     );
   }
 }
-
-String shortDateOf(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
