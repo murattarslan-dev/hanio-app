@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
-import '../data/contract_repository.dart';
+import '../../../core/utils/form_values.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../documents_module.dart';
 
 /// Sozlesme sablonu ekle/duzenle. Alan cipleri imlecin oldugu yere {alan} ekler.
 /// Silme yok: kullanilmayacak sablon pasife alinir (eski imzali belgeler etkilenmez).
@@ -22,6 +25,13 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
   bool _active = true;
   bool _loading = true;
   bool _saving = false;
+  String? _loadError;
+  final _formKey = GlobalKey<FormState>();
+  String? _initialSig;
+  bool _saved = false;
+
+  String _sig() => '${_name.text}\u0000${_body.text}\u0000$_active';
+  bool get _dirty => !_saved && _initialSig != null && _sig() != _initialSig;
 
   @override
   void initState() {
@@ -37,6 +47,12 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
   }
 
   Future<void> _load() async {
+    if (_loadError != null) {
+      setState(() {
+        _loadError = null;
+        _loading = true;
+      });
+    }
     try {
       final fields = await _repo.fields();
       Map<String, dynamic>? t;
@@ -49,9 +65,11 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
           _body.text = (t['body'] ?? '').toString();
           _active = t['is_active'] == true;
         }
+        _initialSig = _sig();
       });
     } catch (e) {
-      if (mounted) _snack(apiErrorMessage(e));
+      // Duzenlenen sozlesme yuklenemezse bos form acilmaz (ustune yazar).
+      if (mounted) setState(() => _loadError = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -70,11 +88,13 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
       text: text.replaceRange(start, end, token),
       selection: TextSelection.collapsed(offset: start + token.length),
     );
+    setState(() {});
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().isEmpty) return _snack('Sözleşme adı girin');
-    if (_body.text.trim().isEmpty) return _snack('Sözleşme metni girin');
+    if (!(_formKey.currentState?.validate() ?? true)) {
+      return _snack('Eksik alanlar var');
+    }
     setState(() => _saving = true);
     try {
       await _repo.save(
@@ -83,8 +103,13 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
           body: _body.text.trim(),
           active: _active);
       if (!mounted) return;
+      setState(() => _saved = true);
       _snack('Sözleşme kaydedildi');
-      Navigator.of(context).pop(true);
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+      } else {
+        context.goContracts();
+      }
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
     } finally {
@@ -117,74 +142,108 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
           backgroundColor: Colors.transparent,
           body: Center(child: CircularProgressIndicator()));
     }
+    if (_loadError != null) {
+      return Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Padding(
+              padding: const EdgeInsets.all(24),
+              child: HanioError(message: _loadError, onRetry: _load)));
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-            children: [
-              Text('SÖZLEŞME ADI', style: _cap(p)),
-              const SizedBox(height: 6),
-              TextField(
-                  controller: _name, decoration: _dec('Örn. Satış Sözleşmesi')),
-              const SizedBox(height: 18),
-              Text('METİN', style: _cap(p)),
-              const SizedBox(height: 4),
-              Text(
-                  'Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final f in _fields)
-                  ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: p.primaryTint,
-                    side: BorderSide.none,
-                    label: Text((f['label'] ?? f['key']).toString(),
+      body: UnsavedChangesGuard(
+        dirty: _dirty,
+        child: Form(
+          key: _formKey,
+          child: Column(children: [
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      Text('SÖZLEŞME ADI', style: _cap(p)),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                          controller: _name,
+                          textInputAction: TextInputAction.next,
+                          validator: (v) =>
+                              requiredText(v, message: 'Sözleşme adı girin'),
+                          onChanged: (_) => setState(() {}),
+                          decoration: _dec('Örn. Satış Sözleşmesi')),
+                      const SizedBox(height: 18),
+                      Text('METİN', style: _cap(p)),
+                      const SizedBox(height: 4),
+                      Text(
+                          'Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.',
+                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final f in _fields)
+                          ActionChip(
+                            backgroundColor: p.primaryTint,
+                            side: BorderSide.none,
+                            label: Text((f['label'] ?? f['key']).toString(),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.primaryInk)),
+                            onPressed: () => _insert('${f['key']}'),
+                          ),
+                      ]),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _body,
+                        minLines: 14,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        validator: (v) =>
+                            requiredText(v, message: 'Sözleşme metni girin'),
+                        onChanged: (_) => setState(() {}),
                         style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: p.primaryInk)),
-                    onPressed: () => _insert('${f['key']}'),
+                            fontSize: 14, height: 1.5, color: p.onSurface),
+                        decoration: _dec('Sözleşme maddelerini yazın...'),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: p.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: p.line),
+                        ),
+                        child: SwitchListTile(
+                          value: _active,
+                          onChanged: (v) => setState(() => _active = v),
+                          title: Text('Aktif',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: p.onSurface)),
+                          subtitle: Text(
+                              'Pasif sözleşme yeni tekliflerde seçilemez',
+                              style: TextStyle(fontSize: 12, color: p.ink3)),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+              ),
+            ),
+            // Kaydet uzun metnin sonunda kaybolmasin: sabit alt cubuk.
+            HanioBottomBar(
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => UnsavedChangesGuard.leave(context,
+                            fallback: () => context.goContracts()),
+                    child: const Text('Vazgeç')),
+                const SizedBox(width: 8),
+                HanioButton('Kaydet',
+                    icon: Icons.check, loading: _saving, onPressed: _save),
               ]),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _body,
-                minLines: 14,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                style: TextStyle(fontSize: 14, height: 1.5, color: p.onSurface),
-                decoration: _dec('Sözleşme maddelerini yazın...'),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: p.line),
-                ),
-                child: SwitchListTile(
-                  value: _active,
-                  onChanged: (v) => setState(() => _active = v),
-                  title: Text('Aktif',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700, color: p.onSurface)),
-                  subtitle: Text('Pasif sözleşme yeni tekliflerde seçilemez',
-                      style: TextStyle(fontSize: 12, color: p.ink3)),
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.check, size: 18),
-                label: const Text('Kaydet',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-              ),
-            ],
-          ),
+            ),
+          ]),
         ),
       ),
     );

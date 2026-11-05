@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../../core/widgets/expired_lot_confirm.dart';
 import '../../bundles/bundles_module.dart';
@@ -38,16 +41,40 @@ class OrderDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => OrderDetailCubit(OrderRepository(), id),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<OrderDetailCubit>().load(),
+        onReappear: (ctx) => ctx.read<OrderDetailCubit>().load(silent: true),
         child: _DetailView(id: id),
       ),
     );
   }
 }
 
-class _DetailView extends StatelessWidget {
+class _DetailView extends StatefulWidget {
   const _DetailView({required this.id});
   final String id;
+
+  @override
+  State<_DetailView> createState() => _DetailViewState();
+}
+
+class _DetailViewState extends State<_DetailView> {
+  String get id => widget.id;
+
+  /// Durum degisikligi / teslimat hazirligi surerken aksiyonlar kilitli
+  /// (cift gonderim olmasin) ve ustte ilerleme cubugu gorunur.
+  bool _busy = false;
+
+  /// [run] surerken sayfayi mesgul isaretler.
+  Future<T> _withBusy<T>(Future<T> Function() run) async {
+    setState(() => _busy = true);
+    try {
+      return await run();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   /// "Alisverisi Onayla": satis teklifi yalniz imzayla onaylanir (uzaktan
   /// imza linki ya da islak imzali belge). Alis siparisi dogrudan onaylanir.
@@ -60,30 +87,29 @@ class _DetailView extends StatelessWidget {
         order: o,
         contact: cubit.state.contact,
         customerName: cubit.state.customerName);
-    if (changed == true && context.mounted) cubit.load();
+    if (changed == true && context.mounted) cubit.load(silent: true);
   }
 
   Widget _signatureCard(BuildContext context, Map<String, dynamic> o) =>
       SignatureStatusCard(
         order: o,
-        onChanged: () => context.read<OrderDetailCubit>().load(),
+        onChanged: () => context.read<OrderDetailCubit>().load(silent: true),
         onResend: () => _approve(context, o),
       );
 
   /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
   Future<void> _setStatus(
       BuildContext context, Map<String, dynamic> order, String s) async {
+    if (_busy) return;
     final cubit = context.read<OrderDetailCubit>();
     final ok = await _confirmStatus(context, order, s);
-    if (ok != true || !context.mounted) return;
-    final err = await cubit.setStatus(s);
+    if (!ok || !context.mounted) return;
+    final err = await _withBusy(() => cubit.setStatus(s));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:
-            Text(err ?? 'Durum güncellendi: ${orderStatusLabels[s] ?? s}')));
+    _snack(err ?? 'Durum güncellendi: ${orderStatusLabels[s] ?? s}');
   }
 
-  Future<bool?> _confirmStatus(
+  Future<bool> _confirmStatus(
       BuildContext context, Map<String, dynamic> o, String to) {
     final p = context.palette;
     final from = (o['status'] ?? '').toString();
@@ -134,12 +160,13 @@ class _DetailView extends StatelessWidget {
         ),
       _ => ('Durum değiştirilsin mi?', <String>[], 'Değiştir', false),
     };
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title,
-            style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
-        content: Column(
+    return confirmAction(
+      context,
+      title: title,
+      confirmLabel: action,
+      destructive: danger,
+      content: SingleChildScrollView(
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -163,24 +190,13 @@ class _DetailView extends StatelessWidget {
                       ]),
                 ),
             ]),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-            style: danger
-                ? FilledButton.styleFrom(backgroundColor: p.danger)
-                : null,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(action),
-          ),
-        ],
       ),
     );
   }
 
   Future<void> _deliver(
       BuildContext context, Map<String, dynamic> order) async {
+    if (_busy) return;
     final cubit = context.read<OrderDetailCubit>();
     final repo = OrderRepository();
     final items = [
@@ -193,6 +209,8 @@ class _DetailView extends StatelessWidget {
     final products = <String, Map<String, dynamic>>{};
     final categoryProducts = <String, List<Map<String, dynamic>>>{};
     List<Map<String, dynamic>> contacts = const [];
+    String? loadErr;
+    setState(() => _busy = true);
     try {
       // Teslimat diyalogu icin: urunlerin takip turu (seri/lot), kategori
       // kalemlerinde secilecek urunler ve teslim alan hekim listesi.
@@ -212,7 +230,9 @@ class _DetailView extends StatelessWidget {
         Future.wait(pids.map((id) async {
           try {
             products[id] = await repo.product(id);
-          } catch (_) {} // silinmis urun: takipsiz kabul edilir
+          } catch (_) {
+            // Silinmis urun: takipsiz kabul edilir (teslimat engellenmez).
+          }
         })),
         Future.wait(cats.map((c) =>
             repo.categoryProducts(c).then((ps) => categoryProducts[c] = ps))),
@@ -220,10 +240,20 @@ class _DetailView extends StatelessWidget {
       ]);
       warehouses = r[0] as Map<String, String>;
       if (!purchase) contacts = r[3] as List<Map<String, dynamic>>;
-    } catch (_) {}
+    } catch (e) {
+      // Ag hatasi "depo yok" gibi gosterilmesin: diyalog acilmaz.
+      loadErr = apiErrorMessage(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (!context.mounted) return;
+    if (loadErr != null) {
+      return _snack('Teslimat bilgileri alınamadı: $loadErr');
+    }
     final result = await showDialog<DeliverResult>(
       context: context,
+      // Girilen miktar/seri yanlislikla disari dokununca kaybolmasin.
+      barrierDismissible: false,
       builder: (_) => DeliverDialog(
         items: items,
         warehouses: warehouses,
@@ -240,10 +270,10 @@ class _DetailView extends StatelessWidget {
     String? err;
     try {
       final done = await runWithExpiredConfirm(context, (allow) async {
-        await cubit.deliverOrThrow(result.lines,
+        await _withBusy(() => cubit.deliverOrThrow(result.lines,
             deliveredAt: result.deliveredAt,
             contactId: result.contactId,
-            allowExpired: allow);
+            allowExpired: allow));
         return true;
       });
       if (done != true) return;
@@ -251,16 +281,14 @@ class _DetailView extends StatelessWidget {
       err = apiErrorMessage(e);
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(err ??
-            (purchase
-                ? 'Teslim alındı, stok girişi yapıldı'
-                : 'Teslim edildi, stok çıkışı yapıldı'))));
+    _snack(err ??
+        (purchase
+            ? 'Teslim alındı, stok girişi yapıldı'
+            : 'Teslim edildi, stok çıkışı yapıldı'));
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<OrderDetailCubit, OrderDetailState>(
       builder: (context, state) {
         final loaded = state.status == OrderDetailStatus.loaded;
@@ -272,7 +300,7 @@ class _DetailView extends StatelessWidget {
                   IconButton(
                     tooltip: 'Teklifi düzenle',
                     icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => context.goEditOrder(id),
+                    onPressed: _busy ? null : () => context.goEditOrder(id),
                   ),
                 IconButton(
                   tooltip: 'E-posta / WhatsApp ile gönder',
@@ -286,50 +314,74 @@ class _DetailView extends StatelessWidget {
                 ),
               ]
             : <Widget>[];
-        final title = purchase ? 'Alış siparişi' : 'Sipariş';
+        final c = (state.order['code'] ?? '').toString();
+        final title =
+            c.isNotEmpty ? c : (purchase ? 'Alış siparişi' : 'Sipariş');
         final wide = isWide(context);
         final body = switch (state.status) {
           OrderDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
-          OrderDetailStatus.error => Center(
-              child: Text(state.error ?? 'Hata',
-                  style:
-                      TextStyle(color: p.danger, fontWeight: FontWeight.w700))),
-          OrderDetailStatus.loaded => wide
-              ? _contentWide(context, state)
-              : _contentMobile(context, state),
-        };
-        if (wide) {
-          return Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(bottom: BorderSide(color: p.line))),
-              child: Row(children: [
-                IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.goOrders()),
-                const SizedBox(width: 6),
-                Text(title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(color: p.onSurface)),
-                const Spacer(),
-                ...actions,
-              ]),
+          OrderDetailStatus.error => Padding(
+              padding: const EdgeInsets.all(24),
+              child: HanioError(
+                  message: state.error,
+                  onRetry: () => context.read<OrderDetailCubit>().load()),
             ),
-            Expanded(child: body),
-          ]);
-        }
-        return Scaffold(
-          body: Column(children: [
-            PageActionBar(actions: actions),
-            Expanded(child: body)
-          ]),
+          OrderDetailStatus.loaded => Column(children: [
+              // Aksiyon surerken ince ilerleme cubugu; sayfa spinner'a donmez.
+              SizedBox(
+                  height: 3,
+                  child: _busy ? const LinearProgressIndicator() : null),
+              Expanded(
+                child: AbsorbPointer(
+                  absorbing: _busy,
+                  child: wide
+                      ? _contentWide(context, state)
+                      : _contentMobile(context, state),
+                ),
+              ),
+            ]),
+        };
+        final code = (state.order['code'] ?? '').toString();
+        return ShellTitle(
+          title: loaded && code.isNotEmpty ? code : null,
+          child: _frame(context, wide, title, actions, body),
         );
       },
+    );
+  }
+
+  Widget _frame(BuildContext context, bool wide, String title,
+      List<Widget> actions, Widget body) {
+    final p = context.palette;
+    if (wide) {
+      return Column(children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          decoration: BoxDecoration(
+              color: p.surface,
+              border: Border(bottom: BorderSide(color: p.line))),
+          child: Row(children: [
+            IconButton(
+                tooltip: 'Siparişlere dön',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => context.goOrders()),
+            const SizedBox(width: 6),
+            Text(title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(color: p.onSurface)),
+            const Spacer(),
+            ...actions,
+          ]),
+        ),
+        Expanded(child: body),
+      ]);
+    }
+    return Scaffold(
+      body: Column(
+          children: [PageActionBar(actions: actions), Expanded(child: body)]),
     );
   }
 
@@ -446,8 +498,8 @@ class _DetailView extends StatelessWidget {
           const SizedBox(width: 8),
           _kpi(p, 'Ödeme', _noPaymentKpi(st), p.ink3),
         ] else ...[
-          _kpi(
-              p, 'Fatura', money(o['grand_total'], currency: cur), p.onSurface),
+          _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur),
+              p.onSurface),
           const SizedBox(width: 8),
           _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur),
               p.primaryInk),
@@ -519,7 +571,8 @@ class _DetailView extends StatelessWidget {
         _totRow(p, 'KDV', o['tax_total'], cur),
         _totRow(p, 'Genel toplam', o['grand_total'], cur, bold: true),
         if (cur != 'TRY' && fx > 0)
-          _totRow(p, 'TRY karşılığı (kur $fx)', grand * fx, 'TRY', muted: true),
+          _totRow(p, 'TRY karşılığı (kur ${qty(fx)})', grand * fx, 'TRY',
+              muted: true),
         const SizedBox(height: 4),
       ]),
     ));
@@ -614,9 +667,16 @@ class _DetailView extends StatelessWidget {
       ));
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-      children: children,
+    return RefreshIndicator(
+      onRefresh: () async {
+        final err = await context.read<OrderDetailCubit>().load(silent: true);
+        if (err != null && mounted) _snack(err);
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+        children: children,
+      ),
     );
   }
 
@@ -772,7 +832,7 @@ class _DetailView extends StatelessWidget {
                 ]),
                 Text(
                   '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
-                  '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'])}' : ''}'
+                  '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'], currency: cur)}' : ''}'
                   '${(it['discount'] ?? 0) != 0 && it['discount_qty'] != null ? ' (${qty(it['discount_qty'])} adet)' : ''}'
                   '${(it['tax_rate'] ?? 0) != 0 ? '  ·  KDV %${qty(it['tax_rate'])}' : ''}',
                   style: TextStyle(fontSize: 12, color: p.ink3),
@@ -842,7 +902,7 @@ class _DetailView extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     fontSize: 13.5,
                     color: p.onSurface)),
-            Text('Vade: ${(t['due_date'] ?? '').toString().split('T').first}',
+            Text('Vade: ${dayText(t['due_date'])}',
                 style: TextStyle(fontSize: 12, color: p.ink3)),
           ]),
         ),
@@ -944,7 +1004,7 @@ class _DetailView extends StatelessWidget {
           _totRow(p, 'KDV', o['tax_total'], cur),
           _totRow(p, 'Genel toplam', o['grand_total'], cur, bold: true),
           if (cur != 'TRY' && fx > 0)
-            _totRow(p, 'TRY karşılığı (kur $fx)', grand * fx, 'TRY',
+            _totRow(p, 'TRY karşılığı (kur ${qty(fx)})', grand * fx, 'TRY',
                 muted: true),
         ]));
 
@@ -974,7 +1034,7 @@ class _DetailView extends StatelessWidget {
         title: 'İşlemler',
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Tarih: ${(o['order_date'] ?? '').toString().split('T').first}',
+          Text('Tarih: ${dayText(o['order_date'])}',
               style: TextStyle(fontSize: 12, color: p.ink3)),
           const SizedBox(height: 12),
           if (ds != 'delivered' &&
@@ -1294,7 +1354,7 @@ Widget? _collectButton(BuildContext context, Map<String, dynamic> o) {
       final cubit = context.read<OrderDetailCubit>();
       final ok = await context.pushNewPayment(
           orderId: '${o['id']}', direction: purchase ? 'out' : 'in');
-      if (ok == true) cubit.load();
+      if (ok == true) cubit.load(silent: true);
     },
     icon: const Icon(Icons.payments_outlined, size: 18),
     label: Text(purchase ? 'Ödeme yap' : 'Tahsilat al',

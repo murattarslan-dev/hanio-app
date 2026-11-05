@@ -87,6 +87,28 @@ String _s(dynamic v) => (v ?? '').toString();
 
 double _d(dynamic v) => (v is num) ? v.toDouble() : 0.0;
 
+// Indirilen yazi tipleri uygulama acikken bir kez alinir.
+pw.Font? _fontRegular;
+pw.Font? _fontBold;
+
+/// Belge yazi tipleri (Noto Sans; Turkce harfleri icerir). Indirilemezse
+/// (ag yok) PDF yine uretilsin diye yerlesik Helvetica'ya duser; bu durumda
+/// bazi Turkce harfler eksik gorunebilir. Yedek onbellege yazilmaz, sonraki
+/// belgede tekrar indirilmeye calisilir.
+Future<(pw.Font, pw.Font)> _documentFonts() async {
+  final r = _fontRegular, b = _fontBold;
+  if (r != null && b != null) return (r, b);
+  try {
+    final regular = await PdfGoogleFonts.notoSansRegular();
+    final bold = await PdfGoogleFonts.notoSansBold();
+    _fontRegular = regular;
+    _fontBold = bold;
+    return (regular, bold);
+  } catch (_) {
+    return (pw.Font.helvetica(), pw.Font.helveticaBold());
+  }
+}
+
 /// Sablona gore belgeyi uretir.
 ///
 /// Kagit boyutu sablondan gelir; [PdfPreview]'in verdigi format yok sayilir
@@ -99,8 +121,7 @@ Future<Uint8List> renderDocumentPdf({
   final format =
       tpl.paper == PaperSize.letter ? PdfPageFormat.letter : PdfPageFormat.a4;
 
-  final regular = await PdfGoogleFonts.notoSansRegular();
-  final bold = await PdfGoogleFonts.notoSansBold();
+  final (regular, bold) = await _documentFonts();
 
   final company = data.company;
   final order = data.order;
@@ -251,7 +272,7 @@ pw.Widget _header(
       pw.Text('No: ${_s(order['code'])}',
           style: const pw.TextStyle(fontSize: 9, color: _muted)),
     if (h.showDate)
-      pw.Text('Tarih: ${_s(order['order_date']).split('T').first}',
+      pw.Text('Tarih: ${dayText(order['order_date'])}',
           style: const pw.TextStyle(fontSize: 9, color: _muted)),
   ]);
 
@@ -686,7 +707,7 @@ pw.TableRow _instRow(
       ),
       children: [
         _td(_s(t['seq'])),
-        _td(_s(t['due_date']).split('T').first),
+        _td(dayText(t['due_date'])),
         _td(money(t['amount'], currency: cur), right: true),
         _td(money(t['paid_amount'], currency: cur), right: true),
         _td(statusLabels[_s(t['status'])] ?? _s(t['status']), right: true),

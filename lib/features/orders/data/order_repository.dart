@@ -104,33 +104,18 @@ class OrderRepository {
     };
   }
 
-  /// Musteri secimi/gosterimi: id -> ad.
-  Future<Map<String, String>> partnerNames() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
-    final data = (resp.data['data'] as List?) ?? const [];
-    return {
-      for (final e in data)
-        (e['id'] ?? '').toString(): (e['name'] ?? '').toString()
-    };
-  }
-
-  /// Filtre icin aramali musteri secimi: ada gore sunucuda arar (bos sorgu =
-  /// son eklenenler). Pasif partnerler de gelir; eski siparisleri bulunabilsin.
-  Future<List<Map<String, dynamic>>> searchPartners(String q) async {
+  /// Aramali musteri secimi: ada gore sunucuda arar (bos sorgu = son
+  /// eklenenler). Filtrede pasif partnerler de gelir (eski siparisleri
+  /// bulunabilsin). Teklif formunda [role] (customer | supplier) yone gore
+  /// suzer, [activeOnly] pasifleri gizler (pasif partnere teklif acilmaz).
+  Future<List<Map<String, dynamic>>> searchPartners(String q,
+      {String? role, bool activeOnly = false}) async {
     final resp = await _dio.get('/customers', queryParameters: {
       'limit': 50,
+      if (activeOnly) 'active': true,
+      if (role != null) 'role': role,
       if (q.trim().isNotEmpty) 'q': q.trim(),
     });
-    final data = (resp.data['data'] as List?) ?? const [];
-    return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  /// Partner tam kayitlari: satis/alis yonune gore (is_customer/is_supplier)
-  /// filtreleme icin ham kayitlar.
-  /// Teklif/siparis secicisi: yalniz aktif partnerler (pasifler listelenmez).
-  Future<List<Map<String, dynamic>>> partnersFull() async {
-    final resp = await _dio
-        .get('/customers', queryParameters: {'limit': 100, 'active': true});
     final data = (resp.data['data'] as List?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

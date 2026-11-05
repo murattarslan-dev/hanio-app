@@ -169,22 +169,22 @@ class _SearchBoxState extends State<_SearchBox> {
   }
 }
 
-/// Filtreli listede sonuc yoksa: mesaj + "Filtreleri temizle".
+/// Bos liste: filtre/arama aktifse "Filtreleri temizle", degilse ilk teklif
+/// CTA'si.
 Widget _emptyBox(BuildContext context, OrderFilter f) {
-  final p = context.palette;
-  if (!f.isActive) {
-    return Center(child: Text('Sipariş yok', style: TextStyle(color: p.ink3)));
+  if (f.isActive) {
+    return HanioNoResults(
+        title: 'Bu filtrelere uyan sipariş yok',
+        onClear: () => context.read<OrderListCubit>().clearAll());
   }
-  return Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.search_off, size: 32, color: p.ink3),
-      const SizedBox(height: 8),
-      Text('Bu filtrelere uyan sipariş yok', style: TextStyle(color: p.ink3)),
-      const SizedBox(height: 12),
-      OutlinedButton(
-          onPressed: () => context.read<OrderListCubit>().clearAll(),
-          child: const Text('Filtreleri temizle')),
-    ]),
+  return HanioEmptyState(
+    icon: Icons.receipt_long_outlined,
+    title: 'Sipariş yok',
+    subtitle: 'İlk teklifini oluştur; müşteri imzalayınca siparişe dönüşür.',
+    action: FilledButton.icon(
+        onPressed: () => _openCreate(context),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Yeni teklif')),
   );
 }
 
@@ -253,18 +253,19 @@ class _Filters extends StatelessWidget {
           () => cubit.applyFilter(f.withCustomer(null)));
     }
     if (f.dateFrom != null) {
-      chip('≥ ${f.dateFrom}',
+      chip('≥ ${dayText(f.dateFrom)}',
           () => cubit.applyFilter(f.copyWith(dateFrom: null)));
     }
     if (f.dateTo != null) {
-      chip('≤ ${f.dateTo}', () => cubit.applyFilter(f.copyWith(dateTo: null)));
+      chip('≤ ${dayText(f.dateTo)}',
+          () => cubit.applyFilter(f.copyWith(dateTo: null)));
     }
     if (f.minTotal != null) {
-      chip('≥ ${f.minTotal!.toStringAsFixed(0)}',
+      chip('≥ ${qty(f.minTotal)}',
           () => cubit.applyFilter(f.copyWith(minTotal: null)));
     }
     if (f.maxTotal != null) {
-      chip('≤ ${f.maxTotal!.toStringAsFixed(0)}',
+      chip('≤ ${qty(f.maxTotal)}',
           () => cubit.applyFilter(f.copyWith(maxTotal: null)));
     }
     return SingleChildScrollView(
@@ -396,7 +397,10 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? _emptyBox(context, state.filter)
+                    ? Center(
+                        child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(24),
+                            child: _emptyBox(context, state.filter)))
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
@@ -442,7 +446,7 @@ class _Table extends StatelessWidget {
                   ])),
           Expanded(
               flex: 2,
-              child: Text((m['order_date'] ?? '').toString().split('T').first,
+              child: Text(dayText(m['order_date']),
                   style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(
               flex: 2,
@@ -504,18 +508,30 @@ class _Cards extends StatelessWidget {
         if (state.status == OrderListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (state.status == OrderListStatus.error) {
-          return _errBox(context, state.error);
+        final cubit = context.read<OrderListCubit>();
+        // Asagi cekip yenileme; hata/bos durumda da kaydirilabilir kalir.
+        Widget refresh(Widget child) =>
+            RefreshIndicator(onRefresh: cubit.load, child: child);
+        if (state.status == OrderListStatus.error || state.items.isEmpty) {
+          return refresh(ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 116),
+            children: [
+              state.status == OrderListStatus.error
+                  ? _errBox(context, state.error)
+                  : _emptyBox(context, state.filter),
+            ],
+          ));
         }
-        if (state.items.isEmpty) return _emptyBox(context, state.filter);
-        return ListView.builder(
+        return refresh(ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 116),
           itemCount: state.items.length + 1,
           // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
           itemBuilder: (_, i) => i == state.items.length
               ? const _Pager(compact: true)
               : _card(context, state.items[i], state.names),
-        );
+        ));
       },
     );
   }
@@ -528,7 +544,7 @@ class _Cards extends StatelessWidget {
     final ps = (m['payment_status'] ?? '').toString();
     final st = (m['status'] ?? '').toString();
     final cur = (m['currency'] ?? '').toString();
-    final date = (m['order_date'] ?? '').toString().split('T').first;
+    final date = dayText(m['order_date']);
     final sub =
         [if (code.isNotEmpty) code, if (date.isNotEmpty) date].join(' · ');
     final sv = _statusVariant(p, st);
@@ -589,7 +605,7 @@ class _Cards extends StatelessWidget {
                     _amountCol(
                         p, 'Ödeme', orderNoPaymentNote(st) ?? '', p.ink3),
                   ] else ...[
-                    _amountCol(p, 'Fatura',
+                    _amountCol(p, 'Genel toplam',
                         money(m['grand_total'], currency: cur), p.onSurface),
                     _amountCol(p, 'Ödenen',
                         money(m['paid_amount'], currency: cur), p.primaryInk),
@@ -628,20 +644,8 @@ Widget _amountCol(AppPalette p, String label, String value, Color valueColor) =>
       ]),
     );
 
-Widget _errBox(BuildContext context, String? err) {
-  final p = context.palette;
-  return Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.error_outline, color: p.danger, size: 32),
-      const SizedBox(height: 8),
-      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
-      const SizedBox(height: 12),
-      FilledButton(
-          onPressed: () => context.read<OrderListCubit>().load(),
-          child: const Text('Tekrar dene')),
-    ]),
-  );
-}
+Widget _errBox(BuildContext context, String? err) => HanioError(
+    message: err, onRetry: () => context.read<OrderListCubit>().load());
 
 /// Mobilde liste sonunda kart (inline), geniste tablo altinda serit.
 class _Pager extends StatelessWidget {

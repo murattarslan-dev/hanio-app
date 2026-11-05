@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
+import 'package:hanio_app/core/widgets/barcode_scanner.dart';
 import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
 
 import 'mock_order_repository.dart';
@@ -100,7 +101,6 @@ void main() {
       final repo = MockOrderRepository();
       await _pumpForm(tester, repo);
 
-      expect(repo.countOf('partnersFull'), 1);
       expect(repo.countOf('products'), 1);
       expect(repo.countOf('latestRates'), 1);
       expect(repo.countOf('detail'), 0);
@@ -243,8 +243,48 @@ void main() {
       await _save(tester);
 
       expect(repo.countOf('update'), 1);
-      expect(find.text('Bir seyler ters gitti. Tekrar dene.'), findsOneWidget);
+      expect(find.text('Bir şeyler ters gitti. Tekrar dene.'), findsOneWidget);
       expect(find.textContaining('DETAY'), findsNothing);
+    });
+
+    testWidgets('iskonto yuzdesi 0-100 disindaysa alan hatasi, kayit yok',
+        (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      await tester.enterText(_field('İskonto (%)'), '150');
+      await tester.pump();
+      await _save(tester);
+      expect(find.text('0 ile 100 arasında olmalı'), findsOneWidget);
+      expect(repo.countOf('update'), 0);
+    });
+
+    testWidgets(
+        'yeni teklif: musteri aramali secicide yone gore aranir, kayit sonrasi detaya gidilir',
+        (tester) async {
+      final repo = MockOrderRepository();
+      await _pumpForm(tester, repo);
+
+      await tester.tap(find.text('Seçin…'));
+      await tester.pumpAndSettle();
+      expect(repo.lastPartnerRole, 'customer');
+      await tester.tap(find.text('Yildiz Yapi').last);
+      await tester.pumpAndSettle();
+
+      repo.barcodeProducts = [
+        {...MockOrderRepository.defaultProducts.first, 'barcode': '8690001'}
+      ];
+      debugBarcodeScanner = (_) async => '8690001';
+      addTearDown(() => debugBarcodeScanner = null);
+      await tester.tap(find.byTooltip('Barkod ile ekle'));
+      await tester.pumpAndSettle();
+
+      await _save(tester);
+      expect(repo.countOf('create'), 1);
+      final body = repo.calls['create']!.last as Map<String, dynamic>;
+      expect(body['customer_id'], 'c1');
+      expect(body.containsKey('contact_id'), isFalse);
+      expect(find.text('DETAY new'), findsOneWidget);
     });
 
     testWidgets('taslak yuklenemezse kayit yapilmaz', (tester) async {
@@ -253,6 +293,8 @@ void main() {
 
       expect(repo.countOf('update'), 0);
       expect(find.textContaining('20 adetin'), findsNothing);
+      expect(find.text('Tekrar dene'), findsOneWidget);
+      expect(find.text('Kaydet'), findsNothing);
     });
   });
 }

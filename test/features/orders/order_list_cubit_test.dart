@@ -60,7 +60,7 @@ void main() {
   group('OrderListCubit', () {
     test('acilista listeyi ve musteri adlarini yukler', () async {
       final repo = MockOrderRepository(orders: [
-        {'id': 'o1', 'customer_id': 'c1'},
+        {'id': 'o1', 'customer_id': 'c1', 'customer_name': 'Yildiz Yapi'},
       ], total: 1);
       final cubit = OrderListCubit(repo);
       await _settle();
@@ -82,11 +82,10 @@ void main() {
       await cubit.close();
     });
 
-    test('musteri adlari alinamazsa liste yine yuklenir', () async {
+    test('satirda musteri adi yoksa ad haritasi bos kalir', () async {
       final repo = MockOrderRepository(orders: [
         {'id': 'o1'},
-      ])
-        ..failOn.add('partnerNames');
+      ]);
       final cubit = OrderListCubit(repo);
       await _settle();
 
@@ -95,8 +94,7 @@ void main() {
       await cubit.close();
     });
 
-    test('musteri adlari bir kez alinir, yeniden yuklemede tekrar istenmez',
-        () async {
+    test('yeniden yuklemede ayri partner listesi istenmez', () async {
       final repo = MockOrderRepository(orders: [
         {'id': 'o1'}
       ]);
@@ -105,7 +103,7 @@ void main() {
       await cubit.load();
 
       expect(repo.countOf('list'), 2);
-      expect(repo.countOf('partnerNames'), 1);
+      expect(repo.countOf('searchPartners'), 0);
       await cubit.close();
     });
 

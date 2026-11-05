@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../documents_module.dart';
 
 /// Sirketin sozlesme sablonlari. Teklif formunda "Sozlesme ekle" ile bunlardan
@@ -67,6 +68,7 @@ class _ContractsPageState extends State<ContractsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
               children: [
                 Text(
@@ -80,7 +82,9 @@ class _ContractsPageState extends State<ContractsPage> {
                       padding: EdgeInsets.all(40),
                       child: Center(child: CircularProgressIndicator()))
                 else if (_error != null)
-                  Text(_error!, style: TextStyle(color: p.danger))
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: HanioError(message: _error, onRetry: _load))
                 else if (_items.isEmpty)
                   _empty(p)
                 else
@@ -96,25 +100,15 @@ class _ContractsPageState extends State<ContractsPage> {
     );
   }
 
-  Widget _empty(AppPalette p) => Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.line),
-        ),
-        child: Column(children: [
-          Icon(Icons.description_outlined, size: 34, color: p.ink3),
-          const SizedBox(height: 10),
-          Text('Henüz sözleşme yok',
-              style:
-                  TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
-          const SizedBox(height: 4),
-          Text(
-              'Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
-        ]),
+  Widget _empty(AppPalette p) => HanioEmptyState(
+        icon: Icons.description_outlined,
+        title: 'Henüz sözleşme yok',
+        subtitle:
+            'Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.',
+        action: FilledButton.icon(
+            onPressed: () => _open(),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Yeni sözleşme')),
       );
 
   Widget _tile(AppPalette p, Map<String, dynamic> t) {

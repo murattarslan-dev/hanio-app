@@ -8,6 +8,7 @@ import '../../../core/network/file_links.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
 import '../logic/signing_status.dart';
@@ -38,6 +39,7 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   Map<String, dynamic>? _req;
   bool _loading = true;
   bool _busy = false;
+  String? _loadError;
 
   String get _orderId => '${widget.order['id']}';
 
@@ -55,11 +57,19 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   }
 
   Future<void> _load() async {
+    if (_loadError != null && mounted) {
+      setState(() {
+        _loadError = null;
+        _loading = true;
+      });
+    }
     try {
       final rows = await _repo.requests(_orderId);
       if (mounted) setState(() => _req = currentSignatureRequest(rows));
-    } catch (_) {
-      // Kart sessizce gizlenir; detay sayfasi calismaya devam eder.
+    } catch (e) {
+      // Kart gizlenmez: imza durumu (ve islak imza yukleme) gorunmezse
+      // kullanici teklifin beklemede oldugunu anlamaz. Hata + tekrar dene.
+      if (mounted) setState(() => _loadError = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -79,11 +89,19 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     }
   }
 
-  Future<void> _cancel() => _run(() async {
-        await _repo.cancel(_orderId, '${_req!['id']}');
-        _snack('İmza linki iptal edildi');
-        await _load();
-      });
+  Future<void> _cancel() async {
+    final ok = await confirmAction(context,
+        title: 'İmza linki iptal edilsin mi?',
+        message:
+            'Müşteriye gönderilen link artık açılmaz ve imzalanamaz. Teklifi onaylatmak için yeniden göndermen gerekir. Bu işlem geri alınamaz.',
+        confirmLabel: 'Linki iptal et');
+    if (!ok || !mounted) return;
+    await _run(() async {
+      await _repo.cancel(_orderId, '${_req!['id']}');
+      _snack('İmza linki iptal edildi');
+      await _load();
+    });
+  }
 
   Future<void> _sharePdf() => _run(() async {
         final doc = SignDocument(_req!);
@@ -150,6 +168,16 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     if (bytes.length > _maxUploadBytes) {
       return _snack('Dosya en fazla 15 MB olabilir');
     }
+    if (!mounted) return;
+    // Yukleme teklifi kesin olarak onaylar (cari/odeme plani baslar).
+    final ok = await confirmAction(context,
+        title: 'Teklif onaylansın mı?',
+        message:
+            '"${name.isEmpty ? 'Seçilen belge' : name}" iki tarafın imzaladığı belge olarak kaydedilir ve teklif onaylanır. '
+            'Tutar cari hesaba işlenir, ödeme planı takibe girer. Onaylanan teklif düzenlenemez ve taslağa döndürülemez.',
+        confirmLabel: 'Yükle ve onayla',
+        destructive: false);
+    if (!ok) return;
     final lower = name.toLowerCase();
     final mime = lower.endsWith('.pdf')
         ? 'application/pdf'
@@ -169,8 +197,9 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
   @override
   Widget build(BuildContext context) {
     final r = _req;
-    if (_loading || r == null) return const SizedBox.shrink();
     final p = context.palette;
+    if (_loadError != null) return _errorCard(p);
+    if (_loading || r == null) return const SizedBox.shrink();
     final status = r['status'];
     final link = r['method'] == 'link';
     final draft = widget.order['status'] == 'draft';
@@ -297,4 +326,23 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
       ]),
     );
   }
+
+  Widget _errorCard(AppPalette p) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.line),
+        ),
+        child: Row(children: [
+          Icon(Icons.error_outline, color: p.danger, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('İmza durumu alınamadı: $_loadError',
+                style: TextStyle(fontSize: 12.5, color: p.ink2)),
+          ),
+          TextButton(onPressed: _load, child: const Text('Tekrar dene')),
+        ]),
+      );
 }

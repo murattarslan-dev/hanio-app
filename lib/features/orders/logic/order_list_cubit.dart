@@ -185,12 +185,14 @@ class OrderListCubit extends Cubit<OrderListState> {
         limit: state.pageSize,
         query: f.query,
       );
-      var names = state.names;
-      if (names.isEmpty) {
-        try {
-          names = await _repo.partnerNames();
-        } catch (_) {}
-      }
+      // Ad haritasi satirlardaki customer_name'den birikir (100 kayitlik
+      // partner listesi istenmez; filtre cipi icin de kullanilir).
+      final names = {
+        ...state.names,
+        for (final m in r.items)
+          if ('${m['customer_name'] ?? ''}'.isNotEmpty)
+            '${m['customer_id']}': '${m['customer_name']}',
+      };
       final filter = await _withCustomerName(f, r.items, names);
       // Filtre bu arada degistiyse (arama kutusu) eski yanit yazilmaz.
       if (seq != _loadSeq || isClosed) return;

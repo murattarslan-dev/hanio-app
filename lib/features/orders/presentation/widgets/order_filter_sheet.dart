@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/form_values.dart';
+import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../../../core/widgets/partner_picker.dart';
 import '../../logic/order_list_cubit.dart';
@@ -73,8 +75,15 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
     super.dispose();
   }
 
-  double? _d(String s) =>
-      s.trim().isEmpty ? null : double.tryParse(s.trim().replaceAll(',', '.'));
+  double? _d(String s) => parseNum(s);
+
+  /// Tarih araligi ters mi (ISO yyyy-mm-dd metinleri sirali karsilastirilir).
+  String? get _dateErr =>
+      _from != null && _to != null && _from!.compareTo(_to!) > 0
+          ? 'Bitiş, başlangıçtan önce olamaz'
+          : null;
+
+  String? get _amountErr => rangeText(_min.text, _max.text);
 
   Future<void> _pick(bool from) async {
     final init =
@@ -91,21 +100,25 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
     }
   }
 
-  Widget _dateBox(String label, String? value, VoidCallback onTap,
-          VoidCallback onClear) =>
+  Widget _dateBox(
+          String label, String? value, VoidCallback onTap, VoidCallback onClear,
+          {String? error}) =>
       InkWell(
         onTap: onTap,
         child: InputDecorator(
           decoration: InputDecoration(
             labelText: label,
+            errorText: error,
+            errorMaxLines: 2,
             border: const OutlineInputBorder(),
             suffixIcon: value == null
                 ? const Icon(Icons.calendar_today_outlined, size: 18)
                 : IconButton(
+                    tooltip: '$label tarihini kaldır',
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: onClear),
           ),
-          child: Text(value ?? 'Seçilmedi'),
+          child: Text(value == null ? 'Seçilmedi' : dayText(value)),
         ),
       );
 
@@ -187,7 +200,8 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                     child: _dateBox('Bitiş', _to, () => _pick(false),
-                        () => setState(() => _to = null))),
+                        () => setState(() => _to = null),
+                        error: _dateErr)),
               ]),
               const SizedBox(height: 12),
               Row(children: [
@@ -196,8 +210,10 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                         controller: _min,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
-                            labelText: 'Min tutar',
+                            labelText: 'En az tutar',
                             border: OutlineInputBorder()))),
                 const SizedBox(width: 12),
                 Expanded(
@@ -205,27 +221,35 @@ class _OrderFilterSheetState extends State<_OrderFilterSheet> {
                         controller: _max,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Max tutar',
-                            border: OutlineInputBorder()))),
+                        textInputAction: TextInputAction.done,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                            labelText: 'En çok tutar',
+                            errorText: _amountErr,
+                            errorMaxLines: 2,
+                            border: const OutlineInputBorder()))),
               ]),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => Navigator.pop(
-                  context,
-                  OrderFilter(
-                    status: widget.current.status,
-                    paymentStatus: widget.current.paymentStatus,
-                    query: widget.current.query,
-                    deliveryStatus: _delivery,
-                    customerId: _customer,
-                    customerName: _customer == null ? null : _customerName,
-                    dateFrom: _from,
-                    dateTo: _to,
-                    minTotal: _d(_min.text),
-                    maxTotal: _d(_max.text),
-                  ),
-                ),
+                // Ters aralik uygulanmaz (sonuc hep bos olurdu).
+                onPressed: _dateErr != null || _amountErr != null
+                    ? null
+                    : () => Navigator.pop(
+                          context,
+                          OrderFilter(
+                            status: widget.current.status,
+                            paymentStatus: widget.current.paymentStatus,
+                            query: widget.current.query,
+                            deliveryStatus: _delivery,
+                            customerId: _customer,
+                            customerName:
+                                _customer == null ? null : _customerName,
+                            dateFrom: _from,
+                            dateTo: _to,
+                            minTotal: _d(_min.text),
+                            maxTotal: _d(_max.text),
+                          ),
+                        ),
                 child: const Text('Uygula'),
               ),
             ]),

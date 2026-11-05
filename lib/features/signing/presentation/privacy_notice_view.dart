@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/format.dart' show trUpper;
 import '../data/signing_repository.dart';
 
 /// KVKK aydinlatma metnini alt sayfada gosterir (imza sayfasindaki baglanti).
@@ -96,13 +97,19 @@ class _NoticeLoaderState extends State<_NoticeLoader> {
         final body =
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (company.isNotEmpty)
-            Text(company.toUpperCase(),
+            Text(trUpper(company),
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.1,
                     color: p.ink3)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          Text('Aydınlatma Metni',
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
+          const SizedBox(height: 10),
           SelectableText((d['text'] ?? '').toString(),
               style:
                   TextStyle(fontSize: 13.5, height: 1.55, color: p.onSurface)),

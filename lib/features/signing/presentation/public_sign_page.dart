@@ -37,6 +37,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
   bool _busy = false;
   bool _acceptTerms = false;
   bool _acceptKvkk = false;
+  String? _nameError;
 
   /// Sirketin belge sablonu rengi (PDF ve maillerle ayni).
   BrandColors _brand = BrandColors.of(0xFF0F766E);
@@ -80,6 +81,12 @@ class _PublicSignPageState extends State<PublicSignPage> {
   }
 
   Future<void> _load() async {
+    if (_error != null) {
+      setState(() {
+        _error = null;
+        _loading = true;
+      });
+    }
     if (!isValidSignToken(widget.token)) {
       setState(() {
         _error = 'Bu bağlantı geçersiz.';
@@ -108,7 +115,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _sign() async {
-    if (_name.text.trim().isEmpty) return _snack('Adınızı ve soyadınızı yazın');
+    if (_name.text.trim().isEmpty) {
+      setState(() => _nameError = 'Adınızı ve soyadınızı yazın');
+      return _snack('Adınızı ve soyadınızı yazın');
+    }
     if (!_acceptTerms || !_acceptKvkk) {
       return _snack('Devam etmek için iki onay kutusunu da işaretleyin');
     }
@@ -148,7 +158,11 @@ class _PublicSignPageState extends State<PublicSignPage> {
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Vazgeç')),
+          // Ret geri alinamaz: marka rengi yerine tehlike tonu.
           FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: ctx.palette.dangerBg,
+                  foregroundColor: ctx.palette.danger),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Reddet')),
         ],
@@ -243,6 +257,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
 
   Widget _errorView() {
     final p = context.palette;
+    // Bicimi bozuk link tekrar denemeyle duzelmez; digerleri (ag, sunucu)
+    // tekrar denenebilir.
+    final retry = isValidSignToken(widget.token);
     return ListView(padding: const EdgeInsets.all(20), children: [
       _brandBar(''),
       const SizedBox(height: 40),
@@ -251,6 +268,21 @@ class _PublicSignPageState extends State<PublicSignPage> {
       Text(_error ?? 'Belge yüklenemedi',
           textAlign: TextAlign.center,
           style: TextStyle(color: p.ink2, height: 1.5)),
+      const SizedBox(height: 10),
+      Text(
+          'Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.45)),
+      if (retry) ...[
+        const SizedBox(height: 18),
+        Center(
+          child: FilledButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Tekrar dene'),
+          ),
+        ),
+      ],
     ]);
   }
 
@@ -260,7 +292,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
         ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: Container(
-            color: Colors.white,
+            color: context.palette.surface,
             width: 40,
             height: 40,
             child: Image.network(logo,
@@ -321,10 +353,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-            width: 150,
+        // Dar ekranda sabit 150 px etiket degeri sikistirmasin.
+        Flexible(
+            flex: 2,
             child: Text(k, style: TextStyle(fontSize: 13, color: p.ink3))),
+        const SizedBox(width: 12),
         Expanded(
+          flex: 3,
           child: Text(v,
               textAlign: TextAlign.right,
               style: TextStyle(
@@ -345,7 +380,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
     final sender = (r['sender_name'] ?? '').toString();
     final senderTitle = (r['sender_title'] ?? '').toString();
     final contract = d.contract;
-    final orderDate = trDateTime(order['order_date']).split(' ').first;
+    final orderDate = dayText(order['order_date']);
+    final hash = (r['document_hash'] ?? '').toString();
 
     final children = <Widget>[
       _brandBar(d.companyName, logo: (d.company['logo_url'] ?? '').toString()),
@@ -383,7 +419,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
           _kv('Teklif no', '${order['code']}'),
         _kv('Teklif tarihi', orderDate),
         if (cur != 'TRY' && (order['fx_rate_to_try'] as num? ?? 0) > 0)
-          _kv('Para birimi', '$cur · kur ${order['fx_rate_to_try']}'),
+          _kv('Para birimi', '$cur · kur ${qty(order['fx_rate_to_try'])}'),
         _kv('Tutar (KDV dahil)', money(order['grand_total'], currency: cur),
             strong: true),
       ])),
@@ -426,10 +462,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
               : 'Belgeyi PDF olarak indir'),
         ),
       ),
-      if (signatureOpen(r)) ...[const SizedBox(height: 18), _signForm()],
+      if (signatureOpen(r)) ...[const SizedBox(height: 18), _signForm(d)],
       const SizedBox(height: 22),
       Text(
-        'Belge parmak izi (SHA-256): ${(r['document_hash'] ?? '').toString().substring(0, 16)}… · '
+        '${hash.isEmpty ? '' : 'Belge parmak izi (SHA-256): ${hash.length > 16 ? '${hash.substring(0, 16)}…' : hash} · '}'
         'Bu sayfadaki belge gönderildiği anki haliyle sabitlenmiştir.',
         style: TextStyle(fontSize: 11, color: p.ink3, height: 1.4),
       ),
@@ -620,20 +656,22 @@ class _PublicSignPageState extends State<PublicSignPage> {
     final p = context.palette;
     final img = signatureBytes(_req!['sender_signature']);
     return _card(Row(children: [
-      Container(
-        width: 130,
-        height: 62,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: p.line2),
+      // Imza gorseli yoksa bos beyaz kutu gosterilmez.
+      if (img != null) ...[
+        Container(
+          width: 130,
+          height: 62,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            // Imza murekkebi koyu: zemin her temada beyaz (onPrimary).
+            color: p.onPrimary,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: p.line2),
+          ),
+          child: Image.memory(img, fit: BoxFit.contain),
         ),
-        child: img == null
-            ? const SizedBox()
-            : Image.memory(img, fit: BoxFit.contain),
-      ),
-      const SizedBox(width: 12),
+        const SizedBox(width: 12),
+      ],
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _cap('Firma adına imzalandı'),
@@ -680,7 +718,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
             margin: const EdgeInsets.only(left: 8),
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                color: p.onPrimary, borderRadius: BorderRadius.circular(8)),
             child: Image.memory(img, fit: BoxFit.contain),
           ),
       ]),
@@ -746,7 +784,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     );
   }
 
-  Widget _signForm() {
+  Widget _signForm(SignDocument d) {
     final p = context.palette;
     return _card(
       border: _brand.accent.withValues(alpha: .45),
@@ -761,10 +799,18 @@ class _PublicSignPageState extends State<PublicSignPage> {
         const SizedBox(height: 14),
         TextField(
             controller: _name,
-            decoration: _dec('Ad Soyad *'),
+            decoration: _dec('Ad Soyad *').copyWith(errorText: _nameError),
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
             textCapitalization: TextCapitalization.words),
         const SizedBox(height: 10),
-        TextField(controller: _title, decoration: _dec('Unvan (isteğe bağlı)')),
+        TextField(
+            controller: _title,
+            textInputAction: TextInputAction.done,
+            decoration: _dec('Unvan (isteğe bağlı)')),
         const SizedBox(height: 14),
         SignaturePad(controller: _pad),
         Align(
@@ -775,8 +821,12 @@ class _PublicSignPageState extends State<PublicSignPage> {
             label: const Text('Temizle'),
           ),
         ),
-        _check(_acceptTerms, (v) => setState(() => _acceptTerms = v),
-            'Teklifi ve sözleşme metnini okudum, şartlarını kabul ediyorum.'),
+        _check(
+            _acceptTerms,
+            (v) => setState(() => _acceptTerms = v),
+            d.contract == null
+                ? 'Teklifi okudum, şartlarını kabul ediyorum.'
+                : 'Teklifi ve sözleşme metnini okudum, şartlarını kabul ediyorum.'),
         // Aydinlatma (KVKK m.10) bir rıza degil bilgilendirmedir: veriler
         // sozlesme ve hakkin korunmasi hukuki sebebiyle islenir. Kutu yalniz
         // metnin okundugunu kayda gecirir; gosterilen metin imzaya dondurulur.

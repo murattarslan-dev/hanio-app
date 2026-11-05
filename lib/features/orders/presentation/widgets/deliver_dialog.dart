@@ -90,6 +90,10 @@ class _DeliverDialogState extends State<DeliverDialog> {
   DateTime _deliveredAt = DateTime.now();
   String? _contactId;
 
+  /// Dogrulama hatasi: diyalogun icinde gosterilir (SnackBar diyalogun
+  /// arkasinda kalir).
+  String? _error;
+
   @override
   void initState() {
     super.initState();
@@ -123,8 +127,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
             barcode: pr.isEmpty ? null : pr.first['barcode']);
       });
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _fail(String m) => setState(() => _error = m);
 
   /// FEFO onerisi: secili depodaki partilerden SKT'si en yakin (gecmisler
   /// haric) olanlarla seri/lot girisini doldurur.
@@ -168,21 +171,22 @@ class _DeliverDialogState extends State<DeliverDialog> {
   }
 
   void _submit() {
+    setState(() => _error = null);
     final lines = <Map<String, dynamic>>[];
     for (final l in _lines) {
       if (l.qty <= 0) continue;
       final name = (l.item['name_snapshot'] ?? 'Kalem').toString();
       if (l.hasProduct && l.warehouseId == null) {
-        return _snack('Urunlu kalem icin depo sec');
+        return _fail('$name: depo seç');
       }
       if (l.isCategory) {
-        if (l.productId == null) return _snack('$name: verilecek ürünü seç');
+        if (l.productId == null) return _fail('$name: verilecek ürünü seç');
         if (l.qty > l.remaining + 0.00005) {
-          return _snack('$name: kalan haktan fazla (${qty(l.remaining)})');
+          return _fail('$name: kalan haktan fazla (${qty(l.remaining)})');
         }
       }
       final err = l.serial.validate(l.qty, required: !widget.purchase);
-      if (err != null) return _snack('$name: $err');
+      if (err != null) return _fail('$name: $err');
       final serials = l.serial.toJson();
       lines.add({
         'order_item_id': l.item['id'],
@@ -192,11 +196,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
         if (serials.isNotEmpty) 'serials': serials,
       });
     }
-    if (lines.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Teslim edilecek miktar gir')));
-      return;
-    }
+    if (lines.isEmpty) return _fail('Teslim edilecek miktar gir');
     Navigator.pop<DeliverResult>(context,
         (lines: lines, deliveredAt: _deliveredAt, contactId: _contactId));
   }
@@ -225,7 +225,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
             if (widget.warehouses.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('Once depo olusturmalisin.',
+                child: Text('Önce depo oluşturmalısın.',
                     style: TextStyle(color: scheme.error)),
               ),
             _dateRow(scheme),
@@ -250,13 +250,31 @@ class _DeliverDialogState extends State<DeliverDialog> {
                 ),
               ),
             for (final l in _lines) _lineCard(l, scheme),
+            if (_error != null)
+              Container(
+                key: const ValueKey('deliver-error'),
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(children: [
+                  Icon(Icons.error_outline, size: 18, color: scheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(_error!,
+                          style: TextStyle(color: scheme.onErrorContainer))),
+                ]),
+              ),
           ]),
         ),
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Iptal')),
+            child: const Text('Vazgeç')),
         FilledButton(onPressed: _submit, child: const Text('Teslim et')),
       ],
     );
@@ -269,7 +287,6 @@ class _DeliverDialogState extends State<DeliverDialog> {
     final isToday = _deliveredAt.year == now.year &&
         _deliveredAt.month == now.month &&
         _deliveredAt.day == now.day;
-    String two(int n) => n.toString().padLeft(2, '0');
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: InkWell(
@@ -285,8 +302,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
           ),
           child: Row(children: [
             Expanded(
-              child: Text(
-                  '${two(_deliveredAt.day)}.${two(_deliveredAt.month)}.${_deliveredAt.year}'),
+              child: Text(dayText(_deliveredAt)),
             ),
             Icon(Icons.calendar_month_outlined,
                 size: 18, color: scheme.outline),
@@ -314,7 +330,7 @@ class _DeliverDialogState extends State<DeliverDialog> {
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: scheme.tertiary)),
-          Text((l.item['name_snapshot'] ?? 'Urun').toString(),
+          Text((l.item['name_snapshot'] ?? 'Ürün').toString(),
               style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(
               'Sipariş: ${qty(l.ordered)}  ·  Teslim: ${qty(l.delivered)}  ·  Kalan: ${qty(l.remaining)}',

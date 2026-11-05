@@ -7,7 +7,9 @@ import 'package:printing/printing.dart' show PdfPreview;
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../data/pdf_template.dart';
 import '../data/template_repository.dart';
@@ -53,6 +55,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
   Timer? _debounce;
   DocKind _previewKind = DocKind.draft;
   String _pane = 'edit'; // dar ekranda: edit | preview
+  String? _hexError; // gecersiz renk kodu (alan altinda)
 
   @override
   void dispose() {
@@ -117,10 +120,13 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         }
         return Scaffold(
           backgroundColor: Colors.transparent,
-          body: Column(children: [
-            _actions(state),
-            Expanded(child: body),
-          ]),
+          body: UnsavedChangesGuard(
+            dirty: state.dirty,
+            child: Column(children: [
+              _actions(state),
+              Expanded(child: body),
+            ]),
+          ),
         );
       },
     );
@@ -144,31 +150,21 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       ),
       const SizedBox(width: 6),
       HanioButton(
-        state.saving ? 'Kaydediliyor…' : 'Kaydet',
+        'Kaydet',
         icon: Icons.save_outlined,
-        onPressed: (state.saving || !state.dirty) ? null : _cubit.save,
+        loading: state.saving,
+        onPressed: state.dirty ? _cubit.save : null,
       ),
     ]);
   }
 
   Future<void> _confirmReset() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Varsayılana dönülsün mü?'),
-        content: const Text(
-            'Şablon ayarların silinir ve belgeler gömülü standart tasarımla üretilir.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Dön')),
-        ],
-      ),
-    );
-    if (ok == true) await _cubit.resetToDefaults();
+    final ok = await confirmAction(context,
+        title: 'Varsayılana dönülsün mü?',
+        message:
+            'Şablon ayarların (renk, başlıklar, bölümler, koşullar) silinir ve belgeler gömülü standart tasarımla üretilir. Bu işlem geri alınamaz.',
+        confirmLabel: 'Varsayılana dön');
+    if (ok) await _cubit.resetToDefaults();
   }
 
   // ------------------------------------------------------------------ yerlesim
@@ -290,14 +286,20 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
               width: 160,
               child: TextField(
                 controller: _ctrl('accent', tpl.accentHex),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   isDense: true,
                   hintText: '#0F766E',
-                  border: OutlineInputBorder(),
+                  errorText: _hexError,
+                  errorMaxLines: 2,
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (v) {
                   final normalized = v.startsWith('#') ? v : '#$v';
-                  if (hexToArgb(normalized) == null) return;
+                  final bad = hexToArgb(normalized) == null;
+                  // Gecersiz kod sessizce yok sayilmasin: alan altinda uyari.
+                  setState(() => _hexError =
+                      bad ? 'Geçerli bir renk kodu yaz (#RRGGBB)' : null);
+                  if (bad) return;
                   _debounced(
                       () => _cubit.update(tpl.copyWith(accentHex: normalized)));
                 },
@@ -332,26 +334,42 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
   Widget _swatch(String hex, String selectedHex) {
     final argb = hexToArgb(hex) ?? 0xFF0F766E;
     final selected = hex.toUpperCase() == selectedHex.toUpperCase();
-    return GestureDetector(
-      onTap: () {
-        final c = _controllers['accent'];
-        if (c != null) c.text = hex;
-        final tpl = _cubit.state.tpl;
-        if (tpl != null) _cubit.update(tpl.copyWith(accentHex: hex));
-      },
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: Color(argb),
-          borderRadius: BorderRadius.circular(9),
-          border: selected
-              ? Border.all(color: context.palette.onSurface, width: 2.5)
-              : Border.all(color: context.palette.line),
+    // Renk kutusu: ekran okuyucuda kod + secili bilgisi, 44 dp hedef.
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Marka rengi $hex',
+      child: Tooltip(
+        message: hex,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: () {
+            final c = _controllers['accent'];
+            if (c != null) c.text = hex;
+            setState(() => _hexError = null);
+            final tpl = _cubit.state.tpl;
+            if (tpl != null) _cubit.update(tpl.copyWith(accentHex: hex));
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(5),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Color(argb),
+                borderRadius: BorderRadius.circular(9),
+                border: selected
+                    ? Border.all(color: context.palette.onSurface, width: 2.5)
+                    : Border.all(color: context.palette.line),
+              ),
+              // Paletteki tum hazir renkler koyu: onay isareti beyaz (onPrimary).
+              child: selected
+                  ? Icon(Icons.check,
+                      size: 16, color: context.palette.onPrimary)
+                  : null,
+            ),
+          ),
         ),
-        child: selected
-            ? const Icon(Icons.check, size: 16, color: Colors.white)
-            : null,
       ),
     );
   }
@@ -462,11 +480,13 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           Column(children: [
             _iconBtn(
                 Icons.keyboard_arrow_up,
+                'Yukarı taşı',
                 index == 0
                     ? null
                     : () => _cubit.update(tpl.movedSection(index, index - 1))),
             _iconBtn(
                 Icons.keyboard_arrow_down,
+                'Aşağı taşı',
                 last
                     ? null
                     : () => _cubit.update(tpl.movedSection(index, index + 1))),
@@ -498,15 +518,14 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
     );
   }
 
-  Widget _iconBtn(IconData icon, VoidCallback? onTap) {
+  Widget _iconBtn(IconData icon, String tooltip, VoidCallback? onTap) {
     final p = context.palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Icon(icon, size: 20, color: onTap == null ? p.line2 : p.ink2),
-      ),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      padding: EdgeInsets.zero,
+      icon: Icon(icon, size: 22, color: onTap == null ? p.line2 : p.ink2),
     );
   }
 
@@ -657,23 +676,33 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
     final p = context.palette;
     final bg = on ? p.primaryTint : p.surfaceAlt;
     final fg = on ? p.primary : p.ink3;
-    return GestureDetector(
-      onTap: locked ? null : onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: bg,
+    return Semantics(
+      button: true,
+      selected: on,
+      enabled: !locked,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? p.primary : p.line),
+          onTap: locked ? null : onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: on ? p.primary : p.line),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(locked ? Icons.lock_outline : (on ? Icons.check : Icons.add),
+                  size: 14, color: fg),
+              const SizedBox(width: 5),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+            ]),
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(locked ? Icons.lock_outline : (on ? Icons.check : Icons.add),
-              size: 14, color: fg),
-          const SizedBox(width: 5),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
-        ]),
       ),
     );
   }

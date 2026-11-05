@@ -35,19 +35,28 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   final OrderRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const OrderDetailState(status: OrderDetailStatus.loading));
+  /// [silent]: veri varken (aksiyon sonrasi, asagi cekme) sayfa spinner'a
+  /// donmez; mevcut kayit gosterilirken yenilenir. Hata da sessizse mevcut
+  /// veri korunur ve hata metni doner.
+  Future<String?> load({bool silent = false}) async {
+    final keep = silent && state.status == OrderDetailStatus.loaded;
+    if (!keep) emit(const OrderDetailState(status: OrderDetailStatus.loading));
     try {
       final order = await _repo.detail(id);
-      String name = '';
       Map<String, dynamic>? contact;
       final cid = (order['customer_id'] ?? '').toString();
       final ctId = (order['contact_id'] ?? '').toString();
+      // Musteri adi siparis yanitindan (customer_name); yoksa tek partner
+      // kaydindan. 100 kayitlik ad listesine bagli degil.
+      String name = (order['customer_name'] ?? '').toString();
       await Future.wait([
         () async {
+          if (name.isNotEmpty || cid.isEmpty) return;
           try {
-            name = (await _repo.partnerNames())[cid] ?? '';
-          } catch (_) {}
+            name = ((await _repo.customerDetail(cid))['name'] ?? '').toString();
+          } catch (_) {
+            // Ad cozulemezse kart "Musteri" yazar; siparis yine gosterilir.
+          }
         }(),
         () async {
           if (ctId.isEmpty) return;
@@ -55,7 +64,9 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
             for (final c in await _repo.contacts(cid)) {
               if ('${c['id']}' == ctId) contact = c;
             }
-          } catch (_) {}
+          } catch (_) {
+            // Yetkili kisi istege bagli bilgi; yuklenemezse kart gizlenir.
+          }
         }(),
       ]);
       emit(OrderDetailState(
@@ -63,16 +74,19 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
           order: order,
           customerName: name,
           contact: contact));
+      return null;
     } catch (e) {
-      emit(OrderDetailState(
-          status: OrderDetailStatus.error, error: apiErrorMessage(e)));
+      final msg = apiErrorMessage(e);
+      if (keep) return msg;
+      emit(OrderDetailState(status: OrderDetailStatus.error, error: msg));
+      return msg;
     }
   }
 
   Future<String?> setStatus(String status) async {
     try {
       await _repo.setStatus(id, status);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -99,6 +113,6 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
         deliveredAt: deliveredAt,
         contactId: contactId,
         allowExpired: allowExpired);
-    await load();
+    await load(silent: true);
   }
 }

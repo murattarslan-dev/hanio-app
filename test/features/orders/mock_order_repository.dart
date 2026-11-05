@@ -100,8 +100,14 @@ class MockOrderRepository implements OrderRepository {
           () => (items: orders, total: total ?? orders.length));
 
   @override
-  Future<List<Map<String, dynamic>>> searchPartners(String q) =>
-      _run('searchPartners', [q], () => partners);
+  Future<List<Map<String, dynamic>>> searchPartners(String q,
+      {String? role, bool activeOnly = false}) {
+    lastPartnerRole = role;
+    return _run('searchPartners', [q], () => partners);
+  }
+
+  /// Son partner aramasinin rol filtresi (customer | supplier | null).
+  String? lastPartnerRole;
 
   @override
   Future<Map<String, dynamic>> detail(String id) =>
@@ -131,14 +137,6 @@ class MockOrderRepository implements OrderRepository {
           String warehouseId, String productId) =>
       _run('stockLots', [warehouseId, productId],
           () => {'lots': [], 'serials': [], 'lotless': 0});
-
-  @override
-  Future<Map<String, String>> partnerNames() => _run('partnerNames', [],
-      () => {for (final p in partners) '${p['id']}': '${p['name']}'});
-
-  @override
-  Future<List<Map<String, dynamic>>> partnersFull() =>
-      _run('partnersFull', [], () => partners);
 
   @override
   Future<List<Map<String, dynamic>>> contacts(String customerId) =>

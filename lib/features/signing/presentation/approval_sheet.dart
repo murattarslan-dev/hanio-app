@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/widgets/signature_pad.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
@@ -57,6 +58,14 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   bool _loadingLink = false;
   bool _busy = false;
 
+  /// Panel ici hata (SnackBar panelin arkasinda kalir).
+  String? _error;
+  String? _emailError;
+
+  /// PDF yolu: olusturulan talep. PDF uretimi/paylasim basarisiz olursa talep
+  /// yeniden acilmaz, ayni (dondurulmus) belgeden tekrar uretilir.
+  Map<String, dynamic>? _pdfReq;
+
   String get _orderId => '${widget.order['id']}';
 
   @override
@@ -65,7 +74,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     _repo.requests(_orderId).then((rows) {
       final cur = currentSignatureRequest(rows);
       if (mounted && signatureOpen(cur)) setState(() => _open = cur);
-    }).catchError((Object _) {});
+    }).catchError((Object _) {
+      // Uyari kutusu istege bagli; yeni gonderim yine calisir.
+    });
   }
 
   @override
@@ -75,8 +86,26 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     super.dispose();
   }
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  /// Panel icinde, eylem dugmesinin ustunde hata kutusu.
+  Widget _errorBox() {
+    final p = context.palette;
+    if (_error == null) return const SizedBox.shrink();
+    return Container(
+      key: const ValueKey('approval-error'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+          color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.error_outline, size: 18, color: p.danger),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Text(_error!,
+                style:
+                    TextStyle(fontSize: 12.5, color: p.danger, height: 1.4))),
+      ]),
+    );
+  }
 
   Future<void> _openLink() async {
     setState(() {
@@ -111,44 +140,69 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     if (png == null) return;
     try {
       await _repo.saveMySignature(png);
-      if (mounted) setState(() => _signature = png);
+      if (mounted) {
+        setState(() {
+          _signature = png;
+          _error = null;
+        });
+      }
     } catch (e) {
-      _snack(apiErrorMessage(e));
+      if (mounted) setState(() => _error = apiErrorMessage(e));
     }
   }
 
   Future<void> _sendLink() async {
-    if (_signature == null) return _snack('Önce imzanızı ekleyin');
     final email = _email.text.trim();
-    if (!email.contains('@')) {
-      return _snack('Müşterinin e-posta adresini girin');
-    }
+    final emailErr = emailText(email, required: true);
+    setState(() {
+      _emailError = emailErr;
+      _error = _signature == null ? 'Önce imzanızı ekleyin' : null;
+    });
+    if (_signature == null || emailErr != null) return;
     setState(() => _busy = true);
     try {
       await _repo.create(_orderId,
           method: 'link', email: email, name: _name.text);
       signingRevision.value++;
       if (!mounted) return;
+      // Panel kapaninca context gecersiz olur: messenger once alinir.
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
-      _snack('İmza linki $email adresine gönderildi');
+      messenger.showSnackBar(
+          SnackBar(content: Text('İmza linki $email adresine gönderildi')));
     } catch (e) {
-      if (mounted) _snack(apiErrorMessage(e));
+      if (mounted) setState(() => _error = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  /// Talep (belge sunucuda dondurulur) PDF'ten once acilmak zorunda: PDF
+  /// talepteki belgeden uretilir. Uretim/paylasim basarisizsa talep kalir;
+  /// tekrar denemede yeni talep acilmaz, ayni belgeden PDF uretilir.
   Future<void> _makePdf() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      final req = await _repo.create(_orderId, method: 'pdf');
+      var req = _pdfReq;
+      if (req == null) {
+        req = await _repo.create(_orderId, method: 'pdf');
+        _pdfReq = req;
+        signingRevision.value++;
+      }
       final doc = SignDocument(req);
       final bytes = await doc.pdf();
-      signingRevision.value++;
       await Printing.sharePdf(bytes: bytes, filename: doc.fileName);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _snack(apiErrorMessage(e));
+      if (mounted) {
+        setState(() => _error = _pdfReq == null
+            ? apiErrorMessage(e)
+            : 'Islak imza talebi açıldı ancak PDF hazırlanamadı (${apiErrorMessage(e)}). '
+                'Tekrar deneyebilir ya da PDF\'i teklif detayındaki imza kartından alabilirsin.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -323,7 +377,12 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _back() => Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          onPressed: _busy ? null : () => setState(() => _step = _Step.choose),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _step = _Step.choose;
+                    _error = null;
+                  }),
           icon: const Icon(Icons.arrow_back, size: 16),
           label: const Text('Geri'),
         ),
@@ -352,7 +411,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         height: 84,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          // Imza murekkebi koyu; zemin her temada beyaz kalmali (onPrimary
+          // iki temada da beyaz).
+          color: p.onPrimary,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: sig == null ? p.danger : p.line2),
         ),
@@ -371,12 +432,21 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
               ]),
       ),
       const SizedBox(height: 16),
-      TextField(controller: _name, decoration: _dec('Alıcı adı')),
+      TextField(
+          controller: _name,
+          textInputAction: TextInputAction.next,
+          textCapitalization: TextCapitalization.words,
+          decoration: _dec('Alıcı adı')),
       const SizedBox(height: 10),
       TextField(
         controller: _email,
         keyboardType: TextInputType.emailAddress,
-        decoration: _dec('Alıcı e-posta'),
+        textInputAction: TextInputAction.done,
+        autofillHints: const [AutofillHints.email],
+        onChanged: (_) {
+          if (_emailError != null) setState(() => _emailError = null);
+        },
+        decoration: _dec('Alıcı e-posta').copyWith(errorText: _emailError),
       ),
       const SizedBox(height: 12),
       Container(
@@ -397,6 +467,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         ]),
       ),
       const SizedBox(height: 16),
+      _errorBox(),
       FilledButton.icon(
         onPressed: _busy ? null : _sendLink,
         icon: _busy
@@ -434,6 +505,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         ]),
       ),
       const SizedBox(height: 16),
+      _errorBox(),
       FilledButton.icon(
         onPressed: _busy ? null : _makePdf,
         icon: _busy
@@ -442,8 +514,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.picture_as_pdf_outlined, size: 18),
-        label: const Text('PDF oluştur',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(_pdfReq == null ? 'PDF oluştur' : 'PDF\'i tekrar oluştur',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     ]);
   }
