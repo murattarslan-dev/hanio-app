@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'expense_math.dart';
 import 'payment_filter.dart';
 
@@ -6,13 +7,13 @@ import 'payment_filter.dart';
 List<String> activeFilterLabels(PaymentFilter f) => [
       if (f.expenseKind != null && f.expenseKind != 'any')
         f.expenseKind == 'none'
-            ? 'Cari / diğer'
+            ? l10nCurrent.paymentsKindPartnerOther
             : expenseKindLabels[f.expenseKind] ?? f.expenseKind!,
       if ((f.category ?? '').trim().isNotEmpty)
-        'Kategori: ${f.category!.trim()}',
+        l10nCurrent.paymentsFilterCategoryValue(f.category!.trim()),
       if (f.employeeId != null)
         (f.employeeName ?? '').trim().isEmpty
-            ? 'Seçili personel'
+            ? l10nCurrent.paymentsFilterSelectedEmployee
             : f.employeeName!.trim(),
       if (f.taxType != null) taxTypeLabels[f.taxType] ?? f.taxType!,
       if (f.period != null) periodText(f.period),

@@ -2,23 +2,24 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../l10n/l10n.dart';
 import '../data/payment_repository.dart';
 
 /// Hesap tipleri (API) ve etiketleri.
-const accountTypeLabels = {
-  'cash': 'Nakit kasa',
-  'bank': 'Banka',
-  'credit_card': 'Kredi Kartı',
-  'check_portfolio': 'Çek/Senet portföyü',
-};
+Map<String, String> get accountTypeLabels => {
+      'cash': l10nCurrent.paymentsAccountTypeCash,
+      'bank': l10nCurrent.paymentsAccountTypeBank,
+      'credit_card': l10nCurrent.paymentsAccountTypeCreditCard,
+      'check_portfolio': l10nCurrent.paymentsAccountTypeCheckPortfolio,
+    };
 
 /// Hareket filtreleri: '' = tumu.
-const accountTxFilters = {
-  '': 'Tümü',
-  'payment': 'Tahsilat/Ödeme',
-  'transfer': 'Aktarım',
-  'commission': 'Komisyon',
-};
+Map<String, String> get accountTxFilters => {
+      '': l10nCurrent.paymentsFilterAll,
+      'payment': l10nCurrent.paymentsTxFilterPayment,
+      'transfer': l10nCurrent.paymentsTxFilterTransfer,
+      'commission': l10nCurrent.paymentsTxFilterCommission,
+    };
 
 enum CashAccountStatus { loading, loaded, error }
 

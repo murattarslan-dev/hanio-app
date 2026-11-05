@@ -2,40 +2,30 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../l10n/l10n.dart';
 import '../data/payment_repository.dart';
+import 'expense_math.dart' show shortMonthName;
 
 // Durum etiketleri yasam dongusu dosyasinda (tek kaynak).
 export 'check_lifecycle.dart' show checkStatusLabels;
 
-const checkKindLabels = {'check': 'Çek', 'promissory_note': 'Senet'};
-
-const _months = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
+Map<String, String> get checkKindLabels => {
+      'check': l10nCurrent.paymentsCheckKindCheck,
+      'promissory_note': l10nCurrent.paymentsCheckKindNote,
+    };
 
 /// API tarihini "10 Ara 2026" bicimine cevirir; bos/gecersizse ''.
 String checkDate(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
-  return d == null ? '' : '${d.day} ${_months[d.month - 1]} ${d.year}';
+  return d == null ? '' : '${d.day} ${shortMonthName(d.month)} ${d.year}';
 }
 
 /// Vadeye kalan gun metni (portfoydekiler icin).
 String dueText(int days) => days < 0
-    ? 'vadesi ${-days} gün geçti'
+    ? l10nCurrent.paymentsCheckDueOverdue(-days)
     : days == 0
-        ? 'vadesi bugün'
-        : '$days gün kaldı';
+        ? l10nCurrent.paymentsCheckDueToday
+        : l10nCurrent.paymentsDaysLeft(days);
 
 enum ChecksStatus { loading, loaded, error }
 

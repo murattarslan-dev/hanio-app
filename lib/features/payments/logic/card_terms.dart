@@ -1,4 +1,5 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Kart taksit komisyon kurallari (API `wallet/card_logic.go` ile ayni). App
 /// yalniz onizleme yapar; kayitta oran ve vade API'de hesaplanir.
@@ -84,20 +85,22 @@ String? validatePosRates(List<PosRate> rows) {
   final seen = <int>{};
   for (final r in rows) {
     if (r.installments < 1 || r.installments > maxCardInstallments) {
-      return 'Taksit sayısı 1 ile $maxCardInstallments arasında olmalı';
+      return l10nCurrent.paymentsPosRatesInstallmentRange(maxCardInstallments);
     }
     if (!seen.add(r.installments)) {
-      return '${r.installments} taksit birden fazla tanımlı';
+      return l10nCurrent.paymentsPosRatesInstallmentDuplicate(r.installments);
     }
     if (r.commissionRate < 0 || r.commissionRate >= 100) {
-      return 'Komisyon oranı 0 ile 100 arasında olmalı';
+      return l10nCurrent.paymentsPosRatesCommissionRange;
     }
     if (r.maturityDays < 0 || r.maturityDays > 365) {
-      return 'Bloke süresi 0 ile 365 gün arasında olmalı';
+      return l10nCurrent.paymentsPosRatesBlockedRange;
     }
   }
   return null;
 }
 
 /// "Tek çekim" / "3 taksit".
-String installmentLabel(int n) => n <= 1 ? 'Tek çekim' : '$n taksit';
+String installmentLabel(int n) => n <= 1
+    ? l10nCurrent.paymentsSingleShotTitle
+    : l10nCurrent.paymentsInstallments(n);

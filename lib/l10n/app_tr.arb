@@ -4470,6 +4470,22 @@
   "paymentsAccountNoMovements": "Hareket yok",
   "paymentsAccountTotalIn": "Toplam giriş",
   "paymentsAccountTransferredNet": "Aktarılan (net)",
+  "paymentsAccountTypeBank": "Banka",
+  "@paymentsAccountTypeBank": {
+    "description": "Kasa/hesap turu"
+  },
+  "paymentsAccountTypeCash": "Nakit kasa",
+  "@paymentsAccountTypeCash": {
+    "description": "Kasa/hesap turu"
+  },
+  "paymentsAccountTypeCheckPortfolio": "Çek/Senet portföyü",
+  "@paymentsAccountTypeCheckPortfolio": {
+    "description": "Kasa/hesap turu"
+  },
+  "paymentsAccountTypeCreditCard": "Kredi Kartı",
+  "@paymentsAccountTypeCreditCard": {
+    "description": "Kasa/hesap turu (POS)"
+  },
   "paymentsAccountUpcoming": "  ·  Bekleyen {amount}",
   "@paymentsAccountUpcoming": {
     "placeholders": {
@@ -4481,6 +4497,22 @@
   "paymentsAccountUpdated": "Hesap güncellendi",
   "paymentsActionsTooltip": "İşlemler",
   "paymentsAddPayroll": "Maaş gir",
+  "paymentsAging0to30": "0-30 gün",
+  "@paymentsAging0to30": {
+    "description": "Gecikme dilimi"
+  },
+  "paymentsAging31to60": "31-60 gün",
+  "@paymentsAging31to60": {
+    "description": "Gecikme dilimi"
+  },
+  "paymentsAging60plus": "60+ gün",
+  "@paymentsAging60plus": {
+    "description": "Gecikme dilimi"
+  },
+  "paymentsAgingCurrent": "Vadesi gelmedi",
+  "@paymentsAgingCurrent": {
+    "description": "Gecikme yok"
+  },
   "paymentsAllocEmpty": "Bir taksite dağıtılmadı.",
   "paymentsAllocFromPayment": "Tahsilattan {amount}",
   "@paymentsAllocFromPayment": {
@@ -4624,6 +4656,27 @@
       }
     }
   },
+  "paymentsCardTermsCommission": "komisyon %{rate} ({amount})",
+  "@paymentsCardTermsCommission": {
+    "description": "Kart kosullari metni parcasi",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsCardTermsValueDate": "hesaba geçiş {date}",
+  "@paymentsCardTermsValueDate": {
+    "description": "Kart kosullari: paranin hesaba gecis tarihi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "paymentsCashAdd": "Kasa ekle",
   "paymentsCashCommissionChip": "Komisyon %{rate}",
   "@paymentsCashCommissionChip": {
@@ -4717,6 +4770,15 @@
   "paymentsCategoryEditTitle": "Kategoriyi değiştir",
   "paymentsCategoryEmpty": "Henüz kategori yok.",
   "paymentsCategoryExpenseTitle": "Gider kategorileri",
+  "paymentsCategoryImpact": "{count} kayıt etkilenecek.",
+  "@paymentsCategoryImpact": {
+    "description": "Kategori birlestirme onay metnindeki etki satiri",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "paymentsCategoryIncomeTitle": "Gelir kategorileri",
   "paymentsCategoryManagerHint": "Yeniden adlandırın ya da yazımı farklı kategorileri birleştirin (ör. \"Yakit\" → \"Yakıt\"). Geçmiş kayıtlar da güncellenir.",
   "paymentsCategoryMergeButton": "Birleştir",
@@ -4775,9 +4837,25 @@
   "@paymentsChange": {
     "description": "Degistir dugmesi"
   },
+  "paymentsCheckActionBounce": "Karşılıksız olarak işaretle",
+  "@paymentsCheckActionBounce": {
+    "description": "Cek/senet eylem dugmesi"
+  },
+  "paymentsCheckActionCollect": "Tahsil edildi olarak işaretle",
+  "@paymentsCheckActionCollect": {
+    "description": "Cek/senet eylem dugmesi"
+  },
+  "paymentsCheckActionDeposit": "Bankaya tahsile ver",
+  "@paymentsCheckActionDeposit": {
+    "description": "Cek/senet eylem dugmesi"
+  },
   "paymentsCheckActionDepositBank": "Tahsile verilen banka",
   "paymentsCheckActionNoAccount": "Uygun kasa/hesap yok — Kasalar sayfasından ekleyin.",
   "paymentsCheckActionPickAccount": "Kasa/hesap seç",
+  "paymentsCheckActionReturn": "Kişiye iade et",
+  "@paymentsCheckActionReturn": {
+    "description": "Cek/senet eylem dugmesi"
+  },
   "paymentsCheckActionSaved": "{action}: kaydedildi",
   "@paymentsCheckActionSaved": {
     "description": "Cek islemi kaydedildi bildirimi",
@@ -4791,6 +4869,26 @@
   "paymentsCheckBank": "Banka",
   "paymentsCheckBouncedAt": "Karşılıksız tarihi",
   "paymentsCheckCollectedAt": "Tahsil tarihi",
+  "paymentsCheckConfirmBounce": "Karşılıksız işlenecek: portföyden çıkar, müşteri yeniden borçlanır ve ilgili taksitler yeniden açılır. Bu işlem geri alınamaz.",
+  "@paymentsCheckConfirmBounce": {
+    "description": "Cek/senet eylem onay metni"
+  },
+  "paymentsCheckConfirmBounceEndorsed": "Tedarikçiden geri dönen çek/senet karşılıksız işlenecek: tedarikçiye borcunuz ve keşidecinin borcu geri yazılır, ilgili taksitler yeniden açılır. Bu işlem geri alınamaz.",
+  "@paymentsCheckConfirmBounceEndorsed": {
+    "description": "Cek/senet eylem onay metni (ciro edilmis)"
+  },
+  "paymentsCheckConfirmCollect": "Tutar portföyden çıkar ve seçilen hesaba girer. Bu işlem geri alınamaz.",
+  "@paymentsCheckConfirmCollect": {
+    "description": "Cek/senet eylem onay metni"
+  },
+  "paymentsCheckConfirmDeposit": "Çek/senet bankaya tahsile verilecek. Para hareketi olmaz.",
+  "@paymentsCheckConfirmDeposit": {
+    "description": "Cek/senet eylem onay metni"
+  },
+  "paymentsCheckConfirmReturn": "Karşılıksız çek/senet kişiye fiziksel olarak iade edildi.",
+  "@paymentsCheckConfirmReturn": {
+    "description": "Cek/senet eylem onay metni"
+  },
   "paymentsCheckDebtor": "Borçlu",
   "@paymentsCheckDebtor": {
     "description": "Senet borclusu"
@@ -4801,15 +4899,88 @@
   "@paymentsCheckDueLabel": {
     "description": "Vade tarihi etiketi"
   },
+  "paymentsCheckDueOverdue": "vadesi {days} gün geçti",
+  "@paymentsCheckDueOverdue": {
+    "description": "Cek/senet vade metni",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentsCheckDueToday": "vadesi bugün",
+  "@paymentsCheckDueToday": {
+    "description": "Cek/senet vade metni"
+  },
   "paymentsCheckEndorse": "Tedarikçiye ver",
   "paymentsCheckEndorsedAt": "Ciro tarihi",
   "paymentsCheckEndorsedPayment": "Tedarikçiye verildi",
   "paymentsCheckEndorsedTo": "Verildiği tedarikçi",
+  "paymentsCheckEventBounce": "Karşılıksız çıktı",
+  "@paymentsCheckEventBounce": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventCancel": "Tahsilat iptal edildi",
+  "@paymentsCheckEventCancel": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventCollect": "Tahsil edildi",
+  "@paymentsCheckEventCollect": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventDeposit": "Bankaya tahsile verildi",
+  "@paymentsCheckEventDeposit": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventEndorse": "Tedarikçiye ciro edildi",
+  "@paymentsCheckEventEndorse": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventEndorseCancel": "Ciro iptal edildi, portföye döndü",
+  "@paymentsCheckEventEndorseCancel": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventReceive": "Portföye alındı",
+  "@paymentsCheckEventReceive": {
+    "description": "Cek/senet gecmis satiri"
+  },
+  "paymentsCheckEventReturn": "Kişiye iade edildi",
+  "@paymentsCheckEventReturn": {
+    "description": "Cek/senet gecmis satiri"
+  },
   "paymentsCheckFrom": "Kimden alındı",
   "paymentsCheckGuarantor": "Kefil",
   "paymentsCheckKindCheck": "Çek",
   "paymentsCheckKindNote": "Senet",
   "paymentsCheckReceivedPayment": "Alındığı tahsilat",
+  "paymentsCheckStatusBounced": "Karşılıksız",
+  "@paymentsCheckStatusBounced": {
+    "description": "Cek/senet durumu"
+  },
+  "paymentsCheckStatusCancelled": "İptal",
+  "@paymentsCheckStatusCancelled": {
+    "description": "Cek/senet durumu"
+  },
+  "paymentsCheckStatusCollected": "Tahsil edildi",
+  "@paymentsCheckStatusCollected": {
+    "description": "Cek/senet durumu"
+  },
+  "paymentsCheckStatusDeposited": "Tahsilde",
+  "@paymentsCheckStatusDeposited": {
+    "description": "Cek/senet durumu: bankaya tahsile verildi"
+  },
+  "paymentsCheckStatusEndorsed": "Ciro edildi",
+  "@paymentsCheckStatusEndorsed": {
+    "description": "Cek/senet durumu"
+  },
+  "paymentsCheckStatusInPortfolio": "Portföyde",
+  "@paymentsCheckStatusInPortfolio": {
+    "description": "Cek/senet durumu"
+  },
+  "paymentsCheckStatusReturned": "İade edildi",
+  "@paymentsCheckStatusReturned": {
+    "description": "Cek/senet durumu: kisiye iade"
+  },
   "paymentsCheckTitle": "{kind} {no}",
   "@paymentsCheckTitle": {
     "description": "Kabuk basligi: \"Cek 12345\"",
@@ -4889,6 +5060,18 @@
   "paymentsCollNoteAction": "Not / söz",
   "paymentsCollOpen": "Açık alacak",
   "paymentsCollOverdue": "Vadesi geçen",
+  "paymentsCollPromises": "Sözler",
+  "@paymentsCollPromises": {
+    "description": "Tahsilat takibi filtresi: odeme sozleri"
+  },
+  "paymentsCollToday": "Bugün",
+  "@paymentsCollToday": {
+    "description": "Tahsilat takibi filtresi: vadesi bugun"
+  },
+  "paymentsCollWeek": "7 gün",
+  "@paymentsCollWeek": {
+    "description": "Tahsilat takibi filtresi: 7 gun icinde"
+  },
   "paymentsCollectAction": "Tahsilat al",
   "@paymentsCollectAction": {
     "description": "Tahsilat formunu acan dugme"
@@ -4946,6 +5129,15 @@
       }
     }
   },
+  "paymentsDaysLate": "{days} gün gecikti",
+  "@paymentsDaysLate": {
+    "description": "Son gun gecti",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "paymentsDaysLeft": "{days} gün kaldı",
   "@paymentsDaysLeft": {
     "placeholders": {
@@ -4992,6 +5184,10 @@
   "paymentsDraftTitle": "Taslak Ödeme",
   "@paymentsDraftTitle": {
     "description": "Kabuk basligi: taslak (otomatik KDV) odeme"
+  },
+  "paymentsDueTodayShort": "bugün",
+  "@paymentsDueTodayShort": {
+    "description": "Taslak son gun eki: \" · bugün\""
   },
   "paymentsEdit": "Düzenle",
   "@paymentsEdit": {
@@ -5060,6 +5256,10 @@
     }
   },
   "paymentsExpenseBase": "KDV hariç",
+  "paymentsExpenseKindTax": "Vergi / SGK ödemesi",
+  "@paymentsExpenseKindTax": {
+    "description": "Liste/detayda odeme turu adi"
+  },
   "paymentsExpensePaid": "Ödenen",
   "@paymentsExpensePaid": {
     "description": "Odenen tutar"
@@ -5108,6 +5308,15 @@
   },
   "paymentsFilterCategory": "Kategori",
   "paymentsFilterCategoryHint": "Ör. Kira, Yakıt (tam ad)",
+  "paymentsFilterCategoryValue": "Kategori: {category}",
+  "@paymentsFilterCategoryValue": {
+    "description": "Etkin filtre etiketi",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "paymentsFilterDateRange": "Tarih aralığı",
   "paymentsFilterEmployee": "Personel: {name}",
   "@paymentsFilterEmployee": {
@@ -5152,6 +5361,10 @@
   "paymentsFilterReset": "Temizle",
   "@paymentsFilterReset": {
     "description": "Filtre panelindeki tum secimleri sifirlar"
+  },
+  "paymentsFilterSelectedEmployee": "Seçili personel",
+  "@paymentsFilterSelectedEmployee": {
+    "description": "Etkin filtre etiketi: adi bilinmeyen personel"
   },
   "paymentsFilterStatus": "Durum",
   "paymentsFilterTitle": "Filtre",
@@ -5629,6 +5842,14 @@
   "@paymentsKindExpense": {
     "description": "Odeme turu"
   },
+  "paymentsKindIncome": "Diğer gelir",
+  "@paymentsKindIncome": {
+    "description": "Kayit turu: carisiz gelir"
+  },
+  "paymentsKindPartner": "Cari",
+  "@paymentsKindPartner": {
+    "description": "Kayit turu: cari (musteri/tedarikci) tahsilati/odemesi"
+  },
   "paymentsKindPartnerOther": "Cari / diğer",
   "@paymentsKindPartnerOther": {
     "description": "Odeme turu filtresi: gider/maas/vergi disi"
@@ -5743,6 +5964,21 @@
   "@paymentsMethodNote": {
     "description": "Odeme yontemi"
   },
+  "paymentsMonthApril": "Nisan",
+  "paymentsMonthAugust": "Ağustos",
+  "paymentsMonthDecember": "Aralık",
+  "paymentsMonthFebruary": "Şubat",
+  "paymentsMonthJanuary": "Ocak",
+  "@paymentsMonthJanuary": {
+    "description": "Ay adi (donem, tarih); ilk 3 harfi kisaltma olur"
+  },
+  "paymentsMonthJuly": "Temmuz",
+  "paymentsMonthJune": "Haziran",
+  "paymentsMonthMarch": "Mart",
+  "paymentsMonthMay": "Mayıs",
+  "paymentsMonthNovember": "Kasım",
+  "paymentsMonthOctober": "Ekim",
+  "paymentsMonthSeptember": "Eylül",
   "paymentsNameRequired": "Ad gir",
   "paymentsNewRecord": "Yeni kayıt",
   "paymentsNoInfo": "Bilgi yok.",
@@ -5755,6 +5991,10 @@
   "paymentsNoteOptionalLabel": "Not (isteğe bağlı)",
   "paymentsNoteRequired": "Not yaz",
   "paymentsNoteSave": "Notu kaydet",
+  "paymentsNoteWithdrawn": "Not geri çekildi",
+  "@paymentsNoteWithdrawn": {
+    "description": "Not kapatma SnackBar metni"
+  },
   "paymentsNotesEmpty": "Henüz takip kaydı yok.",
   "paymentsNotesHistory": "Geçmiş",
   "@paymentsNotesHistory": {
@@ -5763,6 +6003,15 @@
   "paymentsOrderFallback": "Sipariş",
   "@paymentsOrderFallback": {
     "description": "Siparis kodu yoksa"
+  },
+  "paymentsOverdueDays": "{days} gün gecikmiş",
+  "@paymentsOverdueDays": {
+    "description": "Tahsilat takibi gecikme metni",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
   "paymentsOwnerLabel": "Temsilci",
   "paymentsOwnerNone": "Yok (merkez kasa)",
@@ -5822,6 +6071,10 @@
   "@paymentsPosRatesBlocked": {
     "description": "Bloke gun sayisi alani"
   },
+  "paymentsPosRatesBlockedRange": "Bloke süresi 0 ile 365 gün arasında olmalı",
+  "@paymentsPosRatesBlockedRange": {
+    "description": "POS tablosu dogrulama"
+  },
   "paymentsPosRatesColCommission": "KOMİSYON",
   "@paymentsPosRatesColCommission": {
     "description": "Tablo basligi (buyuk harf)"
@@ -5835,22 +6088,203 @@
     "description": "Tablo basligi (buyuk harf)"
   },
   "paymentsPosRatesCommission": "Komisyon",
+  "paymentsPosRatesCommissionRange": "Komisyon oranı 0 ile 100 arasında olmalı",
+  "@paymentsPosRatesCommissionRange": {
+    "description": "POS tablosu dogrulama"
+  },
   "paymentsPosRatesEmpty": "Tablo yok: kartla tahsilat hesabın varsayılan oranı ve vadesiyle tek çekim işlenir.",
   "paymentsPosRatesHint": "Bankanın taksit sayısına göre kestiği oran ve paranın hesaba geçiş süresi.",
   "paymentsPosRatesInstallment": "Taksit",
+  "paymentsPosRatesInstallmentDuplicate": "{count} taksit birden fazla tanımlı",
+  "@paymentsPosRatesInstallmentDuplicate": {
+    "description": "POS tablosu dogrulama",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentsPosRatesInstallmentRange": "Taksit sayısı 1 ile {max} arasında olmalı",
+  "@paymentsPosRatesInstallmentRange": {
+    "description": "POS tablosu dogrulama",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "paymentsPosRatesSaved": "Taksit tablosu kaydedildi",
   "paymentsPosRatesTitle": "Taksit komisyon tablosu",
   "paymentsPromiseBroken": "Tutulmadı",
   "paymentsPromiseDate": "Söz tarihi",
+  "paymentsPromiseDatePast": "Söz tarihi geçmişte olamaz",
+  "@paymentsPromiseDatePast": {
+    "description": "Soz formu dogrulama"
+  },
+  "paymentsPromiseDateRequired": "Söz tarihi seç",
+  "@paymentsPromiseDateRequired": {
+    "description": "Soz formu dogrulama"
+  },
   "paymentsPromiseKept": "Tutuldu",
+  "paymentsPromiseLine": "Söz: {date} · {amount}",
+  "@paymentsPromiseLine": {
+    "description": "Acik odeme sozu ozeti",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsPromiseMarkedBroken": "Söz tutulmadı olarak işaretlendi",
+  "@paymentsPromiseMarkedBroken": {
+    "description": "Soz kapatma SnackBar metni"
+  },
+  "paymentsPromiseMarkedKept": "Söz tutuldu olarak işaretlendi",
+  "@paymentsPromiseMarkedKept": {
+    "description": "Soz kapatma SnackBar metni"
+  },
   "paymentsPromiseSave": "Sözü kaydet",
+  "paymentsPromiseStateCancelled": "Geri çekildi",
+  "@paymentsPromiseStateCancelled": {
+    "description": "Odeme sozu/not durumu"
+  },
+  "paymentsPromiseStateDueToday": "Söz bugün",
+  "@paymentsPromiseStateDueToday": {
+    "description": "Odeme sozu durumu"
+  },
+  "paymentsPromiseStateLate": "Söz geçti",
+  "@paymentsPromiseStateLate": {
+    "description": "Odeme sozu durumu"
+  },
+  "paymentsPromiseStateUpcoming": "Söz verildi",
+  "@paymentsPromiseStateUpcoming": {
+    "description": "Odeme sozu durumu"
+  },
   "paymentsPromiseWithdraw": "Geri çek",
+  "paymentsPromiseWithdrawn": "Söz geri çekildi",
+  "@paymentsPromiseWithdrawn": {
+    "description": "Soz kapatma SnackBar metni"
+  },
+  "paymentsRangeAll": "Tümü",
+  "@paymentsRangeAll": {
+    "description": "Gelir/gider donemi: tum kayitlar"
+  },
+  "paymentsRangeCaption": "{label} ({span})",
+  "@paymentsRangeCaption": {
+    "description": "Donem aciklamasi: Bu ay (1–3 Kasım 2026)",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsRangeCaptionAll": "{label} (tüm kayıtlar)",
+  "@paymentsRangeCaptionAll": {
+    "description": "Donem aciklamasi: tum zamanlar",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "paymentsRangeLast7": "Son 7 gün",
+  "paymentsRangeLastMonth": "Geçen ay",
+  "@paymentsRangeLastMonth": {
+    "description": "Gelir/gider donemi"
+  },
+  "paymentsRangeQuarter": "Son 3 ay",
+  "@paymentsRangeQuarter": {
+    "description": "Gelir/gider donemi"
+  },
   "paymentsRangeThisMonth": "Bu ay",
+  "paymentsRangeThisYear": "Bu yıl",
+  "@paymentsRangeThisYear": {
+    "description": "Gelir/gider donemi"
+  },
   "paymentsRangeToday": "Bugün",
   "paymentsRateUnder100": "100'den küçük olmalı",
   "paymentsReceipt": "Makbuz",
+  "paymentsReceiptAdvance": "Avans: {amount}",
+  "@paymentsReceiptAdvance": {
+    "description": "Makbuz metni: siparise baglanmamis tutar",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsReceiptAllocLine": "- {order} / {seq}. taksit: {amount}",
+  "@paymentsReceiptAllocLine": {
+    "description": "Makbuz metni dagitim satiri",
+    "placeholders": {
+      "order": {
+        "type": "String"
+      },
+      "seq": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsReceiptAmount": "Tutar: {amount} ({method})",
+  "@paymentsReceiptAmount": {
+    "description": "Makbuz metni: tutar ve odeme yontemi",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsReceiptCancelled": "Bu kayıt iptal edilmiştir.",
+  "@paymentsReceiptCancelled": {
+    "description": "Makbuz metni: iptal notu"
+  },
+  "paymentsReceiptDate": "Tarih: {date}",
+  "@paymentsReceiptDate": {
+    "description": "Makbuz metni",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "paymentsReceiptFailed": "Makbuz açılamadı",
+  "paymentsReceiptNo": "No: {code}",
+  "@paymentsReceiptNo": {
+    "description": "Makbuz metni: kayit kodu",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsReceiptOrdersIn": "Ödenen siparişler:",
+  "@paymentsReceiptOrdersIn": {
+    "description": "Makbuz metni: tahsilatin dagitildigi siparisler"
+  },
+  "paymentsReceiptOrdersOut": "Kapanan siparişler:",
+  "@paymentsReceiptOrdersOut": {
+    "description": "Makbuz metni: odemenin kapattigi alis siparisleri"
+  },
+  "paymentsReceiptTitleIn": "Tahsilat makbuzu",
+  "@paymentsReceiptTitleIn": {
+    "description": "Paylasilan makbuz metni basligi"
+  },
+  "paymentsReceiptTitleOut": "Ödeme bilgisi",
+  "@paymentsReceiptTitleOut": {
+    "description": "Paylasilan odeme metni basligi"
+  },
   "paymentsRecordCount": "{count} kayıt",
   "@paymentsRecordCount": {
     "placeholders": {
@@ -5882,9 +6316,21 @@
   "@paymentsSingleShot": {
     "description": "Kart: taksitsiz"
   },
+  "paymentsSingleShotTitle": "Tek çekim",
+  "@paymentsSingleShotTitle": {
+    "description": "Kart: taksitsiz tek cekim (cumle basi)"
+  },
   "paymentsStatusBounced": "Karşılıksız",
   "paymentsStatusCancelled": "İptal edildi",
   "paymentsStatusCleared": "Kesinleşti",
+  "paymentsStatusDraft": "Taslak",
+  "@paymentsStatusDraft": {
+    "description": "Tahsilat durumu: otomatik KDV taslagi"
+  },
+  "paymentsStatusPending": "Bekliyor",
+  "@paymentsStatusPending": {
+    "description": "Tahsilat durumu (cek/senet bekliyor)"
+  },
   "paymentsSummaryCancelled": "{count} iptal (toplama girmez)",
   "@paymentsSummaryCancelled": {
     "placeholders": {
@@ -5986,6 +6432,22 @@
   "@paymentsTaxType": {
     "description": "Vergi turu"
   },
+  "paymentsTaxTypeIncomeTax": "Gelir vergisi (muhtasar)",
+  "@paymentsTaxTypeIncomeTax": {
+    "description": "Vergi turu"
+  },
+  "paymentsTaxTypeOther": "Diğer vergi / harç",
+  "@paymentsTaxTypeOther": {
+    "description": "Vergi turu"
+  },
+  "paymentsTaxTypeSgk": "SGK primi",
+  "@paymentsTaxTypeSgk": {
+    "description": "Vergi turu"
+  },
+  "paymentsTaxTypeStamp": "Damga vergisi",
+  "@paymentsTaxTypeStamp": {
+    "description": "Vergi turu"
+  },
   "paymentsTaxesCaption": "Tahakkuk eden vergi ve SGK; dönem seçiminden bağımsız.",
   "paymentsTaxesDue": "Ödenecek (tüm zamanlar)",
   "paymentsTaxesEmpty": "Tahakkuk yok. Maaş ya da stopajlı gider girince burada görünür.",
@@ -6079,6 +6541,18 @@
   "paymentsTxCheckIn": "Çek/senet tahsili",
   "paymentsTxCheckOut": "Çek/senet çıkışı",
   "paymentsTxCommission": "Komisyon gideri",
+  "paymentsTxFilterCommission": "Komisyon",
+  "@paymentsTxFilterCommission": {
+    "description": "Hesap hareketi filtresi"
+  },
+  "paymentsTxFilterPayment": "Tahsilat/Ödeme",
+  "@paymentsTxFilterPayment": {
+    "description": "Hesap hareketi filtresi"
+  },
+  "paymentsTxFilterTransfer": "Aktarım",
+  "@paymentsTxFilterTransfer": {
+    "description": "Hesap hareketi filtresi"
+  },
   "paymentsTxOther": "Hareket",
   "@paymentsTxOther": {
     "description": "Aciklamasiz kasa hareketi"
@@ -6175,6 +6649,63 @@
   "paymentsVatSettingsTitle": "KDV takibi",
   "paymentsVatStartHelper": "Önceki aylar hesaba katılmaz",
   "paymentsVatStartMonth": "Başlangıç ayı",
+  "paymentsVatStatusAwaiting": "Onay bekliyor{when}",
+  "@paymentsVatStatusAwaiting": {
+    "description": "KDV donem durumu: taslak odeme var",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsVatStatusCarry": "Sonraki aya devreden {amount}",
+  "@paymentsVatStatusCarry": {
+    "description": "KDV donem durumu",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsVatStatusDue": "Ödenecek{when}",
+  "@paymentsVatStatusDue": {
+    "description": "KDV donem durumu",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsVatStatusLastDay": " · son gün {date}",
+  "@paymentsVatStatusLastDay": {
+    "description": "KDV donem durumu eki",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsVatStatusLate": "Gecikti{when}",
+  "@paymentsVatStatusLate": {
+    "description": "KDV donem durumu; when son gun eki",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsVatStatusNone": "Ödenecek KDV yok",
+  "@paymentsVatStatusNone": {
+    "description": "KDV donem durumu"
+  },
+  "paymentsVatStatusOpen": "Devam ediyor (ay sonunda kesinleşir)",
+  "@paymentsVatStatusOpen": {
+    "description": "KDV donem durumu: ay kapanmadi"
+  },
+  "paymentsVatStatusPaid": "Ödendi",
+  "@paymentsVatStatusPaid": {
+    "description": "KDV donem durumu"
+  },
   "paymentsVatTitle": "KDV · tüm zamanlar",
   "paymentsWhatsAppTooltip": "WhatsApp",
   "productsActivateAction": "Aktifleştir",
