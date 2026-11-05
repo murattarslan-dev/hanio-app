@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/auth_web_layout.dart';
 import '../widgets/invite_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class InviteWebPage extends StatelessWidget {
   const InviteWebPage({super.key, required this.email});
@@ -15,10 +16,10 @@ class InviteWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Davet koduyla giriş',
+          Text(context.l10n.authInviteTitle,
               style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('Ekibine katılmak için davet e-postasındaki kodu gir',
+          Text(context.l10n.authInviteSubtitle,
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/auth_web_layout.dart';
 import '../widgets/register_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class RegisterWebPage extends StatelessWidget {
   const RegisterWebPage({super.key});
@@ -13,10 +14,10 @@ class RegisterWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Şirket hesabı oluştur',
+          Text(context.l10n.authRegisterTitle,
               style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('Firma bilgilerini gir, e-postana gelen kodla doğrula.',
+          Text(context.l10n.authRegisterSubtitle,
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium

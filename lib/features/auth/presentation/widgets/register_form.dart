@@ -8,6 +8,7 @@ import '../../../../core/utils/form_values.dart';
 import '../../../../core/utils/legal_links.dart';
 import '../../auth_module.dart';
 import '../../logic/login_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Paylasilan sirket kayit formu (web + mobil ayni formu kullanir).
 class RegisterForm extends StatefulWidget {
@@ -63,24 +64,25 @@ class _RegisterFormState extends State<RegisterForm> {
             children: [
               if (widget.showTitle) ...[
                 Text(
-                  'Şirket hesabı oluştur',
+                  context.l10n.authRegisterTitle,
                   style: context.type.kpi,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Firma bilgilerini gir, e-postana gelen kodla doğrula.',
+                  context.l10n.authRegisterSubtitle,
                   style: context.type.bodySm.copyWith(color: p.ink3),
                 ),
                 const SizedBox(height: 16),
               ],
               _field(
                 p: p,
-                label: 'Firma adı',
+                label: context.l10n.authRegisterCompanyLabel,
                 controller: _company,
-                hint: 'Örn. Yılmaz Gıda Ltd. Şti.',
+                hint: context.l10n.authRegisterCompanyHint,
                 autofill: AutofillHints.organizationName,
                 capitalization: TextCapitalization.words,
-                validator: (v) => requiredText(v, message: 'Firma adı zorunlu'),
+                validator: (v) => requiredText(v,
+                    message: context.l10n.authRegisterCompanyRequired),
               ),
               const SizedBox(height: 13),
               Row(
@@ -89,25 +91,26 @@ class _RegisterFormState extends State<RegisterForm> {
                   Expanded(
                     child: _field(
                       p: p,
-                      label: 'Ad',
+                      label: context.l10n.authRegisterFirstNameLabel,
                       controller: _first,
-                      hint: 'Elif',
+                      hint: context.l10n.authRegisterFirstNameHint,
                       autofill: AutofillHints.givenName,
                       capitalization: TextCapitalization.words,
-                      validator: (v) => requiredText(v, message: 'Ad zorunlu'),
+                      validator: (v) => requiredText(v,
+                          message: context.l10n.authRegisterFirstNameRequired),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _field(
                       p: p,
-                      label: 'Soyad',
+                      label: context.l10n.authRegisterLastNameLabel,
                       controller: _last,
-                      hint: 'Demir',
+                      hint: context.l10n.authRegisterLastNameHint,
                       autofill: AutofillHints.familyName,
                       capitalization: TextCapitalization.words,
-                      validator: (v) =>
-                          requiredText(v, message: 'Soyad zorunlu'),
+                      validator: (v) => requiredText(v,
+                          message: context.l10n.authRegisterLastNameRequired),
                     ),
                   ),
                 ],
@@ -115,9 +118,9 @@ class _RegisterFormState extends State<RegisterForm> {
               const SizedBox(height: 13),
               _field(
                 p: p,
-                label: 'E-posta',
+                label: context.l10n.authEmailLabel,
                 controller: _email,
-                hint: 'ad@firma.com',
+                hint: context.l10n.authEmailHint,
                 keyboardType: TextInputType.emailAddress,
                 autofill: AutofillHints.email,
                 validator: (v) => emailText(v, required: true),
@@ -145,7 +148,7 @@ class _RegisterFormState extends State<RegisterForm> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: p.onPrimary),
                         )
-                      : const Text('Kayıt ol'),
+                      : Text(context.l10n.authRegisterButton),
                 ),
               ),
               const SizedBox(height: 16),
@@ -160,11 +163,11 @@ class _RegisterFormState extends State<RegisterForm> {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                     child: RichText(
                       text: TextSpan(
-                        text: 'Zaten hesabın var mı? ',
+                        text: context.l10n.authRegisterHaveAccount,
                         style: context.type.bodySm.copyWith(color: p.ink3),
                         children: [
                           TextSpan(
-                            text: 'Giriş yap',
+                            text: context.l10n.authLoginTitle,
                             style: context.type.bodySm.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: p.onSurface),
@@ -263,7 +266,7 @@ class _KvkkNotice extends StatelessWidget {
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('Üye olduğunuzda ', style: base),
+        Text(context.l10n.authRegisterLegalPrefix, style: base),
         Semantics(
           button: true,
           link: true,
@@ -273,11 +276,11 @@ class _KvkkNotice extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               child: Align(
                   widthFactor: 1,
-                  child: Text('Gizlilik Politikası', style: link)),
+                  child: Text(context.l10n.authPrivacyPolicy, style: link)),
             ),
           ),
         ),
-        Text(' ve ', style: base),
+        Text(context.l10n.authLegalAnd, style: base),
         Semantics(
           button: true,
           link: true,
@@ -287,11 +290,11 @@ class _KvkkNotice extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               child: Align(
                   widthFactor: 1,
-                  child: Text('Kullanıcı Sözleşmesi', style: link)),
+                  child: Text(context.l10n.authUserAgreement, style: link)),
             ),
           ),
         ),
-        Text("'ni kabul etmiş sayılırsınız.", style: base),
+        Text(context.l10n.authRegisterLegalSuffix, style: base),
       ],
     );
   }

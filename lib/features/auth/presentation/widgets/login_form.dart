@@ -7,6 +7,7 @@ import '../../../../core/utils/form_values.dart';
 import '../../../../core/utils/legal_links.dart';
 import '../../auth_module.dart';
 import '../../logic/login_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Paylasilan giris formu (email + Kod Gonder + kayit linki).
 /// Hem web hem mobil sayfa tasarimi bu widget'i kullanir.
@@ -51,7 +52,7 @@ class _LoginFormState extends State<LoginForm> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  'E-posta',
+                  context.l10n.authEmailLabel,
                   style: context.type.label,
                 ),
               ),
@@ -67,7 +68,7 @@ class _LoginFormState extends State<LoginForm> {
                 style:
                     context.type.button.copyWith(fontWeight: FontWeight.w400),
                 decoration: InputDecoration(
-                  hintText: 'ad@firma.com',
+                  hintText: context.l10n.authEmailHint,
                   hintStyle: context.type.button
                       .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
                   filled: true,
@@ -115,7 +116,7 @@ class _LoginFormState extends State<LoginForm> {
                             color: p.onPrimary,
                           ),
                         )
-                      : const Text('Giriş kodu gönder'),
+                      : Text(context.l10n.authLoginSendCode),
                 ),
               ),
               const SizedBox(height: 12),
@@ -126,7 +127,7 @@ class _LoginFormState extends State<LoginForm> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Şifre yok — güvenli kod ile giriş.',
+                      context.l10n.authLoginNoPassword,
                       style: context.type.label
                           .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
                     ),
@@ -154,7 +155,7 @@ class _LoginFormState extends State<LoginForm> {
                       : () => context.goInvite(
                           email: _email.text.trim(), from: context.resumeFrom),
                   icon: const Icon(Icons.mark_email_read_outlined, size: 18),
-                  label: const Text('Davet kodum var (kurumsal giriş)'),
+                  label: Text(context.l10n.authLoginHaveInvite),
                 ),
               ),
               const SizedBox(height: 18),
@@ -165,12 +166,12 @@ class _LoginFormState extends State<LoginForm> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'Hesabın yok mu? ',
+                      context.l10n.authLoginNoAccount,
                       style: context.type.bodySm.copyWith(color: p.ink3),
                     ),
                     // Register'i login'in ustune push ediyoruz (auth modul nav API'si).
                     _link(
-                      'Kayıt ol',
+                      context.l10n.authRegisterButton,
                       () => context.pushRegister(from: context.resumeFrom),
                       context.type.bodySm.copyWith(
                           fontWeight: FontWeight.w800, color: p.primary),
@@ -183,25 +184,25 @@ class _LoginFormState extends State<LoginForm> {
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('Devam ederek ',
+                  Text(context.l10n.authLoginLegalPrefix,
                       style: context.type.caption.copyWith(height: 1.5)),
                   _link(
-                      'Gizlilik Politikası',
+                      context.l10n.authPrivacyPolicy,
                       () => openLegal(kPrivacyUrl),
                       context.type.caption.copyWith(
                           height: 1.5,
                           fontWeight: FontWeight.w700,
                           color: p.primary)),
-                  Text(' ve ',
+                  Text(context.l10n.authLegalAnd,
                       style: context.type.caption.copyWith(height: 1.5)),
                   _link(
-                      'Kullanıcı Sözleşmesi',
+                      context.l10n.authUserAgreement,
                       () => openLegal(kTermsUrl),
                       context.type.caption.copyWith(
                           height: 1.5,
                           fontWeight: FontWeight.w700,
                           color: p.primary)),
-                  Text("'ni kabul etmiş olursunuz.",
+                  Text(context.l10n.authLoginLegalSuffix,
                       style: context.type.caption.copyWith(height: 1.5)),
                 ],
               ),

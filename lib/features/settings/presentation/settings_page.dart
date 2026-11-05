@@ -21,52 +21,64 @@ import '../logic/settings_cubit.dart';
 import '../settings_module.dart';
 import 'credit_history_sheet.dart';
 import 'entity_form.dart';
+import '../../../l10n/l10n.dart';
 
-const _profileFields = [
-  FieldSpec('name', 'Ad Soyad',
-      required: true, maxLength: 120, autofill: AutofillHints.name),
-  FieldSpec('first_name', 'Ad',
-      maxLength: 60, autofill: AutofillHints.givenName),
-  FieldSpec('last_name', 'Soyad',
-      maxLength: 60, autofill: AutofillHints.familyName),
-  FieldSpec('phone', 'Telefon',
-      keyboard: TextInputType.phone,
-      validator: phoneText,
-      maxLength: 20,
-      autofill: AutofillHints.telephoneNumber),
-  FieldSpec('title', 'Ünvan', maxLength: 80),
-  FieldSpec('department', 'Departman', maxLength: 80),
-  FieldSpec('birth_date', 'Doğum tarihi', date: true),
-  FieldSpec('gender', 'Cinsiyet',
-      options: ['erkek', 'kadin', 'diger'], optionLabels: kGenderLabels),
-  FieldSpec('national_id', 'TC Kimlik No',
-      validator: nationalIdText, maxLength: 11, digitsOnly: true),
-  FieldSpec('address', 'Adres', multiline: true, maxLength: 500),
-  FieldSpec('city', 'Şehir', maxLength: 60),
-  FieldSpec('district', 'İlçe', maxLength: 60),
-];
+List<FieldSpec> _profileFields(AppLocalizations l) => [
+      FieldSpec('name', l.settingsFieldFullName,
+          required: true, maxLength: 120, autofill: AutofillHints.name),
+      FieldSpec('first_name', l.settingsFieldFirstName,
+          maxLength: 60, autofill: AutofillHints.givenName),
+      FieldSpec('last_name', l.settingsFieldLastName,
+          maxLength: 60, autofill: AutofillHints.familyName),
+      FieldSpec('phone', l.settingsFieldPhone,
+          keyboard: TextInputType.phone,
+          validator: phoneText,
+          maxLength: 20,
+          autofill: AutofillHints.telephoneNumber),
+      FieldSpec('title', l.settingsFieldTitle, maxLength: 80),
+      FieldSpec('department', l.settingsFieldDepartment, maxLength: 80),
+      FieldSpec('birth_date', l.settingsFieldBirthDate, date: true),
+      FieldSpec('gender', l.settingsFieldGender, options: [
+        'erkek',
+        'kadin',
+        'diger'
+      ], optionLabels: {
+        'erkek': l.settingsGenderMale,
+        'kadin': l.settingsGenderFemale,
+        'diger': l.settingsGenderOther,
+      }),
+      FieldSpec('national_id', l.settingsFieldNationalId,
+          validator: nationalIdText, maxLength: 11, digitsOnly: true),
+      FieldSpec('address', l.settingsFieldAddress,
+          multiline: true, maxLength: 500),
+      FieldSpec('city', l.settingsFieldCity, maxLength: 60),
+      FieldSpec('district', l.settingsFieldDistrict, maxLength: 60),
+    ];
 
-const _companyFields = [
-  FieldSpec('name', 'Şirket adı', required: true, maxLength: 160),
-  FieldSpec('legal_name', 'Yasal unvan', maxLength: 250),
-  FieldSpec('tax_number', 'Vergi No / TC Kimlik No',
-      validator: taxNumberText, maxLength: 11, digitsOnly: true),
-  FieldSpec('tax_office', 'Vergi Dairesi', maxLength: 80),
-  FieldSpec('trade_registry_no', 'Ticaret Sicil No', maxLength: 40),
-  FieldSpec('email', 'E-posta',
-      keyboard: TextInputType.emailAddress,
-      validator: emailText,
-      maxLength: 160),
-  FieldSpec('phone', 'Telefon',
-      keyboard: TextInputType.phone, validator: phoneText, maxLength: 20),
-  FieldSpec('website', 'Web sitesi',
-      keyboard: TextInputType.url, maxLength: 200),
-  FieldSpec('address', 'Adres', multiline: true, maxLength: 500),
-  FieldSpec('city', 'Şehir', maxLength: 60),
-  FieldSpec('district', 'İlçe', maxLength: 60),
-  FieldSpec('postal_code', 'Posta kodu',
-      validator: postalCodeText, maxLength: 5, digitsOnly: true),
-];
+List<FieldSpec> _companyFields(AppLocalizations l) => [
+      FieldSpec('name', l.settingsFieldCompanyName,
+          required: true, maxLength: 160),
+      FieldSpec('legal_name', l.settingsFieldLegalName, maxLength: 250),
+      FieldSpec('tax_number', l.settingsFieldTaxNumber,
+          validator: taxNumberText, maxLength: 11, digitsOnly: true),
+      FieldSpec('tax_office', l.settingsFieldTaxOffice, maxLength: 80),
+      FieldSpec('trade_registry_no', l.settingsFieldTradeRegistry,
+          maxLength: 40),
+      FieldSpec('email', l.settingsFieldEmail,
+          keyboard: TextInputType.emailAddress,
+          validator: emailText,
+          maxLength: 160),
+      FieldSpec('phone', l.settingsFieldPhone,
+          keyboard: TextInputType.phone, validator: phoneText, maxLength: 20),
+      FieldSpec('website', l.settingsFieldWebsite,
+          keyboard: TextInputType.url, maxLength: 200),
+      FieldSpec('address', l.settingsFieldAddress,
+          multiline: true, maxLength: 500),
+      FieldSpec('city', l.settingsFieldCity, maxLength: 60),
+      FieldSpec('district', l.settingsFieldDistrict, maxLength: 60),
+      FieldSpec('postal_code', l.settingsFieldPostalCode,
+          validator: postalCodeText, maxLength: 5, digitsOnly: true),
+    ];
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -141,7 +153,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _loadError = msg;
       });
       // Veri varken yenileme hatasi: ekrandaki bilgi kalir, mesaj verilir.
-      if (_loaded) _snack('Bilgiler yenilenemedi: $msg');
+      if (_loaded) _snack(context.l10n.settingsRefreshError(msg));
     }
   }
 
@@ -169,7 +181,7 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) context.read<AuthCubit>().check();
       await _load();
       if (mounted) setState(() => _formSeq++);
-      _snack('Profil güncellendi');
+      if (mounted) _snack(context.l10n.settingsProfileUpdated);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -181,7 +193,7 @@ class _SettingsPageState extends State<SettingsPage> {
       await _repo.updateCompany(body);
       await _load();
       if (mounted) setState(() => _formSeq++);
-      _snack('Şirket bilgisi güncellendi');
+      if (mounted) _snack(context.l10n.settingsCompanyUpdated);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -194,7 +206,7 @@ class _SettingsPageState extends State<SettingsPage> {
         repo: _repo,
         onDirtyChanged: onDone == null ? _onEditorDirty : null,
         initial: _user,
-        fields: _profileFields,
+        fields: _profileFields(context.l10n),
         imageKey: 'avatar_url',
         imageFolder: 'avatars',
         circleImage: true,
@@ -210,7 +222,7 @@ class _SettingsPageState extends State<SettingsPage> {
         repo: _repo,
         onDirtyChanged: onDone == null ? _onEditorDirty : null,
         initial: _company,
-        fields: _companyFields,
+        fields: _companyFields(context.l10n),
         imageKey: 'logo_url',
         imageFolder: 'logos',
         circleImage: false,
@@ -249,7 +261,9 @@ class _SettingsPageState extends State<SettingsPage> {
         .push(MaterialPageRoute(builder: (pageCtx) {
       void done() => Navigator.of(pageCtx).pop();
       final p = pageCtx.palette;
-      final title = which == 'profile' ? 'Profili düzenle' : 'Şirketi düzenle';
+      final title = which == 'profile'
+          ? context.l10n.settingsEditProfile
+          : context.l10n.settingsEditCompany;
       return Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
@@ -258,7 +272,7 @@ class _SettingsPageState extends State<SettingsPage> {
               padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
               child: Row(children: [
                 IconButton(
-                  tooltip: 'Geri',
+                  tooltip: context.l10n.settingsBack,
                   icon: Icon(Icons.arrow_back, color: p.onSurface),
                   onPressed: () => Navigator.of(pageCtx).maybePop(),
                 ),
@@ -295,9 +309,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     padding: const EdgeInsets.fromLTRB(24, 80, 24, 116),
                     children: [
                       HanioError(
-                          message:
-                              'Hesap bilgileri yüklenemedi. ${_loadError ?? ''}'
-                                  .trim(),
+                          message: context.l10n
+                              .settingsLoadError(_loadError ?? '')
+                              .trim(),
                           onRetry: _load),
                     ],
                   ),
@@ -328,7 +342,7 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Text('Profili düzenle',
+            child: Text(context.l10n.settingsEditProfile,
                 style:
                     context.type.title.copyWith(fontWeight: FontWeight.w700)),
           ),
@@ -341,15 +355,15 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: SegmentedButton<String>(
           showSelectedIcon: false,
-          segments: const [
+          segments: [
             ButtonSegment(
                 value: 'profile',
-                label: Text('Profil'),
-                icon: Icon(Icons.person_outline, size: 18)),
+                label: Text(context.l10n.settingsProfile),
+                icon: const Icon(Icons.person_outline, size: 18)),
             ButtonSegment(
                 value: 'company',
-                label: Text('Şirket'),
-                icon: Icon(Icons.business_outlined, size: 18)),
+                label: Text(context.l10n.settingsCompany),
+                icon: const Icon(Icons.business_outlined, size: 18)),
           ],
           selected: {_pane},
           onSelectionChanged: (v) => _switchPane(v.first),
@@ -393,7 +407,9 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 20),
             Center(
                 child: Text(
-                    _version == null ? 'Hanio' : 'Hanio · sürüm $_version',
+                    _version == null
+                        ? 'Hanio'
+                        : context.l10n.settingsVersion(_version!),
                     style: context.type.caption)),
           ],
         ));
@@ -485,7 +501,7 @@ class _SettingsPageState extends State<SettingsPage> {
       onTap: () => _openEditor('profile'),
       child:
           _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _label('Profil'),
+        _label(context.l10n.settingsProfile),
         const SizedBox(height: 13),
         Row(children: [
           _imageTile(avatar, Icons.person_outline),
@@ -493,7 +509,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name.isEmpty ? 'Kullanıcı' : name,
+              Text(name.isEmpty ? context.l10n.settingsUserFallback : name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.type.subtitle),
@@ -506,7 +522,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
               ],
               const SizedBox(height: 6),
-              _chip(_isOwner ? 'Şirket sahibi' : 'Çalışan', p.primaryTint,
+              _chip(
+                  _isOwner
+                      ? context.l10n.settingsRoleOwner
+                      : context.l10n.settingsRoleEmployee,
+                  p.primaryTint,
                   p.primaryInk),
             ]),
           ),
@@ -519,12 +539,12 @@ class _SettingsPageState extends State<SettingsPage> {
   // ---- şirket kartı ----
   Widget _companyCard() {
     final p = context.palette;
-    final name = (_company['name'] ?? 'Şirket').toString();
+    final name = (_company['name'] ?? context.l10n.settingsCompany).toString();
     final email = (_company['email'] ?? '').toString();
     final logo = (_company['logo_url'] ?? '').toString();
     final card =
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Şirket'),
+      _label(context.l10n.settingsCompany),
       const SizedBox(height: 13),
       Row(children: [
         _imageTile(logo, Icons.business_outlined),
@@ -548,7 +568,7 @@ class _SettingsPageState extends State<SettingsPage> {
             // Dokunma hedefi 44 dp; cip gorunumu ayni kalir.
             _tap(
               radius: 999,
-              label: 'Teklif hakkı geçmişi',
+              label: context.l10n.settingsCreditHistory,
               onTap: () => showCreditHistory(context, balance: _credits)
                   .then((_) => _load()),
               child: ConstrainedBox(
@@ -557,7 +577,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   alignment: Alignment.centerLeft,
                   widthFactor: 1,
                   child: _chip(
-                    'Kalan hak: $_credits teklif',
+                    context.l10n.settingsCreditsLeft(_credits),
                     _credits > 0 ? p.accentBg : p.dangerBg,
                     _credits > 0 ? p.accentInk : p.danger,
                   ),
@@ -578,16 +598,16 @@ class _SettingsPageState extends State<SettingsPage> {
     final p = context.palette;
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Tema'),
+      _label(context.l10n.settingsTheme),
       const SizedBox(height: 4),
-      Text('Sistem ayarını izle ya da kendin seç',
+      Text(context.l10n.settingsThemeHint,
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 11),
       BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, s) => Row(children: [
           _optionButton(
-            label: 'Sistem',
+            label: context.l10n.settingsThemeSystem,
             icon: Icons.brightness_auto,
             selected: s.themeMode == ThemeMode.system,
             onTap: () =>
@@ -595,7 +615,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(width: 8),
           _optionButton(
-            label: 'Açık',
+            label: context.l10n.settingsThemeLight,
             icon: Icons.light_mode_outlined,
             selected: s.themeMode == ThemeMode.light,
             onTap: () =>
@@ -603,7 +623,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(width: 8),
           _optionButton(
-            label: 'Koyu',
+            label: context.l10n.settingsThemeDark,
             icon: Icons.dark_mode_outlined,
             selected: s.themeMode == ThemeMode.dark,
             onTap: () =>
@@ -618,27 +638,26 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _langCard() {
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Dil'),
+      _label(context.l10n.settingsLanguage),
       const SizedBox(height: 11),
       BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, s) => Row(children: [
           _optionButton(
-            label: 'Türkçe',
+            label: context.l10n.settingsLanguageTurkish,
             selected: s.lang == 'tr',
             onTap: () => context.read<SettingsCubit>().setLang('tr'),
           ),
           const SizedBox(width: 8),
           // Ceviri hazir olana kadar secilemez.
           _optionButton(
-            label: 'English (yakında)',
+            label: context.l10n.settingsLanguageEnglishSoon,
             selected: s.lang == 'en',
             onTap: null,
           ),
         ]),
       ),
       const SizedBox(height: 8),
-      Text('İngilizce çeviri yakında etkinleşecek.',
-          style: context.type.caption),
+      Text(context.l10n.settingsLanguageHint, style: context.type.caption),
     ]));
   }
 
@@ -699,9 +718,8 @@ class _SettingsPageState extends State<SettingsPage> {
   // ---- imza kartı ----
   Future<void> _drawSignature() async {
     final png = await showSignaturePadSheet(context,
-        title: 'İmzanız',
-        subtitle:
-            'Uzaktan imzaya gönderdiğiniz tekliflerde firma adına bu imza kullanılır.');
+        title: context.l10n.settingsSignaturePadTitle,
+        subtitle: context.l10n.settingsSignaturePadSubtitle);
     if (png == null || !mounted) return;
     setState(() => _signatureBusy = true);
     try {
@@ -712,7 +730,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _hasSignature = true;
         _signatureError = null;
       });
-      _snack('İmzanız kaydedildi');
+      _snack(context.l10n.settingsSignatureSaved);
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
     } finally {
@@ -722,10 +740,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _removeSignature() async {
     if (!await confirmAction(context,
-        title: 'İmza silinsin mi?',
-        message:
-            'Kayıtlı imzan silinir. Teklifleri uzaktan imzaya göndermek için yeniden imza eklemen gerekir.',
-        confirmLabel: 'İmzayı sil')) {
+        title: context.l10n.settingsSignatureDeleteTitle,
+        message: context.l10n.settingsSignatureDeleteMessage,
+        confirmLabel: context.l10n.settingsSignatureDeleteConfirm)) {
       return;
     }
     if (!mounted) return;
@@ -737,7 +754,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _signature = null;
         _hasSignature = false;
       });
-      _snack('İmzanız silindi');
+      _snack(context.l10n.settingsSignatureDeleted);
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
     } finally {
@@ -750,10 +767,9 @@ class _SettingsPageState extends State<SettingsPage> {
     final bytes = signatureBytes(_signature);
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('İmzam'),
+      _label(context.l10n.settingsSignatureTitle),
       const SizedBox(height: 4),
-      Text(
-          'Uzaktan imzaya gönderdiğiniz tekliflere firma adına otomatik eklenir',
+      Text(context.l10n.settingsSignatureHint,
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 12),
@@ -765,12 +781,14 @@ class _SettingsPageState extends State<SettingsPage> {
               color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             Expanded(
-              child: Text('İmzan yüklenemedi. $_signatureError',
+              child: Text(
+                  context.l10n.settingsSignatureLoadError('$_signatureError'),
                   style: context.type.label
                       .copyWith(fontWeight: FontWeight.w400, color: p.danger)),
             ),
             TextButton(
-                onPressed: _loadSignature, child: const Text('Tekrar dene')),
+                onPressed: _loadSignature,
+                child: Text(context.l10n.commonRetry)),
           ]),
         )
       else if (bytes == null && _hasSignature)
@@ -796,8 +814,7 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
               color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
-          child: Text(
-              'Henüz imza eklemediniz. Teklifleri uzaktan imzaya göndermek için gerekli.',
+          child: Text(context.l10n.settingsSignatureEmpty,
               style: context.type.label.copyWith(fontWeight: FontWeight.w400)),
         ),
       const SizedBox(height: 10),
@@ -810,14 +827,16 @@ class _SettingsPageState extends State<SettingsPage> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.draw_outlined, size: 18),
-          label: Text(_hasSignature ? 'Değiştir' : 'İmza ekle'),
+          label: Text(_hasSignature
+              ? context.l10n.settingsSignatureChange
+              : context.l10n.settingsSignatureAdd),
         ),
         if (_hasSignature) ...[
           const SizedBox(width: 8),
           TextButton(
               onPressed: _signatureBusy ? null : _removeSignature,
               style: TextButton.styleFrom(foregroundColor: p.danger),
-              child: const Text('Sil')),
+              child: Text(context.l10n.settingsSignatureDelete)),
         ],
       ]),
     ]));
@@ -828,20 +847,20 @@ class _SettingsPageState extends State<SettingsPage> {
     final p = context.palette;
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Belgeler'),
+      _label(context.l10n.settingsDocuments),
       const SizedBox(height: 4),
-      Text('Sözleşme metinleri, PDF görünümü ve KVKK metni',
+      Text(context.l10n.settingsDocumentsHint,
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
-      _navRow(Icons.description_outlined, 'Sözleşmeler',
-          sub: 'Tekliflere eklenecek sözleşme metinleri',
+      _navRow(Icons.description_outlined, context.l10n.settingsContracts,
+          sub: context.l10n.settingsContractsHint,
           onTap: () => context.goContracts()),
-      _navRow(Icons.picture_as_pdf_outlined, 'PDF şablonu',
-          sub: 'Renk, bölümler, başlıklar',
+      _navRow(Icons.picture_as_pdf_outlined, context.l10n.settingsPdfTemplate,
+          sub: context.l10n.settingsPdfTemplateHint,
           onTap: () => context.goDocumentTemplate()),
-      _navRow(Icons.privacy_tip_outlined, 'KVKK aydınlatma metni',
-          sub: 'Müşterilerinize imzada ve PDF\'te gösterilir',
+      _navRow(Icons.privacy_tip_outlined, context.l10n.settingsPrivacyNotice,
+          sub: context.l10n.settingsPrivacyNoticeHint,
           onTap: () => context.pushPrivacyNotice(),
           last: true),
     ]));
@@ -852,17 +871,17 @@ class _SettingsPageState extends State<SettingsPage> {
     final p = context.palette;
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Bildirimler'),
+      _label(context.l10n.settingsNotifications),
       const SizedBox(height: 4),
-      Text(
-          'Teklif imzaları, günlük rapor, tahsilat hatırlatması ve KDV taslağı',
+      Text(context.l10n.settingsNotificationsHint,
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
-      _navRow(Icons.notifications_outlined, 'Bildirim kutusu',
-          sub: 'Tüm bildirimleri gör', onTap: () => context.goNotifications()),
-      _navRow(Icons.tune, 'Bildirim tercihleri',
-          sub: 'Hangi bildirimler telefona gelsin',
+      _navRow(Icons.notifications_outlined, context.l10n.settingsInbox,
+          sub: context.l10n.settingsInboxHint,
+          onTap: () => context.goNotifications()),
+      _navRow(Icons.tune, context.l10n.settingsNotificationPrefs,
+          sub: context.l10n.settingsNotificationPrefsHint,
           onTap: () => context.goNotificationPrefs(),
           last: true),
     ]));
@@ -873,18 +892,21 @@ class _SettingsPageState extends State<SettingsPage> {
     final p = context.palette;
     final rows = <Widget>[];
     if (_isOwner) {
-      rows.add(_navRow(Icons.groups_outlined, 'Ekip / Çalışanlar',
-          sub: 'Davet et, çıkar', onTap: () => context.pushTeam()));
+      rows.add(_navRow(Icons.groups_outlined, context.l10n.settingsTeam,
+          sub: context.l10n.settingsTeamHint, onTap: () => context.pushTeam()));
     }
-    rows.add(_navRow(Icons.devices_outlined, 'Cihazlar / Oturumlar',
-        sub: 'Açık oturumları yönet', onTap: () => context.pushSessions()));
-    rows.add(_navRow(Icons.password_outlined, 'Giriş & şifre',
-        sub: 'E-posta + tek kullanımlık kod', onTap: _loginInfo, last: true));
+    rows.add(_navRow(Icons.devices_outlined, context.l10n.settingsSessions,
+        sub: context.l10n.settingsSessionsHint,
+        onTap: () => context.pushSessions()));
+    rows.add(_navRow(Icons.password_outlined, context.l10n.settingsLoginInfo,
+        sub: context.l10n.settingsLoginInfoHint,
+        onTap: _loginInfo,
+        last: true));
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Güvenlik'),
+      _label(context.l10n.settingsSecurity),
       const SizedBox(height: 4),
-      Text('Giriş yapmış cihazlar ve oturumlar',
+      Text(context.l10n.settingsSecurityHint,
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
@@ -896,14 +918,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _legalCard() {
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Yasal'),
+      _label(context.l10n.settingsLegal),
       const SizedBox(height: 6),
-      _navRow(Icons.privacy_tip_outlined, 'Gizlilik Politikası',
+      _navRow(Icons.privacy_tip_outlined, context.l10n.settingsPrivacyPolicy,
           onTap: () => openLegal(kPrivacyUrl)),
-      _navRow(Icons.description_outlined, 'Kullanıcı Sözleşmesi',
+      _navRow(Icons.description_outlined, context.l10n.settingsUserAgreement,
           onTap: () => openLegal(kTermsUrl)),
-      _navRow(Icons.star_outline, 'Uygulamayı Puanla',
-          sub: 'Görüşün bize yol gösteriyor', onTap: rateApp, last: true),
+      _navRow(Icons.star_outline, context.l10n.settingsRateApp,
+          sub: context.l10n.settingsRateAppHint, onTap: rateApp, last: true),
     ]));
   }
 
@@ -956,10 +978,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _logout() async {
     if (_loggingOut) return;
     if (!await confirmAction(context,
-        title: 'Bu cihazdan çıkılsın mı?',
-        message: 'Bu cihazdaki oturum kapanır ve bu cihaza bildirim gelmez. '
-            'Diğer cihazlardaki oturumların açık kalır.',
-        confirmLabel: 'Çıkış yap',
+        title: context.l10n.authLogoutCurrentTitle,
+        message: context.l10n.authLogoutCurrentMessage,
+        confirmLabel: context.l10n.authLogoutCurrentConfirm,
         destructive: false)) {
       return;
     }
@@ -970,11 +991,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _logoutAll() async {
     if (_loggingOut) return;
     if (!await confirmAction(context,
-        title: 'Tüm cihazlardan çıkılsın mı?',
-        message:
-            'Bu cihaz dahil açık olan tüm oturumlar kapanır ve bildirimler durur. '
-            'Her cihazda yeniden giriş yapman gerekir.',
-        confirmLabel: 'Tüm cihazlardan çık')) {
+        title: context.l10n.authLogoutAllTitle,
+        message: context.l10n.authLogoutAllMessage,
+        confirmLabel: context.l10n.authLogoutAllButton)) {
       return;
     }
     await _doLogout(allDevices: true);
@@ -990,7 +1009,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _logoutButton() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HanioButton('Çıkış Yap',
+          HanioButton(context.l10n.settingsLogout,
               icon: Icons.logout,
               tone: HanioTone.neutral,
               expand: true,
@@ -1004,7 +1023,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   foregroundColor: context.palette.danger),
               onPressed: _loggingOut ? null : _logoutAll,
               icon: const Icon(Icons.devices_other, size: 18),
-              label: const Text('Tüm cihazlardan çık'),
+              label: Text(context.l10n.authLogoutAllButton),
             ),
           ),
         ],
@@ -1032,7 +1051,7 @@ class _SettingsPageState extends State<SettingsPage> {
           else
             Icon(Icons.delete_forever_outlined, size: 18, color: p.danger),
           const SizedBox(width: 9),
-          Text('Hesabı Sil',
+          Text(context.l10n.settingsDeleteAccountButton,
               style: context.type.title.copyWith(color: p.danger)),
         ]),
       ),
@@ -1043,12 +1062,12 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Giriş & şifre'),
-        content: const Text(
-            'Hanio\'da şifre bulunmaz. Giriş, e-posta adresinize gönderilen tek kullanımlık kod (OTP) ile yapılır — bu daha güvenlidir.\n\nOturum açtığınız cihazları "Cihazlar / Oturumlar" bölümünden görüntüleyip sonlandırabilirsiniz.'),
+        title: Text(context.l10n.settingsLoginInfo),
+        content: Text(context.l10n.settingsLoginInfoBody),
         actions: [
           FilledButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Anladım'))
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.l10n.settingsLoginInfoOk))
         ],
       ),
     );
@@ -1063,36 +1082,41 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
         // "SIL" ve "SİL" (Turkce klavye) ikisi de kabul edilir.
         final typed = trUpper(confirmC.text.trim());
-        final canDelete = typed == 'SİL' || typed == 'SIL';
+        final canDelete =
+            typed == trUpper(context.l10n.settingsDeleteConfirmWord) ||
+                typed == 'SIL';
         return AlertDialog(
-          title: const Text('Hesabı sil'),
+          title: Text(context.l10n.settingsDeleteAccountTitle),
           content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(_isOwner
-                    ? 'Şirket sahibi hesabını siliyorsun. Bu işlem şirketi ve TÜM verileri kalıcı olarak siler. Geri alınamaz.'
-                    : 'Kullanıcı hesabın kalıcı olarak silinecek. Bu işlem geri alınamaz.'),
+                    ? context.l10n.settingsDeleteAccountOwnerMessage
+                    : context.l10n.settingsDeleteAccountUserMessage),
                 const SizedBox(height: 14),
-                const Text('Onaylamak için "SİL" yaz:',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                    context.l10n.settingsDeleteConfirmPrompt(
+                        context.l10n.settingsDeleteConfirmWord),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: confirmC,
                   onChanged: (_) => setD(() {}),
-                  decoration: const InputDecoration(
-                      hintText: 'SİL', border: OutlineInputBorder()),
+                  decoration: InputDecoration(
+                      hintText: context.l10n.settingsDeleteConfirmWord,
+                      border: const OutlineInputBorder()),
                 ),
               ]),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Vazgeç')),
+                child: Text(context.l10n.commonCancelForm)),
             FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: p.danger, foregroundColor: p.onPrimary),
               onPressed: canDelete ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Hesabı sil'),
+              child: Text(context.l10n.settingsDeleteAccountTitle),
             ),
           ],
         );
@@ -1162,7 +1186,7 @@ class _SettingsPageState extends State<SettingsPage> {
             await _repo.requestDeleteCode();
             codeC.clear();
             if (ctx.mounted) {
-              setD(() => info = 'Yeni kod e-posta adresine gönderildi.');
+              setD(() => info = context.l10n.settingsDeleteCodeResent);
             }
           } catch (e) {
             if (ctx.mounted) setD(() => error = apiErrorMessage(e));
@@ -1172,13 +1196,12 @@ class _SettingsPageState extends State<SettingsPage> {
         }
 
         return AlertDialog(
-          title: const Text('Silme kodunu gir'),
+          title: Text(context.l10n.settingsDeleteCodeTitle),
           content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                    'E-posta adresine tek kullanımlık bir onay kodu gönderdik. Kod 5 dakika geçerlidir.'),
+                Text(context.l10n.settingsDeleteCodeMessage),
                 const SizedBox(height: 12),
                 TextField(
                   controller: codeC,
@@ -1190,7 +1213,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: (_) => setD(() => error = null),
                   onSubmitted: (_) => submit(),
                   decoration: InputDecoration(
-                      hintText: 'Onay kodu',
+                      hintText: context.l10n.settingsDeleteCodeHint,
                       errorText: error,
                       errorMaxLines: 3,
                       border: const OutlineInputBorder()),
@@ -1210,14 +1233,14 @@ class _SettingsPageState extends State<SettingsPage> {
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Yeni kod gönder'),
+                        : Text(context.l10n.settingsDeleteCodeResend),
                   ),
                 ),
               ]),
           actions: [
             TextButton(
                 onPressed: busy ? null : () => Navigator.pop(ctx, false),
-                child: const Text('Vazgeç')),
+                child: Text(context.l10n.commonCancelForm)),
             FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: p.danger, foregroundColor: p.onPrimary),
@@ -1228,7 +1251,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       height: 18,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: p.onPrimary))
-                  : const Text('Hesabı kalıcı olarak sil'),
+                  : Text(context.l10n.settingsDeleteCodeSubmit),
             ),
           ],
         );

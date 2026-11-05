@@ -14,6 +14,7 @@ import '../logic/notification_target.dart';
 import '../logic/notifications_cubit.dart';
 import '../logic/unread_badge_cubit.dart';
 import '../notifications_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Bildirim kutusu: yeniden eskiye, okunmamislar vurgulu. Kayda dokununca
 /// okundu yapilir ve hedef (orn. teklif detayi) acilir.
@@ -40,14 +41,14 @@ class NotificationsPage extends StatelessWidget {
                         bloc: context.read<NotificationsCubit>(),
                         buildWhen: (a, b) => a.unread != b.unread,
                         builder: (_, s) => IconButton(
-                          tooltip: 'Tümünü okundu işaretle',
+                          tooltip: context.l10n.notificationsMarkAllRead,
                           onPressed:
                               s.unread == 0 ? null : () => _markAll(context),
                           icon: const Icon(Icons.done_all),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Bildirim tercihleri',
+                        tooltip: context.l10n.notificationsPrefsTooltip,
                         onPressed: () => context.goNotificationPrefs(),
                         icon: const Icon(Icons.tune),
                       ),
@@ -82,19 +83,22 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Bildirimler', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.notificationsTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<NotificationsCubit, NotificationsState>(
             buildWhen: (a, b) => a.unread != b.unread,
             builder: (_, s) => Text(
-                s.unread > 0 ? '· ${s.unread} okunmamış' : '',
+                s.unread > 0
+                    ? context.l10n.notificationsUnreadCount(s.unread)
+                    : '',
                 style: context.type.caption),
           ),
           const Spacer(),
           OutlinedButton.icon(
             onPressed: () => context.goNotificationPrefs(),
             icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Tercihler'),
+            label: Text(context.l10n.notificationsPrefsButton),
           ),
           const SizedBox(width: 8),
           BlocBuilder<NotificationsCubit, NotificationsState>(
@@ -102,7 +106,7 @@ class _WebView extends StatelessWidget {
             builder: (_, s) => FilledButton.icon(
               onPressed: s.unread == 0 ? null : () => _markAll(context),
               icon: const Icon(Icons.done_all, size: 18),
-              label: const Text('Tümünü okundu işaretle'),
+              label: Text(context.l10n.notificationsMarkAllRead),
             ),
           ),
         ]),
@@ -142,15 +146,14 @@ class _List extends StatelessWidget {
             );
         if (s.status == NotificationsStatus.error && s.items.isEmpty) {
           return scrollable(HanioError(
-              message: s.error ?? 'Bildirimler yüklenemedi',
+              message: s.error ?? context.l10n.notificationsLoadError,
               onRetry: () => context.read<NotificationsCubit>().load()));
         }
         if (s.items.isEmpty) {
-          return scrollable(const HanioEmptyState(
+          return scrollable(HanioEmptyState(
             icon: Icons.notifications_none,
-            title: 'Henüz bildirim yok',
-            subtitle:
-                'Teklif imzaları, hafta içi 10:00 günlük rapor, 14:00 tahsilat hatırlatması ve KDV taslakları burada görünür.',
+            title: context.l10n.notificationsEmptyTitle,
+            subtitle: context.l10n.notificationsEmptySubtitle,
           ));
         }
         final now = DateTime.now();
@@ -180,14 +183,15 @@ class _List extends StatelessWidget {
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                  'Devamı yüklenemedi. ${s.loadMoreError}',
+                                  context.l10n.notificationsLoadMoreError(
+                                      '${s.loadMoreError}'),
                                   style: context.type.bodySm),
                             ),
                             TextButton(
                                 onPressed: () => context
                                     .read<NotificationsCubit>()
                                     .loadMore(retry: true),
-                                child: const Text('Tekrar dene')),
+                                child: Text(context.l10n.commonRetry)),
                           ]),
                     );
                   }

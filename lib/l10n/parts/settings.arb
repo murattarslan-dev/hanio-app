@@ -1,0 +1,296 @@
+{
+  "settingsFieldFullName": "Ad Soyad",
+  "settingsFieldFirstName": "Ad",
+  "@settingsFieldFirstName": {
+    "description": "Kisinin adi"
+  },
+  "settingsFieldLastName": "Soyad",
+  "settingsFieldPhone": "Telefon",
+  "settingsFieldTitle": "Ünvan",
+  "@settingsFieldTitle": {
+    "description": "Is unvani"
+  },
+  "settingsFieldDepartment": "Departman",
+  "settingsFieldBirthDate": "Doğum tarihi",
+  "settingsFieldGender": "Cinsiyet",
+  "settingsFieldNationalId": "TC Kimlik No",
+  "settingsFieldAddress": "Adres",
+  "settingsFieldCity": "Şehir",
+  "settingsFieldDistrict": "İlçe",
+  "settingsFieldCompanyName": "Şirket adı",
+  "settingsFieldLegalName": "Yasal unvan",
+  "settingsFieldTaxNumber": "Vergi No / TC Kimlik No",
+  "settingsFieldTaxOffice": "Vergi Dairesi",
+  "settingsFieldTradeRegistry": "Ticaret Sicil No",
+  "settingsFieldEmail": "E-posta",
+  "settingsFieldWebsite": "Web sitesi",
+  "settingsFieldPostalCode": "Posta kodu",
+  "settingsGenderMale": "Erkek",
+  "settingsGenderFemale": "Kadın",
+  "settingsGenderOther": "Diğer",
+  "@settingsGenderOther": {
+    "description": "Cinsiyet secenegi"
+  },
+  "settingsFieldRequired": "{field} zorunlu",
+  "@settingsFieldRequired": {
+    "description": "Zorunlu alan dogrulama mesaji",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFormInvalid": "Eksik ya da hatalı alanlar var, işaretli alanları düzelt.",
+  "settingsImageAdd": "Görsel ekle",
+  "settingsImageChange": "Değiştir",
+  "@settingsImageChange": {
+    "description": "Gorseli degistirme dugmesi"
+  },
+  "settingsNotSpecified": "Belirtilmedi",
+  "@settingsNotSpecified": {
+    "description": "Bos secim secenegi"
+  },
+  "settingsClearDate": "Tarihi temizle",
+  "settingsRefreshError": "Bilgiler yenilenemedi: {error}",
+  "@settingsRefreshError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoadError": "Hesap bilgileri yüklenemedi. {error}",
+  "@settingsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsProfileUpdated": "Profil güncellendi",
+  "settingsCompanyUpdated": "Şirket bilgisi güncellendi",
+  "settingsEditProfile": "Profili düzenle",
+  "settingsEditCompany": "Şirketi düzenle",
+  "settingsBack": "Geri",
+  "settingsProfile": "Profil",
+  "settingsCompany": "Şirket",
+  "settingsVersion": "Hanio · sürüm {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUserFallback": "Kullanıcı",
+  "@settingsUserFallback": {
+    "description": "Adi olmayan kullanici"
+  },
+  "settingsRoleOwner": "Şirket sahibi",
+  "settingsRoleEmployee": "Çalışan",
+  "settingsCreditHistory": "Teklif hakkı geçmişi",
+  "settingsCreditsLeft": "Kalan hak: {count} teklif",
+  "@settingsCreditsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTheme": "Tema",
+  "settingsThemeHint": "Sistem ayarını izle ya da kendin seç",
+  "settingsThemeSystem": "Sistem",
+  "settingsThemeLight": "Açık",
+  "@settingsThemeLight": {
+    "description": "Acik tema"
+  },
+  "settingsThemeDark": "Koyu",
+  "@settingsThemeDark": {
+    "description": "Koyu tema"
+  },
+  "settingsLanguage": "Dil",
+  "settingsLanguageTurkish": "Türkçe",
+  "settingsLanguageEnglishSoon": "English (yakında)",
+  "settingsLanguageHint": "İngilizce çeviri yakında etkinleşecek.",
+  "settingsSignaturePadTitle": "İmzanız",
+  "settingsSignaturePadSubtitle": "Uzaktan imzaya gönderdiğiniz tekliflerde firma adına bu imza kullanılır.",
+  "settingsSignatureSaved": "İmzanız kaydedildi",
+  "settingsSignatureDeleteTitle": "İmza silinsin mi?",
+  "settingsSignatureDeleteMessage": "Kayıtlı imzan silinir. Teklifleri uzaktan imzaya göndermek için yeniden imza eklemen gerekir.",
+  "settingsSignatureDeleteConfirm": "İmzayı sil",
+  "settingsSignatureDeleted": "İmzanız silindi",
+  "settingsSignatureTitle": "İmzam",
+  "settingsSignatureHint": "Uzaktan imzaya gönderdiğiniz tekliflere firma adına otomatik eklenir",
+  "settingsSignatureLoadError": "İmzan yüklenemedi. {error}",
+  "@settingsSignatureLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSignatureEmpty": "Henüz imza eklemediniz. Teklifleri uzaktan imzaya göndermek için gerekli.",
+  "settingsSignatureChange": "Değiştir",
+  "@settingsSignatureChange": {
+    "description": "Imzayi degistirme dugmesi"
+  },
+  "settingsSignatureAdd": "İmza ekle",
+  "settingsSignatureDelete": "Sil",
+  "@settingsSignatureDelete": {
+    "description": "Imzayi silme dugmesi"
+  },
+  "settingsDocuments": "Belgeler",
+  "settingsDocumentsHint": "Sözleşme metinleri, PDF görünümü ve KVKK metni",
+  "settingsContracts": "Sözleşmeler",
+  "settingsContractsHint": "Tekliflere eklenecek sözleşme metinleri",
+  "settingsPdfTemplate": "PDF şablonu",
+  "settingsPdfTemplateHint": "Renk, bölümler, başlıklar",
+  "settingsPrivacyNotice": "KVKK aydınlatma metni",
+  "settingsPrivacyNoticeHint": "Müşterilerinize imzada ve PDF'te gösterilir",
+  "settingsNotifications": "Bildirimler",
+  "settingsNotificationsHint": "Teklif imzaları, günlük rapor, tahsilat hatırlatması ve KDV taslağı",
+  "settingsInbox": "Bildirim kutusu",
+  "settingsInboxHint": "Tüm bildirimleri gör",
+  "settingsNotificationPrefs": "Bildirim tercihleri",
+  "settingsNotificationPrefsHint": "Hangi bildirimler telefona gelsin",
+  "settingsTeam": "Ekip / Çalışanlar",
+  "settingsTeamHint": "Davet et, çıkar",
+  "settingsSessions": "Cihazlar / Oturumlar",
+  "settingsSessionsHint": "Açık oturumları yönet",
+  "settingsLoginInfo": "Giriş & şifre",
+  "settingsLoginInfoHint": "E-posta + tek kullanımlık kod",
+  "settingsLoginInfoBody": "Hanio'da şifre bulunmaz. Giriş, e-posta adresinize gönderilen tek kullanımlık kod (OTP) ile yapılır — bu daha güvenlidir.\n\nOturum açtığınız cihazları \"Cihazlar / Oturumlar\" bölümünden görüntüleyip sonlandırabilirsiniz.",
+  "settingsLoginInfoOk": "Anladım",
+  "settingsSecurity": "Güvenlik",
+  "settingsSecurityHint": "Giriş yapmış cihazlar ve oturumlar",
+  "settingsLegal": "Yasal",
+  "settingsPrivacyPolicy": "Gizlilik Politikası",
+  "settingsUserAgreement": "Kullanıcı Sözleşmesi",
+  "settingsRateApp": "Uygulamayı Puanla",
+  "settingsRateAppHint": "Görüşün bize yol gösteriyor",
+  "settingsLogout": "Çıkış Yap",
+  "settingsDeleteAccountButton": "Hesabı Sil",
+  "settingsDeleteAccountTitle": "Hesabı sil",
+  "settingsDeleteAccountOwnerMessage": "Şirket sahibi hesabını siliyorsun. Bu işlem şirketi ve TÜM verileri kalıcı olarak siler. Geri alınamaz.",
+  "settingsDeleteAccountUserMessage": "Kullanıcı hesabın kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "settingsDeleteConfirmWord": "SİL",
+  "@settingsDeleteConfirmWord": {
+    "description": "Hesap silmeyi onaylamak icin yazilacak kelime (buyuk harf)"
+  },
+  "settingsDeleteConfirmPrompt": "Onaylamak için \"{word}\" yaz:",
+  "@settingsDeleteConfirmPrompt": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteCodeResent": "Yeni kod e-posta adresine gönderildi.",
+  "settingsDeleteCodeTitle": "Silme kodunu gir",
+  "settingsDeleteCodeMessage": "E-posta adresine tek kullanımlık bir onay kodu gönderdik. Kod 5 dakika geçerlidir.",
+  "settingsDeleteCodeHint": "Onay kodu",
+  "settingsDeleteCodeResend": "Yeni kod gönder",
+  "settingsDeleteCodeSubmit": "Hesabı kalıcı olarak sil",
+  "settingsPrivacyResetTitle": "Varsayılan metne dönülsün mü?",
+  "settingsPrivacyResetMessage": "Yazdığın özel metin silinir ve müşterilere varsayılan şablon gösterilir. Bu işlem geri alınamaz.",
+  "settingsPrivacyReset": "Varsayılana dön",
+  "settingsPrivacyResetDone": "Varsayılan metne dönüldü",
+  "settingsPrivacySaved": "Aydınlatma metni kaydedildi",
+  "settingsPrivacyLinkCopied": "Bağlantı kopyalandı",
+  "settingsPrivacyIntro": "Müşterilerinize ait bilgilerin (ad, telefon, e-posta, imza) veri sorumlusu firmanızdır. Bu metin imza sayfasında, imza e-postasında ve teklif PDF'inde bağlantı olarak müşteriye sunulur. Varsayılan şablon genel bir taslaktır; yayına almadan önce hukuk danışmanınıza onaylatmanızı öneririz.",
+  "settingsPrivacyMissing": "Şirket bilgilerinde eksik: {fields}. Metinde bu alanlar \"(belirtilmemiş)\" olarak görünür. Ayarlar'daki şirket kartından tamamlayın.",
+  "@settingsPrivacyMissing": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPrivacyPublicLink": "Herkese açık bağlantı",
+  "settingsPrivacyCopy": "Kopyala",
+  "settingsPrivacyDefault": "Varsayılan şablon",
+  "settingsPrivacyCustom": "Özel metin",
+  "settingsPrivacyEdit": "Düzenle",
+  "settingsPrivacyOwnerOnly": "Metni yalnızca şirket sahibi düzenleyebilir.",
+  "settingsPrivacyPlaceholders": "Yer tutucular şirket bilgilerinizle otomatik doldurulur: {tokens}",
+  "@settingsPrivacyPlaceholders": {
+    "description": "tokens: sabit yer tutucu listesi ({{UNVAN}} ...), cevrilmez",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTeamRefreshError": "Liste yenilenemedi: {error}",
+  "@settingsTeamRefreshError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTeamInviteTitle": "Çalışan davet et",
+  "settingsTeamNameRequired": "Ad soyad zorunlu",
+  "settingsTeamInviteHint": "Davet e-postası ve giriş kodu gönderilir. Kişi kodla ilk girişini yapınca ekibe katılır.",
+  "settingsTeamInvite": "Davet et",
+  "settingsTeamInviteSent": "Davet gönderildi",
+  "settingsTeamInviteResent": "Davet kodu {email} adresine yeniden gönderildi",
+  "@settingsTeamInviteResent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTeamRevokeTitle": "Davet geri çekilsin mi?",
+  "settingsTeamRemoveTitle": "Çalışan çıkarılsın mı?",
+  "settingsTeamRevokeMessage": "{email} için gönderilen davet geri çekilecek; davet kodu geçersiz olur.",
+  "@settingsTeamRevokeMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTeamRemoveMessage": "{name} şirketten çıkarılacak ve erişimi kesilecek.",
+  "@settingsTeamRemoveMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTeamRevoke": "Daveti geri çek",
+  "settingsTeamRemove": "Çalışanı çıkar",
+  "settingsTeamRevoked": "Davet geri çekildi",
+  "settingsTeamRemoved": "Çalışan çıkarıldı",
+  "settingsTeamMembers": "EKİP ÜYELERİ",
+  "@settingsTeamMembers": {
+    "description": "Liste basligi (buyuk harf)"
+  },
+  "settingsTeamYou": "(sen)",
+  "@settingsTeamYou": {
+    "description": "Listede kullanicinin kendisi"
+  },
+  "settingsTeamRoleOwner": "Sahip",
+  "@settingsTeamRoleOwner": {
+    "description": "Sirket sahibi rol etiketi (kisa)"
+  },
+  "settingsTeamInvitePending": "Davet bekliyor",
+  "settingsTeamPending": "Bekliyor",
+  "@settingsTeamPending": {
+    "description": "Pasif kullanici"
+  },
+  "settingsTeamResendInvite": "Daveti yeniden gönder",
+  "settingsCreditsTitle": "Teklif hakları",
+  "settingsCreditsBalance": "Kalan: {count} teklif · her yeni satış teklifi 1 hak kullanır",
+  "@settingsCreditsBalance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCreditsEmpty": "Henüz hareket yok",
+  "settingsCreditsMore": "Daha fazla göster"
+}

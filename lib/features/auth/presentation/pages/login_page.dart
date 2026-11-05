@@ -7,6 +7,7 @@ import '../../data/auth_repository.dart';
 import '../../logic/login_cubit.dart';
 import 'login_page_mobile.dart';
 import 'login_page_web.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Cubit + navigasyon/hata dinleyicisi burada (paylasilan);
 /// tasarim web/mobil olarak ayrisir.
@@ -24,8 +25,9 @@ class LoginPage extends StatelessWidget {
           } else if (state.status == LoginStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(
-                  SnackBar(content: Text(state.error ?? 'Bir hata oluştu')));
+              ..showSnackBar(SnackBar(
+                  content:
+                      Text(state.error ?? context.l10n.commonGenericError)));
           }
         },
         child: const ResponsiveLayout(

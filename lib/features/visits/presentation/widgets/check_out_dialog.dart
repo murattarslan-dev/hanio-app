@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/form_values.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/location_picker.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Ziyaret cikis (check-out) bilgisini toplar ve [onSubmit] ile kaydeder.
 /// Istek diyalog icinde yapilir; hata diyalogda gosterilir, diyalog yalniz
@@ -75,7 +76,7 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
         if (!didPop && !_busy) _cancel();
       },
       child: AlertDialog(
-        title: const Text('Ziyaretten çıkış'),
+        title: Text(context.l10n.visitsCheckOutTitle),
         content: SizedBox(
           width: 360,
           child: SingleChildScrollView(
@@ -83,8 +84,7 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                    'Çıkış yapılınca ziyaret kapanır ve anket yanıtları kilitlenir.',
+                Text(context.l10n.visitsCheckOutMessage,
                     style: context.type.bodySm),
                 const SizedBox(height: 12),
                 TextField(
@@ -93,12 +93,13 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
                   maxLength: 255,
                   textInputAction: TextInputAction.next,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                      labelText: 'Sonuç', counterText: ''),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.visitsFieldOutcome,
+                      counterText: ''),
                 ),
                 const SizedBox(height: 12),
                 LocationPickerField(
-                  label: 'Çıkış konumu',
+                  label: context.l10n.visitsCheckOutLocation,
                   lat: _lat,
                   lng: _lng,
                   enabled: !_busy,
@@ -114,8 +115,8 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
                   maxLines: 3,
                   maxLength: 2000,
                   onChanged: (_) => setState(() {}),
-                  decoration:
-                      const InputDecoration(labelText: 'Not', counterText: ''),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.visitsFieldNote, counterText: ''),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
@@ -128,7 +129,8 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
         ),
         actions: [
           TextButton(
-              onPressed: _busy ? null : _cancel, child: const Text('Vazgeç')),
+              onPressed: _busy ? null : _cancel,
+              child: Text(context.l10n.commonCancelForm)),
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: _busy
@@ -136,7 +138,7 @@ class _CheckOutDialogState extends State<CheckOutDialog> {
                     height: 18,
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Çıkışı tamamla'),
+                : Text(context.l10n.visitsCheckOutSubmit),
           ),
         ],
       ),

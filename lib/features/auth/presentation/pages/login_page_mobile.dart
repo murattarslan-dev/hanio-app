@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/hanio_logo.dart';
 import '../widgets/login_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class LoginMobilePage extends StatelessWidget {
   const LoginMobilePage({super.key});
@@ -24,7 +25,7 @@ class LoginMobilePage extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 4),
-                  Text('Şirket verinle konuşan asistan',
+                  Text(context.l10n.authTagline,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.outline)),

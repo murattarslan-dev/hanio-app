@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../data/notification_repository.dart';
 import '../logic/notification_labels.dart';
 import '../logic/notification_prefs_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tur bazli push tercihleri. Kapali tur bildirim kutusuna yine yazilir;
 /// yalniz telefona/tarayiciya bildirim gitmez.
@@ -37,13 +38,13 @@ class _Body extends StatelessWidget {
         if (s.prefs.isEmpty) {
           return Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(s.error ?? 'Tercih bulunamadı',
+              Text(s.error ?? context.l10n.notificationsPrefsNotFound,
                   style: TextStyle(color: p.ink2)),
               const SizedBox(height: 12),
               FilledButton(
                   onPressed: () =>
                       context.read<NotificationPrefsCubit>().load(),
-                  child: const Text('Tekrar dene')),
+                  child: Text(context.l10n.commonRetry)),
             ]),
           );
         }
@@ -64,12 +65,12 @@ class _Body extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Anlık bildirimler', style: context.type.title),
+                        Text(context.l10n.notificationsPrefsPushTitle,
+                            style: context.type.title),
                         const SizedBox(height: 4),
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: Text(
-                              'Kapattığın türler telefona ya da tarayıcıya gönderilmez, bildirim kutusunda yine görünür.',
+                          child: Text(context.l10n.notificationsPrefsPushHint,
                               style: context.type.label.copyWith(
                                   fontWeight: FontWeight.w400, color: p.ink3)),
                         ),
@@ -148,9 +149,8 @@ class _PermissionBannerState extends State<_PermissionBanner> {
       _allowed = a;
     });
     if (a != true) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'İzin verilmedi. Cihaz ya da tarayıcı ayarlarından Hanio için bildirimlere izin ver.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.notificationsPermissionDenied)));
     }
   }
 
@@ -172,13 +172,13 @@ class _PermissionBannerState extends State<_PermissionBanner> {
             Icon(Icons.notifications_off_outlined, color: p.accentInk),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                  'Bu cihazda bildirim izni kapalı. Aşağıdaki tercihler açık olsa da telefona/tarayıcıya bildirim gelmez.',
+              child: Text(context.l10n.notificationsPermissionOff,
                   style: TextStyle(color: p.accentInk, height: 1.35)),
             ),
             const SizedBox(width: 8),
             TextButton(
-                onPressed: _busy ? null : _ask, child: const Text('İzin ver')),
+                onPressed: _busy ? null : _ask,
+                child: Text(context.l10n.notificationsPermissionAllow)),
           ]),
         ),
       ),

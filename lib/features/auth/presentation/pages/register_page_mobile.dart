@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../auth_module.dart';
 import '../widgets/register_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class RegisterMobilePage extends StatelessWidget {
   const RegisterMobilePage({super.key});
@@ -11,9 +12,9 @@ class RegisterMobilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kayıt ol'),
+        title: Text(context.l10n.authRegisterButton),
         leading: IconButton(
-          tooltip: 'Geri',
+          tooltip: context.l10n.authBack,
           icon: const Icon(Icons.arrow_back),
           // Login'e push ile gelindi; pop ile geri don.
           onPressed: () => context.canPop() ? context.pop() : context.goLogin(),

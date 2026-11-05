@@ -14,6 +14,8 @@ import '../data/task.dart';
 import '../data/task_repository.dart';
 import '../logic/task_list_cubit.dart';
 import '../tasks_module.dart';
+import 'task_labels.dart';
+import '../../../l10n/l10n.dart';
 
 // Durum çipi renkleri (zemin, metin) — palette token'larından.
 (Color, Color) _statusChip(AppPalette p, String status) {
@@ -39,27 +41,11 @@ import '../tasks_module.dart';
   }
 }
 
-const _months = [
-  '',
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];
-
-String _dayLabel(String key) {
-  if (key.isEmpty) return 'Tarihsiz';
+String _dayLabel(AppLocalizations l, String key) {
+  if (key.isEmpty) return l.tasksGroupNoDate;
   final d = DateTime.tryParse(key);
   if (d == null) return key;
-  return '${d.day} ${_months[d.month]}';
+  return l.tasksGroupDay(d.day, '${d.month}');
 }
 
 class TasksListPage extends StatelessWidget {
@@ -99,9 +85,8 @@ Future<void> _toggleDone(BuildContext context, Task t) async {
   if (t.status != 'done' && t.requiresMediaOnComplete) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-          content:
-              Text('Bu görevi tamamlamak için önce fotoğraf eklemelisin.')));
+      ..showSnackBar(
+          SnackBar(content: Text(context.l10n.tasksListMediaRequired)));
     context.goTaskDetail(t.id);
     return;
   }
@@ -118,37 +103,38 @@ Widget _empty(BuildContext context, TaskListState state) {
   if (state.filter.isNotEmpty) {
     return HanioNoResults(
         subtitle: state.filter == taskOverdueFilter
-            ? 'Gecikmiş görev yok.'
-            : 'Bu durumda görev yok.',
+            ? context.l10n.tasksNoOverdue
+            : context.l10n.tasksNoneInStatus,
         onClear: () => context.read<TaskListCubit>().setFilter(''));
   }
   return HanioEmptyState(
     icon: Icons.checklist_outlined,
-    title: 'Henüz görev yok',
-    subtitle: 'Yapılacak işleri görev olarak ekle, takibini buradan yap.',
+    title: context.l10n.tasksEmptyTitle,
+    subtitle: context.l10n.tasksEmptySubtitle,
     action: FilledButton.icon(
         onPressed: () => _openCreate(context),
         icon: const Icon(Icons.add),
-        label: const Text('Görev ekle')),
+        label: Text(context.l10n.tasksAddTask)),
   );
 }
 
 class _FilterBar extends StatelessWidget {
   const _FilterBar();
-  static const _filters = [
-    HanioFilter('', 'Tümü'),
-    HanioFilter('todo', 'Yapılacak'),
-    HanioFilter('in_progress', 'Devam ediyor'),
-    HanioFilter('done', 'Tamamlandı'),
-    HanioFilter(taskOverdueFilter, 'Gecikmiş'),
-  ];
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final filters = [
+      HanioFilter('', l.tasksFilterAll),
+      HanioFilter('todo', l.tasksStatusTodo),
+      HanioFilter('in_progress', l.tasksStatusInProgress),
+      HanioFilter('done', l.tasksStatusDone),
+      HanioFilter(taskOverdueFilter, l.tasksFilterOverdue),
+    ];
     final current = context.select((TaskListCubit c) => c.state.filter);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: HanioFilterChips(
-        filters: _filters,
+        filters: filters,
         selected: current,
         onSelect: context.read<TaskListCubit>().setFilter,
       ),
@@ -169,7 +155,8 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Görevler', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.tasksListTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<TaskListCubit, TaskListState>(
               builder: (_, s) =>
@@ -178,7 +165,7 @@ class _WebView extends StatelessWidget {
           FilledButton.icon(
               onPressed: () => _openCreate(context),
               icon: const Icon(Icons.add),
-              label: const Text('Ekle')),
+              label: Text(context.l10n.tasksAdd)),
         ]),
       ),
       const _FilterBar(),
@@ -223,10 +210,10 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('GÖREV', 5),
-                  head('ÖNCELİK', 2),
-                  head('BİTİŞ', 2),
-                  head('DURUM', 2, r: true),
+                  head(context.l10n.tasksColTask, 5),
+                  head(context.l10n.tasksColPriority, 2),
+                  head(context.l10n.tasksColDue, 2),
+                  head(context.l10n.tasksColStatus, 2, r: true),
                   const SizedBox(width: 34)
                 ]),
               ),
@@ -271,7 +258,7 @@ class _Table extends StatelessWidget {
               ])),
           Expanded(
               flex: 2,
-              child: Text(taskPriorityLabels[t.priority] ?? t.priority,
+              child: Text(taskPriorityLabel(context.l10n, t.priority),
                   style: context.type.bodySm
                       .copyWith(fontWeight: FontWeight.w600, color: pr.$2))),
           Expanded(
@@ -287,7 +274,7 @@ class _Table extends StatelessWidget {
               flex: 2,
               child: Align(
                   alignment: Alignment.centerRight,
-                  child: _tag(context, taskStatusLabels[t.status] ?? t.status,
+                  child: _tag(context, taskStatusLabel(context.l10n, t.status),
                       st.$1, st.$2))),
           SizedBox(
               width: 34,
@@ -380,7 +367,7 @@ class _Cards extends StatelessWidget {
           BuildContext context, AppPalette p, String key, int count) =>
       Row(children: [
         Text(
-          _dayLabel(key).toUpperCase(),
+          _dayLabel(context.l10n, key).toUpperCase(),
           style: context.type.caption
               .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
         ),
@@ -434,7 +421,7 @@ class _Cards extends StatelessWidget {
                       Row(children: [
                         Icon(Icons.flag_outlined, size: 13, color: pr.$2),
                         const SizedBox(width: 5),
-                        Text(taskPriorityLabels[t.priority] ?? t.priority,
+                        Text(taskPriorityLabel(context.l10n, t.priority),
                             style: context.type.caption),
                         if (t.due != null && taskDueHasTime(t.due!)) ...[
                           const SizedBox(width: 10),
@@ -450,7 +437,7 @@ class _Cards extends StatelessWidget {
                         ],
                         if (overdue) ...[
                           const SizedBox(width: 8),
-                          Text('Gecikti',
+                          Text(context.l10n.tasksOverdueBadge,
                               style: context.type.caption.copyWith(
                                   color: p.danger,
                                   fontWeight: FontWeight.w800)),
@@ -459,7 +446,7 @@ class _Cards extends StatelessWidget {
                     ]),
               ),
               const SizedBox(width: 8),
-              _tag(context, taskStatusLabels[t.status] ?? t.status, st.$1,
+              _tag(context, taskStatusLabel(context.l10n, t.status), st.$1,
                   st.$2),
             ]),
           ),
@@ -493,8 +480,7 @@ class _DoneBox extends StatelessWidget {
     return Semantics(
       checked: done,
       child: IconButton(
-        tooltip:
-            done ? 'Yapılacak olarak işaretle' : 'Tamamlandı olarak işaretle',
+        tooltip: done ? context.l10n.tasksMarkTodo : context.l10n.tasksMarkDone,
         onPressed: busy ? null : () => _toggleDone(context, task),
         icon: busy
             ? const SizedBox(
@@ -531,7 +517,7 @@ class _Pager extends StatelessWidget {
           pageSize: s.pageSize,
           total: s.total,
           inline: !isWide(context),
-          noun: 'görev',
+          noun: context.l10n.tasksPagerNoun,
           onPage: context.read<TaskListCubit>().setPage,
         );
       },

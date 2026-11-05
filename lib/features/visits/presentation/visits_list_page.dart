@@ -15,7 +15,9 @@ import '../data/visit_repository.dart';
 import '../logic/visit_list_cubit.dart';
 import '../logic/visit_rules.dart';
 import '../visits_module.dart';
+import 'visit_labels.dart';
 import 'widgets/visit_form_dialog.dart';
+import '../../../l10n/l10n.dart';
 
 bool _isOwner(BuildContext context) =>
     context.select((AuthCubit c) => c.state.user?.role) == 'owner';
@@ -93,12 +95,12 @@ Widget _empty(BuildContext context) {
   if (cubit.hasFilter) return HanioNoResults(onClear: cubit.clearFilters);
   return HanioEmptyState(
     icon: Icons.location_on_outlined,
-    title: 'Henüz ziyaret yok',
-    subtitle: 'Müşteri ziyaretlerini kaydet, sonuçlarını buradan takip et.',
+    title: context.l10n.visitsEmptyTitle,
+    subtitle: context.l10n.visitsEmptySubtitle,
     action: FilledButton.icon(
         onPressed: () => _openCreate(context),
         icon: const Icon(Icons.add),
-        label: const Text('Ziyaret ekle')),
+        label: Text(context.l10n.visitsAddVisit)),
   );
 }
 
@@ -116,7 +118,7 @@ Widget _statusChip(BuildContext context, bool open) {
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
-      open ? 'Açık' : 'Kapalı',
+      open ? context.l10n.visitsStatusOpen : context.l10n.visitsStatusClosed,
       style: context.type.caption.copyWith(
           fontWeight: FontWeight.w800,
           color: open ? p.accentInk : p.primaryInk),
@@ -166,12 +168,12 @@ class _SearchState extends State<_Search> {
       },
       decoration: InputDecoration(
         isDense: true,
-        hintText: 'Müşteri, amaç ya da not ara',
+        hintText: context.l10n.visitsSearchHint,
         prefixIcon: const Icon(Icons.search),
         suffixIcon: _ctrl.text.isEmpty
             ? null
             : IconButton(
-                tooltip: 'Aramayı temizle',
+                tooltip: context.l10n.visitsSearchClear,
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: () {
                   _debounce?.cancel();
@@ -187,19 +189,20 @@ class _SearchState extends State<_Search> {
 
 class _Filters extends StatelessWidget {
   const _Filters();
-  static const _items = [
-    HanioFilter('all', 'Tümü'),
-    HanioFilter('open', 'Açık'),
-    HanioFilter('planned', 'Planlı'),
-    HanioFilter('unplanned', 'Plansız'),
-  ];
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final items = [
+      HanioFilter('all', l.visitsFilterAll),
+      HanioFilter('open', l.visitsStatusOpen),
+      HanioFilter('planned', l.visitsTypePlanned),
+      HanioFilter('unplanned', l.visitsTypeUnplanned),
+    ];
     final current = context.select((VisitListCubit c) => c.state.filter);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: HanioFilterChips(
-        filters: _items,
+        filters: items,
         selected: current,
         onSelect: context.read<VisitListCubit>().setFilter,
       ),
@@ -220,7 +223,7 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Ziyaretler', style: context.type.kpi),
+          Text(context.l10n.visitsListTitle, style: context.type.kpi),
           const SizedBox(width: 6),
           BlocBuilder<VisitListCubit, VisitListState>(
               builder: (_, s) =>
@@ -234,12 +237,12 @@ class _WebView extends StatelessWidget {
               child: OutlinedButton.icon(
                   onPressed: () => context.goSurveyQuestions(),
                   icon: const Icon(Icons.quiz_outlined),
-                  label: const Text('Anket Soruları')),
+                  label: Text(context.l10n.visitsSurveyQuestions)),
             ),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
               icon: const Icon(Icons.add),
-              label: const Text('Ekle')),
+              label: Text(context.l10n.visitsAdd)),
         ]),
       ),
       const _Filters(),
@@ -284,10 +287,10 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('MÜŞTERİ / AMAÇ', 4),
-                  head('TİP', 2),
-                  head('TARİH', 3),
-                  head('DURUM', 2, r: true),
+                  head(context.l10n.visitsColCustomerPurpose, 4),
+                  head(context.l10n.visitsColType, 2),
+                  head(context.l10n.visitsColDate, 3),
+                  head(context.l10n.visitsColStatus, 2, r: true),
                   const SizedBox(width: 34)
                 ]),
               ),
@@ -316,7 +319,9 @@ class _Table extends StatelessWidget {
     final open = visitIsOpen(m);
     final accent = open ? p.accent : p.primary;
     final cust = _customerName(state, m);
-    final title = cust.isEmpty ? (m['purpose'] ?? 'Ziyaret').toString() : cust;
+    final title = cust.isEmpty
+        ? (m['purpose'] ?? context.l10n.visitsDetailTitle).toString()
+        : cust;
     return InkWell(
       onTap: () => context.goVisitDetail('${m['id']}'),
       child: Padding(
@@ -354,7 +359,9 @@ class _Table extends StatelessWidget {
               ])),
           Expanded(
               flex: 2,
-              child: Text(visitTypeLabels[(m['type'] ?? '').toString()] ?? '—',
+              child: Text(
+                  visitTypeLabel(context.l10n, (m['type'] ?? '').toString()) ??
+                      '—',
                   style: context.type.bodySm.copyWith(color: p.ink3))),
           Expanded(
               flex: 3,
@@ -388,7 +395,7 @@ class _MobileView extends StatelessWidget {
           PageActionBar(actions: [
             if (_isOwner(context))
               IconButton(
-                  tooltip: 'Anket Soruları',
+                  tooltip: context.l10n.visitsSurveyQuestions,
                   icon: const Icon(Icons.quiz_outlined),
                   onPressed: () => context.goSurveyQuestions()),
           ]),
@@ -449,11 +456,13 @@ class _Cards extends StatelessWidget {
     final p = context.palette;
     final open = visitIsOpen(m);
     final cust = _customerName(state, m);
-    final title = cust.isEmpty ? (m['purpose'] ?? 'Ziyaret').toString() : cust;
+    final title = cust.isEmpty
+        ? (m['purpose'] ?? context.l10n.visitsDetailTitle).toString()
+        : cust;
     final sub = [
       if (cust.isNotEmpty && (m['purpose'] ?? '').toString().isNotEmpty)
         m['purpose'],
-      visitTypeLabels[(m['type'] ?? '').toString()] ?? '',
+      visitTypeLabel(context.l10n, (m['type'] ?? '').toString()) ?? '',
       visitWhenText(m),
     ].where((e) => (e ?? '').toString().isNotEmpty).join('  ·  ');
     return Padding(
@@ -509,7 +518,7 @@ class _Pager extends StatelessWidget {
         pageSize: s.pageSize,
         total: s.total,
         inline: compact,
-        noun: 'ziyaret',
+        noun: context.l10n.visitsPagerNoun,
         onPage: context.read<VisitListCubit>().setPage,
       ),
     );

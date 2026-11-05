@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/auth_web_layout.dart';
 import '../widgets/login_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class LoginWebPage extends StatelessWidget {
   const LoginWebPage({super.key});
@@ -13,9 +14,10 @@ class LoginWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Giriş yap', style: Theme.of(context).textTheme.headlineSmall),
+          Text(context.l10n.authLoginTitle,
+              style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('Devam etmek için e-postanı gir',
+          Text(context.l10n.authLoginSubtitle,
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium

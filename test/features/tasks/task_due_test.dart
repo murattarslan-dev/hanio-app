@@ -5,6 +5,8 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/crud/presentation/widgets/crud_form.dart';
 import 'package:hanio_app/features/tasks/data/task.dart';
 
+import '../../support/l10n_app.dart';
+
 void main() {
   group('gorev bitis tarihi', () {
     final now = DateTime(2026, 10, 12, 10, 0);
@@ -48,6 +50,9 @@ void main() {
       final saved = <Map<String, dynamic>>[];
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.light(),
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
         home: Scaffold(
           body: CrudFormView(
             config: moduleByKey('tasks')!,
@@ -74,10 +79,10 @@ void main() {
 
       await tester.tap(find.text('Bitiş (gün ve saat)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK')); // tarih (bugun)
+      await tester.tap(find.text(_okLabel(tester))); // tarih (bugun)
       await tester.pumpAndSettle();
       expect(find.text('Saat (isteğe bağlı)'), findsOneWidget);
-      await tester.tap(find.text('OK')); // saat (09:00)
+      await tester.tap(find.text(_okLabel(tester))); // saat (09:00)
       await tester.pumpAndSettle();
 
       final n = DateTime.now();
@@ -95,7 +100,7 @@ void main() {
       final saved = await pumpForm(tester, initial: {'title': 'Sayim'});
       await tester.tap(find.text('Bitiş (gün ve saat)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text(_okLabel(tester)));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saatsiz'));
       await tester.pumpAndSettle();
@@ -142,3 +147,8 @@ void main() {
     });
   });
 }
+
+/// Tarih/saat secicinin onay dugmesi (yerel: Turkce delegelerle "Tamam").
+String _okLabel(WidgetTester tester) =>
+    MaterialLocalizations.of(tester.element(find.byType(Scaffold).first))
+        .okButtonLabel;

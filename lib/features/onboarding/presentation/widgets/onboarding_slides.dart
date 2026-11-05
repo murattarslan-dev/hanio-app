@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
+
 /// Tek bir onboarding slaytinin icerigi. Gorseller gercek uygulama
 /// ekranlarinin (mock veriyle doldurulmus) ekran goruntuleridir:
 /// [webImage] genis duzende tarayici cercevesinde, [mobileImage] dar duzende
@@ -24,58 +26,52 @@ class OnboardingSlide {
   bool get isBrand => webImage == null && mobileImage == null;
 }
 
-const onboardingSlides = <OnboardingSlide>[
-  OnboardingSlide(
-    eyebrow: 'Hoş geldin',
-    title: 'Sahanın nabzı,\ntek ekranda.',
-    body:
-        'Partner, ürün, sipariş ve tahsilatı saha ekiplerin için sıcak ve sade bir CRM-ERP deneyiminde topladık. Telefonda da, tarayıcıda da aynı Hanio.',
-    bullets: [
-      (Icons.people_alt_outlined, 'Müşteri, tedarikçi ve adaylar tek listede'),
-      (Icons.receipt_long_outlined, 'Siparişten teslimata, tahsilattan cariye'),
-      (Icons.phone_android_outlined, 'Mobil ve web, aynı hesap, aynı veri'),
-    ],
-  ),
-  OnboardingSlide(
-    eyebrow: 'Genel bakış',
-    title: 'Günün özeti\ntek bakışta.',
-    body:
-        'Anasayfa seni ciro, tahsilat oranı, bugünün görevleri ve güncel döviz kurlarıyla karşılar. Hızlı erişim kartlarıyla iki dokunuşta işe başlarsın.',
-    bullets: [
-      (Icons.bar_chart_rounded, 'Aylık satış trendi ve tahsilat oranı'),
-      (Icons.checklist_rounded, 'Bugün yapılacaklar, önceliğe göre'),
-      (Icons.currency_exchange_rounded, 'USD / EUR kurları her sabah güncel'),
-    ],
-    webImage: 'assets/onboarding/dashboard_web.png',
-    mobileImage: 'assets/onboarding/dashboard_mobile.png',
-  ),
-  OnboardingSlide(
-    eyebrow: 'Sipariş ve tahsilat',
-    title: 'Siparişten\ntahsilata, kesintisiz.',
-    body:
-        'Siparişi oluştur, teslim et, tahsilatı işle. Her siparişte fatura, ödenen ve ödenecek tutar anlık görünür; kasalar ve banka hesapları tek yerden izlenir.',
-    bullets: [
-      (Icons.local_shipping_outlined, 'Kısmi teslimat ve geçmişe dönük tarih'),
-      (
-        Icons.account_balance_wallet_outlined,
-        'Nakit, havale, çek ile tahsilat'
+/// Slaytlar; metinler lib/l10n/parts/onboarding.arb.
+List<OnboardingSlide> onboardingSlides(AppLocalizations l) => [
+      OnboardingSlide(
+        eyebrow: l.onboardingWelcomeEyebrow,
+        title: l.onboardingWelcomeTitle,
+        body: l.onboardingWelcomeBody,
+        bullets: [
+          (Icons.people_alt_outlined, l.onboardingWelcomeBullet1),
+          (Icons.receipt_long_outlined, l.onboardingWelcomeBullet2),
+          (Icons.phone_android_outlined, l.onboardingWelcomeBullet3),
+        ],
       ),
-      (Icons.warning_amber_rounded, 'Gecikmiş ödemeler otomatik işaretlenir'),
-    ],
-    webImage: 'assets/onboarding/orders_web.png',
-    mobileImage: 'assets/onboarding/orders_mobile.png',
-  ),
-  OnboardingSlide(
-    eyebrow: 'Saha ekibin için',
-    title: 'Müşteriye giderken\nher şey cebinde.',
-    body:
-        'Partner kartında net bakiye, son ödemeler, yetkili kişiler ve konum bir arada. Ziyareti kaydet, görevi kapat, siparişi yerinde al.',
-    bullets: [
-      (Icons.account_balance_outlined, 'Cari bakiye ve 12 aylık ciro'),
-      (Icons.place_outlined, 'Ziyaret giriş-çıkışı ve konum'),
-      (Icons.task_alt_rounded, 'Görevler ve hatırlatmalar'),
-    ],
-    webImage: 'assets/onboarding/partner_web.png',
-    mobileImage: 'assets/onboarding/partner_mobile.png',
-  ),
-];
+      OnboardingSlide(
+        eyebrow: l.onboardingOverviewEyebrow,
+        title: l.onboardingOverviewTitle,
+        body: l.onboardingOverviewBody,
+        bullets: [
+          (Icons.bar_chart_rounded, l.onboardingOverviewBullet1),
+          (Icons.checklist_rounded, l.onboardingOverviewBullet2),
+          (Icons.currency_exchange_rounded, l.onboardingOverviewBullet3),
+        ],
+        webImage: 'assets/onboarding/dashboard_web.png',
+        mobileImage: 'assets/onboarding/dashboard_mobile.png',
+      ),
+      OnboardingSlide(
+        eyebrow: l.onboardingOrdersEyebrow,
+        title: l.onboardingOrdersTitle,
+        body: l.onboardingOrdersBody,
+        bullets: [
+          (Icons.local_shipping_outlined, l.onboardingOrdersBullet1),
+          (Icons.account_balance_wallet_outlined, l.onboardingOrdersBullet2),
+          (Icons.warning_amber_rounded, l.onboardingOrdersBullet3),
+        ],
+        webImage: 'assets/onboarding/orders_web.png',
+        mobileImage: 'assets/onboarding/orders_mobile.png',
+      ),
+      OnboardingSlide(
+        eyebrow: l.onboardingFieldEyebrow,
+        title: l.onboardingFieldTitle,
+        body: l.onboardingFieldBody,
+        bullets: [
+          (Icons.account_balance_outlined, l.onboardingFieldBullet1),
+          (Icons.place_outlined, l.onboardingFieldBullet2),
+          (Icons.task_alt_rounded, l.onboardingFieldBullet3),
+        ],
+        webImage: 'assets/onboarding/partner_web.png',
+        mobileImage: 'assets/onboarding/partner_mobile.png',
+      ),
+    ];

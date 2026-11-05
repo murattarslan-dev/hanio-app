@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/auth_web_layout.dart';
 import '../widgets/otp_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class OtpWebPage extends StatelessWidget {
   const OtpWebPage({super.key, required this.email});
@@ -15,9 +16,10 @@ class OtpWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Doğrulama', style: Theme.of(context).textTheme.headlineSmall),
+          Text(context.l10n.authOtpTitle,
+              style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('$email adresine gönderilen kodu gir',
+          Text(context.l10n.authOtpSubtitle(email),
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium

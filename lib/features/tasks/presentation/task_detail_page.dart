@@ -20,6 +20,8 @@ import '../data/task.dart';
 import '../data/task_repository.dart';
 import '../logic/task_detail_cubit.dart';
 import '../tasks_module.dart';
+import '../../../l10n/l10n.dart';
+import 'task_labels.dart';
 
 class TaskDetailPage extends StatelessWidget {
   const TaskDetailPage({super.key, required this.id});
@@ -67,7 +69,7 @@ class _DetailViewState extends State<_DetailView> {
     if (s == 'done' &&
         task['requires_media_on_complete'] == true &&
         state.attachments.isEmpty) {
-      _snack('Bu görevi tamamlamak için önce en az bir fotoğraf ekle.');
+      _snack(context.l10n.tasksDetailMediaRequired);
       return;
     }
     setState(() => _statusBusy = true);
@@ -86,17 +88,16 @@ class _DetailViewState extends State<_DetailView> {
     final err = await context.read<TaskDetailCubit>().addMedia(file);
     if (!mounted) return;
     setState(() => _uploading = false);
-    _snack(err ?? 'Fotoğraf eklendi');
+    _snack(err ?? context.l10n.tasksPhotoAdded);
   }
 
   Future<void> _deleteAttachment(Map<String, dynamic> a) async {
     final aid = (a['id'] ?? '').toString();
     if (aid.isEmpty || _deletingAttachments.contains(aid)) return;
     if (!await confirmAction(context,
-        title: 'Ek silinsin mi?',
-        message:
-            'Fotoğraf görevden ve depolamadan kaldırılır. Bu işlem geri alınamaz.',
-        confirmLabel: 'Eki sil')) {
+        title: context.l10n.tasksAttachmentDeleteTitle,
+        message: context.l10n.tasksAttachmentDeleteMessage,
+        confirmLabel: context.l10n.tasksAttachmentDelete)) {
       return;
     }
     if (!mounted) return;
@@ -104,7 +105,7 @@ class _DetailViewState extends State<_DetailView> {
     final err = await context.read<TaskDetailCubit>().removeAttachment(aid);
     if (!mounted) return;
     setState(() => _deletingAttachments.remove(aid));
-    _snack(err ?? 'Ek silindi');
+    _snack(err ?? context.l10n.tasksAttachmentDeleted);
   }
 
   Future<void> _sendComment() async {
@@ -140,7 +141,7 @@ class _DetailViewState extends State<_DetailView> {
       width: 44,
       height: 44,
       child: IconButton(
-        tooltip: 'Eki sil',
+        tooltip: context.l10n.tasksAttachmentDelete,
         padding: EdgeInsets.zero,
         onPressed: busy ? null : () => _deleteAttachment(a),
         style: IconButton.styleFrom(
@@ -161,7 +162,7 @@ class _DetailViewState extends State<_DetailView> {
   Future<void> _openAttachment(String url) async {
     if (url.isEmpty) return;
     final ok = await openFileUrl(url);
-    if (!ok && mounted) _snack('Dosya açılamadı');
+    if (!ok && mounted) _snack(context.l10n.tasksFileOpenError);
   }
 
   Future<void> _edit(Map<String, dynamic> task) async {
@@ -180,10 +181,9 @@ class _DetailViewState extends State<_DetailView> {
 
   Future<void> _delete() async {
     final ok = await confirmAction(context,
-        title: 'Görev silinsin mi?',
-        message:
-            'Görev, yorumları ve ekleriyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-        confirmLabel: 'Sil');
+        title: context.l10n.tasksDeleteConfirmTitle,
+        message: context.l10n.tasksDeleteConfirmMessage,
+        confirmLabel: context.l10n.tasksDelete);
     if (!ok || !mounted) return;
     final err = await context.read<TaskDetailCubit>().remove();
     if (!mounted) return;
@@ -202,11 +202,11 @@ class _DetailViewState extends State<_DetailView> {
         final actions = loaded
             ? [
                 IconButton(
-                    tooltip: 'Düzenle',
+                    tooltip: context.l10n.tasksEdit,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(state.task)),
                 IconButton(
-                    tooltip: 'Sil',
+                    tooltip: context.l10n.tasksDelete,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: _delete),
               ]
@@ -233,11 +233,11 @@ class _DetailViewState extends State<_DetailView> {
                       border: Border(bottom: BorderSide(color: p.line))),
                   child: Row(children: [
                     IconButton(
-                        tooltip: 'Geri',
+                        tooltip: context.l10n.tasksBack,
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () => context.goTasks()),
                     const SizedBox(width: 6),
-                    Text('Görev',
+                    Text(context.l10n.tasksDetailTitle,
                         style: Theme.of(context).textTheme.titleLarge),
                     const Spacer(),
                     ...actions,
@@ -284,7 +284,8 @@ class _DetailViewState extends State<_DetailView> {
             Wrap(spacing: 6, runSpacing: 6, children: [
               _statusChip(p, status),
               if (requiresMedia)
-                _chip(p, 'Medya zorunlu', p.accentBg, p.accentInk),
+                _chip(p, context.l10n.tasksMediaRequiredChip, p.accentBg,
+                    p.accentInk),
             ]),
           ]),
         ),
@@ -298,18 +299,18 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionLabel(p, 'Durum'),
+        _sectionLabel(p, context.l10n.tasksSectionStatus),
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<String>(
             showSelectedIcon: false,
             segments: [
-              for (final e in taskStatusLabels.entries)
+              for (final s in taskStatuses)
                 ButtonSegment(
-                    value: e.key,
+                    value: s,
                     enabled: !_statusBusy,
-                    label: Text(e.value,
+                    label: Text(taskStatusLabel(context.l10n, s),
                         maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
             selected: {status},
@@ -323,7 +324,7 @@ class _DetailViewState extends State<_DetailView> {
         ],
         if (requiresMedia && state.attachments.isEmpty && status != 'done') ...[
           const SizedBox(height: 8),
-          Text('Tamamlamak için en az bir fotoğraf eklenmeli.',
+          Text(context.l10n.tasksMediaRequiredHint,
               style: context.type.label
                   .copyWith(fontWeight: FontWeight.w400, color: p.accentInk)),
         ],
@@ -335,9 +336,11 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(children: [
-        _infoRow(p, 'Bitiş', due == null ? 'Belirtilmedi' : formatTaskDue(due),
+        _infoRow(p, context.l10n.tasksFieldDue,
+            due == null ? context.l10n.tasksDueNotSet : formatTaskDue(due),
             valueColor: isTaskOverdue(due, status) ? p.danger : null),
-        _infoRow(p, 'Öncelik', taskPriorityLabels[priority] ?? priority,
+        _infoRow(p, context.l10n.tasksFieldPriority,
+            taskPriorityLabel(context.l10n, priority),
             last: true),
       ]),
     );
@@ -351,7 +354,7 @@ class _DetailViewState extends State<_DetailView> {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _sectionLabel(p, 'Açıklama'),
+              _sectionLabel(p, context.l10n.tasksSectionDescription),
               const SizedBox(height: 8),
               Text(desc, style: context.type.bodySm.copyWith(height: 1.6)),
             ]),
@@ -362,7 +365,7 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionLabel(p, 'Fotoğraflar'),
+        _sectionLabel(p, context.l10n.tasksSectionPhotos),
         const SizedBox(height: 10),
         Semantics(
           button: true,
@@ -389,7 +392,10 @@ class _DetailViewState extends State<_DetailView> {
                       : Icon(Icons.add_photo_alternate_outlined,
                           size: 22, color: p.ink3),
                   const SizedBox(height: 5),
-                  Text(_uploading ? 'Yükleniyor…' : 'Fotoğraf ekle',
+                  Text(
+                      _uploading
+                          ? context.l10n.tasksUploading
+                          : context.l10n.tasksAddPhoto,
                       style: context.type.bodySm.copyWith(
                           fontWeight: FontWeight.w700, color: p.onSurface)),
                 ]),
@@ -403,7 +409,8 @@ class _DetailViewState extends State<_DetailView> {
             for (final a in state.attachments)
               Stack(children: [
                 Tooltip(
-                    message: (a['file_name'] ?? 'Fotoğrafı aç').toString(),
+                    message: (a['file_name'] ?? context.l10n.tasksOpenPhoto)
+                        .toString(),
                     child: InkWell(
                         borderRadius: BorderRadius.circular(11),
                         onTap: () =>
@@ -441,12 +448,12 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionLabel(p, 'Yorumlar'),
+        _sectionLabel(p, context.l10n.tasksSectionComments),
         const SizedBox(height: 4),
         if (state.comments.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('Henüz yorum yok.',
+            child: Text(context.l10n.tasksNoComments,
                 style: context.type.bodySm.copyWith(color: p.ink3)),
           ),
         for (final c in state.comments)
@@ -484,14 +491,14 @@ class _DetailViewState extends State<_DetailView> {
               controller: _comment,
               enabled: !_sending,
               textInputAction: TextInputAction.send,
-              decoration:
-                  const InputDecoration(isDense: true, hintText: 'Yorum yaz…'),
+              decoration: InputDecoration(
+                  isDense: true, hintText: context.l10n.tasksCommentHint),
               onSubmitted: (_) => _sendComment(),
             ),
           ),
           const SizedBox(width: 8),
           IconButton.filled(
-            tooltip: 'Yorumu gönder',
+            tooltip: context.l10n.tasksCommentSend,
             onPressed: _sending ? null : _sendComment,
             icon: _sending
                 ? SizedBox(
@@ -605,7 +612,7 @@ class _DetailViewState extends State<_DetailView> {
       );
 
   Widget _statusChip(AppPalette p, String status) {
-    final label = taskStatusLabels[status] ?? status;
+    final label = taskStatusLabel(context.l10n, status);
     switch (status) {
       case 'done':
         return _chip(p, label, p.primaryTint, p.primaryInk);
@@ -617,7 +624,7 @@ class _DetailViewState extends State<_DetailView> {
   }
 
   Widget _prioChip(AppPalette p, String priority) {
-    final label = taskPriorityLabels[priority] ?? priority;
+    final label = taskPriorityLabel(context.l10n, priority);
     switch (priority) {
       case 'high':
         return _chip(p, label, p.dangerBg, p.danger);

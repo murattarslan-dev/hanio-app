@@ -8,6 +8,7 @@ import '../../logic/auth_cubit.dart';
 import '../../logic/otp_cubit.dart';
 import 'invite_page_mobile.dart';
 import 'invite_page_web.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Davet koduyla giris (kurumsal giris). Basari OTP sayfasiyla ayni: oturum
 /// acilir, yonlendirme router'in auth dinleyicisinden gelir.
@@ -27,8 +28,9 @@ class InvitePage extends StatelessWidget {
           } else if (state.status == OtpStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(
-                  SnackBar(content: Text(state.error ?? 'Bir hata oluştu')));
+              ..showSnackBar(SnackBar(
+                  content:
+                      Text(state.error ?? context.l10n.commonGenericError)));
           }
         },
         child: ResponsiveLayout(

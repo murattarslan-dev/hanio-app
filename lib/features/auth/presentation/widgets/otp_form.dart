@@ -9,6 +9,7 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/auth_repository.dart';
 import '../../logic/otp_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Kod hane sayisi.
 const kOtpLength = 6;
@@ -157,8 +158,7 @@ class _OtpFormState extends State<OtpForm> {
       _startCooldown();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-            content: Text('Yeni kod e-posta adresine gönderildi')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.authOtpResent)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -225,7 +225,7 @@ class _OtpFormState extends State<OtpForm> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Semantics(
-                label: '$kOtpLength haneli doğrulama kodu',
+                label: context.l10n.authOtpFieldSemantics(kOtpLength),
                 child: Row(
                   children: List.generate(
                     kOtpLength,
@@ -258,7 +258,7 @@ class _OtpFormState extends State<OtpForm> {
                           width: 22,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: p.onPrimary))
-                      : const Text('Doğrula'),
+                      : Text(context.l10n.authOtpVerifyButton),
                 ),
               ),
               const SizedBox(height: 8),
@@ -272,8 +272,8 @@ class _OtpFormState extends State<OtpForm> {
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(
                           _cooldown > 0
-                              ? 'Kod gelmedi mi? $_cooldown sn sonra tekrar gönder'
-                              : 'Kod gelmedi mi? Tekrar gönder',
+                              ? context.l10n.authOtpResendCooldown(_cooldown)
+                              : context.l10n.authOtpResend,
                           style: context.type.bodySm.copyWith(
                               fontWeight: FontWeight.w700,
                               color: _cooldown > 0 ? p.ink3 : p.primary),

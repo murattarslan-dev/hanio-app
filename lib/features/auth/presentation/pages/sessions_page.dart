@@ -9,6 +9,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/auth_repository.dart';
 import '../../logic/auth_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Acik oturumlar (cihazlar). Baska bir cihazin oturumu tek tek kapatilir.
 /// "Bu cihazdan cik" yalniz bu oturumu kapatir (`/auth/logout` scope=current
@@ -66,10 +67,9 @@ class _SessionsPageState extends State<SessionsPage> {
     final id = s['id'].toString();
     if (_revoking.contains(id)) return;
     if (!await confirmAction(context,
-        title: 'Oturum kapatılsın mı?',
-        message:
-            '$title cihazındaki oturum kapanır; o cihazda yeniden giriş yapmak gerekir.',
-        confirmLabel: 'Oturumu kapat')) {
+        title: context.l10n.authSessionRevokeTitle,
+        message: context.l10n.authSessionRevokeMessage(title),
+        confirmLabel: context.l10n.authSessionRevokeButton)) {
       return;
     }
     if (!mounted) return;
@@ -77,7 +77,7 @@ class _SessionsPageState extends State<SessionsPage> {
     try {
       await sl<AuthRepository>().revokeSession(id);
       if (!mounted) return;
-      _snack('Oturum kapatıldı');
+      _snack(context.l10n.authSessionRevoked);
       await _load(silent: true);
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
@@ -89,11 +89,9 @@ class _SessionsPageState extends State<SessionsPage> {
   Future<void> _logoutAll() async {
     if (_loggingOut || _loggingOutAll) return;
     if (!await confirmAction(context,
-        title: 'Tüm cihazlardan çıkılsın mı?',
-        message:
-            'Bu cihaz dahil açık olan tüm oturumlar kapanır ve bildirimler durur. '
-            'Her cihazda yeniden giriş yapman gerekir.',
-        confirmLabel: 'Tüm cihazlardan çık')) {
+        title: context.l10n.authLogoutAllTitle,
+        message: context.l10n.authLogoutAllMessage,
+        confirmLabel: context.l10n.authLogoutAllButton)) {
       return;
     }
     if (!mounted) return;
@@ -106,10 +104,9 @@ class _SessionsPageState extends State<SessionsPage> {
   Future<void> _logoutCurrent() async {
     if (_loggingOut || _loggingOutAll) return;
     if (!await confirmAction(context,
-        title: 'Bu cihazdan çıkılsın mı?',
-        message: 'Bu cihazdaki oturum kapanır ve bu cihaza bildirim gelmez. '
-            'Diğer cihazlardaki oturumların açık kalır.',
-        confirmLabel: 'Çıkış yap',
+        title: context.l10n.authLogoutCurrentTitle,
+        message: context.l10n.authLogoutCurrentMessage,
+        confirmLabel: context.l10n.authLogoutCurrentConfirm,
         destructive: false)) {
       return;
     }
@@ -134,7 +131,8 @@ class _SessionsPageState extends State<SessionsPage> {
           children: [
             const SizedBox(height: 80),
             HanioError(
-                message: 'Oturumlar yüklenemedi. $_error', onRetry: _load),
+                message: context.l10n.authSessionsLoadError(_error!),
+                onRetry: _load),
           ],
         ),
       );
@@ -161,7 +159,7 @@ class _SessionsPageState extends State<SessionsPage> {
               HanioBottomBar(
                 child: Row(children: [
                   Expanded(
-                    child: HanioButton('Bu cihazdan çık',
+                    child: HanioButton(context.l10n.authLogoutCurrentButton,
                         icon: Icons.logout,
                         tone: HanioTone.neutral,
                         expand: true,
@@ -170,7 +168,7 @@ class _SessionsPageState extends State<SessionsPage> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: HanioButton('Tüm cihazlardan çık',
+                    child: HanioButton(context.l10n.authLogoutAllButton,
                         icon: Icons.devices_other,
                         tone: HanioTone.neutral,
                         expand: true,
@@ -188,7 +186,10 @@ class _SessionsPageState extends State<SessionsPage> {
   Widget _tile(AppPalette p, Map<String, dynamic> s) {
     final current = s['current'] == true;
     final id = s['id'].toString();
-    final title = (s['device_name'] ?? s['device_os'] ?? 'Cihaz').toString();
+    final title = (s['device_name'] ??
+            s['device_os'] ??
+            context.l10n.authSessionDeviceFallback)
+        .toString();
     final last = dateTimeText(s['last_used_at']);
     final sub = [
       if ((s['os_version'] ?? '').toString().isNotEmpty)
@@ -197,7 +198,7 @@ class _SessionsPageState extends State<SessionsPage> {
         'v${s['app_version']}',
       if ((s['ip_address'] ?? '').toString().isNotEmpty)
         s['ip_address'].toString(),
-      if (last.isNotEmpty) 'Son kullanım: $last',
+      if (last.isNotEmpty) context.l10n.authSessionLastUsed(last),
     ].join('  ·  ');
     final busy = _revoking.contains(id);
     return ListTile(
@@ -208,7 +209,7 @@ class _SessionsPageState extends State<SessionsPage> {
           Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
           if (current) ...[
             const SizedBox(width: 8),
-            const HanioChip('Bu cihaz', tone: HanioTone.teal),
+            HanioChip(context.l10n.authSessionThisDevice, tone: HanioTone.teal),
           ],
         ],
       ),
@@ -225,7 +226,7 @@ class _SessionsPageState extends State<SessionsPage> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2))))
               : IconButton(
-                  tooltip: 'Oturumu kapat',
+                  tooltip: context.l10n.authSessionRevokeButton,
                   icon: Icon(Icons.logout, color: p.danger),
                   onPressed: () => _revoke(s, title),
                 ),

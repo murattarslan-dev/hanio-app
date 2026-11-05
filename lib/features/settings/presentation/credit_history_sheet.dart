@@ -6,6 +6,7 @@ import '../../../core/utils/format.dart';
 import '../../orders/orders_module.dart';
 import '../data/settings_repository.dart';
 import '../logic/credit_entry.dart';
+import '../../../l10n/l10n.dart';
 
 /// Teklif hakki bakiyesi + hareket gecmisi. Kullanim satirina dokununca
 /// ilgili teklifin detayina gider.
@@ -90,10 +91,9 @@ class _CreditHistoryState extends State<_CreditHistory> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Teklif hakları', style: context.type.subtitle),
+          Text(context.l10n.settingsCreditsTitle, style: context.type.subtitle),
           const SizedBox(height: 4),
-          Text(
-              'Kalan: ${widget.balance} teklif · her yeni satış teklifi 1 hak kullanır',
+          Text(context.l10n.settingsCreditsBalance(widget.balance),
               style: context.type.label
                   .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         ]),
@@ -104,7 +104,7 @@ class _CreditHistoryState extends State<_CreditHistory> {
             ? Center(
                 child: _loading
                     ? const CircularProgressIndicator()
-                    : Text(_error ?? 'Henüz hareket yok',
+                    : Text(_error ?? context.l10n.settingsCreditsEmpty,
                         style: TextStyle(color: p.ink3)),
               )
             : ListView(
@@ -127,7 +127,7 @@ class _CreditHistoryState extends State<_CreditHistory> {
                             ? const CircularProgressIndicator()
                             : TextButton(
                                 onPressed: _loadMore,
-                                child: const Text('Daha fazla göster')),
+                                child: Text(context.l10n.settingsCreditsMore)),
                       ),
                     ),
                 ],

@@ -8,6 +8,7 @@ import '../../auth_module.dart';
 import '../../data/auth_repository.dart';
 import '../../logic/invite_input.dart';
 import '../../logic/otp_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Davet koduyla giris formu: e-posta + davetteki kod tek ekranda. Kod
 /// dogrulaninca API kullaniciyi davet eden sirkette yaratir ve oturum acar.
@@ -58,7 +59,7 @@ class _InviteFormState extends State<InviteForm> {
       await sl<AuthRepository>().requestOtp(email);
       _code.clear();
       if (mounted) {
-        _snack('Davet geçerliyse yeni kod $email adresine gönderildi.');
+        _snack(context.l10n.authInviteResent(email));
       }
     } catch (e) {
       if (mounted) _snack(sl<AuthRepository>().errorMessage(e));
@@ -101,7 +102,7 @@ class _InviteFormState extends State<InviteForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _label(p, 'Davet edilen e-posta'),
+              _label(p, context.l10n.authInviteEmailLabel),
               TextField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
@@ -110,10 +111,10 @@ class _InviteFormState extends State<InviteForm> {
                 textInputAction: TextInputAction.next,
                 style:
                     context.type.button.copyWith(fontWeight: FontWeight.w400),
-                decoration: _decoration(p, 'ad@firma.com'),
+                decoration: _decoration(p, context.l10n.authEmailHint),
               ),
               const SizedBox(height: 14),
-              _label(p, 'Davet kodu'),
+              _label(p, context.l10n.authInviteCodeLabel),
               TextField(
                 controller: _code,
                 keyboardType: TextInputType.number,
@@ -149,7 +150,7 @@ class _InviteFormState extends State<InviteForm> {
                             color: p.onPrimary,
                           ),
                         )
-                      : const Text('Ekibe katıl'),
+                      : Text(context.l10n.authInviteJoinButton),
                 ),
               ),
               const SizedBox(height: 8),
@@ -162,7 +163,7 @@ class _InviteFormState extends State<InviteForm> {
                           width: 18,
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(
-                          'Kodun süresi mi doldu? Yeni kod gönder',
+                          context.l10n.authInviteResend,
                           style: context.type.bodySm.copyWith(
                               fontWeight: FontWeight.w700, color: p.ink3),
                         ),
@@ -175,8 +176,7 @@ class _InviteFormState extends State<InviteForm> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Kod, ekip arkadaşının gönderdiği davet e-postasındadır. '
-                      'Giriş yapınca davet eden şirketin hesabına katılırsın.',
+                      context.l10n.authInviteHelp,
                       style: context.type.label.copyWith(
                           fontWeight: FontWeight.w400,
                           height: 1.4,
@@ -191,7 +191,7 @@ class _InviteFormState extends State<InviteForm> {
                 child: TextButton(
                   onPressed: () => context.goLogin(),
                   child: Text(
-                    'Normal girişe dön',
+                    context.l10n.authInviteBackToLogin,
                     style: context.type.bodySm.copyWith(
                         fontWeight: FontWeight.w800, color: p.primary),
                   ),

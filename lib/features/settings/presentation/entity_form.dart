@@ -9,6 +9,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../data/settings_repository.dart';
 import '../logic/profile_fields.dart';
+import '../../../l10n/l10n.dart';
 
 class FieldSpec {
   const FieldSpec(this.key, this.label,
@@ -157,9 +158,8 @@ class _EntityFormState extends State<EntityForm> {
     if (_saving || _uploading) return;
     if (!_formKey.currentState!.validate()) {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Eksik ya da hatalı alanlar var, işaretli alanları düzelt.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.settingsFormInvalid)));
       return;
     }
     final body = <String, dynamic>{};
@@ -216,7 +216,7 @@ class _EntityFormState extends State<EntityForm> {
                         width: 20,
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: p.onPrimary))
-                    : const Text('Kaydet'),
+                    : Text(context.l10n.commonSave),
               ),
             ),
             if (widget.footer != null) ...[
@@ -263,7 +263,9 @@ class _EntityFormState extends State<EntityForm> {
         TextButton.icon(
           onPressed: _uploading ? null : _pickImage,
           icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-          label: Text(url.isEmpty ? 'Görsel ekle' : 'Değiştir'),
+          label: Text(url.isEmpty
+              ? context.l10n.settingsImageAdd
+              : context.l10n.settingsImageChange),
         ),
         const SizedBox(height: 8),
       ]),
@@ -278,8 +280,8 @@ class _EntityFormState extends State<EntityForm> {
             labelText: f.label, border: const OutlineInputBorder()),
         items: [
           // Secimi kaldirmak icin bos secenek.
-          const DropdownMenuItem<String?>(
-              value: null, child: Text('Belirtilmedi')),
+          DropdownMenuItem<String?>(
+              value: null, child: Text(context.l10n.settingsNotSpecified)),
           for (final o in f.options!)
             DropdownMenuItem<String?>(
                 value: o, child: Text(f.optionLabels?[o] ?? o)),
@@ -305,7 +307,7 @@ class _EntityFormState extends State<EntityForm> {
               suffixIcon: v == null
                   ? const Icon(Icons.calendar_today_outlined, size: 18)
                   : IconButton(
-                      tooltip: 'Tarihi temizle',
+                      tooltip: context.l10n.settingsClearDate,
                       icon: const Icon(Icons.clear, size: 18),
                       onPressed: () {
                         setState(() => _dates[f.key] = null);
@@ -338,7 +340,8 @@ class _EntityFormState extends State<EntityForm> {
           border: const OutlineInputBorder()),
       validator: (v) {
         if (f.required) {
-          final r = requiredText(v, message: '${f.label} zorunlu');
+          final r = requiredText(v,
+              message: context.l10n.settingsFieldRequired(f.label));
           if (r != null) return r;
         }
         return f.validator?.call(v);

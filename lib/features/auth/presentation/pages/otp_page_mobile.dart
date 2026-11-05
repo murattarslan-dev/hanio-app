@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../auth_module.dart';
 import '../widgets/otp_form.dart';
+import '../../../../l10n/l10n.dart';
 
 class OtpMobilePage extends StatelessWidget {
   const OtpMobilePage({super.key, required this.email});
@@ -11,9 +12,9 @@ class OtpMobilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Doğrulama'),
+        title: Text(context.l10n.authOtpTitle),
         leading: IconButton(
-          tooltip: 'Geri',
+          tooltip: context.l10n.authBack,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.goLogin(),
         ),
@@ -27,7 +28,7 @@ class OtpMobilePage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$email adresine gönderilen kodu gir',
+                Text(context.l10n.authOtpSubtitle(email),
                     style: Theme.of(context).textTheme.bodyMedium),
                 const SizedBox(height: 24),
                 OtpForm(email: email),

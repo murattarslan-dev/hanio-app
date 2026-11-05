@@ -15,6 +15,7 @@ import '../logic/daily_report_cubit.dart';
 import '../logic/notification_labels.dart';
 import '../logic/unread_badge_cubit.dart';
 import '../notifications_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Gunluk rapor (bildirim kaydinin data'si): kurlar, bugunku ziyaretler,
 /// vadesi gelip odenmemis taksitler, vadesi gelen cek/senetler, odeme sozleri, SKT.
@@ -50,15 +51,15 @@ class _Body extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.error_outline, color: p.danger, size: 34),
               const SizedBox(height: 10),
-              Text(s.error ?? 'Rapor bulunamadı',
+              Text(s.error ?? context.l10n.notificationsReportNotFound,
                   style: TextStyle(color: p.ink2)),
               const SizedBox(height: 12),
               FilledButton(
                   onPressed: () => context.read<DailyReportCubit>().load(),
-                  child: const Text('Tekrar dene')),
+                  child: Text(context.l10n.commonRetry)),
               TextButton(
                   onPressed: () => context.goNotifications(),
-                  child: const Text('Bildirimlere dön')),
+                  child: Text(context.l10n.notificationsBackToList)),
             ]),
           );
         }
@@ -77,7 +78,9 @@ class _Body extends StatelessWidget {
                               context.type.kpi.copyWith(letterSpacing: -0.3)),
                       const SizedBox(height: 4),
                       Text(
-                          'Gönderildi: ${notificationTimeLabel(item.createdAt, DateTime.now())}',
+                          context.l10n.notificationsReportSentAt(
+                              notificationTimeLabel(
+                                  item.createdAt, DateTime.now())),
                           style: context.type.label.copyWith(
                               fontWeight: FontWeight.w400, color: p.ink3)),
                       const SizedBox(height: 16),
@@ -164,9 +167,10 @@ class _RatesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Card(
       icon: Icons.currency_exchange,
-      title: 'Döviz kurları',
+      title: context.l10n.notificationsReportRatesTitle,
       children: [
-        if (rates.isEmpty) _empty(context, 'Kur bilgisi alınamadı'),
+        if (rates.isEmpty)
+          _empty(context, context.l10n.notificationsReportRatesEmpty),
         if (rates.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -208,14 +212,17 @@ class _VisitsCard extends StatelessWidget {
     final r = report;
     return _Card(
       icon: Icons.place_outlined,
-      title: 'Bugünün ziyaretleri',
+      title: context.l10n.notificationsReportVisitsTitle,
       trailing: r.visitsTotal == 0
           ? null
-          : Text('${r.visitsDone}/${r.visitsTotal} yapıldı',
+          : Text(
+              context.l10n
+                  .notificationsReportVisitsDone(r.visitsDone, r.visitsTotal),
               style: context.type.label
                   .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       children: [
-        if (r.visits.isEmpty) _empty(context, 'Bugün planlı ziyaret yok'),
+        if (r.visits.isEmpty)
+          _empty(context, context.l10n.notificationsReportVisitsEmpty),
         for (final v in r.visits)
           InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -233,7 +240,10 @@ class _VisitsCard extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(v.customer.isEmpty ? 'Ziyaret' : v.customer,
+                        Text(
+                            v.customer.isEmpty
+                                ? context.l10n.notificationsReportVisitFallback
+                                : v.customer,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -256,8 +266,8 @@ class _VisitsCard extends StatelessWidget {
           _more(
               context,
               r.moreVisits
-                  ? 'Tüm ziyaretler (${r.visitsTotal})'
-                  : 'Ziyaretlere git',
+                  ? context.l10n.notificationsReportAllVisits(r.visitsTotal)
+                  : context.l10n.notificationsReportGoVisits,
               () => context.goVisits()),
       ],
     );
@@ -275,21 +285,22 @@ class _PaymentsCard extends StatelessWidget {
     final r = report;
     return _Card(
       icon: Icons.payments_outlined,
-      title: 'Vadesi gelen ödemeler',
+      title: context.l10n.notificationsReportPaymentsTitle,
       trailing: r.dueCount == 0
           ? null
           : Text(money(r.dueAmount, currency: 'TRY'),
               style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
       children: [
         if (r.dueCount == 0)
-          _empty(context, 'Vadesi gelmiş ödenmemiş ödeme yok'),
+          _empty(context, context.l10n.notificationsReportPaymentsEmpty),
         if (r.dueCount > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
                 r.overdueCount > 0
-                    ? '${r.dueCount} taksit · ${r.overdueCount} tanesi gecikmiş'
-                    : '${r.dueCount} taksitin vadesi bugün',
+                    ? context.l10n.notificationsReportDueWithOverdue(
+                        r.dueCount, r.overdueCount)
+                    : context.l10n.notificationsReportDueToday(r.dueCount),
                 style: context.type.label.copyWith(
                     fontWeight: FontWeight.w400,
                     color: r.overdueCount > 0 ? p.danger : p.ink3)),
@@ -318,8 +329,10 @@ class _PaymentsCard extends StatelessWidget {
                                 fontWeight: FontWeight.w600)),
                         Text(
                             pay.overdue
-                                ? 'Vade ${_date(pay.dueDate)} · gecikmiş'
-                                : 'Vade bugün',
+                                ? context.l10n
+                                    .notificationsReportPaymentOverdue(
+                                        _date(pay.dueDate))
+                                : context.l10n.notificationsReportDueTodayShort,
                             style: context.type.label.copyWith(
                                 fontWeight: FontWeight.w400,
                                 color: pay.overdue ? p.danger : p.ink3)),
@@ -336,7 +349,7 @@ class _PaymentsCard extends StatelessWidget {
           ),
         if (r.morePayments)
           // Vadesi gelen tum acik taksitler tahsilat takibinde (musteri bazli).
-          _more(context, 'Tüm vadesi gelenler (tahsilat takibi)',
+          _more(context, context.l10n.notificationsReportAllDue,
               () => context.goCollections()),
       ],
     );
@@ -354,13 +367,14 @@ class _ChecksCard extends StatelessWidget {
     final r = report;
     return _Card(
       icon: Icons.receipt_outlined,
-      title: 'Vadesi gelen çek/senetler',
+      title: context.l10n.notificationsReportChecksTitle,
       trailing: r.checksDueCount == 0
           ? null
           : Text(money(r.checksDueAmount, currency: 'TRY'),
               style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
       children: [
-        if (r.checks.isEmpty) _empty(context, 'Vadesi gelen çek/senet yok'),
+        if (r.checks.isEmpty)
+          _empty(context, context.l10n.notificationsReportChecksEmpty),
         for (final c in r.checks)
           InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -374,7 +388,7 @@ class _ChecksCard extends StatelessWidget {
                       children: [
                         Text(
                             [
-                              '${c.kind == 'promissory_note' ? 'Senet' : 'Çek'}${c.no.isEmpty ? '' : ' ${c.no}'}',
+                              '${c.kind == 'promissory_note' ? context.l10n.notificationsReportNote : context.l10n.notificationsReportCheck}${c.no.isEmpty ? '' : ' ${c.no}'}',
                               c.customer
                             ].where((s) => s.isNotEmpty).join(' · '),
                             maxLines: 1,
@@ -383,7 +397,13 @@ class _ChecksCard extends StatelessWidget {
                                 color: p.onSurface,
                                 fontWeight: FontWeight.w600)),
                         Text(
-                            'Vade ${_date(c.dueDate)}${c.status == 'deposited' ? ' · bankada tahsilde' : ' · portföyde'}',
+                            c.status == 'deposited'
+                                ? context.l10n
+                                    .notificationsReportCheckDeposited(
+                                        _date(c.dueDate))
+                                : context.l10n
+                                    .notificationsReportCheckInPortfolio(
+                                        _date(c.dueDate)),
                             style: context.type.label.copyWith(
                                 fontWeight: FontWeight.w400, color: p.ink3)),
                       ]),
@@ -400,8 +420,8 @@ class _ChecksCard extends StatelessWidget {
           _more(
               context,
               r.moreChecks
-                  ? 'Tüm çek/senetler (${r.checksDueCount})'
-                  : 'Portföye git',
+                  ? context.l10n.notificationsReportAllChecks(r.checksDueCount)
+                  : context.l10n.notificationsReportGoPortfolio,
               () => context.goChecks()),
       ],
     );
@@ -419,9 +439,10 @@ class _PromisesCard extends StatelessWidget {
     final r = report;
     return _Card(
       icon: Icons.handshake_outlined,
-      title: 'Ödeme sözleri',
+      title: context.l10n.notificationsReportPromisesTitle,
       children: [
-        if (r.promises.isEmpty) _empty(context, 'Bugün için ödeme sözü yok'),
+        if (r.promises.isEmpty)
+          _empty(context, context.l10n.notificationsReportPromisesEmpty),
         for (final pr in r.promises)
           InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -433,7 +454,11 @@ class _PromisesCard extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(pr.customer.isEmpty ? 'Müşteri' : pr.customer,
+                        Text(
+                            pr.customer.isEmpty
+                                ? context
+                                    .l10n.notificationsReportCustomerFallback
+                                : pr.customer,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -442,8 +467,10 @@ class _PromisesCard extends StatelessWidget {
                         Text(
                             [
                               pr.late
-                                  ? 'Söz geçti (${_date(pr.date)})'
-                                  : 'Söz bugün',
+                                  ? context.l10n.notificationsReportPromiseLate(
+                                      _date(pr.date))
+                                  : context
+                                      .l10n.notificationsReportPromiseToday,
                               pr.user,
                             ].where((s) => s.isNotEmpty).join(' · '),
                             style: context.type.label.copyWith(
@@ -461,8 +488,8 @@ class _PromisesCard extends StatelessWidget {
             ),
           ),
         if (r.promises.isNotEmpty)
-          _more(
-              context, 'Tahsilat takibine git', () => context.goCollections()),
+          _more(context, context.l10n.notificationsReportGoCollections,
+              () => context.goCollections()),
       ],
     );
   }
@@ -479,10 +506,11 @@ class _ExpiringCard extends StatelessWidget {
     final r = report;
     return _Card(
       icon: Icons.event_busy_outlined,
-      title: 'SKT yaklaşan stok',
+      title: context.l10n.notificationsReportExpiringTitle,
       trailing: Text(
           r.expiredCount > 0
-              ? '${r.expiringCount} · ${r.expiredCount} geçmiş'
+              ? context.l10n.notificationsReportExpiringWithExpired(
+                  r.expiringCount, r.expiredCount)
               : '${r.expiringCount}',
           style: context.type.body.copyWith(
               color: r.expiredCount > 0 ? p.danger : p.onSurface,
@@ -490,8 +518,7 @@ class _ExpiringCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text(
-              '30 gün içinde son kullanma tarihi dolan parti ve seriler',
+          child: Text(context.l10n.notificationsReportExpiringHint,
               style: context.type.label
                   .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         ),
@@ -515,8 +542,11 @@ class _ExpiringCard extends StatelessWidget {
                         Text(
                             [
                               x.warehouse,
-                              if (x.lotNo.isNotEmpty) 'Lot ${x.lotNo}',
-                              if (x.serialNo.isNotEmpty) 'Seri ${x.serialNo}',
+                              if (x.lotNo.isNotEmpty)
+                                context.l10n.notificationsReportLot(x.lotNo),
+                              if (x.serialNo.isNotEmpty)
+                                context.l10n
+                                    .notificationsReportSerial(x.serialNo),
                             ].join(' · '),
                             style: context.type.label.copyWith(
                                 fontWeight: FontWeight.w400, color: p.ink3)),
@@ -535,7 +565,8 @@ class _ExpiringCard extends StatelessWidget {
               ]),
             ),
           ),
-        _more(context, 'Tüm SKT listesi', () => context.goStockExpiring()),
+        _more(context, context.l10n.notificationsReportAllExpiring,
+            () => context.goStockExpiring()),
       ],
     );
   }

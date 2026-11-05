@@ -8,6 +8,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/location_picker.dart';
 import '../../../../core/widgets/partner_picker.dart';
 import '../../data/visit_repository.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Yeni ziyaret olusturma dialogu. Basariliysa Navigator.pop(context, true).
 /// Musteri sunucuda aranir (PartnerPickerField; ilk 100 kayitla sinirli degil).
@@ -72,11 +73,12 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
     }
   }
 
-  String? get _customerError =>
-      _showErrors && _customerId == null ? 'Müşteri seç' : null;
+  String? get _customerError => _showErrors && _customerId == null
+      ? context.l10n.visitsFormCustomerRequired
+      : null;
   String? get _plannedError =>
       _showErrors && _type == 'planned' && _plannedAt == null
-          ? 'Planlı ziyaret için tarih seç'
+          ? context.l10n.visitsFormPlannedDateRequired
           : null;
 
   Future<void> _submit() async {
@@ -124,7 +126,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
         title: Row(children: [
           Icon(Icons.location_on_outlined, color: p.accent),
           const SizedBox(width: 10),
-          const Text('Yeni ziyaret'),
+          Text(context.l10n.visitsFormTitle),
         ]),
         content: SizedBox(
           width: 380,
@@ -135,9 +137,13 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
               children: [
                 SegmentedButton<String>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'unplanned', label: Text('Plansız')),
-                    ButtonSegment(value: 'planned', label: Text('Planlı')),
+                  segments: [
+                    ButtonSegment(
+                        value: 'unplanned',
+                        label: Text(context.l10n.visitsTypeUnplanned)),
+                    ButtonSegment(
+                        value: 'planned',
+                        label: Text(context.l10n.visitsTypePlanned)),
                   ],
                   selected: {_type},
                   onSelectionChanged: (s) => setState(() {
@@ -146,11 +152,12 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                   }),
                 ),
                 const SizedBox(height: 16),
-                Text('Müşteri *', style: context.type.label),
+                Text(context.l10n.visitsFormCustomerLabel,
+                    style: context.type.label),
                 const SizedBox(height: 6),
                 PartnerPickerField(
                   name: _customerName,
-                  hint: 'Müşteri ara ve seç',
+                  hint: context.l10n.visitsFormCustomerHint,
                   search: _repo.searchPartners,
                   onPicked: (m) => setState(() {
                     _customerId = (m['id'] ?? '').toString();
@@ -169,8 +176,9 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                   controller: _purpose,
                   maxLength: 255,
                   textInputAction: TextInputAction.next,
-                  decoration:
-                      const InputDecoration(labelText: 'Amaç', counterText: ''),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.visitsFieldPurpose,
+                      counterText: ''),
                 ),
                 if (_type == 'planned') ...[
                   const SizedBox(height: 12),
@@ -179,20 +187,20 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                     onTap: _pickPlanned,
                     child: InputDecorator(
                       decoration: InputDecoration(
-                        labelText: 'Planlanan tarih *',
+                        labelText: context.l10n.visitsFormPlannedDateLabel,
                         errorText: _plannedError,
                         suffixIcon:
                             const Icon(Icons.calendar_today_outlined, size: 18),
                       ),
                       child: Text(_plannedAt == null
-                          ? 'Seçilmedi'
+                          ? context.l10n.visitsFormNotSelected
                           : dayText(_plannedAt)),
                     ),
                   ),
                 ],
                 const SizedBox(height: 12),
                 LocationPickerField(
-                  label: 'Giriş konumu',
+                  label: context.l10n.visitsCheckInLocation,
                   lat: _lat,
                   lng: _lng,
                   onChanged: (lat, lng) => setState(() {
@@ -206,8 +214,8 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                   controller: _notes,
                   maxLines: 3,
                   maxLength: 2000,
-                  decoration:
-                      const InputDecoration(labelText: 'Not', counterText: ''),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.visitsFieldNote, counterText: ''),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
@@ -221,7 +229,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
         actions: [
           TextButton(
               onPressed: _submitting ? null : _cancel,
-              child: const Text('Vazgeç')),
+              child: Text(context.l10n.commonCancelForm)),
           FilledButton(
             onPressed: _submitting ? null : _submit,
             child: _submitting
@@ -229,7 +237,7 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Kaydet'),
+                : Text(context.l10n.commonSave),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import 'device_frames.dart';
 import 'onboarding_slides.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Bir slaytin duyarli cizimi.
 /// - Genis (>= 900): solda metin blogu, sagda tarayici cercevesinde gorsel.
@@ -161,16 +162,18 @@ class _BrandPanel extends StatelessWidget {
           children: [
             const BrandMarkRow(box: 48),
             const Spacer(),
-            Text('Saha satış, CRM\nve ön muhasebe.',
+            Text(context.l10n.onboardingBrandHeadline,
                 style: context.type.display.copyWith(
                     color: p.onPrimary.withValues(alpha: .95),
                     height: 1.15,
                     letterSpacing: -.6)),
             const SizedBox(height: 22),
-            const Wrap(spacing: 28, runSpacing: 14, children: [
-              BrandStat('%86', 'Tahsilat oranı'),
-              BrandStat('6 modül', 'Tek panelde'),
-              BrandStat('2 dk', 'İlk sipariş'),
+            Wrap(spacing: 28, runSpacing: 14, children: [
+              BrandStat('%86', context.l10n.onboardingStatCollection),
+              BrandStat(context.l10n.onboardingStatModules,
+                  context.l10n.onboardingStatPanel),
+              BrandStat(context.l10n.onboardingStatFirstOrderValue,
+                  context.l10n.onboardingStatFirstOrder),
             ]),
           ]),
     );

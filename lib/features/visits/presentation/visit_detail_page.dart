@@ -16,9 +16,10 @@ import '../../crud/presentation/widgets/crud_form.dart';
 import '../../survey/presentation/widgets/visit_survey_section.dart';
 import '../data/visit_repository.dart';
 import '../logic/visit_detail_cubit.dart';
-import '../logic/visit_rules.dart';
 import '../visits_module.dart';
 import 'widgets/check_out_dialog.dart';
+import '../../../l10n/l10n.dart';
+import 'visit_labels.dart';
 
 class VisitDetailPage extends StatelessWidget {
   const VisitDetailPage({super.key, required this.id});
@@ -69,10 +70,9 @@ class _DetailViewState extends State<_DetailView> {
   Future<void> _delete(BuildContext context) async {
     if (_busy) return;
     final ok = await confirmAction(context,
-        title: 'Ziyaret silinsin mi?',
-        message:
-            'Ziyaret ve anket yanıtları kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-        confirmLabel: 'Sil');
+        title: context.l10n.visitsDeleteConfirmTitle,
+        message: context.l10n.visitsDeleteConfirmMessage,
+        confirmLabel: context.l10n.visitsDelete);
     if (!ok || !context.mounted) return;
     final cubit = context.read<VisitDetailCubit>();
     setState(() => _busy = true);
@@ -94,7 +94,7 @@ class _DetailViewState extends State<_DetailView> {
     final cubit = context.read<VisitDetailCubit>();
     if (_survey.hasQuestions) {
       if (_survey.missingRequired().isNotEmpty) {
-        _snack(context, 'Çıkıştan önce zorunlu (*) anket sorularını yanıtla.');
+        _snack(context, context.l10n.visitsCheckOutSurveyRequired);
         return;
       }
       if (_survey.dirty) {
@@ -104,7 +104,7 @@ class _DetailViewState extends State<_DetailView> {
         setState(() => _busy = false);
         if (err != null) {
           if (context.mounted) {
-            _snack(context, 'Anket kaydedilemedi: $err');
+            _snack(context, context.l10n.visitsSurveySaveError(err));
           }
           return;
         }
@@ -115,7 +115,9 @@ class _DetailViewState extends State<_DetailView> {
         context: context,
         barrierDismissible: false,
         builder: (_) => CheckOutDialog(onSubmit: cubit.checkOut));
-    if (ok == true && context.mounted) _snack(context, 'Ziyaret kapatıldı');
+    if (ok == true && context.mounted) {
+      _snack(context, context.l10n.visitsClosed);
+    }
   }
 
   @override
@@ -127,12 +129,12 @@ class _DetailViewState extends State<_DetailView> {
         final actions = loaded
             ? [
                 IconButton(
-                    tooltip: 'Düzenle',
+                    tooltip: context.l10n.visitsEdit,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed:
                         _busy ? null : () => _edit(context, state.visit)),
                 IconButton(
-                    tooltip: 'Sil',
+                    tooltip: context.l10n.visitsDelete,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: _busy ? null : () => _delete(context)),
               ]
@@ -147,8 +149,11 @@ class _DetailViewState extends State<_DetailView> {
         };
         final cust =
             state.names[(state.visit['customer_id'] ?? '').toString()] ?? '';
-        final title =
-            loaded ? (cust.isEmpty ? 'Ziyaret' : 'Ziyaret · $cust') : null;
+        final title = loaded
+            ? (cust.isEmpty
+                ? context.l10n.visitsDetailTitle
+                : context.l10n.visitsDetailTitleWithCustomer(cust))
+            : null;
         if (isWide(context)) {
           return ShellTitle(
               title: title,
@@ -161,11 +166,12 @@ class _DetailViewState extends State<_DetailView> {
                       border: Border(bottom: BorderSide(color: p.line))),
                   child: Row(children: [
                     IconButton(
-                        tooltip: 'Geri',
+                        tooltip: context.l10n.visitsBack,
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () => context.goVisits()),
                     const SizedBox(width: 6),
-                    Text('Ziyaret', style: context.type.kpi),
+                    Text(context.l10n.visitsDetailTitle,
+                        style: context.type.kpi),
                     const Spacer(),
                     ...actions,
                   ]),
@@ -194,8 +200,9 @@ class _DetailViewState extends State<_DetailView> {
     final v = state.visit;
     final open = (v['check_out_at'] ?? '').toString().isEmpty;
     final cust = state.names[(v['customer_id'] ?? '').toString()] ?? '';
-    final typeLabel = visitTypeLabels[(v['type'] ?? '').toString()] ??
-        (v['type'] ?? '').toString();
+    final typeLabel =
+        visitTypeLabel(context.l10n, (v['type'] ?? '').toString()) ??
+            (v['type'] ?? '').toString();
     final subtitleParts = [
       if (typeLabel.toString().isNotEmpty) typeLabel.toString(),
       if (_dt(v['check_in_at']).isNotEmpty) _dt(v['check_in_at']),
@@ -228,7 +235,7 @@ class _DetailViewState extends State<_DetailView> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              cust.isEmpty ? 'Ziyaret' : cust,
+              cust.isEmpty ? context.l10n.visitsDetailTitle : cust,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.type.subtitle,
@@ -246,23 +253,26 @@ class _DetailViewState extends State<_DetailView> {
         ),
         const SizedBox(width: 10),
         open
-            ? _chip(context, 'Açık', p.accentBg, p.accentInk)
-            : _chip(context, 'Kapalı', p.primaryTint, p.primaryInk),
+            ? _chip(
+                context, context.l10n.visitsStatusOpen, p.accentBg, p.accentInk)
+            : _chip(context, context.l10n.visitsStatusClosed, p.primaryTint,
+                p.primaryInk),
       ]),
     );
 
-    final infoCard = _infoCard(context, 'Ziyaret Özeti', [
-      ('Amaç', v['purpose']),
-      ('Giriş', _dt(v['check_in_at'])),
-      ('Çıkış', _dt(v['check_out_at'])),
-      ('Süre (dk)', v['duration_min']),
-      ('Sonuç', v['outcome']),
-      ('Sonraki adım', v['next_action']),
+    final l = context.l10n;
+    final infoCard = _infoCard(context, l.visitsSummaryTitle, [
+      (l.visitsFieldPurpose, v['purpose']),
+      (l.visitsFieldCheckIn, _dt(v['check_in_at'])),
+      (l.visitsFieldCheckOut, _dt(v['check_out_at'])),
+      (l.visitsFieldDuration, v['duration_min']),
+      (l.visitsFieldOutcome, v['outcome']),
+      (l.visitsFieldNextAction, v['next_action']),
     ]);
     final notesCard = (v['notes'] ?? '').toString().isEmpty
         ? null
         : _card(context,
-            title: 'Not',
+            title: l.visitsFieldNote,
             child: Text(v['notes'].toString(),
                 style: context.type.body.copyWith(height: 1.5)));
     // Soru yoksa kart hic cizilmez.
@@ -272,17 +282,18 @@ class _DetailViewState extends State<_DetailView> {
         controller: _survey,
         frame: (child) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _card(context, title: 'Anket', child: child),
+              child:
+                  _card(context, title: l.visitsSurveyCardTitle, child: child),
             ));
     final locCards = <Widget>[];
     if (ciLat != null && ciLng != null) {
       locCards.add(_card(context,
-          title: 'Giriş konumu',
+          title: l.visitsCheckInLocation,
           child: LocationPreview(lat: ciLat, lng: ciLng, height: 140)));
     }
     if (coLat != null && coLng != null) {
       locCards.add(_card(context,
-          title: 'Çıkış konumu',
+          title: l.visitsCheckOutLocation,
           child: LocationPreview(lat: coLat, lng: coLng, height: 140)));
     }
 
@@ -299,7 +310,7 @@ class _DetailViewState extends State<_DetailView> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: p.onPrimary))
                   : const Icon(Icons.logout, size: 18),
-              label: Text('Çıkış yap',
+              label: Text(l.visitsCheckOutButton,
                   style: context.type.title.copyWith(color: p.onPrimary)),
               style: FilledButton.styleFrom(
                 backgroundColor: p.primary,
@@ -324,12 +335,13 @@ class _DetailViewState extends State<_DetailView> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Ziyaret tamamlandı',
+                      Text(l.visitsCompletedTitle,
                           style: context.type.body.copyWith(
                               fontWeight: FontWeight.w800,
                               color: p.primaryInk)),
                       const SizedBox(height: 2),
-                      Text('Yanıtlar kilitlendi.', style: context.type.caption),
+                      Text(l.visitsCompletedSubtitle,
+                          style: context.type.caption),
                     ]),
               ),
             ]),

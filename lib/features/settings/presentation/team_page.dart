@@ -13,6 +13,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
+import '../../../l10n/l10n.dart';
 
 class TeamPage extends StatefulWidget {
   const TeamPage({super.key});
@@ -64,7 +65,7 @@ class _TeamPageState extends State<TeamPage> {
       if (!mounted) return;
       if (silent && _users.isNotEmpty) {
         setState(() => _loading = false);
-        _snack('Liste yenilenemedi: ${apiErrorMessage(e)}');
+        _snack(context.l10n.settingsTeamRefreshError(apiErrorMessage(e)));
         return;
       }
       setState(() {
@@ -118,7 +119,7 @@ class _TeamPageState extends State<TeamPage> {
         }
 
         return AlertDialog(
-          title: const Text('Çalışan davet et'),
+          title: Text(context.l10n.settingsTeamInviteTitle),
           content: SizedBox(
             width: 380,
             child: Form(
@@ -131,10 +132,11 @@ class _TeamPageState extends State<TeamPage> {
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
                     maxLength: 120,
-                    validator: (v) =>
-                        requiredText(v, message: 'Ad soyad zorunlu'),
-                    decoration: const InputDecoration(
-                        labelText: 'Ad Soyad', counterText: '')),
+                    validator: (v) => requiredText(v,
+                        message: context.l10n.settingsTeamNameRequired),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.settingsFieldFullName,
+                        counterText: '')),
                 const SizedBox(height: 12),
                 TextFormField(
                     controller: emailC,
@@ -144,10 +146,10 @@ class _TeamPageState extends State<TeamPage> {
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => submit(),
                     validator: (v) => emailText(v, required: true),
-                    decoration: const InputDecoration(labelText: 'E-posta')),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.settingsFieldEmail)),
                 const SizedBox(height: 8),
-                Text(
-                    'Davet e-postası ve giriş kodu gönderilir. Kişi kodla ilk girişini yapınca ekibe katılır.',
+                Text(context.l10n.settingsTeamInviteHint,
                     style: context.type.caption),
                 if (error != null) ...[
                   const SizedBox(height: 10),
@@ -160,7 +162,8 @@ class _TeamPageState extends State<TeamPage> {
           ),
           actions: [
             TextButton(
-                onPressed: busy ? null : cancel, child: const Text('Vazgeç')),
+                onPressed: busy ? null : cancel,
+                child: Text(context.l10n.commonCancelForm)),
             FilledButton(
                 onPressed: busy ? null : submit,
                 child: busy
@@ -169,7 +172,7 @@ class _TeamPageState extends State<TeamPage> {
                         height: 18,
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: p.onPrimary))
-                    : const Text('Davet et')),
+                    : Text(context.l10n.settingsTeamInvite)),
           ],
         );
       }),
@@ -177,7 +180,7 @@ class _TeamPageState extends State<TeamPage> {
     nameC.dispose();
     emailC.dispose();
     if (ok != true || !mounted) return;
-    _snack('Davet gönderildi');
+    _snack(context.l10n.settingsTeamInviteSent);
     await _load(silent: true);
   }
 
@@ -190,7 +193,7 @@ class _TeamPageState extends State<TeamPage> {
     setState(() => _busy.add(id));
     try {
       await sl<AuthRepository>().requestOtp(email);
-      if (mounted) _snack('Davet kodu $email adresine yeniden gönderildi');
+      if (mounted) _snack(context.l10n.settingsTeamInviteResent(email));
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
     } finally {
@@ -204,21 +207,26 @@ class _TeamPageState extends State<TeamPage> {
     if (_busy.contains(id)) return;
     final ok = await confirmAction(
       context,
-      title: invited ? 'Davet geri çekilsin mi?' : 'Çalışan çıkarılsın mı?',
+      title: invited
+          ? context.l10n.settingsTeamRevokeTitle
+          : context.l10n.settingsTeamRemoveTitle,
       message: invited
-          ? '${u['email']} için gönderilen davet geri çekilecek; davet kodu geçersiz olur.'
-          : '${u['name'] ?? u['email']} şirketten çıkarılacak ve erişimi kesilecek.',
-      confirmLabel: invited ? 'Daveti geri çek' : 'Çalışanı çıkar',
+          ? context.l10n.settingsTeamRevokeMessage('${u['email']}')
+          : context.l10n
+              .settingsTeamRemoveMessage('${u['name'] ?? u['email']}'),
+      confirmLabel: invited
+          ? context.l10n.settingsTeamRevoke
+          : context.l10n.settingsTeamRemove,
     );
     if (!ok || !mounted) return;
     setState(() => _busy.add(id));
     try {
       if (invited) {
         await _repo.revokeInvitation(id);
-        if (mounted) _snack('Davet geri çekildi');
+        if (mounted) _snack(context.l10n.settingsTeamRevoked);
       } else {
         await _repo.removeUser(id);
-        if (mounted) _snack('Çalışan çıkarıldı');
+        if (mounted) _snack(context.l10n.settingsTeamRemoved);
       }
       if (mounted) await _load(silent: true);
     } catch (e) {
@@ -238,14 +246,14 @@ class _TeamPageState extends State<TeamPage> {
           ? FloatingActionButton.extended(
               onPressed: _invite,
               icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Davet et'),
+              label: Text(context.l10n.settingsTeamInvite),
             )
           : null,
       body: ShellAppBarActions(
         actions: () => [
           ShellAddAction(
               onPressed: _invite,
-              tooltip: 'Davet et',
+              tooltip: context.l10n.settingsTeamInvite,
               icon: Icons.person_add_alt_1)
         ],
         child: _loading
@@ -275,7 +283,8 @@ class _TeamPageState extends State<TeamPage> {
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 2),
                                 child: Text(
-                                  'EKİP ÜYELERİ'.toUpperCase(),
+                                  context.l10n.settingsTeamMembers
+                                      .toUpperCase(),
                                   style: context.type.caption.copyWith(
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.6),
@@ -336,7 +345,7 @@ class _TeamPageState extends State<TeamPage> {
                                             ),
                                             if (isMe) ...[
                                               const SizedBox(width: 6),
-                                              Text('(sen)',
+                                              Text(context.l10n.settingsTeamYou,
                                                   style: context.type.caption),
                                             ],
                                           ],
@@ -355,7 +364,11 @@ class _TeamPageState extends State<TeamPage> {
                                           runSpacing: 6,
                                           children: [
                                             _tag(
-                                              isOwner ? 'Sahip' : 'Çalışan',
+                                              isOwner
+                                                  ? context.l10n
+                                                      .settingsTeamRoleOwner
+                                                  : context.l10n
+                                                      .settingsRoleEmployee,
                                               isOwner ? p.primaryInk : p.ink2,
                                               isOwner
                                                   ? p.primaryTint
@@ -364,8 +377,10 @@ class _TeamPageState extends State<TeamPage> {
                                             if (!active)
                                               _tag(
                                                   invited
-                                                      ? 'Davet bekliyor'
-                                                      : 'Bekliyor',
+                                                      ? context.l10n
+                                                          .settingsTeamInvitePending
+                                                      : context.l10n
+                                                          .settingsTeamPending,
                                                   p.accentInk,
                                                   p.accentBg),
                                           ],
@@ -386,7 +401,8 @@ class _TeamPageState extends State<TeamPage> {
                                   else ...[
                                     if (invited)
                                       IconButton(
-                                        tooltip: 'Daveti yeniden gönder',
+                                        tooltip: context
+                                            .l10n.settingsTeamResendInvite,
                                         icon: Icon(Icons.forward_to_inbox,
                                             color: p.primary),
                                         onPressed: () => _resendInvite(u),
@@ -394,8 +410,8 @@ class _TeamPageState extends State<TeamPage> {
                                     if (!isOwner && !isMe)
                                       IconButton(
                                         tooltip: invited
-                                            ? 'Daveti geri çek'
-                                            : 'Çalışanı çıkar',
+                                            ? context.l10n.settingsTeamRevoke
+                                            : context.l10n.settingsTeamRemove,
                                         icon: Icon(Icons.remove_circle_outline,
                                             color: p.danger),
                                         onPressed: () => _remove(u),

@@ -1,0 +1,160 @@
+{
+  "authTagline": "Şirket verinle konuşan asistan",
+  "@authTagline": {
+    "description": "Mobil giris ekraninda logonun altindaki slogan"
+  },
+  "authBack": "Geri",
+  "@authBack": {
+    "description": "Geri ok dugmesi ipucu"
+  },
+  "authLoginTitle": "Giriş yap",
+  "authLoginSubtitle": "Devam etmek için e-postanı gir",
+  "authEmailLabel": "E-posta",
+  "authEmailHint": "ad@firma.com",
+  "@authEmailHint": {
+    "description": "E-posta alani ornek degeri"
+  },
+  "authLoginSendCode": "Giriş kodu gönder",
+  "authLoginNoPassword": "Şifre yok — güvenli kod ile giriş.",
+  "authLoginHaveInvite": "Davet kodum var (kurumsal giriş)",
+  "authLoginNoAccount": "Hesabın yok mu? ",
+  "@authLoginNoAccount": {
+    "description": "Sonunda bosluk var; ardindan \"Kayit ol\" baglantisi gelir"
+  },
+  "authLoginLegalPrefix": "Devam ederek ",
+  "@authLoginLegalPrefix": {
+    "description": "Yasal metin cumlesinin basi; ardindan gizlilik baglantisi"
+  },
+  "authLegalAnd": " ve ",
+  "@authLegalAnd": {
+    "description": "Iki yasal baglanti arasindaki baglac (bosluklu)"
+  },
+  "authLoginLegalSuffix": "'ni kabul etmiş olursunuz.",
+  "@authLoginLegalSuffix": {
+    "description": "Yasal metin cumlesinin sonu"
+  },
+  "authPrivacyPolicy": "Gizlilik Politikası",
+  "authUserAgreement": "Kullanıcı Sözleşmesi",
+  "authRegisterButton": "Kayıt ol",
+  "authRegisterTitle": "Şirket hesabı oluştur",
+  "authRegisterSubtitle": "Firma bilgilerini gir, e-postana gelen kodla doğrula.",
+  "authRegisterCompanyLabel": "Firma adı",
+  "authRegisterCompanyHint": "Örn. Yılmaz Gıda Ltd. Şti.",
+  "authRegisterCompanyRequired": "Firma adı zorunlu",
+  "authRegisterFirstNameLabel": "Ad",
+  "@authRegisterFirstNameLabel": {
+    "description": "Kisinin adi"
+  },
+  "authRegisterFirstNameHint": "Elif",
+  "@authRegisterFirstNameHint": {
+    "description": "Ad alani ornek degeri"
+  },
+  "authRegisterFirstNameRequired": "Ad zorunlu",
+  "authRegisterLastNameLabel": "Soyad",
+  "authRegisterLastNameHint": "Demir",
+  "@authRegisterLastNameHint": {
+    "description": "Soyad alani ornek degeri"
+  },
+  "authRegisterLastNameRequired": "Soyad zorunlu",
+  "authRegisterHaveAccount": "Zaten hesabın var mı? ",
+  "@authRegisterHaveAccount": {
+    "description": "Sonunda bosluk var; ardindan \"Giris yap\""
+  },
+  "authRegisterLegalPrefix": "Üye olduğunuzda ",
+  "authRegisterLegalSuffix": "'ni kabul etmiş sayılırsınız.",
+  "authOtpTitle": "Doğrulama",
+  "authOtpSubtitle": "{email} adresine gönderilen kodu gir",
+  "@authOtpSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpResent": "Yeni kod e-posta adresine gönderildi",
+  "authOtpFieldSemantics": "{length} haneli doğrulama kodu",
+  "@authOtpFieldSemantics": {
+    "description": "Kod kutularinin ekran okuyucu etiketi",
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpVerifyButton": "Doğrula",
+  "authOtpResendCooldown": "Kod gelmedi mi? {seconds} sn sonra tekrar gönder",
+  "@authOtpResendCooldown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpResend": "Kod gelmedi mi? Tekrar gönder",
+  "authInviteTitle": "Davet koduyla giriş",
+  "authInviteSubtitle": "Ekibine katılmak için davet e-postasındaki kodu gir",
+  "authInviteResent": "Davet geçerliyse yeni kod {email} adresine gönderildi.",
+  "@authInviteResent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authInviteEmailLabel": "Davet edilen e-posta",
+  "authInviteCodeLabel": "Davet kodu",
+  "authInviteJoinButton": "Ekibe katıl",
+  "authInviteResend": "Kodun süresi mi doldu? Yeni kod gönder",
+  "authInviteHelp": "Kod, ekip arkadaşının gönderdiği davet e-postasındadır. Giriş yapınca davet eden şirketin hesabına katılırsın.",
+  "authInviteBackToLogin": "Normal girişe dön",
+  "authBrandHeadline": "Sahanın nabzı,\ntek ekranda.",
+  "@authBrandHeadline": {
+    "description": "Web giris marka paneli basligi"
+  },
+  "authBrandBody": "Partner, ürün, sipariş ve tahsilatı; saha ekiplerin için sıcak ve sade bir CRM-ERP deneyiminde topladık.",
+  "authBrandStatCollection": "Tahsilat oranı",
+  "authBrandStatModules": "6 modül",
+  "authBrandStatPanel": "Tek panelde",
+  "authSessionRevokeTitle": "Oturum kapatılsın mı?",
+  "authSessionRevokeMessage": "{device} cihazındaki oturum kapanır; o cihazda yeniden giriş yapmak gerekir.",
+  "@authSessionRevokeMessage": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "authSessionRevokeButton": "Oturumu kapat",
+  "authSessionRevoked": "Oturum kapatıldı",
+  "authLogoutAllTitle": "Tüm cihazlardan çıkılsın mı?",
+  "authLogoutAllMessage": "Bu cihaz dahil açık olan tüm oturumlar kapanır ve bildirimler durur. Her cihazda yeniden giriş yapman gerekir.",
+  "authLogoutAllButton": "Tüm cihazlardan çık",
+  "authLogoutCurrentTitle": "Bu cihazdan çıkılsın mı?",
+  "authLogoutCurrentMessage": "Bu cihazdaki oturum kapanır ve bu cihaza bildirim gelmez. Diğer cihazlardaki oturumların açık kalır.",
+  "authLogoutCurrentConfirm": "Çıkış yap",
+  "authLogoutCurrentButton": "Bu cihazdan çık",
+  "authSessionsLoadError": "Oturumlar yüklenemedi. {error}",
+  "@authSessionsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authSessionDeviceFallback": "Cihaz",
+  "@authSessionDeviceFallback": {
+    "description": "Cihaz adi bilinmeyen oturum"
+  },
+  "authSessionLastUsed": "Son kullanım: {time}",
+  "@authSessionLastUsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authSessionThisDevice": "Bu cihaz",
+  "@authSessionThisDevice": {
+    "description": "Kullanilan cihazin oturum rozeti"
+  }
+}
