@@ -27,7 +27,8 @@ class InvitePage extends StatelessWidget {
           } else if (state.status == OtpStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.error ?? 'Hata')));
+              ..showSnackBar(
+                  SnackBar(content: Text(state.error ?? 'Bir hata oluştu')));
           }
         },
         child: ResponsiveLayout(

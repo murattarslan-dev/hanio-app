@@ -52,6 +52,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return BlocListener<OnboardingCubit, OnboardingState>(
       listener: (context, state) {
         if (state is OnboardingCompleted) context.goHome();
+        if (state is OnboardingError) {
+          // Kayit basarisiz olsa da kullanici takilmaz: uygulamaya devam
+          // edilir (oturum yoksa yonlendirme girise goturur). Mesaj kok messenger'da kalir ve
+          // "Tekrar dene" kaydi yeniden dener.
+          final cubit = context.read<OnboardingCubit>();
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              content: Text(state.message),
+              duration: const Duration(seconds: 8),
+              action: SnackBarAction(
+                  label: 'Tekrar dene', onPressed: cubit.markAsComplete),
+            ));
+          context.goHome();
+        }
       },
       child: Scaffold(
         body: SafeArea(

@@ -11,8 +11,9 @@ class RegisterMobilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sirket olustur'),
+        title: const Text('Kayıt ol'),
         leading: IconButton(
+          tooltip: 'Geri',
           icon: const Icon(Icons.arrow_back),
           // Login'e push ile gelindi; pop ile geri don.
           onPressed: () => context.canPop() ? context.pop() : context.goLogin(),

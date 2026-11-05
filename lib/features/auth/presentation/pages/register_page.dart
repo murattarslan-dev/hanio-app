@@ -22,7 +22,8 @@ class RegisterPage extends StatelessWidget {
           } else if (state.status == LoginStatus.error) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.error ?? 'Hata')));
+              ..showSnackBar(
+                  SnackBar(content: Text(state.error ?? 'Bir hata oluştu')));
           }
         },
         child: const ResponsiveLayout(

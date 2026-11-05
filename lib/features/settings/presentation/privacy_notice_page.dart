@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/settings_repository.dart';
 import '../logic/privacy_notice.dart';
@@ -27,6 +30,9 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
   bool _loading = true;
   bool _editing = false;
   bool _saving = false;
+  String _editStart = ''; // duzenleme basindaki metin (kirli kontrolu)
+
+  bool get _dirty => _editing && _editor.text != _editStart;
 
   @override
   void initState() {
@@ -67,10 +73,28 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
   void _startEdit() {
     final i = _info!;
     _editor.text = i.custom ?? i.template;
+    _editStart = _editor.text;
     setState(() => _editing = true);
   }
 
+  Future<void> _cancelEdit() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (mounted) setState(() => _editing = false);
+  }
+
+  Future<void> _resetToDefault() async {
+    if (!await confirmAction(context,
+        title: 'Varsayılan metne dönülsün mü?',
+        message:
+            'Yazdığın özel metin silinir ve müşterilere varsayılan şablon gösterilir. Bu işlem geri alınamaz.',
+        confirmLabel: 'Varsayılana dön')) {
+      return;
+    }
+    await _save(reset: true);
+  }
+
   Future<void> _save({bool reset = false}) async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
       final info = PrivacyNoticeInfo.fromJson(await _repo.savePrivacyNotice(
@@ -104,36 +128,37 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
     }
     if (_error != null) {
       return Scaffold(
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.error_outline, color: p.danger, size: 40),
-            const SizedBox(height: 12),
-            Text(_error!,
-                textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _load, child: const Text('Tekrar dene')),
-          ]),
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(24, 80, 24, 116),
+            children: [HanioError(message: _error, onRetry: _load)],
+          ),
         ),
       );
     }
     final i = _info!;
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-              children: [
-                _intro(p),
-                if (i.missing.isNotEmpty) ...[
+      body: UnsavedChangesGuard(
+        dirty: _dirty,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                children: [
+                  _intro(p),
+                  if (i.missing.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _missing(p, i.missing)
+                  ],
                   const SizedBox(height: 12),
-                  _missing(p, i.missing)
-                ],
-                const SizedBox(height: 12),
-                _linkCard(p, i),
-                const SizedBox(height: 12),
-                if (_editing) _editorCard(p) else _previewCard(p, i, isOwner),
-              ]),
+                  _linkCard(p, i),
+                  const SizedBox(height: 12),
+                  if (_editing) _editorCard(p) else _previewCard(p, i, isOwner),
+                ]),
+          ),
         ),
       ),
     );
@@ -245,6 +270,8 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
             minLines: 12,
             maxLines: 30,
             maxLength: kPrivacyNoticeMaxChars,
+            // Kirli durumu (geri/vazgec onayi) guncellensin.
+            onChanged: (_) => setState(() {}),
             style: const TextStyle(fontSize: 13.5, height: 1.5),
           ),
           const SizedBox(height: 8),
@@ -255,15 +282,20 @@ class _PrivacyNoticePageState extends State<PrivacyNoticePage> {
               children: [
                 if (!_info!.isDefault)
                   TextButton(
-                      onPressed: _saving ? null : () => _save(reset: true),
+                      onPressed: _saving ? null : _resetToDefault,
                       child: const Text('Varsayılana dön')),
                 OutlinedButton(
-                    onPressed:
-                        _saving ? null : () => setState(() => _editing = false),
+                    onPressed: _saving ? null : _cancelEdit,
                     child: const Text('Vazgeç')),
                 FilledButton(
                     onPressed: _saving ? null : _save,
-                    child: const Text('Kaydet')),
+                    child: _saving
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: p.onPrimary))
+                        : const Text('Kaydet')),
               ]),
         ]),
       );

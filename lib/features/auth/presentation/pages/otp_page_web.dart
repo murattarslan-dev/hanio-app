@@ -15,9 +15,9 @@ class OtpWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Dogrulama', style: Theme.of(context).textTheme.headlineSmall),
+          Text('Doğrulama', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('$email adresine gonderilen kodu gir',
+          Text('$email adresine gönderilen kodu gir',
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium

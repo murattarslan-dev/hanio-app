@@ -19,7 +19,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         emit(const OnboardingNotSeen());
       }
     } catch (e) {
-      emit(const OnboardingError('Failed to check onboarding status'));
+      emit(const OnboardingError('Tanıtım durumu okunamadı.'));
     }
   }
 
@@ -28,7 +28,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       await _repository.markOnboardingAsComplete();
       emit(const OnboardingCompleted());
     } catch (e) {
-      emit(const OnboardingError('Failed to complete onboarding'));
+      emit(const OnboardingError(
+          'Tanıtımın tamamlandığı kaydedilemedi; uygulama bir sonraki açılışta tanıtımı yeniden gösterebilir.'));
     }
   }
 }

@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/auth_repository.dart';
 import '../../logic/auth_cubit.dart';
 
+/// Acik oturumlar (cihazlar). Baska bir cihazin oturumu tek tek kapatilir.
+/// Bu cihazdan cikis API'de tum oturumlari kapatir (`/auth/logout`), bu
+/// yuzden tek dugme "Tum cihazlardan cik" olarak sunulur.
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key});
 
@@ -13,119 +21,183 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
-  late Future<List<Map<String, dynamic>>> _future;
+  List<Map<String, dynamic>>? _list;
+  String? _error;
+  bool _loading = true;
+  bool _loggingOut = false;
+  final Set<String> _revoking = {};
 
   @override
   void initState() {
     super.initState();
-    _future = sl<AuthRepository>().listSessions();
+    _load();
   }
 
-  void _reload() {
-    setState(() => _future = sl<AuthRepository>().listSessions());
+  /// [silent]: veri varken spinner'a donmeden yeniler.
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final list = await sl<AuthRepository>().listSessions();
+      if (!mounted) return;
+      setState(() {
+        _list = list;
+        _error = null;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = apiErrorMessage(e);
+        _loading = false;
+      });
+    }
   }
 
-  String _fmt(dynamic v) {
-    final s = v?.toString() ?? '';
-    if (s.isEmpty) return '';
-    return s.replaceFirst('T', ' ').split('.').first;
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _revoke(Map<String, dynamic> s, String title) async {
+    final id = s['id'].toString();
+    if (_revoking.contains(id)) return;
+    if (!await confirmAction(context,
+        title: 'Oturum kapatılsın mı?',
+        message:
+            '$title cihazındaki oturum kapanır; o cihazda yeniden giriş yapmak gerekir.',
+        confirmLabel: 'Oturumu kapat')) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _revoking.add(id));
+    try {
+      await sl<AuthRepository>().revokeSession(id);
+      if (!mounted) return;
+      _snack('Oturum kapatıldı');
+      await _load(silent: true);
+    } catch (e) {
+      if (mounted) _snack(apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _revoking.remove(id));
+    }
+  }
+
+  Future<void> _logoutAll() async {
+    if (_loggingOut) return;
+    if (!await confirmAction(context,
+        title: 'Tüm cihazlardan çıkılsın mı?',
+        message:
+            'Bu cihaz dahil açık olan tüm oturumlar kapanır ve bildirimler durur. '
+            'Her cihazda yeniden giriş yapman gerekir.',
+        confirmLabel: 'Tüm cihazlardan çık')) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _loggingOut = true);
+    await context.read<AuthCubit>().logout();
+    if (mounted) setState(() => _loggingOut = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget body;
+    if (_loading && _list == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_error != null && _list == null) {
+      body = RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(24),
+          children: [
+            const SizedBox(height: 80),
+            HanioError(
+                message: 'Oturumlar yüklenemedi. $_error', onRetry: _load),
+          ],
+        ),
+      );
+    } else {
+      final list = _list ?? const [];
+      body = RefreshIndicator(
+        onRefresh: () => _load(silent: true),
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
+          itemCount: list.length,
+          separatorBuilder: (_, __) => Divider(height: 1, color: p.line),
+          itemBuilder: (context, i) => _tile(p, list[i]),
+        ),
+      );
+    }
     return Scaffold(
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _future,
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snap.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Oturumlar yuklenemedi'),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                      onPressed: _reload, child: const Text('Tekrar dene')),
-                ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(children: [
+            Expanded(child: body),
+            if (_list != null)
+              HanioBottomBar(
+                child: HanioButton('Tüm cihazlardan çık',
+                    icon: Icons.logout,
+                    expand: true,
+                    loading: _loggingOut,
+                    onPressed: _logoutAll),
               ),
-            );
-          }
-          final list = snap.data ?? const [];
-          return Column(
-            children: [
-              Expanded(
-                child: ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final s = list[i];
-                    final current = s['current'] == true;
-                    final title =
-                        (s['device_name'] ?? s['device_os'] ?? 'Cihaz')
-                            .toString();
-                    final sub = [
-                      if ((s['os_version'] ?? '').toString().isNotEmpty)
-                        s['os_version'].toString(),
-                      if ((s['app_version'] ?? '').toString().isNotEmpty)
-                        'v${s['app_version']}',
-                      if ((s['ip_address'] ?? '').toString().isNotEmpty)
-                        s['ip_address'].toString(),
-                      if (_fmt(s['last_used_at']).isNotEmpty)
-                        'Son: ${_fmt(s['last_used_at'])}',
-                    ].join('  ·  ');
-                    return ListTile(
-                      leading: Icon(
-                          current ? Icons.smartphone : Icons.devices_other),
-                      title: Row(
-                        children: [
-                          Flexible(
-                              child:
-                                  Text(title, overflow: TextOverflow.ellipsis)),
-                          if (current) ...[
-                            const SizedBox(width: 8),
-                            const Chip(
-                              label: Text('Bu cihaz'),
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                            ),
-                          ],
-                        ],
-                      ),
-                      subtitle: sub.isEmpty ? null : Text(sub),
-                      trailing: IconButton(
-                        tooltip: current ? 'Bu cihazdan cik' : 'Oturumu kapat',
-                        icon: const Icon(Icons.logout),
-                        onPressed: () async {
-                          if (current) {
-                            context.read<AuthCubit>().logout();
-                          } else {
-                            await sl<AuthRepository>()
-                                .revokeSession(s['id'].toString());
-                            if (mounted) _reload();
-                          }
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FilledButton.icon(
-                    onPressed: () => context.read<AuthCubit>().logout(),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Tum cihazlardan cikis'),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+          ]),
+        ),
       ),
+    );
+  }
+
+  Widget _tile(AppPalette p, Map<String, dynamic> s) {
+    final current = s['current'] == true;
+    final id = s['id'].toString();
+    final title = (s['device_name'] ?? s['device_os'] ?? 'Cihaz').toString();
+    final last = dateTimeText(s['last_used_at']);
+    final sub = [
+      if ((s['os_version'] ?? '').toString().isNotEmpty)
+        s['os_version'].toString(),
+      if ((s['app_version'] ?? '').toString().isNotEmpty)
+        'v${s['app_version']}',
+      if ((s['ip_address'] ?? '').toString().isNotEmpty)
+        s['ip_address'].toString(),
+      if (last.isNotEmpty) 'Son kullanım: $last',
+    ].join('  ·  ');
+    final busy = _revoking.contains(id);
+    return ListTile(
+      leading:
+          Icon(current ? Icons.smartphone : Icons.devices_other, color: p.ink2),
+      title: Row(
+        children: [
+          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+          if (current) ...[
+            const SizedBox(width: 8),
+            const HanioChip('Bu cihaz', tone: HanioTone.teal),
+          ],
+        ],
+      ),
+      subtitle: sub.isEmpty ? null : Text(sub),
+      // Bu cihazin oturumu ayri kapatilamaz (API tum oturumlari kapatir):
+      // alttaki "Tum cihazlardan cik" kullanilir.
+      trailing: current
+          ? null
+          : busy
+              ? const SizedBox(
+                  width: 48,
+                  child: Center(
+                      child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))))
+              : IconButton(
+                  tooltip: 'Oturumu kapat',
+                  icon: Icon(Icons.logout, color: p.danger),
+                  onPressed: () => _revoke(s, title),
+                ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/token_storage.dart';
 import 'models/user.dart';
@@ -71,22 +72,7 @@ class AuthRepository {
     await _dio.delete('/auth/sessions/$id');
   }
 
-  /// API hata zarfindan ({error:{message}}) okunabilir mesaj cikarir.
-  String errorMessage(Object e) {
-    if (e is DioException) {
-      final data = e.response?.data;
-      if (data is Map &&
-          data['error'] is Map &&
-          data['error']['message'] != null) {
-        return data['error']['message'].toString();
-      }
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.receiveTimeout) {
-        return 'Baglanti kurulamadi. Tekrar dene.';
-      }
-      return 'Bir seyler ters gitti. Tekrar dene.';
-    }
-    return 'Bir seyler ters gitti. Tekrar dene.';
-  }
+  /// Kullaniciya gosterilecek hata metni: ortak `apiErrorMessage`
+  /// (no_credits, 426 surum, baglanti vb. eslemeleri dahil).
+  String errorMessage(Object e) => apiErrorMessage(e);
 }

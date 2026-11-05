@@ -1,26 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../data/settings_repository.dart';
+import '../logic/profile_fields.dart';
 
 class FieldSpec {
   const FieldSpec(this.key, this.label,
       {this.multiline = false,
       this.date = false,
       this.options,
+      this.optionLabels,
       this.keyboard,
-      this.required = false});
+      this.required = false,
+      this.validator,
+      this.maxLength,
+      this.digitsOnly = false,
+      this.autofill});
   final String key;
   final String label;
   final bool multiline;
   final bool date;
   final List<String>? options;
+
+  /// Secenek degeri -> gorunen etiket (yoksa deger gosterilir).
+  final Map<String, String>? optionLabels;
   final TextInputType? keyboard;
   final bool required;
+  final FormFieldValidator<String>? validator;
+  final int? maxLength;
+
+  /// Yalniz rakam girilir (TC, vergi no, posta kodu).
+  final bool digitsOnly;
+  final String? autofill;
 }
 
-/// Resim + alanlar + opsiyonel alt bolum iceren genel form.
+/// Resim + alanlar + opsiyonel alt bolum iceren genel form (profil / sirket).
+/// Her zaman mevcut kaydi duzenler: bos birakilan alan `null` gider ki
+/// kullanici bir degeri silebilsin (`putText` / `putValue`).
 class EntityForm extends StatefulWidget {
   const EntityForm({
     super.key,
@@ -32,6 +54,7 @@ class EntityForm extends StatefulWidget {
     this.imageFolder = 'misc',
     this.circleImage = true,
     this.footer,
+    this.onDirtyChanged,
   });
 
   final SettingsRepository repo;
@@ -43,6 +66,10 @@ class EntityForm extends StatefulWidget {
   final Widget? footer;
   final Future<String?> Function(Map<String, dynamic> body) onSave;
 
+  /// Kaydedilmemis degisiklik durumu degisince (genis ekranda sekme gecisi
+  /// onayi icin).
+  final ValueChanged<bool>? onDirtyChanged;
+
   @override
   State<EntityForm> createState() => _EntityFormState();
 }
@@ -51,9 +78,12 @@ class _EntityFormState extends State<EntityForm> {
   final _formKey = GlobalKey<FormState>();
   final _controllers = <String, TextEditingController>{};
   final _selects = <String, String?>{};
+  final _dates = <String, String?>{}; // API degeri YYYY-MM-DD
   String? _imageUrl;
   bool _uploading = false;
   bool _saving = false;
+  bool _dirty = false;
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
   @override
   void initState() {
@@ -63,10 +93,10 @@ class _EntityFormState extends State<EntityForm> {
       if (f.options != null) {
         _selects[f.key] =
             (f.options!.contains(v?.toString())) ? v.toString() : null;
+      } else if (f.date) {
+        _dates[f.key] = dateOnlyValue(v);
       } else {
-        final s = v?.toString() ?? '';
-        _controllers[f.key] = TextEditingController(
-            text: f.date && s.length >= 10 ? s.substring(0, 10) : s);
+        _controllers[f.key] = TextEditingController(text: v?.toString() ?? '');
       }
     }
     if (widget.imageKey.isNotEmpty) {
@@ -82,6 +112,12 @@ class _EntityFormState extends State<EntityForm> {
     super.dispose();
   }
 
+  void _markDirty([bool v = true]) {
+    if (_dirty == v) return;
+    setState(() => _dirty = v);
+    widget.onDirtyChanged?.call(v);
+  }
+
   Future<void> _pickImage() async {
     final file = await ImagePicker()
         .pickImage(source: ImageSource.gallery, imageQuality: 82);
@@ -89,7 +125,10 @@ class _EntityFormState extends State<EntityForm> {
     setState(() => _uploading = true);
     try {
       final url = await widget.repo.uploadImage(file, widget.imageFolder);
-      if (mounted) setState(() => _imageUrl = url);
+      if (mounted) {
+        setState(() => _imageUrl = url);
+        _markDirty();
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -101,7 +140,7 @@ class _EntityFormState extends State<EntityForm> {
   }
 
   Future<void> _pickDate(FieldSpec f) async {
-    final cur = DateTime.tryParse(_controllers[f.key]!.text.trim());
+    final cur = DateTime.tryParse(_dates[f.key] ?? '');
     final d = await showDatePicker(
       context: context,
       initialDate: cur ?? DateTime(1990),
@@ -109,21 +148,30 @@ class _EntityFormState extends State<EntityForm> {
       lastDate: DateTime(2100),
     );
     if (d != null) {
-      setState(() => _controllers[f.key]!.text =
-          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}');
+      setState(() => _dates[f.key] = dateOnlyValue(d.toIso8601String()));
+      _markDirty();
     }
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || _uploading) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Eksik ya da hatalı alanlar var, işaretli alanları düzelt.')));
+      return;
+    }
     final body = <String, dynamic>{};
     for (final f in widget.fields) {
       if (f.options != null) {
-        if (_selects[f.key] != null) body[f.key] = _selects[f.key];
+        putValue(body, f.key, _selects[f.key], editing: true);
+      } else if (f.date) {
+        // tarihler YYYY-MM-DD (date kolonu bunu kabul eder)
+        putValue(body, f.key, _dates[f.key], editing: true);
       } else {
-        final t = _controllers[f.key]!.text.trim();
-        if (t.isEmpty) continue;
-        body[f.key] = t; // tarihler YYYY-MM-DD (date kolonu bunu kabul eder)
+        // Zorunlu alan bos olamaz (validator); digerleri silinebilir.
+        putText(body, f.key, _controllers[f.key]!.text, editing: true);
       }
     }
     if (widget.imageKey.isNotEmpty && (_imageUrl ?? '').isNotEmpty) {
@@ -135,45 +183,53 @@ class _EntityFormState extends State<EntityForm> {
     setState(() => _saving = false);
     if (err != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    } else {
+      _markDirty(false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (widget.imageKey.isNotEmpty) _imagePicker(scheme),
-          for (final f in widget.fields) ...[
-            _field(f),
-            const SizedBox(height: 12),
-          ],
-          const SizedBox(height: 4),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Kaydet'),
+    final p = context.palette;
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _autovalidate,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+          children: [
+            if (widget.imageKey.isNotEmpty) _imagePicker(p),
+            for (var i = 0; i < widget.fields.length; i++) ...[
+              _field(widget.fields[i], last: i == widget.fields.length - 1),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                onPressed: _saving || _uploading ? null : _submit,
+                child: _saving
+                    ? SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: p.onPrimary))
+                    : const Text('Kaydet'),
+              ),
             ),
-          ),
-          if (widget.footer != null) ...[
-            const SizedBox(height: 24),
-            widget.footer!,
+            if (widget.footer != null) ...[
+              const SizedBox(height: 24),
+              widget.footer!,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _imagePicker(ColorScheme scheme) {
+  Widget _imagePicker(AppPalette p) {
     final url = _imageUrl ?? '';
     final shape = widget.circleImage ? BoxShape.circle : BoxShape.rectangle;
     final radius = widget.circleImage ? null : BorderRadius.circular(14);
@@ -188,7 +244,7 @@ class _EntityFormState extends State<EntityForm> {
             shape: shape,
             borderRadius: radius,
             color: Colors.white,
-            border: Border.all(color: scheme.outlineVariant),
+            border: Border.all(color: p.line2),
           ),
           child: _uploading
               ? const Center(child: CircularProgressIndicator())
@@ -198,12 +254,11 @@ class _EntityFormState extends State<EntityForm> {
                           ? Icons.person_outline
                           : Icons.business_outlined,
                       size: 40,
-                      color: scheme.primary)
+                      color: p.primary)
                   : Image.network(url,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
-                          Icons.broken_image_outlined,
-                          color: scheme.primary))),
+                      errorBuilder: (_, __, ___) =>
+                          Icon(Icons.broken_image_outlined, color: p.primary))),
         ),
         TextButton.icon(
           onPressed: _uploading ? null : _pickImage,
@@ -215,37 +270,79 @@ class _EntityFormState extends State<EntityForm> {
     );
   }
 
-  Widget _field(FieldSpec f) {
+  Widget _field(FieldSpec f, {required bool last}) {
     if (f.options != null) {
-      return DropdownButtonFormField<String>(
+      return DropdownButtonFormField<String?>(
         initialValue: _selects[f.key],
         decoration: InputDecoration(
             labelText: f.label, border: const OutlineInputBorder()),
         items: [
-          for (final o in f.options!) DropdownMenuItem(value: o, child: Text(o))
+          // Secimi kaldirmak icin bos secenek.
+          const DropdownMenuItem<String?>(
+              value: null, child: Text('Belirtilmedi')),
+          for (final o in f.options!)
+            DropdownMenuItem<String?>(
+                value: o, child: Text(f.optionLabels?[o] ?? o)),
         ],
-        onChanged: (v) => setState(() => _selects[f.key] = v),
+        onChanged: (v) {
+          setState(() => _selects[f.key] = v);
+          _markDirty();
+        },
       );
     }
     if (f.date) {
-      return TextFormField(
-        controller: _controllers[f.key],
-        readOnly: true,
-        decoration: InputDecoration(
-            labelText: f.label,
-            border: const OutlineInputBorder(),
-            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18)),
-        onTap: () => _pickDate(f),
+      final v = _dates[f.key];
+      return Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: () => _pickDate(f),
+          child: InputDecorator(
+            isEmpty: v == null,
+            decoration: InputDecoration(
+              labelText: f.label,
+              border: const OutlineInputBorder(),
+              suffixIcon: v == null
+                  ? const Icon(Icons.calendar_today_outlined, size: 18)
+                  : IconButton(
+                      tooltip: 'Tarihi temizle',
+                      icon: const Icon(Icons.clear, size: 18),
+                      onPressed: () {
+                        setState(() => _dates[f.key] = null);
+                        _markDirty();
+                      },
+                    ),
+            ),
+            child: Text(v == null ? '' : dayText(v)),
+          ),
+        ),
       );
     }
     return TextFormField(
       controller: _controllers[f.key],
-      keyboardType: f.multiline ? TextInputType.multiline : f.keyboard,
+      keyboardType: f.multiline
+          ? TextInputType.multiline
+          : (f.digitsOnly ? TextInputType.number : f.keyboard),
+      textInputAction: f.multiline
+          ? TextInputAction.newline
+          : (last ? TextInputAction.done : TextInputAction.next),
       maxLines: f.multiline ? 3 : 1,
+      maxLength: f.maxLength,
+      autofillHints: f.autofill == null ? null : [f.autofill!],
+      inputFormatters:
+          f.digitsOnly ? [FilteringTextInputFormatter.digitsOnly] : null,
+      onChanged: (_) => _markDirty(),
       decoration: InputDecoration(
-          labelText: f.label, border: const OutlineInputBorder()),
-      validator: (v) =>
-          (f.required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+          labelText: f.required ? '${f.label} *' : f.label,
+          counterText: '',
+          border: const OutlineInputBorder()),
+      validator: (v) {
+        if (f.required) {
+          final r = requiredText(v, message: '${f.label} zorunlu');
+          if (r != null) return r;
+        }
+        return f.validator?.call(v);
+      },
     );
   }
 }

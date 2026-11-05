@@ -24,7 +24,7 @@ class LoginMobilePage extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 4),
-                  Text('Sirket verinle konusan asistan',
+                  Text('Şirket verinle konuşan asistan',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.outline)),

@@ -13,16 +13,16 @@ class RegisterWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Sirketini olustur',
+          Text('Şirket hesabı oluştur',
               style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('Birkac saniyede hesabini ac',
+          Text('Firma bilgilerini gir, e-postana gelen kodla doğrula.',
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
                   ?.copyWith(color: Theme.of(context).colorScheme.outline)),
           const SizedBox(height: 28),
-          const RegisterForm(),
+          const RegisterForm(showTitle: false),
         ],
       ),
     );

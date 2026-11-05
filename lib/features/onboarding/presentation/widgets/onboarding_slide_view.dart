@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/hanio_logo.dart';
+import '../../../auth/presentation/widgets/brand_mark.dart';
 import 'device_frames.dart';
 import 'onboarding_slides.dart';
 
@@ -9,6 +9,9 @@ import 'onboarding_slides.dart';
 /// - Genis (>= 900): solda metin blogu, sagda tarayici cercevesinde gorsel.
 /// - Dar: ustte telefon cercevesinde gorsel, altta metin blogu.
 /// Marka slaytinda gorsel yerine teal marka paneli cizilir.
+/// Bu yuksekligin altinda genis duzen kaydirilabilir olur.
+const _kWideMinHeight = 560.0;
+
 class OnboardingSlideView extends StatelessWidget {
   const OnboardingSlideView(
       {super.key, required this.slide, required this.wide});
@@ -19,14 +22,31 @@ class OnboardingSlideView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (wide) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Expanded(flex: 5, child: _TextBlock(slide: slide, wide: true)),
-          const SizedBox(width: 48),
-          Expanded(flex: 6, child: _visual(context)),
-        ]),
-      );
+      return LayoutBuilder(builder: (context, c) {
+        const padding = EdgeInsets.symmetric(horizontal: 48, vertical: 12);
+        if (c.maxHeight >= _kWideMinHeight) {
+          return Padding(
+            padding: padding,
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Expanded(flex: 5, child: _TextBlock(slide: slide, wide: true)),
+              const SizedBox(width: 48),
+              Expanded(flex: 6, child: _visual(context)),
+            ]),
+          );
+        }
+        // Kisa pencere (yatay tablet, kucuk tarayici): metin tasmasin diye
+        // kaydirilabilir; gorsel sabit yukseklikte.
+        return SingleChildScrollView(
+          padding: padding,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Expanded(flex: 5, child: _TextBlock(slide: slide, wide: true)),
+            const SizedBox(width: 48),
+            Expanded(
+                flex: 6, child: SizedBox(height: 340, child: _visual(context))),
+          ]),
+        );
+      });
     }
     return LayoutBuilder(builder: (context, c) {
       final visualH = (c.maxHeight * 0.46).clamp(220.0, 420.0);
@@ -148,53 +168,22 @@ class _BrandPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: const Color(0xFF0C3A30),
-                    borderRadius: BorderRadius.circular(14)),
-                child: const HanioLogo(size: 30, color: Color(0xFF57C79A)),
-              ),
-              const SizedBox(width: 12),
-              const Text('Hanio',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.5)),
-            ]),
+            const BrandMarkRow(box: 48, fontSize: 26),
             const Spacer(),
             Text('Saha satış, CRM\nve ön muhasebe.',
                 style: TextStyle(
-                    color: Colors.white.withValues(alpha: .95),
+                    color: p.onPrimary.withValues(alpha: .95),
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     height: 1.15,
                     letterSpacing: -.6)),
             const SizedBox(height: 22),
-            Wrap(spacing: 28, runSpacing: 14, children: [
-              _stat('%86', 'Tahsilat oranı'),
-              _stat('6 modül', 'Tek panelde'),
-              _stat('2 dk', 'İlk sipariş'),
+            const Wrap(spacing: 28, runSpacing: 14, children: [
+              BrandStat('%86', 'Tahsilat oranı'),
+              BrandStat('6 modül', 'Tek panelde'),
+              BrandStat('2 dk', 'İlk sipariş'),
             ]),
           ]),
     );
   }
-
-  Widget _stat(String value, String label) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(value,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800)),
-            Text(label,
-                style: TextStyle(
-                    color: Colors.white.withValues(alpha: .72), fontSize: 13)),
-          ]);
 }

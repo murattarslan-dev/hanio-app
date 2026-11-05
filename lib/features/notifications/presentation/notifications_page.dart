@@ -6,6 +6,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/shell/hub_inset.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../data/notification_item.dart';
 import '../data/notification_repository.dart';
 import '../logic/notification_labels.dart';
@@ -33,10 +34,17 @@ class NotificationsPage extends StatelessWidget {
                 ? const _WebView()
                 : ShellAppBarActions(
                     actions: () => [
-                      IconButton(
-                        tooltip: 'Tümünü okundu işaretle',
-                        onPressed: () => _markAll(context),
-                        icon: const Icon(Icons.done_all),
+                      // Kabuk appbar'i baska bir agacta cizer: cubit acikca
+                      // verilir; okunmamis yoksa dugme pasif.
+                      BlocBuilder<NotificationsCubit, NotificationsState>(
+                        bloc: context.read<NotificationsCubit>(),
+                        buildWhen: (a, b) => a.unread != b.unread,
+                        builder: (_, s) => IconButton(
+                          tooltip: 'Tümünü okundu işaretle',
+                          onPressed:
+                              s.unread == 0 ? null : () => _markAll(context),
+                          icon: const Icon(Icons.done_all),
+                        ),
                       ),
                       IconButton(
                         tooltip: 'Bildirim tercihleri',
@@ -89,10 +97,13 @@ class _WebView extends StatelessWidget {
             label: const Text('Tercihler'),
           ),
           const SizedBox(width: 8),
-          FilledButton.icon(
-            onPressed: () => _markAll(context),
-            icon: const Icon(Icons.done_all, size: 18),
-            label: const Text('Tümünü okundu işaretle'),
+          BlocBuilder<NotificationsCubit, NotificationsState>(
+            buildWhen: (a, b) => a.unread != b.unread,
+            builder: (_, s) => FilledButton.icon(
+              onPressed: s.unread == 0 ? null : () => _markAll(context),
+              icon: const Icon(Icons.done_all, size: 18),
+              label: const Text('Tümünü okundu işaretle'),
+            ),
           ),
         ]),
       ),
@@ -113,33 +124,34 @@ class _List extends StatelessWidget {
         if (s.status == NotificationsStatus.loading && s.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        // Hata ve bos durumda da asagi cekip yenilenebilir.
+        Widget scrollable(Widget child) => RefreshIndicator(
+              onRefresh: () => context.read<NotificationsCubit>().load(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16, 48, 16, bottom),
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: child,
+                    ),
+                  ),
+                ],
+              ),
+            );
         if (s.status == NotificationsStatus.error && s.items.isEmpty) {
-          return Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.error_outline, color: p.danger, size: 34),
-              const SizedBox(height: 10),
-              Text(s.error ?? 'Hata', style: TextStyle(color: p.ink2)),
-              const SizedBox(height: 12),
-              FilledButton(
-                  onPressed: () => context.read<NotificationsCubit>().load(),
-                  child: const Text('Tekrar dene')),
-            ]),
-          );
+          return scrollable(HanioError(
+              message: s.error ?? 'Bildirimler yüklenemedi',
+              onRetry: () => context.read<NotificationsCubit>().load()));
         }
         if (s.items.isEmpty) {
-          return Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.notifications_none, color: p.ink3, size: 40),
-              const SizedBox(height: 10),
-              Text('Henüz bildirim yok',
-                  style: TextStyle(color: p.ink2, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(
-                  'Teklif imzaları ve hafta içi 10:00 günlük rapor burada görünür.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.ink3, fontSize: 12.5)),
-            ]),
-          );
+          return scrollable(const HanioEmptyState(
+            icon: Icons.notifications_none,
+            title: 'Henüz bildirim yok',
+            subtitle:
+                'Teklif imzaları, hafta içi 10:00 günlük rapor, 14:00 tahsilat hatırlatması ve KDV taslakları burada görünür.',
+          ));
         }
         final now = DateTime.now();
         return RefreshIndicator(
@@ -157,6 +169,29 @@ class _List extends StatelessWidget {
               itemCount: s.items.length + (s.hasMore ? 1 : 0),
               itemBuilder: (context, i) {
                 if (i >= s.items.length) {
+                  if (s.loadMoreError != null) {
+                    return Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.error_outline,
+                                size: 18, color: p.danger),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                  'Devamı yüklenemedi. ${s.loadMoreError}',
+                                  style:
+                                      TextStyle(color: p.ink2, fontSize: 13)),
+                            ),
+                            TextButton(
+                                onPressed: () => context
+                                    .read<NotificationsCubit>()
+                                    .loadMore(retry: true),
+                                child: const Text('Tekrar dene')),
+                          ]),
+                    );
+                  }
                   return const Padding(
                     padding: EdgeInsets.all(16),
                     child: Center(

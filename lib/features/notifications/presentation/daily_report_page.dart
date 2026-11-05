@@ -347,7 +347,9 @@ class _PaymentsCard extends StatelessWidget {
             ),
           ),
         if (r.morePayments)
-          _more(context, 'Tüm siparişler', () => context.goOrders()),
+          // Vadesi gelen tum acik taksitler tahsilat takibinde (musteri bazli).
+          _more(context, 'Tüm vadesi gelenler (tahsilat takibi)',
+              () => context.goCollections()),
       ],
     );
   }
@@ -508,36 +510,43 @@ class _ExpiringCard extends StatelessWidget {
               style: TextStyle(color: p.ink3, fontSize: 12.5)),
         ),
         for (final x in r.expiring)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(children: [
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(x.product,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: p.onSurface, fontWeight: FontWeight.w600)),
-                      Text(
-                          [
-                            x.warehouse,
-                            if (x.lotNo.isNotEmpty) 'Lot ${x.lotNo}',
-                            if (x.serialNo.isNotEmpty) 'Seri ${x.serialNo}',
-                          ].join(' · '),
-                          style: TextStyle(color: p.ink3, fontSize: 12.5)),
-                      if (x.expiry != null) ...[
-                        const SizedBox(height: 4),
-                        ExpiryChip(x.expiry!),
-                      ],
-                    ]),
-              ),
-              const SizedBox(width: 8),
-              Text('${qty(x.quantity)} ${x.unit}',
-                  style: TextStyle(
-                      color: p.onSurface, fontWeight: FontWeight.w700)),
-            ]),
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.goStockExpiring(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(x.product,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.onSurface,
+                                fontWeight: FontWeight.w600)),
+                        Text(
+                            [
+                              x.warehouse,
+                              if (x.lotNo.isNotEmpty) 'Lot ${x.lotNo}',
+                              if (x.serialNo.isNotEmpty) 'Seri ${x.serialNo}',
+                            ].join(' · '),
+                            style: TextStyle(color: p.ink3, fontSize: 12.5)),
+                        if (x.expiry != null) ...[
+                          const SizedBox(height: 4),
+                          ExpiryChip(x.expiry!),
+                        ],
+                      ]),
+                ),
+                const SizedBox(width: 8),
+                Text('${qty(x.quantity)} ${x.unit}',
+                    style: TextStyle(
+                        color: p.onSurface, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, size: 18, color: p.ink3),
+              ]),
+            ),
           ),
         _more(context, 'Tüm SKT listesi', () => context.goStockExpiring()),
       ],

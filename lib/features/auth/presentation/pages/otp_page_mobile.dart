@@ -11,8 +11,9 @@ class OtpMobilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dogrulama'),
+        title: const Text('Doğrulama'),
         leading: IconButton(
+          tooltip: 'Geri',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.goLogin(),
         ),
@@ -26,7 +27,7 @@ class OtpMobilePage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$email adresine gonderilen kodu gir',
+                Text('$email adresine gönderilen kodu gir',
                     style: Theme.of(context).textTheme.bodyMedium),
                 const SizedBox(height: 24),
                 OtpForm(email: email),

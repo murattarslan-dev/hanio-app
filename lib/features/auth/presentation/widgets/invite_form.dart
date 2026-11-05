@@ -137,7 +137,7 @@ class _InviteFormState extends State<InviteForm> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: p.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: p.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -148,12 +148,12 @@ class _InviteFormState extends State<InviteForm> {
                   ),
                   onPressed: loading ? null : _submit,
                   child: loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 22,
                           width: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: p.onPrimary,
                           ),
                         )
                       : const Text('Ekibe katıl'),
@@ -162,15 +162,20 @@ class _InviteFormState extends State<InviteForm> {
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
-                  onPressed: _resending ? null : _resend,
-                  child: Text(
-                    'Kodun süresi mi doldu? Yeni kod gönder',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink3,
-                    ),
-                  ),
+                  onPressed: _resending || loading ? null : _resend,
+                  child: _resending
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(
+                          'Kodun süresi mi doldu? Yeni kod gönder',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: p.ink3,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -191,8 +196,8 @@ class _InviteFormState extends State<InviteForm> {
               const SizedBox(height: 18),
               Align(
                 alignment: Alignment.centerLeft,
-                child: GestureDetector(
-                  onTap: () => context.goLogin(),
+                child: TextButton(
+                  onPressed: () => context.goLogin(),
                   child: Text(
                     'Normal girişe dön',
                     style: TextStyle(

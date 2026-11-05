@@ -326,7 +326,6 @@ class _SerialEntryState extends State<SerialEntry> {
   }
 
   Widget _lotRow(AppPalette p, _LotRow l) {
-    String two(int n) => n.toString().padLeft(2, '0');
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
@@ -356,14 +355,23 @@ class _SerialEntryState extends State<SerialEntry> {
           ),
         ),
         const SizedBox(width: 2),
-        IconButton(
-          tooltip: l.expiry == null
-              ? 'SKT (opsiyonel)'
-              : 'SKT: ${two(l.expiry!.day)}.${two(l.expiry!.month)}.${l.expiry!.year}',
-          visualDensity: VisualDensity.compact,
-          icon: Icon(Icons.event_outlined,
-              size: 18, color: l.expiry == null ? p.ink3 : p.primary),
-          onPressed: () => _pickExpiry(l),
+        // SKT metin olarak satirda gorunur (yalniz ipucunda degil).
+        Tooltip(
+          message: l.expiry == null
+              ? 'Son kullanma tarihi (isteğe bağlı)'
+              : 'Son kullanma tarihini değiştir',
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              foregroundColor: l.expiry == null ? p.ink3 : p.primaryInk,
+            ),
+            icon: const Icon(Icons.event_outlined, size: 16),
+            label: Text(l.expiry == null ? 'SKT' : 'SKT ${dayText(l.expiry)}',
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            onPressed: () => _pickExpiry(l),
+          ),
         ),
         if (c._lots.length > 1)
           IconButton(

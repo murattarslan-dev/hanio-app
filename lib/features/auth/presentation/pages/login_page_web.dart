@@ -13,9 +13,9 @@ class LoginWebPage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Giris yap', style: Theme.of(context).textTheme.headlineSmall),
+          Text('Giriş yap', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          Text('Devam etmek icin e-postani gir',
+          Text('Devam etmek için e-postanı gir',
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
