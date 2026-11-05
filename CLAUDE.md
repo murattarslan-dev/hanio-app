@@ -64,6 +64,21 @@ Kısa özet (bunları bozma):
   `12,3 B TRY` (`money(v, currency: 'TRY')`, dashboard `moneyShort`). Etiketlerde de
   "Birim maliyet (TRY)". `test/core/no_lira_symbol_test.dart` `lib/` altında simgeyi yakalar.
 - Kod yorumları mevcut stile uyar (çoğunlukla Türkçe, ASCII).
+- **UX kuralları** (her yeni ekran/eylemde; ortak altyapı `lib/core`):
+  - Düzenleme formu veri gelmeden açılmaz: yükleme hatası `HanioError(onRetry:)`, boş form değil. Hata hiçbir yerde
+    `catch (_) {}` ile yutulmaz ve "kayıt yok" gibi gösterilmez. Filtre/arama boşsa `HanioNoResults`, gerçek boşsa
+    `HanioEmptyState` + CTA. Mobil liste/detayda `RefreshIndicator`; aksiyon sonrası yenileme sessiz (spinner'a dönmez).
+  - Gövde `core/utils/form_values.dart` ile kurulur: düzenlemede boş alan `putText`/`putValue` ile gönderilir (yoksa
+    kullanıcı alanı temizleyemez). Doğrulama alan altında (`emailText`, `phoneText`, `taxNumberText`, `percentText`,
+    `amountText`, `rangeText`), uygun `keyboardType` ve `textInputAction`.
+  - Her form `UnsavedChangesGuard(dirty:)` ile sarılır; form çıkışı "Vazgeç" (`UnsavedChangesGuard.leave`). Kabuk geri oku
+    `maybePop` kullanır, kabuk gezintileri `allowLeave` sorar. "İptal et" yalnız kaydı iptal etmek demektir.
+  - Yıkıcı/geri dönüşsüz eylem `confirmAction` (tehlike rengi, sonucu anlatan metin). İstek atan düğme istek sürerken
+    kilitli (`HanioButton(loading:)`). Diyalog içi hata diyalogda gösterilir, SnackBar'a değil.
+  - Tarih `dayText` / `dateTimeText` (yerel saat; ISO metin kesme yok), tutar `money(v, currency:)`. İkon-yalnız düğmede
+    `tooltip`; `GestureDetector` ile düğme yapma (InkWell + Semantics); dokunma hedefi ≥ 44 dp. Metin rengi `ink3`
+    kontrastı AA'ya göre ayarlı, yeni metin rengi ekleme. Barkodla çok kalem giriliyorsa `showContinuousScanner`.
+  - Global arama `core/shell/global_search.dart` (Ctrl+K): müşteri, sipariş, ürün, tahsilat.
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.
