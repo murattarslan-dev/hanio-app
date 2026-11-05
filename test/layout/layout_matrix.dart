@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hanio_app/l10n/l10n.dart';
 import 'package:hanio_app/core/di/locator.dart';
 import 'package:hanio_app/core/network/dio_client.dart';
 import 'package:hanio_app/core/shell/hub_inset.dart';
@@ -170,7 +171,10 @@ Future<void> pumpLayoutCase(
         routerConfig: router,
         locale: const Locale('tr', 'TR'),
         supportedLocales: const [Locale('tr', 'TR')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         builder: (context, child) {
           final mq = MediaQuery.of(context);
           return MediaQuery(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:hanio_app/l10n/l10n.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -94,7 +95,10 @@ class HanioWidgetbook extends StatelessWidget {
         ViewportAddon([...catalogViewports, Viewports.none]),
         LocalizationAddon(
           locales: const [Locale('tr', 'TR')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
         ),
         MaterialThemeAddon(
           themes: [
