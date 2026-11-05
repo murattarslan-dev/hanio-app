@@ -8,7 +8,9 @@ import 'package:hanio_app/features/payments/presentation/cash_accounts_page.dart
 import 'package:hanio_app/features/payments/presentation/check_detail_page.dart';
 import 'package:hanio_app/features/payments/presentation/widgets/check_action_dialog.dart';
 import 'package:hanio_app/features/payments/presentation/widgets/transfer_dialog.dart';
+import 'package:hanio_app/l10n/l10n.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 Future<void> _pump(WidgetTester tester, Widget page) async {
@@ -26,8 +28,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
               builder: (_, s) => Text('ODEME ${s.pathParameters['id']}')),
         ]),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -83,9 +89,14 @@ void main() {
     });
 
     test('temsilci etiketi ve teslim izni', () {
-      expect(cashOwnerLabel({'owner_user_id': 'u1', 'owner_name': 'Ali'}),
+      expect(
+          cashOwnerLabel(lookupAppLocalizations(testLocale),
+              {'owner_user_id': 'u1', 'owner_name': 'Ali'}),
           'Temsilci: Ali');
-      expect(cashOwnerLabel({'owner_user_id': null}), isNull);
+      expect(
+          cashOwnerLabel(
+              lookupAppLocalizations(testLocale), {'owner_user_id': null}),
+          isNull);
       final acc = {'owner_user_id': 'u1', 'type': 'cash', 'balance': 500};
       expect(canHandOver(acc, 'u1'), isTrue);
       expect(canHandOver(acc, 'u2'), isFalse);

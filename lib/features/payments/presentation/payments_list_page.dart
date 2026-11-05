@@ -20,15 +20,16 @@ import 'widgets/info_tip.dart';
 import 'widgets/inline_retry.dart';
 import 'widgets/payment_filter_sheet.dart';
 import 'widgets/payment_summary_card.dart';
+import '../../../l10n/l10n.dart';
 
 /// Odeme yontemleri (API degerleri). Formdaki sira budur.
-const paymentMethodLabels = {
-  'cash': 'Nakit',
-  'eft': 'Havale/EFT',
-  'credit_card': 'Kart',
-  'check': 'Çek',
-  'promissory_note': 'Senet',
-};
+Map<String, String> paymentMethodLabels(AppLocalizations l) => {
+      'cash': l.paymentsMethodCash,
+      'eft': l.paymentsMethodEft,
+      'credit_card': l.paymentsMethodCard,
+      'check': l.paymentsMethodCheck,
+      'promissory_note': l.paymentsMethodNote,
+    };
 const paymentMethodIcons = {
   'cash': Icons.payments_outlined,
   'eft': Icons.account_balance_outlined,
@@ -72,13 +73,13 @@ Future<void> _openFilter(BuildContext context) async {
   if (f != null) cubit.setFilter(f);
 }
 
-String _summaryTitle(PaymentListCubit c) {
-  if (c.summaryIsToday) return 'Gün sonu · bugün';
+String _summaryTitle(AppLocalizations l, PaymentListCubit c) {
+  if (c.summaryIsToday) return l.paymentsSummaryToday;
   final f = c.state.filter;
   String d(DateTime? x) => x == null
       ? '…'
       : '${x.day.toString().padLeft(2, '0')}.${x.month.toString().padLeft(2, '0')}';
-  return 'Dönem özeti · ${d(f.from)} – ${d(f.to)}';
+  return l.paymentsSummaryPeriod(d(f.from), d(f.to));
 }
 
 // ------------------------------------------------------------- filtreler
@@ -138,12 +139,12 @@ class _SearchBoxState extends State<_SearchBox> {
             _apply(v);
           },
           decoration: InputDecoration(
-            hintText: 'Kod, cari adı veya referans ara',
+            hintText: context.l10n.paymentsListSearchHint,
             prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
             suffixIcon: _c.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Temizle',
+                    tooltip: context.l10n.paymentsClear,
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () {
                       _debounce?.cancel();
@@ -193,7 +194,7 @@ class _ActiveFilterBar extends StatelessWidget {
         ),
         TextButton(
           onPressed: () => cubit.setFilter(PaymentFilter(q: f.q)),
-          child: const Text('Temizle'),
+          child: Text(context.l10n.paymentsClear),
         ),
       ]),
     );
@@ -236,34 +237,34 @@ class _QuickChips extends StatelessWidget {
                     f.period != null,
                 smallSize: 8,
                 child: const Icon(Icons.tune, size: 18)),
-            label: const Text('Filtre')),
+            label: Text(context.l10n.paymentsFilterButton)),
         const SizedBox(width: 10),
         Container(width: 1, height: 24, color: p.line2),
         const SizedBox(width: 10),
-        chip('Tümü', f.direction == null,
+        chip(context.l10n.paymentsFilterAll, f.direction == null,
             () => f.copyWith(direction: () => null)),
         chip(
-            'Tahsilat',
+            context.l10n.paymentsChipIn,
             f.direction == 'in',
             () =>
                 f.copyWith(direction: () => f.direction == 'in' ? null : 'in')),
         chip(
-            'Ödeme',
+            context.l10n.paymentsChipOut,
             f.direction == 'out',
             () => f.copyWith(
                 direction: () => f.direction == 'out' ? null : 'out')),
         Container(width: 1, height: 24, color: p.line2),
         const SizedBox(width: 8),
         chip(
-            'Giderler',
+            context.l10n.paymentsChipExpenses,
             f.expenseKind == 'any',
             () => f.copyWith(
                 expenseKind: () => f.expenseKind == 'any' ? null : 'any')),
-        chip('Açıkta kalan', f.unallocated,
+        chip(context.l10n.paymentsChipUnallocated, f.unallocated,
             () => f.copyWith(unallocated: !f.unallocated),
-            tooltip: PaymentTerms.unallocated),
+            tooltip: PaymentTerms.unallocated(context)),
         chip(
-            'İptal edilen',
+            context.l10n.paymentsChipCancelled,
             f.status == 'cancelled',
             () => f.copyWith(
                 status: () => f.status == 'cancelled' ? null : 'cancelled')),
@@ -275,21 +276,28 @@ class _QuickChips extends StatelessWidget {
 // ------------------------------------------------------------- satir
 
 /// Satir rozetleri: acikta kalan tutar, iptal/karsiliksiz.
-List<Widget> _badges(Map<String, dynamic> m) => [
+List<Widget> _badges(BuildContext context, Map<String, dynamic> m) => [
       if (hasUnallocated(m))
         Tooltip(
-          message: PaymentTerms.unallocated,
+          message: PaymentTerms.unallocated(context),
           child: HanioChip(
-              'Açıkta ${money(m['unallocated_amount'], currency: (m['currency'] ?? 'TRY').toString())}',
+              context.l10n.paymentsBadgeUnallocated(money(
+                  m['unallocated_amount'],
+                  currency: (m['currency'] ?? 'TRY').toString())),
               tone: HanioTone.amber),
         ),
       if (isDraft(m))
-        const HanioChip('Taslak · onay bekliyor', tone: HanioTone.amber),
+        HanioChip(context.l10n.paymentsBadgeDraft, tone: HanioTone.amber),
       if (((m['attachment_count'] as num?) ?? 0) > 0)
-        HanioChip('${m['attachment_count']} belge',
-            icon: Icons.attach_file, tone: HanioTone.neutral),
+        HanioChip(
+            context.l10n.paymentsBadgeAttachments('${m['attachment_count']}'),
+            icon: Icons.attach_file,
+            tone: HanioTone.neutral),
       if (isVoided(m))
-        HanioChip(m['status'] == 'bounced' ? 'Karşılıksız' : 'İptal',
+        HanioChip(
+            m['status'] == 'bounced'
+                ? context.l10n.paymentsStatusBounced
+                : context.l10n.paymentsBadgeCancelled,
             tone: HanioTone.danger),
     ];
 
@@ -332,13 +340,14 @@ class _WebView extends StatelessWidget {
                     : OutlinedButton.icon(
                         onPressed: onTap, icon: Icon(icon), label: Text(label));
             return Row(children: [
-              Text('Tahsilat',
+              Text(context.l10n.paymentsListTitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: p.onSurface, fontWeight: FontWeight.w800)),
               const SizedBox(width: 6),
               Flexible(
                 child: BlocBuilder<PaymentListCubit, PaymentListState>(
-                    builder: (_, s) => Text('· ${s.total} kayıt',
+                    builder: (_, s) => Text(
+                        context.l10n.paymentsListCount(s.total),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.type.caption)),
@@ -353,23 +362,29 @@ class _WebView extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    link('Gelir / Gider', Icons.insights_outlined,
+                    link(
+                        context.l10n.paymentsLinkInsights,
+                        Icons.insights_outlined,
                         () => context.goPaymentInsights()),
-                    link('Tahsilat takibi', Icons.event_note_outlined,
+                    link(
+                        context.l10n.paymentsLinkCollections,
+                        Icons.event_note_outlined,
                         () => context.goCollections()),
-                    link('Çek/Senet', Icons.description_outlined,
-                        () => context.goChecks()),
-                    link('Kasalar', Icons.account_balance_wallet_outlined,
+                    link(context.l10n.paymentsLinkChecks,
+                        Icons.description_outlined, () => context.goChecks()),
+                    link(
+                        context.l10n.paymentsLinkCashAccounts,
+                        Icons.account_balance_wallet_outlined,
                         () => context.goCashAccounts()),
                     compact
                         ? IconButton.filled(
-                            tooltip: 'Yeni kayıt',
+                            tooltip: context.l10n.paymentsNewRecord,
                             onPressed: () => _openCreate(context),
                             icon: const Icon(Icons.add))
                         : FilledButton.icon(
                             onPressed: () => _openCreate(context),
                             icon: const Icon(Icons.add),
-                            label: const Text('Yeni kayıt')),
+                            label: Text(context.l10n.paymentsNewRecord)),
                   ],
                 ),
               ),
@@ -394,8 +409,8 @@ class _WebView extends StatelessWidget {
                       ? const SizedBox.shrink()
                       : PaymentSummaryCard(
                           summary: s.summary!,
-                          title:
-                              _summaryTitle(context.read<PaymentListCubit>())),
+                          title: _summaryTitle(
+                              context.l10n, context.read<PaymentListCubit>())),
             );
             // Ozet karti ~360px'ten dar olunca tutarlar okunmuyor: alt alta.
             if (c.maxWidth < 900) {
@@ -458,12 +473,12 @@ class _Table extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(children: [
-                    head('KOD', 2),
-                    head('CARİ', 4),
-                    if (!compact) head('YÖNTEM', 2),
-                    head('TARİH', 2),
-                    if (!compact) head('KAYDEDEN', 2),
-                    head('TUTAR', 3, r: true),
+                    head(context.l10n.paymentsColCode, 2),
+                    head(context.l10n.paymentsColPartner, 4),
+                    if (!compact) head(context.l10n.paymentsColMethod, 2),
+                    head(context.l10n.paymentsColDate, 2),
+                    if (!compact) head(context.l10n.paymentsColUser, 2),
+                    head(context.l10n.paymentsColAmount, 3, r: true),
                     const SizedBox(width: 34)
                   ]),
                 ),
@@ -529,16 +544,19 @@ class _Table extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontWeight: FontWeight.w700, color: p.onSurface)),
-                      if (_badges(m).isNotEmpty) ...[
+                      if (_badges(context, m).isNotEmpty) ...[
                         const SizedBox(height: 3),
-                        Wrap(spacing: 4, runSpacing: 4, children: _badges(m)),
+                        Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: _badges(context, m)),
                       ],
                     ])),
               ])),
           if (!compact)
             Expanded(
                 flex: 2,
-                child: Text(paymentMethodLabels[method] ?? method,
+                child: Text(paymentMethodLabels(context.l10n)[method] ?? method,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.type.bodySm)),
@@ -590,22 +608,22 @@ class _MobileView extends StatelessWidget {
             child: Row(children: [
               for (final (label, icon, go) in [
                 (
-                  'Gelir / Gider',
+                  context.l10n.paymentsLinkInsights,
                   Icons.insights_outlined,
                   () => context.goPaymentInsights()
                 ),
                 (
-                  'Takip',
+                  context.l10n.paymentsLinkCollectionsShort,
                   Icons.event_note_outlined,
                   () => context.goCollections()
                 ),
                 (
-                  'Çek/Senet',
+                  context.l10n.paymentsLinkChecks,
                   Icons.description_outlined,
                   () => context.goChecks()
                 ),
                 (
-                  'Kasalar',
+                  context.l10n.paymentsLinkCashAccounts,
                   Icons.account_balance_wallet_outlined,
                   () => context.goCashAccounts()
                 ),
@@ -671,7 +689,8 @@ class _Cards extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: PaymentSummaryCard(
                   summary: summary,
-                  title: _summaryTitle(context.read<PaymentListCubit>())),
+                  title: _summaryTitle(
+                      context.l10n, context.read<PaymentListCubit>())),
             ),
         ];
         if (state.items.isEmpty) {
@@ -702,10 +721,12 @@ class _Cards extends StatelessWidget {
     final p = context.palette;
     final method = (m['method'] ?? '').toString();
     final cust = paymentPartyLabel(m);
-    final title = cust.isEmpty ? (paymentMethodLabels[method] ?? method) : cust;
+    final title = cust.isEmpty
+        ? (paymentMethodLabels(context.l10n)[method] ?? method)
+        : cust;
     final date = dayText(m['received_at']);
     final user = (m['user_name'] ?? '').toString();
-    final badges = _badges(m);
+    final badges = _badges(context, m);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -750,7 +771,9 @@ class _Cards extends StatelessWidget {
                                 Text(
                                     [
                                       paymentTitle(m),
-                                      paymentMethodLabels[method] ?? method,
+                                      paymentMethodLabels(
+                                              context.l10n)[method] ??
+                                          method,
                                       if (date.isNotEmpty) date,
                                       if (user.isNotEmpty) user,
                                     ].join(' · '),
@@ -804,12 +827,12 @@ Widget _empty(BuildContext context, PaymentFilter f) {
                 .setFilter(const PaymentFilter()))
         : HanioEmptyState(
             icon: Icons.payments_outlined,
-            title: 'Henüz kayıt yok',
-            subtitle: 'Tahsilat ve ödemeler burada listelenir.',
+            title: context.l10n.paymentsListEmptyTitle,
+            subtitle: context.l10n.paymentsListEmptyHint,
             action: FilledButton.icon(
                 onPressed: () => _openCreate(context),
                 icon: const Icon(Icons.add),
-                label: const Text('Yeni kayıt')),
+                label: Text(context.l10n.paymentsNewRecord)),
           ),
   );
 }
@@ -838,6 +861,6 @@ class _Pager extends StatelessWidget {
 /// Ozet karti yuklenemedi: liste calisir, kartin yerinde hata + "Tekrar dene".
 Widget _summaryError(BuildContext context, String error) => InlineRetry(
       key: const ValueKey('payment-summary-error'),
-      message: 'Özet yüklenemedi. $error',
+      message: context.l10n.paymentsSummaryError(error),
       onRetry: () => context.read<PaymentListCubit>().retrySummary(),
     );

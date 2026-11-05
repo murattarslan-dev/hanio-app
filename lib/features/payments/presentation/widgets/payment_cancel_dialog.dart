@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Iptal onayi: neden (opsiyonel) + ters kayit uyarisi. Onaylanirsa neden
 /// metnini (bos olabilir), vazgecilirse null doner.
@@ -32,7 +33,7 @@ class _CancelDialogState extends State<_CancelDialog> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AlertDialog(
-      title: Text('${widget.title} iptal edilsin mi?'),
+      title: Text(context.l10n.paymentsCancelDialogTitle(widget.title)),
       // Kucuk ekranda / klavye acikken tasmasin.
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -44,9 +45,7 @@ class _CancelDialogState extends State<_CancelDialog> {
               Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
               const SizedBox(width: 8),
               Expanded(
-                  child: Text(
-                      'Kasa, cari ve taksit etkisi iptal tarihine ters kayıtla geri alınır. '
-                      'Kayıt silinmez, "İptal edildi" olarak kalır. Bu işlem geri alınamaz.',
+                  child: Text(context.l10n.paymentsCancelDialogWarning,
                       style: context.type.label.copyWith(color: p.danger))),
             ]),
           ),
@@ -56,21 +55,21 @@ class _CancelDialogState extends State<_CancelDialog> {
             controller: _c,
             maxLines: 2,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-                labelText: 'Neden (isteğe bağlı)',
-                hintText: 'Örn. yanlış tutar'),
+            decoration: InputDecoration(
+                labelText: context.l10n.paymentsCancelReasonLabel,
+                hintText: context.l10n.paymentsCancelReasonHint),
           ),
         ]),
       ),
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: p.danger, foregroundColor: p.onPrimary),
             onPressed: () => Navigator.of(context).pop(_c.text),
-            child: const Text('İptal et')),
+            child: Text(context.l10n.paymentsCancelConfirm)),
       ],
     );
   }

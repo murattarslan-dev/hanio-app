@@ -15,6 +15,7 @@ import '../logic/cash_account_cubit.dart';
 import '../logic/cash_totals.dart';
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
+import '../../../l10n/l10n.dart';
 import 'cash_account_detail_page.dart' show accountIcon;
 
 class CashAccountsPage extends StatefulWidget {
@@ -133,8 +134,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
               Expanded(
                 child: Text(
                   multi
-                      ? 'Toplam bakiye · para birimine göre'
-                      : 'Toplam bakiye · ${_items.length} kasa',
+                      ? context.l10n.paymentsCashTotalByCurrency
+                      : context.l10n.paymentsCashTotalCount(_items.length),
                   style: context.type.label
                       .copyWith(color: p.onPrimary.withValues(alpha: 0.86)),
                 ),
@@ -154,8 +155,10 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
             ),
             const SizedBox(height: 2),
             Text(
-              '${multi ? '${t.count} kasa · ' : ''}vadesiz ${money(t.liquid, currency: t.currency)} · '
-              'vadeli ${money(t.term, currency: t.currency)}',
+              context.l10n.paymentsCashLiquidTerm(
+                  multi ? context.l10n.paymentsCashCountPrefix(t.count) : '',
+                  money(t.liquid, currency: t.currency),
+                  money(t.term, currency: t.currency)),
               style: context.type.caption
                   .copyWith(color: p.onPrimary.withValues(alpha: 0.84)),
             ),
@@ -167,7 +170,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
 
   Widget _buildCard(AppPalette p, Map<String, dynamic> a) {
     final type = (a['type'] ?? '').toString();
-    final typeLabel = accountTypeLabels[type] ?? (type.isEmpty ? 'Kasa' : type);
+    final typeLabel = accountTypeLabels[type] ??
+        (type.isEmpty ? context.l10n.paymentsCashFallbackType : type);
     final isLiquid = a['is_liquid'] == true;
     final rate = parseNum(a['commission_rate']) ?? 0;
     return Material(
@@ -215,14 +219,19 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                                 _chip(p, typeLabel,
                                     bg: p.primaryTint, fg: p.primaryInk),
                                 isLiquid
-                                    ? _chip(p, 'Vadesiz',
+                                    ? _chip(p, context.l10n.paymentsCashLiquid,
                                         bg: p.accentBg, fg: p.accentInk)
-                                    : _chip(p, 'Vadeli',
+                                    : _chip(p, context.l10n.paymentsCashTerm,
                                         bg: p.surfaceAlt, fg: p.ink2),
                                 if (rate > 0)
-                                  _chip(p, 'Komisyon %${rateText(rate)}',
-                                      bg: p.surfaceAlt, fg: p.ink2),
-                                if (cashOwnerLabel(a) case final owner?)
+                                  _chip(
+                                      p,
+                                      context.l10n.paymentsCashCommissionChip(
+                                          rateText(rate)),
+                                      bg: p.surfaceAlt,
+                                      fg: p.ink2),
+                                if (cashOwnerLabel(context.l10n, a)
+                                    case final owner?)
                                   _chip(p, owner, bg: p.surfaceAlt, fg: p.ink2),
                               ],
                             ),
@@ -246,7 +255,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text('bakiye', style: context.type.micro),
+                            Text(context.l10n.paymentsBalanceCaption,
+                                style: context.type.micro),
                           ],
                         ),
                       ),
@@ -283,12 +293,12 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
         padding: const EdgeInsets.only(top: 40),
         child: HanioEmptyState(
           icon: Icons.account_balance_wallet_outlined,
-          title: 'Henüz kasa yok',
-          subtitle: 'Nakit, banka veya kredi kartı (POS) kasası ekleyin.',
+          title: context.l10n.paymentsCashEmptyTitle,
+          subtitle: context.l10n.paymentsCashEmptyHint,
           action: FilledButton.icon(
               onPressed: _openCreate,
               icon: const Icon(Icons.add),
-              label: const Text('Kasa ekle')),
+              label: Text(context.l10n.paymentsCashAdd)),
         ),
       );
 }
@@ -348,12 +358,13 @@ class _AccountFormState extends State<_AccountForm> {
 
   Future<void> _submit() async {
     setState(() {
-      _nameError = requiredText(_name.text, message: 'Kasa adı gir');
+      _nameError = requiredText(_name.text,
+          message: context.l10n.paymentsCashNameRequired);
       _rateError = _liquid ? null : percentText(_rate.text);
       if (_rateError == null &&
           !_liquid &&
           (parseNum(_rate.text) ?? 0) >= 100) {
-        _rateError = '100\'den küçük olmalı';
+        _rateError = context.l10n.paymentsRateUnder100;
       }
       _error = null;
     });
@@ -384,7 +395,7 @@ class _AccountFormState extends State<_AccountForm> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AlertDialog(
-      title: const Text('Yeni kasa'),
+      title: Text(context.l10n.paymentsCashNewTitle),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -397,8 +408,8 @@ class _AccountFormState extends State<_AccountForm> {
                   if (_nameError != null) setState(() => _nameError = null);
                 },
                 decoration: InputDecoration(
-                    labelText: 'Ad',
-                    hintText: 'Örn. Merkez kasa, Ziraat TRY',
+                    labelText: context.l10n.paymentsCashNameLabel,
+                    hintText: context.l10n.paymentsCashNameHint,
                     errorText: _nameError)),
             const SizedBox(height: 12),
             Row(children: [
@@ -406,7 +417,8 @@ class _AccountFormState extends State<_AccountForm> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _type,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Tip'),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.paymentsCashTypeLabel),
                   items: [
                     for (final e in accountTypeLabels.entries)
                       DropdownMenuItem(
@@ -427,7 +439,8 @@ class _AccountFormState extends State<_AccountForm> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _currency,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Döviz'),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.paymentsCashCurrencyLabel),
                   items: const [
                     DropdownMenuItem(value: 'TRY', child: Text('TRY')),
                     DropdownMenuItem(value: 'USD', child: Text('USD')),
@@ -439,7 +452,7 @@ class _AccountFormState extends State<_AccountForm> {
             ]),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Vadesiz (harcanabilir)'),
+              title: Text(context.l10n.paymentsCashLiquidSwitch),
               value: _liquid,
               onChanged: (v) => setState(() => _liquid = v),
             ),
@@ -449,12 +462,11 @@ class _AccountFormState extends State<_AccountForm> {
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Vade (bloke)',
-                  suffixText: 'gün',
+                decoration: InputDecoration(
+                  labelText: context.l10n.paymentsCashMaturityLabel,
+                  suffixText: context.l10n.paymentsDaySuffix,
                   helperMaxLines: 2,
-                  helperText:
-                      'Tahsilat kaç gün sonra hesaba geçer (örn. POS için 30)',
+                  helperText: context.l10n.paymentsCashMaturityHelper,
                 ),
               ),
               const SizedBox(height: 12),
@@ -467,7 +479,7 @@ class _AccountFormState extends State<_AccountForm> {
                   if (_rateError != null) setState(() => _rateError = null);
                 },
                 decoration: InputDecoration(
-                    labelText: 'Komisyon oranı',
+                    labelText: context.l10n.paymentsCommissionRate,
                     suffixText: '%',
                     errorText: _rateError),
               ),
@@ -484,7 +496,7 @@ class _AccountFormState extends State<_AccountForm> {
       actions: [
         TextButton(
             onPressed: _submitting ? null : _close,
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
           onPressed: _submitting ? null : _submit,
           child: _submitting
@@ -492,7 +504,7 @@ class _AccountFormState extends State<_AccountForm> {
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
+              : Text(context.l10n.commonSave),
         ),
       ],
     );
@@ -500,9 +512,9 @@ class _AccountFormState extends State<_AccountForm> {
 }
 
 /// Temsilci kasasi etiketi ("Temsilci: Ali"); sahipsiz kasada null.
-String? cashOwnerLabel(Map<String, dynamic> a) {
+String? cashOwnerLabel(AppLocalizations l, Map<String, dynamic> a) {
   final id = (a['owner_user_id'] ?? '').toString();
   if (id.isEmpty) return null;
   final name = (a['owner_name'] ?? '').toString();
-  return 'Temsilci: ${name.isEmpty ? '—' : name}';
+  return l.paymentsCashOwner(name.isEmpty ? '—' : name);
 }

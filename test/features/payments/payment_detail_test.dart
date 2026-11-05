@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/payments/presentation/payment_detail_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 Future<void> _pump(WidgetTester tester, Widget page) async {
@@ -13,8 +14,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
   final router = GoRouter(initialLocation: '/x', routes: [
     GoRoute(path: '/x', builder: (_, __) => page),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

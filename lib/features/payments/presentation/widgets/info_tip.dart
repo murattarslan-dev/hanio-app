@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Terim aciklamasi (i): dokununca / uzerine gelince kisa aciklama gosterir.
 /// Dokunma hedefi 44 dp. Uzun paragraflar yerine tek satir + bu ikon.
@@ -21,7 +22,7 @@ class InfoTip extends StatelessWidget {
       preferBelow: true,
       child: Semantics(
         button: true,
-        label: 'Açıklama',
+        label: context.l10n.paymentsInfoTipSemantics,
         child: SizedBox(
           width: 44,
           height: 44,
@@ -36,22 +37,10 @@ class InfoTip extends StatelessWidget {
 
 /// Kisa terim aciklamalari (form, liste, detay ve KPI ekranlarinda ayni metin).
 abstract final class PaymentTerms {
-  static const unallocated =
-      'Açıkta kalan (avans): henüz bir taksite bağlanmamış tutar. '
-      '"Taksitlere bağla" ile sonradan siparişin taksitlerine mahsup edilir.';
-  static const withholding =
-      'Stopaj: ödemeden kesilip sizin adınıza vergi dairesine yatırılan gelir '
-      'vergisi (ör. şahıstan kira). Tutardan düşülür, muhtasar beyanla ödenir.';
-  static const accrual =
-      'Tahakkuk: oluşan ama henüz ödenmemiş vergi / SGK borcu. '
-      '"Vergi / SGK" ödemesi girilince kapanır.';
-  static const carry =
-      'Devreden KDV: indirilecek KDV hesaplanandan fazlaysa aradaki fark '
-      'sonraki aya aktarılır ve o ayın ödenecek KDV\'sinden düşülür.';
-  static const blocked =
-      'Bloke: kart tahsilatının bankada bekletildiği gün sayısı. '
-      'Tutar bu süre sonunda hesaba geçer.';
-  static const unlink =
-      'Bağlantıyı kaldır: tutarın bu taksitle eşleşmesini siler; tutar '
-      'yeniden açıkta (avans) kalır, kayıt silinmez.';
+  static String unallocated(BuildContext c) => c.l10n.paymentsTermUnallocated;
+  static String withholding(BuildContext c) => c.l10n.paymentsTermWithholding;
+  static String accrual(BuildContext c) => c.l10n.paymentsTermAccrual;
+  static String carry(BuildContext c) => c.l10n.paymentsTermCarry;
+  static String blocked(BuildContext c) => c.l10n.paymentsTermBlocked;
+  static String unlink(BuildContext c) => c.l10n.paymentsTermUnlink;
 }

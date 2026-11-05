@@ -9,6 +9,7 @@ import '../data/payment_repository.dart';
 import '../logic/check_lifecycle.dart';
 import '../logic/checks_cubit.dart';
 import '../payments_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Cek/Senet Portfoyu: durum ve ture gore liste, vadesi yaklasanlar.
 class ChecksPage extends StatelessWidget {
@@ -48,7 +49,7 @@ class _ChecksView extends StatelessWidget {
             if (s.filter == 'in_portfolio' && s.status == ChecksStatus.loaded)
               HanioKpiGrid(tiles: [
                 HanioKpiTile(
-                  label: 'Portföyde',
+                  label: context.l10n.paymentsChecksInPortfolio,
                   value: totals.isEmpty
                       ? '0'
                       : totals.entries
@@ -56,7 +57,7 @@ class _ChecksView extends StatelessWidget {
                           .join(' + '),
                 ),
                 HanioKpiTile(
-                  label: '7 gün içinde vade',
+                  label: context.l10n.paymentsChecksDueSoon,
                   value: '${s.dueSoon}',
                   valueColor: s.dueSoon > 0 ? p.accentInk : null,
                 ),
@@ -64,16 +65,17 @@ class _ChecksView extends StatelessWidget {
             HanioFilterChips(
               filters: [
                 for (final f in checkFilterChips) HanioFilter(f.$2, f.$1),
-                const HanioFilter('', 'Tümü'),
+                HanioFilter('', context.l10n.paymentsFilterAll),
               ],
               selected: s.filter,
               onSelect: cubit.setFilter,
             ),
             HanioFilterChips(
-              filters: const [
-                HanioFilter('', 'Çek + Senet'),
-                HanioFilter('promissory_note', 'Senet'),
-                HanioFilter('check', 'Çek')
+              filters: [
+                HanioFilter('', context.l10n.paymentsChecksKindAll),
+                HanioFilter(
+                    'promissory_note', context.l10n.paymentsCheckKindNote),
+                HanioFilter('check', context.l10n.paymentsCheckKindCheck)
               ],
               selected: s.kind,
               onSelect: cubit.setKind,
@@ -104,9 +106,9 @@ class _ChecksView extends StatelessWidget {
         HanioEmptyState(
           icon: Icons.description_outlined,
           title: s.filter == 'in_portfolio'
-              ? 'Portföyde çek/senet yok'
-              : 'Kayıt yok',
-          subtitle: 'Çek ya da senetle alınan tahsilatlar burada listelenir.',
+              ? context.l10n.paymentsChecksEmptyPortfolio
+              : context.l10n.paymentsEmptyNoRecords,
+          subtitle: context.l10n.paymentsChecksEmptyHint,
         ),
       ];
     }
@@ -145,7 +147,7 @@ class CheckListTile extends StatelessWidget {
             ? '$from · $bank'
             : from;
     final when = [
-      'Vade $due',
+      context.l10n.paymentsChecksDue(due),
       if (status == 'in_portfolio' && days != null) dueText(days),
     ].join(' · ');
 
@@ -162,7 +164,7 @@ class CheckListTile extends StatelessWidget {
             size: 19, color: senet ? p.accentInk : p.primaryInk),
       ),
       title: Text(
-        '${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
+        '${checkKindLabels[c['kind']] ?? context.l10n.paymentsCheckKindCheck}${no.isEmpty ? '' : ' $no'}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

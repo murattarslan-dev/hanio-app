@@ -14,6 +14,7 @@ import '../payments_module.dart';
 import 'checks_page.dart' show checkStatusTone;
 import 'widgets/check_action_dialog.dart';
 import 'widgets/check_attachments.dart';
+import '../../../l10n/l10n.dart';
 
 /// Cek/senet detayi: bilgiler, yasam dongusu aksiyonlari (tahsile ver,
 /// tahsil edildi, karsiliksiz, iade), gecmis, belgeler (foto/PDF), alindigi
@@ -48,10 +49,14 @@ class _View extends StatelessWidget {
       final cubit = context.read<CheckDetailCubit>();
       final loaded = s.status == CheckDetailStatus.loaded;
       final no = (s.check['check_no'] ?? '').toString();
-      final noun = s.check['kind'] == 'promissory_note' ? 'Senet' : 'Çek';
+      final noun = s.check['kind'] == 'promissory_note'
+          ? context.l10n.paymentsCheckKindNote
+          : context.l10n.paymentsCheckKindCheck;
       // Kabuk basligi: "Çek 12345" / "Senet S-1001".
       return ShellTitle(
-        title: !loaded ? null : (no.isEmpty ? noun : '$noun $no'),
+        title: !loaded
+            ? null
+            : (no.isEmpty ? noun : context.l10n.paymentsCheckTitle(noun, no)),
         child: Scaffold(
           body: switch (s.status) {
             CheckDetailStatus.loading =>
@@ -84,29 +89,55 @@ class _View extends StatelessWidget {
     String str(String k) => (c[k] ?? '').toString();
 
     final rows = <(IconData, String, String)>[
-      (Icons.person_outline, 'Kimden alındı', str('customer_name')),
-      (Icons.badge_outlined, senet ? 'Borçlu' : 'Keşideci', str('drawer_name')),
-      if (senet) (Icons.shield_outlined, 'Kefil', str('guarantor_name')),
-      if (!senet) (Icons.account_balance_outlined, 'Banka', str('bank_name')),
-      (Icons.event_outlined, 'Vade', due),
+      (
+        Icons.person_outline,
+        context.l10n.paymentsCheckFrom,
+        str('customer_name')
+      ),
+      (
+        Icons.badge_outlined,
+        senet
+            ? context.l10n.paymentsCheckDebtor
+            : context.l10n.paymentsCheckDrawer,
+        str('drawer_name')
+      ),
+      if (senet)
+        (
+          Icons.shield_outlined,
+          context.l10n.paymentsCheckGuarantor,
+          str('guarantor_name')
+        ),
+      if (!senet)
+        (
+          Icons.account_balance_outlined,
+          context.l10n.paymentsCheckBank,
+          str('bank_name')
+        ),
+      (Icons.event_outlined, context.l10n.paymentsCheckDueLabel, due),
       if (status == 'endorsed')
-        (Icons.north_east, 'Verildiği tedarikçi', str('endorsed_to_name')),
+        (
+          Icons.north_east,
+          context.l10n.paymentsCheckEndorsedTo,
+          str('endorsed_to_name')
+        ),
       if (status == 'endorsed')
         (
           Icons.event_available_outlined,
-          'Ciro tarihi',
+          context.l10n.paymentsCheckEndorsedAt,
           checkDate(c['endorsed_at'])
         ),
       if (status == 'deposited')
         (
           Icons.account_balance_outlined,
-          'Tahsile verildiği hesap',
+          context.l10n.paymentsCheckDepositAccount,
           str('deposit_account_name')
         ),
       if (status == 'collected' || status == 'bounced')
         (
           Icons.event_available_outlined,
-          status == 'collected' ? 'Tahsil tarihi' : 'Karşılıksız tarihi',
+          status == 'collected'
+              ? context.l10n.paymentsCheckCollectedAt
+              : context.l10n.paymentsCheckBouncedAt,
           checkDate(c['settled_at'])
         ),
     ].where((r) => r.$3.isNotEmpty).toList();
@@ -135,7 +166,7 @@ class _View extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                                '${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
+                                '${checkKindLabels[c['kind']] ?? context.l10n.paymentsCheckKindCheck}${no.isEmpty ? '' : ' $no'}',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.type.subtitle),
@@ -169,7 +200,7 @@ class _View extends StatelessWidget {
                   ])),
           if (s.canEndorse) ...[
             const SizedBox(height: 14),
-            HanioButton('Tedarikçiye ver',
+            HanioButton(context.l10n.paymentsCheckEndorse,
                 icon: Icons.north_east,
                 expand: true,
                 onPressed: () => context.goEndorseCheck(id)),
@@ -198,7 +229,7 @@ class _View extends StatelessWidget {
         ]),
       ),
       HanioSectionCard(
-        label: 'Bilgiler',
+        label: context.l10n.paymentsSectionInfo,
         child: Column(children: [
           for (var i = 0; i < rows.length; i++)
             HanioInfoRow(
@@ -210,11 +241,11 @@ class _View extends StatelessWidget {
       ),
       if (s.events.isNotEmpty)
         HanioSectionCard(
-          label: 'Geçmiş',
+          label: context.l10n.paymentsNotesHistory,
           child: CheckEventTimeline(events: s.events),
         ),
       HanioSectionCard(
-        label: 'Belgeler · ${s.attachments.length}',
+        label: context.l10n.paymentsSectionDocuments(s.attachments.length),
         child: CheckAttachmentsField(
           files: s.attachments,
           upload: repo.uploadFile,
@@ -224,14 +255,14 @@ class _View extends StatelessWidget {
       ),
       if (s.payment != null || s.endorsedPayment != null)
         HanioSectionCard(
-          label: 'Hareketler',
+          label: context.l10n.paymentsSectionMovements,
           child: Column(children: [
             if (s.payment != null)
-              _payRow(
-                  context, s.payment!, 'Alındığı tahsilat', Icons.south_west),
+              _payRow(context, s.payment!,
+                  context.l10n.paymentsCheckReceivedPayment, Icons.south_west),
             if (s.endorsedPayment != null)
-              _payRow(context, s.endorsedPayment!, 'Tedarikçiye verildi',
-                  Icons.north_east),
+              _payRow(context, s.endorsedPayment!,
+                  context.l10n.paymentsCheckEndorsedPayment, Icons.north_east),
           ]),
         ),
     ]);
@@ -246,17 +277,18 @@ class _View extends StatelessWidget {
         accountId: input.accountId, date: input.date, note: input.note);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:
-            Text(err ?? '${checkEventLabels[action] ?? action}: kaydedildi')));
+        content: Text(err ??
+            context.l10n.paymentsCheckActionSaved(
+                checkEventLabels[action] ?? action))));
   }
 
   Future<void> _remove(BuildContext context, Map<String, dynamic> f) async {
     final name = (f['file_name'] ?? '').toString();
     final ok = await confirmAction(context,
-        title: 'Belge silinsin mi?',
-        message:
-            '${name.isEmpty ? 'Bu belge' : name} kayıttan kaldırılır. Bu işlem geri alınamaz.',
-        confirmLabel: 'Sil');
+        title: context.l10n.paymentsDocDeleteTitle,
+        message: context.l10n.paymentsDocDeleteMessage(
+            name.isEmpty ? context.l10n.paymentsDocDeleteThis : name),
+        confirmLabel: context.l10n.paymentsDelete);
     if (!ok || !context.mounted) return;
     final err = await context.read<CheckDetailCubit>().removeAttachment(f);
     if (err != null && context.mounted) {

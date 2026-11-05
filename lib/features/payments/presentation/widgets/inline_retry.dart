@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Kart/bolum ici kucuk hata satiri: "X yüklenemedi" + "Tekrar dene".
 /// Yan veri (ozet, tahmin, oneriler) yuklenemezse bolum sessizce gizlenmez,
@@ -43,7 +44,7 @@ class InlineRetry extends StatelessWidget {
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Tekrar dene'),
+              : Text(context.l10n.commonRetry),
         ),
     ]);
     if (dense) return row;

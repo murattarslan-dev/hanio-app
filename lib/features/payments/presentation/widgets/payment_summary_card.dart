@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../logic/payment_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Gun sonu / donem ozeti karti (GET /payments/summary). Tutarlar TRY;
 /// iptal ve karsiliksiz kayitlar toplamlara girmez.
@@ -59,13 +60,15 @@ class PaymentSummaryCard extends StatelessWidget {
                   color: p.onSurface,
                 )),
           ),
-          Text('${_n(t['count']).toInt()} kayıt', style: context.type.caption),
+          Text(context.l10n.paymentsSummaryCount(_n(t['count']).toInt()),
+              style: context.type.caption),
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          stat('Giriş', _n(t['in']), p.primaryInk),
-          stat('Çıkış', _n(t['out']), p.danger),
-          stat('Net', _n(summary['net']), p.onSurface),
+          stat(context.l10n.paymentsSummaryIn, _n(t['in']), p.primaryInk),
+          stat(context.l10n.paymentsSummaryOut, _n(t['out']), p.danger),
+          stat(
+              context.l10n.paymentsSummaryNet, _n(summary['net']), p.onSurface),
         ]),
         if (methods.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -87,8 +90,10 @@ class PaymentSummaryCard extends StatelessWidget {
           Text(
               [
                 if (unalloc > 0.005)
-                  'Açıkta: ${money(unalloc, currency: 'TRY')}',
-                if (cancelled > 0) '$cancelled iptal (toplama girmez)',
+                  context.l10n.paymentsSummaryUnallocated(
+                      money(unalloc, currency: 'TRY')),
+                if (cancelled > 0)
+                  context.l10n.paymentsSummaryCancelled(cancelled),
               ].join(' · '),
               style: context.type.caption),
         ],

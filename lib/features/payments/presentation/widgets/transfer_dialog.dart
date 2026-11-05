@@ -7,6 +7,7 @@ import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/cash_account_cubit.dart';
 import '../../logic/transfer_math.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Kaynak hesaptan (kredi karti / vadeli) baska hesaba aktarim.
 ///
@@ -157,10 +158,12 @@ class _TransferDialogState extends State<_TransferDialog> {
 
   String? get _invalidReason {
     final s = _split;
-    if (_targetId == null) return 'Hedef hesap yok';
-    if (s.gross <= 0) return 'Tutar girin';
-    if (s.gross > _balance + 0.005) return 'Tutar bakiyeyi aşıyor';
-    if (!s.isValid) return 'Komisyon tutarı geçersiz';
+    if (_targetId == null) return context.l10n.paymentsTransferNoTarget;
+    if (s.gross <= 0) return context.l10n.paymentsErrorAmountRequired;
+    if (s.gross > _balance + 0.005) {
+      return context.l10n.paymentsTransferOverBalance;
+    }
+    if (!s.isValid) return context.l10n.paymentsTransferBadCommission;
     return null;
   }
 
@@ -213,7 +216,9 @@ class _TransferDialogState extends State<_TransferDialog> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AlertDialog(
-      title: Text(widget.handover ? 'Kasaya teslim et' : 'Hesaba aktar'),
+      title: Text(widget.handover
+          ? context.l10n.paymentsHandoverTitle
+          : context.l10n.paymentsTransferTitle),
       content: SizedBox(
         width: 400,
         child: _loading
@@ -223,9 +228,8 @@ class _TransferDialogState extends State<_TransferDialog> {
                 ? HanioError(message: _error, onRetry: _loadTargets)
                 : _targets.isEmpty
                     ? Text(widget.handover
-                        ? 'Teslim edilecek merkez kasa/banka yok. Önce temsilciye ait olmayan bir kasa ekleyin.'
-                        : 'Aktarım için aynı para biriminde ($_currency) başka bir hesap yok. '
-                            'Önce bir vadesiz hesap ekleyin.')
+                        ? context.l10n.paymentsHandoverNoTarget
+                        : context.l10n.paymentsTransferNoTargetLong(_currency))
                     : Column(mainAxisSize: MainAxisSize.min, children: [
                         Flexible(child: _form(p)),
                         if (_submitError != null)
@@ -240,7 +244,7 @@ class _TransferDialogState extends State<_TransferDialog> {
       actions: [
         TextButton(
             onPressed: _submitting ? null : () => Navigator.pop(context),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         if (!_loading && _targets.isNotEmpty)
           FilledButton(
             onPressed: _submitting ? null : _submit,
@@ -249,7 +253,9 @@ class _TransferDialogState extends State<_TransferDialog> {
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(widget.handover ? 'Teslim et' : 'Aktar'),
+                : Text(widget.handover
+                    ? context.l10n.paymentsHandoverButton
+                    : context.l10n.paymentsTransferButton),
           ),
       ],
     );
@@ -265,7 +271,8 @@ class _TransferDialogState extends State<_TransferDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-                '${_src['name'] ?? ''} · bakiye ${money(_balance, currency: _currency)}',
+                context.l10n.paymentsTransferSourceLine('${_src['name'] ?? ''}',
+                    money(_balance, currency: _currency)),
                 style: context.type.label.copyWith(
                   color: p.ink3,
                   fontWeight: FontWeight.w600,
@@ -275,15 +282,16 @@ class _TransferDialogState extends State<_TransferDialog> {
               initialValue: _targetId,
               isExpanded: true,
               decoration: InputDecoration(
-                  labelText:
-                      widget.handover ? 'Teslim edilen kasa' : 'Hedef hesap'),
+                  labelText: widget.handover
+                      ? context.l10n.paymentsHandoverTarget
+                      : context.l10n.paymentsTransferTarget),
               items: [
                 for (final a in _targets)
                   DropdownMenuItem(
                     value: '${a['id']}',
                     child: Text(
                       '${a['name'] ?? ''} · ${accountTypeLabels[a['type']] ?? a['type']}'
-                      '${a['is_liquid'] == true ? '' : ' (vadeli)'}',
+                      '${a['is_liquid'] == true ? '' : context.l10n.paymentsTermDepositSuffix}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -297,7 +305,7 @@ class _TransferDialogState extends State<_TransferDialog> {
                   const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [ThousandsInputFormatter()],
               decoration: InputDecoration(
-                labelText: 'Tutar',
+                labelText: context.l10n.paymentsAmountLabel,
                 suffixText: _currency,
               ),
               onChanged: (_) => setState(() {}),
@@ -305,10 +313,13 @@ class _TransferDialogState extends State<_TransferDialog> {
             if (!widget.handover) ...[
               const SizedBox(height: 14),
               SegmentedButton<_ComMode>(
-                segments: const [
-                  ButtonSegment(value: _ComMode.rate, label: Text('Oran (%)')),
+                segments: [
                   ButtonSegment(
-                      value: _ComMode.amount, label: Text('Kesinti tutarı')),
+                      value: _ComMode.rate,
+                      label: Text(context.l10n.paymentsTransferModeRate)),
+                  ButtonSegment(
+                      value: _ComMode.amount,
+                      label: Text(context.l10n.paymentsTransferModeAmount)),
                 ],
                 selected: {_mode},
                 onSelectionChanged: (v) => setState(() => _mode = v.first),
@@ -319,8 +330,9 @@ class _TransferDialogState extends State<_TransferDialog> {
                   controller: _rate,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                      labelText: 'Komisyon oranı', suffixText: '%'),
+                  decoration: InputDecoration(
+                      labelText: context.l10n.paymentsCommissionRate,
+                      suffixText: '%'),
                   onChanged: (_) => setState(() {}),
                 )
               else
@@ -330,9 +342,9 @@ class _TransferDialogState extends State<_TransferDialog> {
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
                   decoration: InputDecoration(
-                    labelText: 'Kesilen komisyon',
+                    labelText: context.l10n.paymentsTransferCommissionCut,
                     suffixText: _currency,
-                    helperText: 'Ekstredeki kesinti',
+                    helperText: context.l10n.paymentsTransferCommissionHelper,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -342,8 +354,9 @@ class _TransferDialogState extends State<_TransferDialog> {
               onTap: _pickDate,
               borderRadius: BorderRadius.circular(12),
               child: InputDecorator(
-                decoration: const InputDecoration(
-                    labelText: 'Tarih', suffixIcon: Icon(Icons.event_outlined)),
+                decoration: InputDecoration(
+                    labelText: context.l10n.paymentsDateLabel,
+                    suffixIcon: const Icon(Icons.event_outlined)),
                 child: Text(
                     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}'),
               ),
@@ -351,13 +364,14 @@ class _TransferDialogState extends State<_TransferDialog> {
             const SizedBox(height: 12),
             TextField(
                 controller: _note,
-                decoration: const InputDecoration(
-                    labelText: 'Açıklama (isteğe bağlı)')),
+                decoration: InputDecoration(
+                    labelText: context.l10n.paymentsDescriptionOptional)),
             const SizedBox(height: 16),
             if (widget.handover)
               Text(
                   reason ??
-                      '${money(s.net, currency: _currency)} merkeze teslim edilir.',
+                      context.l10n.paymentsHandoverPreview(
+                          money(s.net, currency: _currency)),
                   style: context.type.bodySm.copyWith(
                     fontWeight: FontWeight.w700,
                     color: reason == null ? p.primaryInk : p.danger,
@@ -399,12 +413,15 @@ class _TransferDialogState extends State<_TransferDialog> {
         border: Border.all(color: p.line),
       ),
       child: Column(children: [
-        row('Hesaptan düşecek', money(s.gross, currency: _currency)),
-        row('Komisyon gideri (%${rateText((s.rate * 100).round() / 100)})',
+        row(context.l10n.paymentsTransferGross,
+            money(s.gross, currency: _currency)),
+        row(
+            context.l10n.paymentsTransferCommission(
+                rateText((s.rate * 100).round() / 100)),
             '− ${money(s.commission, currency: _currency)}',
             color: p.danger),
         Divider(height: 14, color: p.line),
-        row('Hesaba geçecek', money(s.net, currency: _currency),
+        row(context.l10n.paymentsTransferNet, money(s.net, currency: _currency),
             bold: true, color: p.primaryInk),
         if (reason != null) ...[
           const SizedBox(height: 6),

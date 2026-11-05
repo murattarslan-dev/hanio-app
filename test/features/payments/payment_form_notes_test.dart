@@ -8,6 +8,7 @@ import 'package:hanio_app/features/payments/presentation/checks_page.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
 import 'package:hanio_app/features/payments/presentation/widgets/check_attachments.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_payment_repository.dart';
 
 Future<void> _pump(WidgetTester tester, Widget page,
@@ -41,8 +42,12 @@ Future<void> _pump(WidgetTester tester, Widget page,
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -243,7 +248,7 @@ void main() {
       await tester.enterText(field('Borçlu'), 'Ali Veli');
       await tester.enterText(field('Kefil (isteğe bağlı)'), 'Ayse Kaya');
       await _tapText(tester, 'Seçilmedi');
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Tamam'));
       await tester.pumpAndSettle();
       await _tapText(tester, 'Kaydet');
 

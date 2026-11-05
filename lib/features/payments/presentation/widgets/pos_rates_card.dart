@@ -6,6 +6,7 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/card_terms.dart';
+import '../../../../l10n/l10n.dart';
 import '../../logic/transfer_math.dart' show rateText;
 
 /// POS (kredi karti) hesabinin taksit komisyon tablosu: taksit -> oran + bloke.
@@ -62,7 +63,7 @@ class _PosRatesCardState extends State<PosRatesCard> {
     if (saved != null && mounted) {
       setState(() => _rates = saved);
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Taksit tablosu kaydedildi')));
+          SnackBar(content: Text(context.l10n.paymentsPosRatesSaved)));
     }
   }
 
@@ -81,24 +82,25 @@ class _PosRatesCardState extends State<PosRatesCard> {
                       color: head ? p.ink3 : p.onSurface)),
         );
     return HanioSectionCard(
-      label: 'Taksit komisyon tablosu',
+      label: context.l10n.paymentsPosRatesTitle,
       action: TextButton(
           key: const ValueKey('pos-rates-edit'),
           onPressed: _loading ? null : _edit,
-          child: const Text('Düzenle')),
+          child: Text(context.l10n.paymentsEdit)),
       child: _loading
           ? const LinearProgressIndicator(minHeight: 2)
           : _error != null
               ? Text(_error!, style: TextStyle(color: p.danger))
               : _rates.isEmpty
-                  ? Text(
-                      'Tablo yok: kartla tahsilat hesabın varsayılan oranı ve vadesiyle tek çekim işlenir.',
+                  ? Text(context.l10n.paymentsPosRatesEmpty,
                       style: context.type.bodySm)
                   : Column(children: [
                       Row(children: [
-                        cell('TAKSİT', head: true),
-                        cell('KOMİSYON', head: true, align: TextAlign.right),
-                        cell('HESABA GEÇİŞ',
+                        cell(context.l10n.paymentsPosRatesColInstallment,
+                            head: true),
+                        cell(context.l10n.paymentsPosRatesColCommission,
+                            head: true, align: TextAlign.right),
+                        cell(context.l10n.paymentsPosRatesColMaturity,
                             head: true, align: TextAlign.right),
                       ]),
                       const SizedBox(height: 6),
@@ -109,7 +111,7 @@ class _PosRatesCardState extends State<PosRatesCard> {
                             cell(installmentLabel(r.installments)),
                             cell('%${rateText(r.commissionRate)}',
                                 align: TextAlign.right),
-                            cell('${r.maturityDays} gün',
+                            cell(context.l10n.paymentsDays(r.maturityDays),
                                 align: TextAlign.right),
                           ]),
                         ),
@@ -218,10 +220,9 @@ class _PosRatesSheetState extends State<_PosRatesSheet> {
       padding: EdgeInsets.fromLTRB(
           20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Taksit komisyon tablosu', style: context.type.subtitle),
+        Text(context.l10n.paymentsPosRatesTitle, style: context.type.subtitle),
         const SizedBox(height: 4),
-        Text(
-            'Bankanın taksit sayısına göre kestiği oran ve paranın hesaba geçiş süresi.',
+        Text(context.l10n.paymentsPosRatesHint,
             textAlign: TextAlign.center,
             style: context.type.bodySm.copyWith(color: p.ink3)),
         const SizedBox(height: 14),
@@ -236,7 +237,8 @@ class _PosRatesSheetState extends State<_PosRatesSheet> {
                           key: ValueKey('pos-inst-$i'),
                           controller: _rows[i].inst,
                           keyboardType: TextInputType.number,
-                          decoration: dec('Taksit'))),
+                          decoration:
+                              dec(context.l10n.paymentsPosRatesInstallment))),
                   const SizedBox(width: 8),
                   Expanded(
                       child: TextField(
@@ -244,16 +246,19 @@ class _PosRatesSheetState extends State<_PosRatesSheet> {
                           controller: _rows[i].rate,
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
-                          decoration: dec('Komisyon', suffix: '%'))),
+                          decoration: dec(
+                              context.l10n.paymentsPosRatesCommission,
+                              suffix: '%'))),
                   const SizedBox(width: 8),
                   Expanded(
                       child: TextField(
                           key: ValueKey('pos-days-$i'),
                           controller: _rows[i].days,
                           keyboardType: TextInputType.number,
-                          decoration: dec('Bloke', suffix: 'gün'))),
+                          decoration: dec(context.l10n.paymentsPosRatesBlocked,
+                              suffix: context.l10n.paymentsDaySuffix))),
                   IconButton(
-                    tooltip: 'Satırı sil',
+                    tooltip: context.l10n.paymentsDeleteRow,
                     onPressed: () =>
                         setState(() => _rows.removeAt(i).dispose()),
                     icon: Icon(Icons.close, color: p.ink3),
@@ -267,14 +272,15 @@ class _PosRatesSheetState extends State<_PosRatesSheet> {
           child: TextButton.icon(
               onPressed: _rows.length >= maxCardInstallments ? null : _add,
               icon: const Icon(Icons.add),
-              label: const Text('Taksit ekle')),
+              label: Text(context.l10n.paymentsPosRatesAdd)),
         ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(_error!, style: TextStyle(color: p.danger)),
           ),
-        HanioButton(_saving ? 'Kaydediliyor…' : 'Kaydet',
+        HanioButton(
+            _saving ? context.l10n.paymentsSaving : context.l10n.commonSave,
             key: const ValueKey('pos-rates-save'),
             icon: Icons.check,
             expand: true,

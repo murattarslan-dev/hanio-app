@@ -19,6 +19,7 @@ import 'widgets/forecast_sheet.dart';
 import 'widgets/inline_retry.dart';
 import 'widgets/collection_card.dart';
 import 'widgets/collection_notes_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tahsilat takibi: vadesi gecen / yaklasan alacaklar, odeme sozleri ve
 /// takip notlari. Tutarlar ve gecikme API'den gelir (GET /collections).
@@ -146,11 +147,10 @@ class _ViewState extends State<_View> {
             // Arama / "yalniz benim" aktifse temizleme onerilir.
             body = s.q.isNotEmpty || s.mine
                 ? HanioNoResults(onClear: () => _clearFilters(cubit))
-                : const HanioEmptyState(
+                : HanioEmptyState(
                     icon: Icons.task_alt,
-                    title: 'Takip edilecek alacak yok',
-                    subtitle:
-                        'Bu görünümde vadesi gelen ya da geçen ödeme bulunmuyor.');
+                    title: context.l10n.paymentsCollectionsEmptyTitle,
+                    subtitle: context.l10n.paymentsCollectionsEmptyHint);
           } else {
             final cards = [
               for (final it in s.items)
@@ -190,8 +190,8 @@ class _ViewState extends State<_View> {
               if (_forecastError != null)
                 InlineRetry(
                   key: const ValueKey('collections-forecast-error'),
-                  message:
-                      'Beklenen düzenli tahsilatlar yüklenemedi. $_forecastError',
+                  message: context.l10n
+                      .paymentsCollectionsForecastError('$_forecastError'),
                   busy: _forecastLoading,
                   onRetry: _loadForecast,
                 )
@@ -228,12 +228,12 @@ class _ViewState extends State<_View> {
         },
         decoration: InputDecoration(
           isDense: true,
-          hintText: 'Müşteri ara…',
+          hintText: context.l10n.paymentsCollectionsSearchHint,
           prefixIcon: const Icon(Icons.search),
           suffixIcon: s.q.isEmpty && _search.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Aramayı temizle',
+                  tooltip: context.l10n.paymentsClearSearch,
                   icon: const Icon(Icons.close),
                   onPressed: () {
                     _debounce?.cancel();
@@ -267,7 +267,7 @@ class _ViewState extends State<_View> {
             onChanged: cubit.setMine),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('Yalnız benim müşterilerim',
+          child: Text(context.l10n.paymentsCollectionsMine,
               style: TextStyle(color: p.ink2)),
         ),
       ]),
@@ -286,15 +286,17 @@ class _Totals extends StatelessWidget {
     final late = i('late_promises');
     return HanioKpiGrid(tiles: [
       HanioKpiTile(
-          label: 'Vadesi geçen',
+          label: context.l10n.paymentsCollOverdue,
           value: money(totals['overdue_amount'], currency: 'TRY'),
           valueColor: p.danger),
       HanioKpiTile(
-          label: '7 gün içinde',
+          label: context.l10n.paymentsCollDueWeek,
           value: money(totals['due_week_amount'], currency: 'TRY')),
-      HanioKpiTile(label: 'Müşteri', value: '${i('customers')}'),
       HanioKpiTile(
-          label: 'Söz: bugün / geçen',
+          label: context.l10n.paymentsCollectionsCustomers,
+          value: '${i('customers')}'),
+      HanioKpiTile(
+          label: context.l10n.paymentsCollectionsPromises,
           value: '${i('promises_today')} / $late',
           valueColor: late > 0 ? p.danger : null),
     ]);
@@ -313,10 +315,9 @@ class _ForecastIncoming extends StatelessWidget {
     final p = context.palette;
     return HanioSectionCard(
       key: const ValueKey('collections-forecast'),
-      label: 'Beklenen düzenli tahsilatlar · 30 gün',
+      label: context.l10n.paymentsCollectionsForecastTitle,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-            'Geçmiş düzenli girişlerden tahmin edildi; açık alacak değildir ve toplamlara girmez.',
+        Text(context.l10n.paymentsCollectionsForecastHint,
             style: context.type.label),
         const SizedBox(height: 6),
         for (final f in items)
@@ -327,7 +328,7 @@ class _ForecastIncoming extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
-                const HanioChip('Tahmin',
+                HanioChip(context.l10n.paymentsForecastChip,
                     tone: HanioTone.amber, icon: Icons.auto_graph),
                 const SizedBox(width: 8),
                 Expanded(

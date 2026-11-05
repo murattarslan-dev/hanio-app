@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/format.dart';
 import '../../data/payment_repository.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Taslak (otomatik KDV) odemeyi onaylama: kasa/hesap, yontem, tarih, tutar ve
 /// referans. Vazgecilirse null; onaylanirsa POST /payments/:id/confirm govdesi.
@@ -34,11 +35,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       text: money(widget.amount));
   final _refC = TextEditingController();
 
-  static const _methods = {
-    'eft': 'Havale/EFT',
-    'cash': 'Nakit',
-    'credit_card': 'Kart',
-  };
+  static Map<String, String> _methods(AppLocalizations l) => {
+        'eft': l.paymentsMethodEft,
+        'cash': l.paymentsMethodCash,
+        'credit_card': l.paymentsMethodCard,
+      };
 
   @override
   void initState() {
@@ -83,11 +84,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
 
   void _submit() {
     if (_accountId == null) {
-      setState(() => _error = 'Kasa/hesap seçin');
+      setState(() => _error = context.l10n.paymentsErrorPickAccount);
       return;
     }
     if (_amount <= 0) {
-      setState(() => _error = 'Tutar girin');
+      setState(() => _error = context.l10n.paymentsErrorAmountRequired);
       return;
     }
     final d = _date;
@@ -104,7 +105,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Ödemeyi onayla'),
+      title: Text(context.l10n.paymentsConfirmTitle),
       content: SizedBox(
         width: 380,
         child: _loading
@@ -117,8 +118,8 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                     key: const ValueKey('confirm-account'),
                     initialValue: _accountId,
                     isExpanded: true,
-                    decoration:
-                        const InputDecoration(labelText: 'Ödendiği hesap'),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.paymentsConfirmAccount),
                     items: [
                       for (final a in _accounts)
                         DropdownMenuItem(
@@ -130,7 +131,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                   ),
                   const SizedBox(height: 12),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final e in _methods.entries)
+                    for (final e in _methods(context.l10n).entries)
                       ChoiceChip(
                           label: Text(e.value),
                           selected: _method == e.key,
@@ -143,16 +144,15 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [ThousandsInputFormatter()],
-                    decoration: const InputDecoration(
-                        labelText: 'Ödenen tutar',
+                    decoration: InputDecoration(
+                        labelText: context.l10n.paymentsConfirmAmount,
                         suffixText: 'TRY',
-                        helperText:
-                            'Eksik öderseniz kalan için yeni taslak açılır'),
+                        helperText: context.l10n.paymentsConfirmAmountHelper),
                   ),
                   const SizedBox(height: 8),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Ödeme tarihi'),
+                    title: Text(context.l10n.paymentsConfirmDate),
                     subtitle: Text(dayText(_date)),
                     trailing: const Icon(Icons.calendar_today_outlined),
                     onTap: () async {
@@ -166,8 +166,8 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                   ),
                   TextField(
                     controller: _refC,
-                    decoration: const InputDecoration(
-                        labelText: 'Referans / tahakkuk no (isteğe bağlı)'),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.paymentsConfirmReference),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 10),
@@ -181,11 +181,11 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç')),
+            child: Text(context.l10n.commonCancelForm)),
         FilledButton(
             key: const ValueKey('confirm-submit'),
             onPressed: _loading ? null : _submit,
-            child: const Text('Onayla')),
+            child: Text(context.l10n.paymentsConfirmButton)),
       ],
     );
   }

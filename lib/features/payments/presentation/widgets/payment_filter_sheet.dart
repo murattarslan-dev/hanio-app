@@ -5,6 +5,7 @@ import '../../../../core/utils/format.dart';
 import '../../logic/expense_math.dart' show taxTypeLabels, periodText;
 import '../../logic/payment_filter.dart';
 import '../../logic/payment_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// "Filtre" paneli: yontem, tarih araligi, durum. Uygula ile yeni filtreyi,
 /// kapatilirsa null doner. Arama (q) ve yon cipleri listede kalir.
@@ -45,8 +46,8 @@ class _FilterSheetState extends State<_FilterSheet> {
     return _f.copyWith(category: () => c.isEmpty ? null : c);
   }
 
-  static String _d(DateTime? d) => d == null
-      ? 'Seçilmedi'
+  String _d(DateTime? d) => d == null
+      ? context.l10n.paymentsFilterNotSelected
       : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
   Future<void> _pick(bool from) async {
@@ -79,14 +80,14 @@ class _FilterSheetState extends State<_FilterSheet> {
           20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Filtre', style: context.type.subtitle),
-          _label('Tür'),
+          Text(context.l10n.paymentsFilterTitle, style: context.type.subtitle),
+          _label(context.l10n.paymentsFilterKind),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final e in const [
-              ('expense', 'Gider'),
-              ('payroll', 'Maaş'),
-              ('tax', 'Vergi / SGK'),
-              ('none', 'Cari / diğer'),
+            for (final e in [
+              ('expense', context.l10n.paymentsKindExpense),
+              ('payroll', context.l10n.paymentsKindPayroll),
+              ('tax', context.l10n.paymentsKindTax),
+              ('none', context.l10n.paymentsKindPartnerOther),
             ])
               ChoiceChip(
                 key: ValueKey('filter-kind-${e.$1}'),
@@ -107,8 +108,10 @@ class _FilterSheetState extends State<_FilterSheet> {
               child: Wrap(spacing: 8, runSpacing: 8, children: [
                 if (_f.employeeId != null)
                   InputChip(
-                    label: Text(
-                        'Personel: ${(_f.employeeName ?? '').isEmpty ? 'seçili' : _f.employeeName}'),
+                    label: Text(context.l10n.paymentsFilterEmployee(
+                        (_f.employeeName ?? '').isEmpty
+                            ? context.l10n.paymentsFilterEmployeeSelected
+                            : _f.employeeName!)),
                     onDeleted: () => setState(() => _f = _f.copyWith(
                         employeeId: () => null, employeeName: () => null)),
                   ),
@@ -120,23 +123,24 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 if (_f.period != null)
                   InputChip(
-                    label: Text('Dönem: ${periodText(_f.period)}'),
+                    label: Text(context.l10n
+                        .paymentsFilterPeriod(periodText(_f.period))),
                     onDeleted: () =>
                         setState(() => _f = _f.copyWith(period: () => null)),
                   ),
               ]),
             ),
-          _label('Kategori'),
+          _label(context.l10n.paymentsFilterCategory),
           TextField(
             key: const ValueKey('filter-category'),
             controller: _categoryC,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
                 isDense: true,
-                hintText: 'Ör. Kira, Yakıt (tam ad)',
-                prefixIcon: Icon(Icons.sell_outlined, size: 18)),
+                hintText: context.l10n.paymentsFilterCategoryHint,
+                prefixIcon: const Icon(Icons.sell_outlined, size: 18)),
           ),
-          _label('Yöntem'),
+          _label(context.l10n.paymentsFilterMethod),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final e in paymentMethodNames.entries)
               ChoiceChip(
@@ -146,12 +150,12 @@ class _FilterSheetState extends State<_FilterSheet> {
                     () => _f = _f.copyWith(method: () => on ? e.key : null)),
               ),
           ]),
-          _label('Durum'),
+          _label(context.l10n.paymentsFilterStatus),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final e in const [
-              ('cleared', 'Kesinleşti'),
-              ('cancelled', 'İptal edildi'),
-              ('bounced', 'Karşılıksız'),
+            for (final e in [
+              ('cleared', context.l10n.paymentsStatusCleared),
+              ('cancelled', context.l10n.paymentsStatusCancelled),
+              ('bounced', context.l10n.paymentsStatusBounced),
             ])
               ChoiceChip(
                 label: Text(e.$2),
@@ -160,33 +164,33 @@ class _FilterSheetState extends State<_FilterSheet> {
                     () => _f = _f.copyWith(status: () => on ? e.$1 : null)),
               ),
           ]),
-          _label('Tarih aralığı'),
+          _label(context.l10n.paymentsFilterDateRange),
           Row(children: [
             Expanded(
                 child: OutlinedButton.icon(
                     key: const ValueKey('filter-from'),
                     onPressed: () => _pick(true),
                     icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                    label: Text('Başlangıç: ${_d(_f.from)}'))),
+                    label: Text(context.l10n.paymentsFilterFrom(_d(_f.from))))),
             const SizedBox(width: 8),
             Expanded(
                 child: OutlinedButton.icon(
                     key: const ValueKey('filter-to'),
                     onPressed: () => _pick(false),
                     icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                    label: Text('Bitiş: ${_d(_f.to)}'))),
+                    label: Text(context.l10n.paymentsFilterTo(_d(_f.to))))),
           ]),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
             ActionChip(
-                label: const Text('Bugün'),
+                label: Text(context.l10n.paymentsRangeToday),
                 onPressed: () {
                   final t = PaymentFilter.today(DateTime.now());
                   setState(() =>
                       _f = _f.copyWith(from: () => t.from, to: () => t.to));
                 }),
             ActionChip(
-                label: const Text('Son 7 gün'),
+                label: Text(context.l10n.paymentsRangeLast7),
                 onPressed: () {
                   final n = DateTime.now();
                   final t = DateTime(n.year, n.month, n.day);
@@ -195,7 +199,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       to: () => t));
                 }),
             ActionChip(
-                label: const Text('Bu ay'),
+                label: Text(context.l10n.paymentsRangeThisMonth),
                 onPressed: () {
                   final n = DateTime.now();
                   setState(() => _f = _f.copyWith(
@@ -208,12 +212,12 @@ class _FilterSheetState extends State<_FilterSheet> {
             TextButton(
                 onPressed: () => Navigator.of(context)
                     .pop(PaymentFilter(q: widget.initial.q)),
-                child: const Text('Temizle')),
+                child: Text(context.l10n.paymentsFilterReset)),
             const Spacer(),
             FilledButton(
                 key: const ValueKey('filter-apply'),
                 onPressed: () => Navigator.of(context).pop(_result),
-                child: const Text('Uygula')),
+                child: Text(context.l10n.paymentsFilterApply)),
           ]),
         ]),
       ),
