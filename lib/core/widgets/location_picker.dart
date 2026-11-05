@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../theme/app_theme.dart';
+
 const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const _fallback = LatLng(39.925533, 32.866287); // Ankara (Turkiye merkezi)
 
@@ -50,13 +52,13 @@ class LocationPickerField extends StatelessWidget {
             child: Text(
               has
                   ? '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}'
-                  : 'Secilmedi',
+                  : 'Seçilmedi',
               style: TextStyle(color: has ? null : scheme.outline),
             ),
           ),
           if (has && enabled)
             IconButton(
-              tooltip: 'Kaldir',
+              tooltip: 'Kaldır',
               icon: const Icon(Icons.close, size: 18),
               onPressed: () => onChanged(null, null),
             ),
@@ -73,7 +75,7 @@ class LocationPickerField extends StatelessWidget {
                   }
                 : null,
             icon: const Icon(Icons.map_outlined, size: 18),
-            label: Text(has ? 'Degistir' : 'Haritadan sec'),
+            label: Text(has ? 'Değiştir' : 'Haritadan seç'),
           ),
         ],
       ),
@@ -113,8 +115,8 @@ class LocationPreview extends StatelessWidget {
                 point: point,
                 width: 40,
                 height: 40,
-                child: const Icon(Icons.location_on,
-                    color: Color(0xFFDC2626), size: 36),
+                child: Icon(Icons.location_on,
+                    color: context.palette.danger, size: 36),
               ),
             ]),
           ],
@@ -150,7 +152,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        _snack('Konum servisi kapali');
+        _snack('Konum servisi kapalı');
         return;
       }
       var perm = await Geolocator.checkPermission();
@@ -167,7 +169,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
       setState(() => _selected = here);
       _map.move(here, 16);
     } catch (e) {
-      _snack('Konum alinamadi');
+      _snack('Konum alınamadı');
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -187,7 +189,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(children: [
                 Expanded(
-                    child: Text('Konum sec',
+                    child: Text('Konum seç',
                         style: Theme.of(context).textTheme.titleLarge)),
                 IconButton(
                     icon: const Icon(Icons.close),
@@ -212,8 +214,8 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                         point: _selected,
                         width: 44,
                         height: 44,
-                        child: const Icon(Icons.location_on,
-                            color: Color(0xFFDC2626), size: 40),
+                        child: Icon(Icons.location_on,
+                            color: context.palette.danger, size: 40),
                       ),
                     ]),
                   ],
@@ -247,7 +249,7 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(context, _selected),
                   icon: const Icon(Icons.check),
-                  label: const Text('Sec'),
+                  label: const Text('Seç'),
                 ),
               ]),
             ),
