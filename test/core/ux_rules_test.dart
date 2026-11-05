@@ -106,4 +106,20 @@ void main() {
     expect(hits, isEmpty,
         reason: 'context.type.micro (11) ya da buyugu: $hits');
   });
+
+  test('ekranlarda sabit fontSize yok (context.type)', () {
+    // Yazi boyutu yalniz HanioType olceginden gelir. Orantili boyutlar
+    // (fontSize: size * 0.34) serbest; sabit sayi yasak.
+    const allowed = {
+      'lib/core/theme/app_theme.dart',
+      'lib/features/documents/presentation/pdf_renderer.dart',
+      'lib/features/onboarding/presentation/widgets/device_frames.dart',
+    };
+    final re = RegExp(r'fontSize:\s*[0-9]');
+    final hits = [
+      for (final (p, l, t) in _codeLines('lib'))
+        if (!allowed.contains(p) && re.hasMatch(t)) '$p:$l',
+    ];
+    expect(hits, isEmpty, reason: 'context.type.<token> kullan: $hits');
+  });
 }
