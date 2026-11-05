@@ -955,7 +955,7 @@
   "dashboardKpiAccountCash": "Kasa",
   "dashboardKpiAccountCheckPortfolio": "Çek portföyü",
   "dashboardKpiAccountCreditCard": "Kredi kartı",
-  "dashboardKpiAccountsTotal": "Toplam (TL karşılığı)",
+  "dashboardKpiAccountsTotal": "Toplam (TRY karşılığı)",
   "dashboardKpiAdd": "Ekle",
   "dashboardKpiAddCard": "Kart ekle",
   "dashboardKpiAdded": "Eklendi",
@@ -991,7 +991,7 @@
     "description": "Iptal edilmis siparis rozeti"
   },
   "dashboardKpiCardFallback": "Kart",
-  "dashboardKpiCenterCurrency": "TL",
+  "dashboardKpiCenterCurrency": "TRY",
   "@dashboardKpiCenterCurrency": {
     "description": "Donut ortasindaki birim (tutarlar TRY karsiligi)"
   },
