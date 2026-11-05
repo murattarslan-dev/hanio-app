@@ -5,6 +5,8 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/core/widgets/barcode_scanner.dart';
 import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
 
+import '../../support/l10n_app.dart';
+
 import 'mock_order_repository.dart';
 
 /// Kayitli taslak: 20 adetin 3'une %10 (17*100 + 3*90 = 1970) ve
@@ -61,8 +63,12 @@ Future<void> _pumpForm(WidgetTester tester, MockOrderRepository repo,
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

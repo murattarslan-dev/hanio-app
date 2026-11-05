@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/contact_links.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/signature_pad.dart';
+import '../../../l10n/l10n.dart';
 import 'privacy_notice_view.dart';
 import '../../documents/documents_module.dart';
 import '../data/sign_document.dart';
@@ -36,6 +37,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
   final _scroll = ScrollController();
   Map<String, dynamic>? _req;
   String? _error;
+
+  /// Link bicimi bozuk (metin build'de yerellestirilir; _load initState'ten
+  /// cagrildigi icin orada context.l10n okunamaz).
+  bool _invalidLink = false;
 
   /// Iptal/suresi dolmus linkte gonderen firma bilgisi (API error.details).
   SignErrorContact? _contact;
@@ -69,18 +74,18 @@ class _PublicSignPageState extends State<PublicSignPage> {
       final body = e.response?.data;
       final err = body is Map ? body['error'] : null;
       final code = err is Map ? err['code'] : null;
+      final l = context.l10n;
       switch (code) {
         case 'not_found':
-          return 'Bu imza bağlantısı geçersiz. Bağlantıyı e-postadan eksiksiz açtığınızdan emin olun.';
+          return l.signingPublicErrNotFound;
         case 'link_cancelled':
-          return 'Bu bağlantı gönderen firma tarafından iptal edildi. Teklif güncellenmiş olabilir; '
-              'yeni bağlantı için firmayla iletişime geçin.';
+          return l.signingPublicErrCancelled;
         case 'link_expired':
-          return 'Bu bağlantının süresi doldu. Yeni bağlantı için firmayla iletişime geçin.';
+          return l.signingPublicErrExpired;
         case 'sign_closed':
-          return 'Bu belge artık imzaya açık değil.';
+          return l.signingPublicErrClosed;
         case 'rate_limited':
-          return 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.';
+          return l.signingPublicErrRateLimited;
       }
     }
     return apiErrorMessage(e);
@@ -96,7 +101,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     }
     if (!isValidSignToken(widget.token)) {
       setState(() {
-        _error = 'Bu bağlantı geçersiz.';
+        _invalidLink = true;
         _loading = false;
       });
       return;
@@ -129,15 +134,16 @@ class _PublicSignPageState extends State<PublicSignPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _sign() async {
+    final l = context.l10n;
     if (_name.text.trim().isEmpty) {
-      setState(() => _nameError = 'Adınızı ve soyadınızı yazın');
-      return _snack('Adınızı ve soyadınızı yazın');
+      setState(() => _nameError = l.signingPublicNameRequired);
+      return _snack(l.signingPublicNameRequired);
     }
     if (!_acceptTerms || !_acceptKvkk) {
-      return _snack('Devam etmek için iki onay kutusunu da işaretleyin');
+      return _snack(l.signingPublicAcceptBoth);
     }
     final png = await _pad.toPngDataUrl();
-    if (png == null) return _snack('Lütfen imza alanına imzanızı atın');
+    if (png == null) return _snack(l.signingPublicSignRequired);
     setState(() => _busy = true);
     try {
       final r = await _repo.publicSign(widget.token,
@@ -153,32 +159,33 @@ class _PublicSignPageState extends State<PublicSignPage> {
 
   Future<void> _decline() async {
     final reason = TextEditingController();
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Teklifi reddet'),
+        title: Text(l.signingPublicDeclineTitle),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Teklif onaylanmayacak ve firmaya bilgi verilecek.'),
+          Text(l.signingPublicDeclineMessage),
           const SizedBox(height: 12),
           TextField(
             controller: reason,
             maxLines: 3,
-            decoration: const InputDecoration(
-                hintText: 'Gerekçe (isteğe bağlı)',
-                border: OutlineInputBorder()),
+            decoration: InputDecoration(
+                hintText: l.signingPublicDeclineReason,
+                border: const OutlineInputBorder()),
           ),
         ]),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
+              child: Text(l.commonCancelForm)),
           // Ret geri alinamaz: marka rengi yerine tehlike tonu.
           FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: ctx.palette.dangerBg,
                   foregroundColor: ctx.palette.danger),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Reddet')),
+              child: Text(l.signingPublicDeclineConfirm)),
         ],
       ),
     );
@@ -210,7 +217,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
       final doc = SignDocument(_req!);
       await Printing.sharePdf(bytes: await doc.pdf(), filename: doc.fileName);
     } catch (e) {
-      if (mounted) _snack('PDF oluşturulamadı');
+      if (mounted) _snack(context.l10n.signingPublicPdfError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -279,7 +286,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
       const SizedBox(height: 40),
       Icon(Icons.link_off, size: 44, color: p.ink3),
       const SizedBox(height: 14),
-      Text(_error ?? 'Belge yüklenemedi',
+      Text(
+          _invalidLink
+              ? context.l10n.signingPublicInvalidLink
+              : (_error ?? context.l10n.signingPublicLoadError),
           textAlign: TextAlign.center,
           style: TextStyle(color: p.ink2, height: 1.5)),
       const SizedBox(height: 10),
@@ -287,8 +297,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
         const SizedBox(height: 8),
         _contactCard(_contact!),
       ] else
-        Text(
-            'Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.',
+        Text(context.l10n.signingPublicErrorHelp,
             textAlign: TextAlign.center,
             style: context.type.label.copyWith(
                 fontWeight: FontWeight.w400, color: p.ink3, height: 1.45)),
@@ -298,7 +307,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
           child: FilledButton.icon(
             onPressed: _load,
             icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Tekrar dene'),
+            label: Text(context.l10n.commonRetry),
           ),
         ),
       ],
@@ -308,6 +317,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
   /// Gonderen firma karti: ad, temsilci, dokunulabilir e-posta ve telefon.
   Widget _contactCard(SignErrorContact c) {
     final p = context.palette;
+    final l = context.l10n;
     Widget action(IconData icon, String label, String tooltip,
             Future<bool> Function() open) =>
         Semantics(
@@ -324,7 +334,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
                 } catch (_) {
                   ok = false;
                 }
-                if (!ok && mounted) _snack('Uygulama açılamadı: $label');
+                if (!ok && mounted) {
+                  _snack(l.signingPublicAppOpenFailed(label));
+                }
               },
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
@@ -351,7 +363,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
         border: Border.all(color: p.line),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Yeni bağlantı için iletişime geçin',
+        Text(l.signingPublicContactTitle,
             style: context.type.label
                 .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         const SizedBox(height: 6),
@@ -364,10 +376,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
           ),
         const SizedBox(height: 6),
         if (c.email.isNotEmpty)
-          action(Icons.mail_outline, c.email, 'E-posta yaz',
+          action(Icons.mail_outline, c.email, l.signingPublicWriteEmail,
               () => openMailto(c.email)),
         if (c.dialNumber.isNotEmpty)
-          action(Icons.phone_outlined, c.companyPhone, 'Ara',
+          action(Icons.phone_outlined, c.companyPhone, l.signingPublicCall,
               () => launchUrl(Uri(scheme: 'tel', path: c.dialNumber))),
       ]),
     );
@@ -402,7 +414,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.lock_outline, size: 13, color: _brand.ink),
           const SizedBox(width: 4),
-          Text('Güvenli imza · hanio',
+          Text(context.l10n.signingPublicSecureBadge,
               style: context.type.caption
                   .copyWith(fontWeight: FontWeight.w800, color: _brand.ink)),
         ]),
@@ -454,6 +466,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
 
   Widget _content(SignDocument d) {
     final p = context.palette;
+    final l = context.l10n;
     final r = _req!;
     final status = r['status'];
     final order = d.order;
@@ -463,24 +476,28 @@ class _PublicSignPageState extends State<PublicSignPage> {
     final contract = d.contract;
     final orderDate = dayText(order['order_date']);
     final hash = (r['document_hash'] ?? '').toString();
+    final senderLabel =
+        '$sender${senderTitle.isEmpty ? '' : ' ($senderTitle)'}';
 
     final children = <Widget>[
       _brandBar(d.companyName, logo: (d.company['logo_url'] ?? '').toString()),
       const SizedBox(height: 18),
       Text(
         switch (status) {
-          'signed' => 'Belge imzalandı',
-          'declined' => 'Teklifi reddettiniz',
+          'signed' => l.signingPublicSigned,
+          'declined' => l.signingPublicDeclined,
           _ => contract == null
-              ? 'Teklif imzanızı bekliyor'
-              : 'Teklif ve sözleşme imzanızı bekliyor',
+              ? l.signingPublicAwaitingOffer
+              : l.signingPublicAwaitingOfferContract,
         },
         style: context.type.display.copyWith(letterSpacing: -.3),
       ),
       const SizedBox(height: 6),
       Text(
-        '$sender${senderTitle.isEmpty ? '' : ' ($senderTitle)'} · ${d.companyName}, $orderDate tarihli '
-        '${contract == null ? 'teklifi' : 'teklifi ve ekindeki sözleşmeyi (${contract.name})'} imzanıza sundu.',
+        contract == null
+            ? l.signingPublicIntro(senderLabel, d.companyName, orderDate)
+            : l.signingPublicIntroContract(
+                senderLabel, d.companyName, orderDate, contract.name),
         style: context.type.body.copyWith(color: p.ink2, height: 1.45),
       ),
       const SizedBox(height: 16),
@@ -490,14 +507,16 @@ class _PublicSignPageState extends State<PublicSignPage> {
         const SizedBox(height: 14)
       ],
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _cap('Teklif'),
+        _cap(l.signingPublicOffer),
         const SizedBox(height: 8),
         if ((order['code'] ?? '').toString().isNotEmpty)
-          _kv('Teklif no', '${order['code']}'),
-        _kv('Teklif tarihi', orderDate),
+          _kv(l.signingPublicOfferNo, '${order['code']}'),
+        _kv(l.signingPublicOfferDate, orderDate),
         if (cur != 'TRY' && (order['fx_rate_to_try'] as num? ?? 0) > 0)
-          _kv('Para birimi', '$cur · kur ${qty(order['fx_rate_to_try'])}'),
-        _kv('Tutar (KDV dahil)', money(order['grand_total'], currency: cur),
+          _kv(l.signingPublicCurrency,
+              l.signingPublicCurrencyValue(cur, qty(order['fx_rate_to_try']))),
+        _kv(l.signingPublicAmountInclVat,
+            money(order['grand_total'], currency: cur),
             strong: true),
       ])),
       const SizedBox(height: 12),
@@ -511,7 +530,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
       if (contract != null) ...[
         const SizedBox(height: 12),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _cap('Sözleşme'),
+          _cap(l.signingPublicContract),
           const SizedBox(height: 6),
           Text(contract.name,
               style: context.type.title.copyWith(color: _brand.ink)),
@@ -532,15 +551,18 @@ class _PublicSignPageState extends State<PublicSignPage> {
           onPressed: _busy ? null : _downloadPdf,
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
           label: Text(status == 'signed'
-              ? 'İmzalı PDF\'i indir'
-              : 'Belgeyi PDF olarak indir'),
+              ? l.signingPublicDownloadSigned
+              : l.signingPublicDownload),
         ),
       ),
       if (signatureOpen(r)) ...[const SizedBox(height: 18), _signForm(d)],
       const SizedBox(height: 22),
       Text(
-        '${hash.isEmpty ? '' : 'Belge parmak izi (SHA-256): ${hash.length > 16 ? '${hash.substring(0, 16)}…' : hash} · '}'
-        'Bu sayfadaki belge gönderildiği anki haliyle sabitlenmiştir.',
+        (hash.isEmpty
+                ? ''
+                : l.signingPublicHash(
+                    hash.length > 16 ? '${hash.substring(0, 16)}…' : hash)) +
+            l.signingPublicFrozen,
         style: context.type.micro
             .copyWith(fontWeight: FontWeight.w400, height: 1.4),
       ),
@@ -560,17 +582,20 @@ class _PublicSignPageState extends State<PublicSignPage> {
             _cap(role),
             const SizedBox(height: 6),
             Text(name, style: context.type.title),
-            for (final l in lines)
+            for (final line in lines)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Text(l,
+                child: Text(line,
                     style: context.type.label
                         .copyWith(fontWeight: FontWeight.w400, height: 1.35)),
               ),
           ],
         );
-    final seller = party('Satıcı', d.companyName, partyLines(d.company));
-    final buyer = party('Alıcı', (d.customer['name'] ?? '').toString(),
+    final seller = party(
+        context.l10n.signingPublicSeller, d.companyName, partyLines(d.company));
+    final buyer = party(
+        context.l10n.signingPublicBuyer,
+        (d.customer['name'] ?? '').toString(),
         partyLines(d.customer, contact: d.contact.isEmpty ? null : d.contact));
     return _card(LayoutBuilder(
       builder: (_, c) => c.maxWidth >= 520
@@ -589,14 +614,15 @@ class _PublicSignPageState extends State<PublicSignPage> {
 
   Widget _itemsCard(Map<String, dynamic> order, String cur) {
     final p = context.palette;
+    final l = context.l10n;
     final discount = offerDiscountTotal(order);
     final fx = (order['fx_rate_to_try'] as num?)?.toDouble() ?? 0;
     final lines = offerLines(order);
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: _cap('Teklif detayı')),
-        Text('Tutarlar KDV hariç',
+        Expanded(child: _cap(l.signingPublicOfferDetail)),
+        Text(l.signingPublicAmountsExclVat,
             style: context.type.micro.copyWith(fontWeight: FontWeight.w400)),
       ]),
       const SizedBox(height: 6),
@@ -608,17 +634,17 @@ class _PublicSignPageState extends State<PublicSignPage> {
       // subtotal iskonto dusulmus tutardir: iskonto varsa once brut, sonra iskonto.
       if (discount > 0) ...[
         _kv(
-            'Brüt toplam',
+            l.signingPublicGross,
             money(((order['subtotal'] as num?) ?? 0) + discount,
                 currency: cur)),
-        _kv('İskonto', '−${money(discount, currency: cur)}'),
+        _kv(l.signingPublicDiscount, '−${money(discount, currency: cur)}'),
       ],
-      _kv('Ara toplam', money(order['subtotal'], currency: cur)),
-      _kv('KDV', money(order['tax_total'], currency: cur)),
-      _kv('Genel toplam', money(order['grand_total'], currency: cur),
+      _kv(l.signingPublicSubtotal, money(order['subtotal'], currency: cur)),
+      _kv(l.signingPublicVat, money(order['tax_total'], currency: cur)),
+      _kv(l.signingPublicGrandTotal, money(order['grand_total'], currency: cur),
           strong: true),
       if (cur != 'TRY' && fx > 0)
-        _kv('TRY karşılığı',
+        _kv(l.signingPublicTryEquivalent,
             money(((order['grand_total'] as num?) ?? 0) * fx, currency: 'TRY')),
     ]));
   }
@@ -672,7 +698,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     final rows = paymentRows(order);
     return _card(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _cap('Ödeme planı'),
+      _cap(context.l10n.signingPublicPaymentPlan),
       const SizedBox(height: 6),
       for (var i = 0; i < rows.length; i++)
         Container(
@@ -699,7 +725,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
                     Text(rows[i].label,
                         style: context.type.bodySm.copyWith(
                             fontWeight: FontWeight.w700, color: p.onSurface)),
-                    Text('Vade: ${rows[i].due}', style: context.type.caption),
+                    Text(context.l10n.signingPublicDue(rows[i].due),
+                        style: context.type.caption),
                   ]),
             ),
             Text(rows[i].amount,
@@ -708,7 +735,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
           ]),
         ),
       Divider(height: 14, color: p.line),
-      _kv('Toplam', money(order['grand_total'], currency: cur), strong: true),
+      _kv(context.l10n.signingPublicTotal,
+          money(order['grand_total'], currency: cur),
+          strong: true),
     ]));
   }
 
@@ -734,7 +763,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
       ],
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _cap('Firma adına imzalandı'),
+          _cap(context.l10n.signingPublicSignedForCompany),
           const SizedBox(height: 4),
           Text((_req!['sender_name'] ?? '').toString(),
               style: context.type.button),
@@ -757,11 +786,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Teşekkürler, teklif onaylandı',
+            Text(context.l10n.signingPublicThanks,
                 style: context.type.title.copyWith(color: _brand.ink)),
             const SizedBox(height: 2),
             Text(
-                '${_req!['signer_name'] ?? ''} · ${trDateTime(_req!['signed_at'])}. İmzalı belge e-postanıza da gönderildi.',
+                context.l10n.signingPublicSignedInfo(
+                    '${_req!['signer_name'] ?? ''}',
+                    trDateTime(_req!['signed_at'])),
                 style: context.type.label
                     .copyWith(fontWeight: FontWeight.w400, height: 1.35)),
           ]),
@@ -785,8 +816,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     return _card(
       color: p.dangerBg,
       border: p.danger.withValues(alpha: .3),
-      Text(
-          'Teklifi reddettiniz; firmaya bilgi verildi. Fikriniz değişirse firmadan yeni bağlantı isteyebilirsiniz.',
+      Text(context.l10n.signingPublicDeclinedInfo,
           style: context.type.bodySm.copyWith(color: p.onSurface, height: 1.4)),
     );
   }
@@ -840,19 +870,20 @@ class _PublicSignPageState extends State<PublicSignPage> {
 
   Widget _signForm(SignDocument d) {
     final p = context.palette;
+    final l = context.l10n;
     return _card(
       border: _brand.accent.withValues(alpha: .45),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('İmzanız', style: context.type.subtitle),
+        Text(l.signingPublicYourSignature, style: context.type.subtitle),
         const SizedBox(height: 4),
-        Text(
-            'Belgeyi okuduktan sonra bilgilerinizi girin ve aşağıdaki alana parmağınızla imzalayın.',
+        Text(l.signingPublicSignHint,
             style: context.type.label
                 .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         const SizedBox(height: 14),
         TextField(
             controller: _name,
-            decoration: _dec('Ad Soyad *').copyWith(errorText: _nameError),
+            decoration:
+                _dec(l.signingPublicName).copyWith(errorText: _nameError),
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.name],
             onChanged: (_) {
@@ -863,7 +894,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
         TextField(
             controller: _title,
             textInputAction: TextInputAction.done,
-            decoration: _dec('Unvan (isteğe bağlı)')),
+            decoration: _dec(l.signingPublicTitle)),
         const SizedBox(height: 14),
         SignaturePad(controller: _pad),
         Align(
@@ -871,27 +902,27 @@ class _PublicSignPageState extends State<PublicSignPage> {
           child: TextButton.icon(
             onPressed: _pad.clear,
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('Temizle'),
+            label: Text(l.signingPublicClear),
           ),
         ),
         _check(
             _acceptTerms,
             (v) => setState(() => _acceptTerms = v),
             d.contract == null
-                ? 'Teklifi okudum, şartlarını kabul ediyorum.'
-                : 'Teklifi ve sözleşme metnini okudum, şartlarını kabul ediyorum.'),
+                ? l.signingPublicAcceptOffer
+                : l.signingPublicAcceptOfferContract),
         // Aydinlatma (KVKK m.10) bir rıza degil bilgilendirmedir: veriler
         // sozlesme ve hakkin korunmasi hukuki sebebiyle islenir. Kutu yalniz
         // metnin okundugunu kayda gecirir; gosterilen metin imzaya dondurulur.
         _check(_acceptKvkk, (v) => setState(() => _acceptKvkk = v),
-            'Kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okudum.',
+            l.signingPublicAcceptNotice,
             trailing: Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => showPrivacyNoticeSheet(
                     context, () => _repo.publicNotice(widget.token)),
                 icon: const Icon(Icons.privacy_tip_outlined, size: 16),
-                label: const Text('Aydınlatma metnini oku'),
+                label: Text(l.signingPublicReadNotice),
               ),
             )),
         const SizedBox(height: 14),
@@ -907,12 +938,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.draw_outlined),
-          label: const Text('İmzala ve onayla'),
+          label: Text(l.signingPublicSignButton),
         ),
         const SizedBox(height: 6),
         TextButton(
           onPressed: _busy ? null : _decline,
-          child: Text('Teklifi reddet', style: TextStyle(color: p.danger)),
+          child: Text(l.signingPublicDeclineTitle,
+              style: TextStyle(color: p.danger)),
         ),
       ]),
     );

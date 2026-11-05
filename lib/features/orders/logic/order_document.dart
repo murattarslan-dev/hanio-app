@@ -2,9 +2,25 @@ import 'dart:typed_data';
 
 import '../../documents/documents_module.dart';
 import '../data/order_repository.dart';
-import '../presentation/orders_list_page.dart'
-    show orderStatusLabels, paymentLabels, deliveryLabels;
 
+// PDF (musteri belgesi) etiketleri: belge icerigi ayri turda yerellesir;
+// ekrandaki etiketler presentation/order_labels.dart (ARB).
+const _orderStatusLabels = {
+  'draft': 'Taslak',
+  'confirmed': 'Onaylandı',
+  'delivered': 'Teslim',
+  'cancelled': 'İptal'
+};
+const _paymentLabels = {
+  'unpaid': 'Ödenmedi',
+  'partial': 'Kısmi',
+  'paid': 'Ödendi'
+};
+const _deliveryLabels = {
+  'pending': 'Bekliyor',
+  'partial': 'Kısmi',
+  'delivered': 'Teslim'
+};
 const _instLabels = {
   'pending': 'Bekliyor',
   'partial': 'Kısmi',
@@ -96,9 +112,9 @@ class OrderDocument {
           order: order,
           preparedBy: preparedBy,
           partnerContact: partnerContactName,
-          orderStatusLabels: orderStatusLabels,
-          paymentStatusLabels: paymentLabels,
-          deliveryStatusLabels: deliveryLabels,
+          orderStatusLabels: _orderStatusLabels,
+          paymentStatusLabels: _paymentLabels,
+          deliveryStatusLabels: _deliveryLabels,
           installmentStatusLabels: _instLabels,
         ),
       );

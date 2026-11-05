@@ -3,8 +3,11 @@ import 'package:printing/printing.dart' show PdfPreview;
 
 import '../../../core/network/api_error.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
+import '../../documents/documents_module.dart' show DocKind;
 import '../data/order_repository.dart';
 import '../logic/order_document.dart';
+import 'order_labels.dart';
 import 'widgets/share_document_sheet.dart';
 
 /// Siparis satis/alis ozetini uygulama icinde PDF olarak gosterir;
@@ -50,6 +53,7 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final doc = _doc;
     Widget body;
     if (_error != null) {
@@ -73,7 +77,7 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
         onError: (_, e) => Padding(
             padding: const EdgeInsets.all(24),
             child: HanioError(
-                message: 'Belge oluşturulamadı. Bağlantını kontrol et.',
+                message: l.ordersSummaryPdfError,
                 onRetry: () => setState(() => _attempt++))),
       );
     }
@@ -81,17 +85,19 @@ class _OrderSummaryPageState extends State<OrderSummaryPage> {
     final isPurchase = (widget.order['direction'] ?? '') == 'purchase';
     return Scaffold(
       appBar: AppBar(
-        title: Text(doc?.kind.screenTitle ??
-            (isDraft ? 'Teklif' : (isPurchase ? 'Alış Özeti' : 'Satış Özeti'))),
+        title: Text(docKindTitle(
+            l,
+            doc?.kind ??
+                DocKind.fromOrder(isDraft: isDraft, isPurchase: isPurchase))),
         leading: IconButton(
-          tooltip: 'Geri',
+          tooltip: l.ordersSummaryBack,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         actions: [
           if (doc != null)
             IconButton(
-              tooltip: 'E-posta / WhatsApp ile gönder',
+              tooltip: l.ordersSendTooltip,
               icon: const Icon(Icons.send_outlined),
               onPressed: () => showShareDocumentSheet(context, document: doc),
             ),

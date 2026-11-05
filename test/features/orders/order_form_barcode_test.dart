@@ -14,6 +14,8 @@ import 'package:hanio_app/core/widgets/barcode_scanner.dart';
 import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/l10n_app.dart';
+
 import 'mock_order_repository.dart';
 
 /// Fotograftaki implant kutusunun DataMatrix kodu: kameranin dondurdugu ham
@@ -81,8 +83,12 @@ Future<void> _pumpForm(WidgetTester tester, MockOrderRepository repo) async {
   final router = GoRouter(initialLocation: '/form', routes: [
     GoRoute(path: '/form', builder: (_, __) => OrderFormPage(repository: repo)),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
 
+import '../../support/l10n_app.dart';
+
 import 'mock_order_repository.dart';
 
 /// Genel toplam: (100*10 + 250*4) * 1.2 = 2400.
@@ -56,8 +58,12 @@ Future<void> _pump(WidgetTester tester, MockOrderRepository repo) async {
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -103,7 +109,7 @@ void main() {
 
     await _tap(tester, find.text('03.10.2026').first);
     await tester.tap(find.text('20'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text(_okLabel(tester)));
     await tester.pumpAndSettle();
     expect(find.text('20.10.2026'), findsWidgets);
 
@@ -122,7 +128,7 @@ void main() {
 
     await _tap(tester, find.text('03.11.2026').first);
     await tester.tap(find.text('15'));
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text(_okLabel(tester)));
     await tester.pumpAndSettle();
 
     expect(find.text('15.11.2026'), findsWidgets);
@@ -222,3 +228,8 @@ void main() {
     expect(_sentPlan(repo).map((e) => e['amount']), [1200.0, 1200.0]);
   });
 }
+
+/// Tarih secicinin onay dugmesi (Turkce yerelde "Tamam").
+String _okLabel(WidgetTester tester) =>
+    MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog)))
+        .okButtonLabel;

@@ -11,6 +11,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../../core/widgets/expired_lot_confirm.dart';
+import '../../../l10n/l10n.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
 import '../../payments/payments_module.dart';
@@ -21,17 +22,9 @@ import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
 import 'order_summary_page.dart';
 import '../logic/order_payability.dart';
-import 'orders_list_page.dart'
-    show orderStatusLabels, paymentLabels, deliveryLabels;
+import 'order_labels.dart';
 import 'widgets/deliver_dialog.dart';
 import 'widgets/share_document_sheet.dart';
-
-const _instLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi',
-  'paid': 'Ödendi',
-  'overdue': 'Gecikmiş'
-};
 
 class OrderDetailPage extends StatelessWidget {
   const OrderDetailPage({super.key, required this.id});
@@ -102,63 +95,75 @@ class _DetailViewState extends State<_DetailView> {
       BuildContext context, Map<String, dynamic> order, String s) async {
     if (_busy) return;
     final cubit = context.read<OrderDetailCubit>();
+    final l = context.l10n;
     final ok = await _confirmStatus(context, order, s);
     if (!ok || !context.mounted) return;
     final err = await _withBusy(() => cubit.setStatus(s));
     if (!context.mounted) return;
-    _snack(err ?? 'Durum güncellendi: ${orderStatusLabels[s] ?? s}');
+    _snack(err ?? l.ordersDetailStatusUpdated(orderStatusLabel(l, s)));
   }
 
   Future<bool> _confirmStatus(
       BuildContext context, Map<String, dynamic> o, String to) {
     final p = context.palette;
+    final l = context.l10n;
     final from = (o['status'] ?? '').toString();
     final purchase = (o['direction'] ?? '') == 'purchase';
     final total =
         money(o['grand_total'], currency: (o['currency'] ?? '').toString());
-    final party = purchase ? 'tedarikçi' : 'müşteri';
     final (String title, List<String> lines, String action, bool danger) =
         switch (to) {
       'confirmed' => (
           from == 'draft'
-              ? 'Teklif onaylansın mı?'
-              : 'Sipariş yeniden onaylansın mı?',
+              ? l.ordersDetailConfirmDraftTitle
+              : l.ordersDetailReconfirmTitle,
           [
-            'Tutar ($total) $party cari hesabına ${purchase ? 'alacak' : 'borç'} olarak yazılır.',
-            'Ödeme planı takibe girer; ${purchase ? 'ödeme yapılabilir' : 'tahsilat alınabilir'}.',
-            'Onaylanan sipariş artık düzenlenemez ve taslağa döndürülemez.',
+            purchase
+                ? l.ordersDetailConfirmLedgerPurchase(total)
+                : l.ordersDetailConfirmLedgerSale(total),
+            purchase
+                ? l.ordersDetailConfirmPlanPurchase
+                : l.ordersDetailConfirmPlanSale,
+            l.ordersDetailConfirmLocked,
           ],
-          'Onayla',
+          l.ordersDetailConfirmAction,
           false,
         ),
       'delivered' => (
-          'Teslim edildi olarak işaretlensin mi?',
+          l.ordersDetailDeliveredTitle,
           [
-            'Siparişin durumu "Teslim" olur.',
-            'Stok hareketi yapılmaz; ürün çıkışı için "Teslim et" kullanın.',
+            l.ordersDetailDeliveredLine1,
+            l.ordersDetailDeliveredLine2,
           ],
-          'Teslim olarak işaretle',
+          l.ordersDetailDeliveredAction,
           false,
         ),
       'cancelled' => (
           from == 'draft'
-              ? 'Teklif iptal edilsin mi?'
-              : 'Sipariş iptal edilsin mi?',
+              ? l.ordersDetailCancelDraftTitle
+              : l.ordersDetailCancelOrderTitle,
           [
             if (from == 'draft')
-              'Teklif iptal edilir; cari hesap etkilenmez.'
+              l.ordersDetailCancelDraftLine
             else ...[
-              'Cari hesaba yazılan tutar ($total) geri alınır.',
-              'Siparişe dağıtılmış tahsilatlar $party avansına döner.',
-              'Yapılmış teslimatlar ve stok hareketleri geri alınmaz.',
+              l.ordersDetailCancelLedgerLine(total),
+              purchase
+                  ? l.ordersDetailCancelAdvancePurchase
+                  : l.ordersDetailCancelAdvanceSale,
+              l.ordersDetailCancelDeliveries,
             ],
-            if (!purchase) 'Teklif için harcanan hak iade edilir.',
-            'İptal kesindir; sipariş yeniden açılamaz.',
+            if (!purchase) l.ordersDetailCancelCredit,
+            l.ordersDetailCancelFinal,
           ],
-          'İptal et',
+          l.ordersDetailCancelAction,
           true,
         ),
-      _ => ('Durum değiştirilsin mi?', <String>[], 'Değiştir', false),
+      _ => (
+          l.ordersDetailChangeStatusTitle,
+          <String>[],
+          l.ordersDetailChangeStatusAction,
+          false
+        ),
     };
     return confirmAction(
       context,
@@ -170,7 +175,7 @@ class _DetailViewState extends State<_DetailView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final l in lines)
+              for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
@@ -182,7 +187,7 @@ class _DetailViewState extends State<_DetailView> {
                               size: 6, color: danger ? p.danger : p.primary),
                         ),
                         Expanded(
-                            child: Text(l,
+                            child: Text(line,
                                 style:
                                     context.type.bodySm.copyWith(height: 1.4))),
                       ]),
@@ -195,6 +200,7 @@ class _DetailViewState extends State<_DetailView> {
   Future<void> _deliver(
       BuildContext context, Map<String, dynamic> order) async {
     if (_busy) return;
+    final l = context.l10n;
     final cubit = context.read<OrderDetailCubit>();
     final repo = OrderRepository();
     final items = [
@@ -246,7 +252,7 @@ class _DetailViewState extends State<_DetailView> {
     }
     if (!context.mounted) return;
     if (loadErr != null) {
-      return _snack('Teslimat bilgileri alınamadı: $loadErr');
+      return _snack(l.ordersDetailDeliveryLoadError(loadErr));
     }
     final result = await showDialog<DeliverResult>(
       context: context,
@@ -280,15 +286,14 @@ class _DetailViewState extends State<_DetailView> {
     }
     if (!context.mounted) return;
     _snack(err ??
-        (purchase
-            ? 'Teslim alındı, stok girişi yapıldı'
-            : 'Teslim edildi, stok çıkışı yapıldı'));
+        (purchase ? l.ordersDetailReceivedDone : l.ordersDetailDeliveredDone));
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<OrderDetailCubit, OrderDetailState>(
       builder: (context, state) {
+        final l = context.l10n;
         final loaded = state.status == OrderDetailStatus.loaded;
         final purchase =
             loaded && (state.order['direction'] ?? '') == 'purchase';
@@ -296,25 +301,26 @@ class _DetailViewState extends State<_DetailView> {
             ? [
                 if (_editable(state.order))
                   IconButton(
-                    tooltip: 'Teklifi düzenle',
+                    tooltip: l.ordersDetailEditTooltip,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: _busy ? null : () => context.goEditOrder(id),
                   ),
                 IconButton(
-                  tooltip: 'E-posta / WhatsApp ile gönder',
+                  tooltip: l.ordersSendTooltip,
                   icon: const Icon(Icons.send_outlined),
                   onPressed: () => showShareOrderSheet(context, state.order),
                 ),
                 IconButton(
-                  tooltip: 'Özet PDF',
+                  tooltip: l.ordersDetailPdfTooltip,
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   onPressed: () => _openSummary(context, state.order),
                 ),
               ]
             : <Widget>[];
         final c = (state.order['code'] ?? '').toString();
-        final title =
-            c.isNotEmpty ? c : (purchase ? 'Alış siparişi' : 'Sipariş');
+        final title = c.isNotEmpty
+            ? c
+            : (purchase ? l.ordersPurchaseOrderTitle : l.ordersFallbackTitle);
         final wide = isWide(context);
         final body = switch (state.status) {
           OrderDetailStatus.loading =>
@@ -361,7 +367,7 @@ class _DetailViewState extends State<_DetailView> {
               border: Border(bottom: BorderSide(color: p.line))),
           child: Row(children: [
             IconButton(
-                tooltip: 'Siparişlere dön',
+                tooltip: context.l10n.ordersDetailBackToList,
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => context.goOrders()),
             const SizedBox(width: 6),
@@ -402,6 +408,7 @@ class _DetailViewState extends State<_DetailView> {
   // ------------------------------------------------------------------
   Widget _contentMobile(BuildContext context, OrderDetailState state) {
     final p = context.palette;
+    final l = context.l10n;
     final o = state.order;
     final cur = (o['currency'] ?? '').toString();
     final fx = (o['fx_rate_to_try'] is num)
@@ -416,7 +423,7 @@ class _DetailViewState extends State<_DetailView> {
     final grand =
         (o['grand_total'] is num) ? (o['grand_total'] as num).toDouble() : 0.0;
     final name = state.customerName.isEmpty
-        ? (purchase ? 'Alış' : 'Satış')
+        ? (purchase ? l.ordersDirectionPurchase : l.ordersDirectionSale)
         : state.customerName;
     final code = (o['code'] ?? '').toString();
 
@@ -464,17 +471,17 @@ class _DetailViewState extends State<_DetailView> {
               ]),
         ),
         const SizedBox(width: 10),
-        _statusChip(p, orderStatusLabels[st] ?? st, st),
+        _statusChip(p, orderStatusLabel(l, st), st),
       ]),
     ));
     children.add(const SizedBox(height: 12));
 
     // Etiket satırı (alış/satış · ödeme · teslim)
     children.add(Wrap(spacing: 6, runSpacing: 6, children: [
-      _chip(p, purchase ? 'Alış' : 'Satış',
+      _chip(p, purchase ? l.ordersDirectionPurchase : l.ordersDirectionSale,
           bg: p.primaryTint, fg: p.primaryInk),
-      if (orderOwesPayment(st)) _paymentChip(p, paymentLabels[ps] ?? ps, ps),
-      _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}',
+      if (orderOwesPayment(st)) _paymentChip(p, orderPaymentLabel(l, ps), ps),
+      _chip(p, l.ordersDeliveryChip(orderDeliveryLabel(l, ds)),
           bg: p.surfaceAlt, fg: p.ink2),
     ]));
     children.add(const SizedBox(height: 12));
@@ -487,20 +494,20 @@ class _DetailViewState extends State<_DetailView> {
         if (!orderOwesPayment(st)) ...[
           _kpi(
               p,
-              st == 'draft' ? 'Teklif tutarı' : 'Tutar',
+              st == 'draft' ? l.ordersOfferAmount : l.ordersAmount,
               money(o['grand_total'], currency: cur),
               st == 'draft' ? p.onSurface : p.ink3),
           const SizedBox(width: 8),
-          _kpi(p, 'Ödeme', _noPaymentKpi(st), p.ink3),
+          _kpi(p, l.ordersPayment, _noPaymentKpi(st), p.ink3),
         ] else ...[
-          _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur),
+          _kpi(p, l.ordersGrandTotal, money(o['grand_total'], currency: cur),
               p.onSurface),
           const SizedBox(width: 8),
-          _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur),
+          _kpi(p, l.ordersPaid, money(o['paid_amount'], currency: cur),
               p.primaryInk),
           const SizedBox(width: 8),
-          _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur),
-              p.accentInk),
+          _kpi(p, l.ordersRemaining,
+              money(o['remaining_amount'], currency: cur), p.accentInk),
         ],
       ]),
     ));
@@ -517,8 +524,8 @@ class _DetailViewState extends State<_DetailView> {
         child: FilledButton.icon(
           onPressed: () => _approve(context, o),
           icon: const Icon(Icons.done_all, size: 18),
-          label: const Text('Alışverişi Onayla',
-              style: TextStyle(fontWeight: FontWeight.w800)),
+          label: Text(l.ordersDetailApprove,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
       children.add(const SizedBox(height: 8));
@@ -526,7 +533,8 @@ class _DetailViewState extends State<_DetailView> {
         children.add(_signatureCard(context, o));
         children.add(const SizedBox(height: 8));
       }
-      children.add(_cancelButton(context, o, label: 'İptal et'));
+      children
+          .add(_cancelButton(context, o, label: l.ordersDetailCancelAction));
       children.add(const SizedBox(height: 10));
       children.add(Container(
         decoration: BoxDecoration(
@@ -541,8 +549,8 @@ class _DetailViewState extends State<_DetailView> {
           Expanded(
               child: Text(
                   purchase
-                      ? 'Taslak — ödeme ve teslimat için önce onaylayın.'
-                      : 'Taslak teklif — müşteri imzaladığında onaylanır; ödeme ve teslimat ondan sonra başlar.',
+                      ? l.ordersDetailDraftInfoPurchase
+                      : l.ordersDetailDraftInfoSale,
                   style: context.type.label
                       .copyWith(fontWeight: FontWeight.w400, height: 1.35))),
         ]),
@@ -554,7 +562,7 @@ class _DetailViewState extends State<_DetailView> {
     // dugmeleri; "Teslim" tum kalemler teslim edilince kendiliginden).
 
     // Ürün Teslimatı
-    children.add(_sectionTitle(p, 'Ürün Teslimatı'));
+    children.add(_sectionTitle(p, l.ordersDetailDeliverySection));
     children.add(const SizedBox(height: 8));
     children.add(_softCard(
       p,
@@ -562,11 +570,11 @@ class _DetailViewState extends State<_DetailView> {
         ..._groupedLines(p, o, cur,
             (it, last) => _deliveryLine(context, p, it, cur, last: last)),
         const SizedBox(height: 12),
-        _totRow(p, 'Ara toplam', o['subtotal'], cur),
-        _totRow(p, 'KDV', o['tax_total'], cur),
-        _totRow(p, 'Genel toplam', o['grand_total'], cur, bold: true),
+        _totRow(p, l.ordersSubtotal, o['subtotal'], cur),
+        _totRow(p, l.ordersVat, o['tax_total'], cur),
+        _totRow(p, l.ordersGrandTotal, o['grand_total'], cur, bold: true),
         if (cur != 'TRY' && fx > 0)
-          _totRow(p, 'TRY karşılığı (kur ${qty(fx)})', grand * fx, 'TRY',
+          _totRow(p, l.ordersTryEquivalent(qty(fx)), grand * fx, 'TRY',
               muted: true),
         const SizedBox(height: 4),
       ]),
@@ -586,7 +594,10 @@ class _DetailViewState extends State<_DetailView> {
           icon: Icon(
               purchase ? Icons.call_received : Icons.local_shipping_outlined,
               size: 18),
-          label: Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)',
+          label: Text(
+              purchase
+                  ? l.ordersDetailReceiveButton
+                  : l.ordersDetailDeliverButton,
               style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
@@ -603,7 +614,10 @@ class _DetailViewState extends State<_DetailView> {
               orderId: '${o['id']}',
               direction: purchase ? 'purchase' : 'sale'),
           icon: const Icon(Icons.assignment_return_outlined, size: 18),
-          label: Text(purchase ? 'Tedarikçiye iade et' : 'İade al',
+          label: Text(
+              purchase
+                  ? l.ordersDetailReturnToSupplier
+                  : l.ordersDetailTakeReturn,
               style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
@@ -618,7 +632,8 @@ class _DetailViewState extends State<_DetailView> {
       }
       if (!orderHasReturns(o)) {
         children.add(const SizedBox(height: 8));
-        children.add(_cancelButton(context, o, label: 'Siparişi iptal et'));
+        children
+            .add(_cancelButton(context, o, label: l.ordersDetailCancelOrder));
       }
     }
 
@@ -628,9 +643,9 @@ class _DetailViewState extends State<_DetailView> {
       children.add(_sectionTitle(
           p,
           switch (st) {
-            'draft' => 'Ödeme Planı · taslak, borç oluşmaz',
-            'cancelled' => 'Ödeme Planı · iptal, borç yok',
-            _ => 'Ödeme Planı'
+            'draft' => l.ordersDetailPlanDraft,
+            'cancelled' => l.ordersDetailPlanCancelled,
+            _ => l.ordersDetailPlan
           }));
       children.add(const SizedBox(height: 8));
       children.add(_softCard(
@@ -652,7 +667,7 @@ class _DetailViewState extends State<_DetailView> {
     final notes = (o['notes'] ?? '').toString();
     if (notes.isNotEmpty) {
       children.add(const SizedBox(height: 14));
-      children.add(_sectionTitle(p, 'Not'));
+      children.add(_sectionTitle(p, l.ordersDetailNote));
       children.add(const SizedBox(height: 8));
       children.add(_softCard(
         p,
@@ -689,6 +704,7 @@ class _DetailViewState extends State<_DetailView> {
     final dq = (it['delivered_quantity'] is num)
         ? (it['delivered_quantity'] as num).toDouble()
         : 0.0;
+    final l = context.l10n;
     final ratio = q > 0 ? (dq / q).clamp(0.0, 1.0) : 0.0;
     final full = q > 0 && dq >= q;
     return Container(
@@ -707,19 +723,24 @@ class _DetailViewState extends State<_DetailView> {
                   const SizedBox(width: 6)
                 ],
                 Flexible(
-                  child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
+                  child: Text(
+                      (it['name_snapshot'] ?? l.ordersProductFallback)
+                          .toString(),
                       style: context.type.body
                           .copyWith(fontWeight: FontWeight.w800)),
                 ),
               ]),
               const SizedBox(height: 2),
               Text(
-                  '${qty(it['delivered_quantity'] ?? 0)} / ${qty(it['quantity'])} teslim  ·  ${money(it['line_total'], currency: cur)}',
+                  l.ordersDetailLineDelivered(
+                      qty(it['delivered_quantity'] ?? 0),
+                      qty(it['quantity']),
+                      money(it['line_total'], currency: cur)),
                   style: context.type.caption),
             ]),
           ),
           if (full)
-            _iconChip(p, Icons.check, 'Tamam',
+            _iconChip(p, Icons.check, l.ordersDetailLineDone,
                 bg: p.primaryTint, fg: p.primaryInk),
         ]),
         const SizedBox(height: 9),
@@ -801,43 +822,52 @@ class _DetailViewState extends State<_DetailView> {
         ]),
       );
 
-  Widget _wideItemRow(AppPalette p, Map<String, dynamic> it, String cur) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Row(children: [
-                  if (_isCategory(it)) ...[
-                    const CategoryBadge(),
-                    const SizedBox(width: 6)
-                  ],
-                  Flexible(
-                    child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700, color: p.onSurface)),
-                  ),
-                ]),
-                Text(
-                  '${qty(it['quantity'])} x ${money(it['unit_price'], currency: cur)}'
-                  '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'], currency: cur)}' : ''}'
-                  '${(it['discount'] ?? 0) != 0 && it['discount_qty'] != null ? ' (${qty(it['discount_qty'])} adet)' : ''}'
-                  '${(it['tax_rate'] ?? 0) != 0 ? '  ·  KDV %${qty(it['tax_rate'])}' : ''}',
-                  style: context.type.caption,
-                ),
-                if ((it['delivered_quantity'] ?? 0) != 0)
-                  Text(
-                      'Teslim: ${qty(it['delivered_quantity'])} / ${qty(it['quantity'])}',
-                      style:
-                          context.type.caption.copyWith(color: p.primaryInk)),
-              ])),
-          Text(money(it['line_total'], currency: cur),
-              style:
-                  TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-        ]),
-      );
+  Widget _wideItemRow(AppPalette p, Map<String, dynamic> it, String cur) {
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            if (_isCategory(it)) ...[
+              const CategoryBadge(),
+              const SizedBox(width: 6)
+            ],
+            Flexible(
+              child: Text(
+                  (it['name_snapshot'] ?? l.ordersProductFallback).toString(),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: p.onSurface)),
+            ),
+          ]),
+          Text(
+            l.ordersDetailItemQty(qty(it['quantity']),
+                    money(it['unit_price'], currency: cur)) +
+                ((it['discount'] ?? 0) != 0
+                    ? l.ordersDetailItemDiscount(
+                        money(it['discount'], currency: cur))
+                    : '') +
+                ((it['discount'] ?? 0) != 0 && it['discount_qty'] != null
+                    ? l.ordersDetailItemDiscountQty(qty(it['discount_qty']))
+                    : '') +
+                ((it['tax_rate'] ?? 0) != 0
+                    ? l.ordersDetailItemVat(qty(it['tax_rate']))
+                    : ''),
+            style: context.type.caption,
+          ),
+          if ((it['delivered_quantity'] ?? 0) != 0)
+            Text(
+                l.ordersDetailItemDelivered(
+                    qty(it['delivered_quantity']), qty(it['quantity'])),
+                style: context.type.caption.copyWith(color: p.primaryInk)),
+        ])),
+        Text(money(it['line_total'], currency: cur),
+            style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
+      ]),
+    );
+  }
 
   /// [draft]: taslak teklifin plani — borc degildir, "Taslak" olarak gosterilir.
   double _returned(Map<String, dynamic> o) =>
@@ -850,21 +880,27 @@ class _DetailViewState extends State<_DetailView> {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-              'İade ile borçtan düşülen: ${money(_returned(o), currency: cur)}',
+              context.l10n
+                  .ordersDetailReturnedNote(money(_returned(o), currency: cur)),
               style: context.type.label),
         ),
       ]);
 
   /// Borc dogurmayan sipariste KPI'daki odeme notu.
-  String _noPaymentKpi(String st) =>
-      st == 'draft' ? 'Onaylanınca başlar' : 'İptal edildi, borç yok';
+  String _noPaymentKpi(String st) => st == 'draft'
+      ? context.l10n.ordersDetailNoPaymentDraft
+      : context.l10n.ordersDetailNoPaymentCancelled;
 
   /// Borc dogurmayan sipariste taksit satirinin etiketi (null = gercek taksit durumu).
-  String? _instInactiveLabel(String st) =>
-      switch (st) { 'draft' => 'Taslak', 'cancelled' => 'İptal', _ => null };
+  String? _instInactiveLabel(String st) => switch (st) {
+        'draft' => context.l10n.ordersStatusDraft,
+        'cancelled' => context.l10n.ordersStatusCancelled,
+        _ => null
+      };
 
   Widget _instLine(AppPalette p, Map<String, dynamic> t, String cur,
       {required bool last, String? inactive}) {
+    final l = context.l10n;
     final status = (t['status'] ?? '').toString();
     final paid = status == 'paid';
     return Container(
@@ -889,17 +925,18 @@ class _DetailViewState extends State<_DetailView> {
             Text(money(t['amount'], currency: cur),
                 style: context.type.bodySm
                     .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
-            Text('Vade: ${dayText(t['due_date'])}',
+            Text(l.ordersDetailDue(dayText(t['due_date'])),
                 style: context.type.caption),
           ]),
         ),
         if (inactive != null)
           _chip(p, inactive, bg: p.surfaceAlt, fg: p.ink3)
         else if (paid)
-          _iconChip(p, Icons.check_circle_outline, 'Ödendi',
+          _iconChip(p, Icons.check_circle_outline, l.ordersInstPaid,
               bg: p.primaryTint, fg: p.primaryInk)
         else
-          _chip(p, _instLabels[status] ?? status, bg: p.surfaceAlt, fg: p.ink2),
+          _chip(p, installmentStatusLabel(l, status),
+              bg: p.surfaceAlt, fg: p.ink2),
       ]),
     );
   }
@@ -909,6 +946,7 @@ class _DetailViewState extends State<_DetailView> {
   // ------------------------------------------------------------------
   Widget _contentWide(BuildContext context, OrderDetailState state) {
     final p = context.palette;
+    final l = context.l10n;
     final o = state.order;
     final cur = (o['currency'] ?? '').toString();
     final fx = (o['fx_rate_to_try'] is num)
@@ -940,7 +978,7 @@ class _DetailViewState extends State<_DetailView> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
             state.customerName.isEmpty
-                ? (purchase ? 'Alış' : 'Satış')
+                ? (purchase ? l.ordersDirectionPurchase : l.ordersDirectionSale)
                 : state.customerName,
             style: Theme.of(context)
                 .textTheme
@@ -951,12 +989,12 @@ class _DetailViewState extends State<_DetailView> {
         if (state.contact != null) _contactLine(p, state.contact!),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 4, children: [
-          _chip(p, purchase ? 'Alış' : 'Satış',
+          _chip(p, purchase ? l.ordersDirectionPurchase : l.ordersDirectionSale,
               bg: p.primaryTint, fg: p.primaryInk),
-          _statusChip(p, orderStatusLabels[st] ?? st, st),
+          _statusChip(p, orderStatusLabel(l, st), st),
           if (orderOwesPayment(st))
-            _paymentChip(p, paymentLabels[ps] ?? ps, ps),
-          _chip(p, 'Teslim: ${deliveryLabels[ds] ?? ds}',
+            _paymentChip(p, orderPaymentLabel(l, ps), ps),
+          _chip(p, l.ordersDeliveryChip(orderDeliveryLabel(l, ds)),
               bg: p.surfaceAlt, fg: p.ink2),
         ]),
       ])),
@@ -966,32 +1004,33 @@ class _DetailViewState extends State<_DetailView> {
       if (!orderOwesPayment(st)) ...[
         _kpi(
             p,
-            st == 'draft' ? 'Teklif tutarı' : 'Tutar',
+            st == 'draft' ? l.ordersOfferAmount : l.ordersAmount,
             money(o['grand_total'], currency: cur),
             st == 'draft' ? p.onSurface : p.ink3),
         const SizedBox(width: 10),
-        _kpi(p, 'Ödeme', _noPaymentKpi(st), p.ink3),
+        _kpi(p, l.ordersPayment, _noPaymentKpi(st), p.ink3),
       ] else ...[
-        _kpi(p, 'Genel toplam', money(o['grand_total'], currency: cur),
+        _kpi(p, l.ordersGrandTotal, money(o['grand_total'], currency: cur),
             p.onSurface),
         const SizedBox(width: 10),
-        _kpi(p, 'Ödenen', money(o['paid_amount'], currency: cur), p.primaryInk),
+        _kpi(p, l.ordersPaid, money(o['paid_amount'], currency: cur),
+            p.primaryInk),
         const SizedBox(width: 10),
-        _kpi(p, 'Kalan', money(o['remaining_amount'], currency: cur),
+        _kpi(p, l.ordersRemaining, money(o['remaining_amount'], currency: cur),
             p.accentInk),
       ],
     ]);
 
     final itemsCard = _card(p,
-        title: 'Ürünler (${items.length})',
+        title: l.ordersDetailItemsTitle(items.length),
         child: Column(children: [
           ..._groupedLines(p, o, cur, (it, _) => _wideItemRow(p, it, cur)),
           Divider(height: 20, color: p.line),
-          _totRow(p, 'Ara toplam', o['subtotal'], cur),
-          _totRow(p, 'KDV', o['tax_total'], cur),
-          _totRow(p, 'Genel toplam', o['grand_total'], cur, bold: true),
+          _totRow(p, l.ordersSubtotal, o['subtotal'], cur),
+          _totRow(p, l.ordersVat, o['tax_total'], cur),
+          _totRow(p, l.ordersGrandTotal, o['grand_total'], cur, bold: true),
           if (cur != 'TRY' && fx > 0)
-            _totRow(p, 'TRY karşılığı (kur ${qty(fx)})', grand * fx, 'TRY',
+            _totRow(p, l.ordersTryEquivalent(qty(fx)), grand * fx, 'TRY',
                 muted: true),
         ]));
 
@@ -999,9 +1038,9 @@ class _DetailViewState extends State<_DetailView> {
         ? null
         : _card(p,
             title: switch (st) {
-              'draft' => 'Ödeme takvimi · taslak, borç oluşmaz',
-              'cancelled' => 'Ödeme takvimi · iptal, borç yok',
-              _ => 'Ödeme takvimi (${insts.length})'
+              'draft' => l.ordersDetailScheduleDraft,
+              'cancelled' => l.ordersDetailScheduleCancelled,
+              _ => l.ordersDetailSchedule(insts.length)
             },
             child: Column(children: [
               for (int i = 0; i < insts.length; i++)
@@ -1013,15 +1052,15 @@ class _DetailViewState extends State<_DetailView> {
     final notesCard = (o['notes'] ?? '').toString().isEmpty
         ? null
         : _card(p,
-            title: 'Not',
+            title: l.ordersDetailNote,
             child: Text(o['notes'].toString(),
                 style: TextStyle(height: 1.5, color: p.onSurface)));
 
     final side = _card(p,
-        title: 'İşlemler',
+        title: l.ordersDetailActions,
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Tarih: ${dayText(o['order_date'])}',
+          Text(l.ordersDetailDate(dayText(o['order_date'])),
               style: context.type.caption),
           const SizedBox(height: 12),
           if (ds != 'delivered' &&
@@ -1033,8 +1072,9 @@ class _DetailViewState extends State<_DetailView> {
               icon: Icon(purchase
                   ? Icons.call_received
                   : Icons.local_shipping_outlined),
-              label:
-                  Text(purchase ? 'Teslim al (stok +)' : 'Teslim et (stok -)'),
+              label: Text(purchase
+                  ? l.ordersDetailReceiveButton
+                  : l.ordersDetailDeliverButton),
             ),
           if (_collectButton(context, o) case final pay?) ...[
             const SizedBox(height: 8),
@@ -1048,21 +1088,23 @@ class _DetailViewState extends State<_DetailView> {
                   orderId: '${o['id']}',
                   direction: purchase ? 'purchase' : 'sale'),
               icon: const Icon(Icons.assignment_return_outlined, size: 18),
-              label: Text(purchase ? 'Tedarikçiye iade et' : 'İade al'),
+              label: Text(purchase
+                  ? l.ordersDetailReturnToSupplier
+                  : l.ordersDetailTakeReturn),
             ),
           ],
           if (st == 'draft') ...[
             FilledButton.icon(
               onPressed: () => _approve(context, o),
               icon: const Icon(Icons.done_all, size: 18),
-              label: const Text('Alışverişi Onayla'),
+              label: Text(l.ordersDetailApprove),
             ),
             const SizedBox(height: 8),
             if (!purchase) ...[
               _signatureCard(context, o),
               const SizedBox(height: 8)
             ],
-            _cancelButton(context, o, label: 'İptal et'),
+            _cancelButton(context, o, label: l.ordersDetailCancelAction),
           ] else if (st == 'confirmed') ...[
             if (!purchase) ...[
               const SizedBox(height: 8),
@@ -1070,7 +1112,7 @@ class _DetailViewState extends State<_DetailView> {
             ],
             if (!orderHasReturns(o)) ...[
               const SizedBox(height: 8),
-              _cancelButton(context, o, label: 'Siparişi iptal et'),
+              _cancelButton(context, o, label: l.ordersDetailCancelOrder),
             ],
           ],
         ]));
@@ -1278,7 +1320,7 @@ class _DetailViewState extends State<_DetailView> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Yetkili: $head',
+            Text(context.l10n.ordersDetailContact(head),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.label),
@@ -1329,7 +1371,10 @@ Widget? _collectButton(BuildContext context, Map<String, dynamic> o) {
       if (ok == true) cubit.load(silent: true);
     },
     icon: const Icon(Icons.payments_outlined, size: 18),
-    label: Text(purchase ? 'Ödeme yap' : 'Tahsilat al',
+    label: Text(
+        purchase
+            ? context.l10n.ordersDetailMakePayment
+            : context.l10n.ordersDetailCollect,
         style: const TextStyle(fontWeight: FontWeight.w800)),
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart' show trUpper;
+import '../../../l10n/l10n.dart';
 import '../data/signing_repository.dart';
 
 /// KVKK aydinlatma metnini alt sayfada gosterir (imza sayfasindaki baglanti).
@@ -86,7 +87,7 @@ class _NoticeLoaderState extends State<_NoticeLoader> {
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () => setState(() => _future = widget.load()),
-                  child: const Text('Tekrar dene'),
+                  child: Text(context.l10n.commonRetry),
                 ),
               ]),
             ),
@@ -101,7 +102,7 @@ class _NoticeLoaderState extends State<_NoticeLoader> {
                 style: context.type.caption
                     .copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.1)),
           const SizedBox(height: 4),
-          Text('Aydınlatma Metni', style: context.type.subtitle),
+          Text(context.l10n.signingNoticeTitle, style: context.type.subtitle),
           const SizedBox(height: 10),
           SelectableText((d['text'] ?? '').toString(),
               style: context.type.bodySm

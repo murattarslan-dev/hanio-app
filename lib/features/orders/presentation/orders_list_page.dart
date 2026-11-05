@@ -9,28 +9,13 @@ import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 import '../data/order_repository.dart';
 import '../logic/order_list_cubit.dart';
 import '../logic/order_payability.dart';
 import '../orders_module.dart';
+import 'order_labels.dart';
 import 'widgets/order_filter_sheet.dart';
-
-const orderStatusLabels = {
-  'draft': 'Taslak',
-  'confirmed': 'Onaylandı',
-  'delivered': 'Teslim',
-  'cancelled': 'İptal'
-};
-const paymentLabels = {
-  'unpaid': 'Ödenmedi',
-  'partial': 'Kısmi',
-  'paid': 'Ödendi'
-};
-const deliveryLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi',
-  'delivered': 'Teslim'
-};
 
 class OrdersListPage extends StatelessWidget {
   const OrdersListPage({super.key, this.customerId, this.repository});
@@ -143,12 +128,12 @@ class _SearchBoxState extends State<_SearchBox> {
             context.read<OrderListCubit>().setQuery(v);
           },
           decoration: InputDecoration(
-            hintText: 'Müşteri adı veya sipariş kodu ara',
+            hintText: context.l10n.ordersListSearchHint,
             prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
             suffixIcon: _c.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Temizle',
+                    tooltip: context.l10n.ordersListSearchClear,
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: _clear),
             isDense: true,
@@ -172,19 +157,20 @@ class _SearchBoxState extends State<_SearchBox> {
 /// Bos liste: filtre/arama aktifse "Filtreleri temizle", degilse ilk teklif
 /// CTA'si.
 Widget _emptyBox(BuildContext context, OrderFilter f) {
+  final l = context.l10n;
   if (f.isActive) {
     return HanioNoResults(
-        title: 'Bu filtrelere uyan sipariş yok',
+        title: l.ordersListNoResults,
         onClear: () => context.read<OrderListCubit>().clearAll());
   }
   return HanioEmptyState(
     icon: Icons.receipt_long_outlined,
-    title: 'Sipariş yok',
-    subtitle: 'İlk teklifini oluştur; müşteri imzalayınca siparişe dönüşür.',
+    title: l.ordersListEmptyTitle,
+    subtitle: l.ordersListEmptySubtitle,
     action: FilledButton.icon(
         onPressed: () => _openCreate(context),
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('Yeni teklif')),
+        label: Text(l.ordersListEmptyAction)),
   );
 }
 
@@ -234,6 +220,7 @@ class _Filters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     final f = context.select((OrderListCubit c) => c.state.filter);
     final s = f.status, ps = f.paymentStatus;
     final cubit = context.read<OrderListCubit>();
@@ -246,11 +233,12 @@ class _Filters extends StatelessWidget {
               visualDensity: VisualDensity.compact)
         ]);
     if (f.deliveryStatus.isNotEmpty) {
-      chip('Teslim: ${deliveryLabels[f.deliveryStatus] ?? f.deliveryStatus}',
+      chip(l.ordersDeliveryChip(orderDeliveryLabel(l, f.deliveryStatus)),
           () => cubit.applyFilter(f.copyWith(deliveryStatus: '')));
     }
     if (f.customerId != null) {
-      chip(f.customerName ?? cubit.state.names[f.customerId] ?? 'Müşteri',
+      chip(
+          f.customerName ?? cubit.state.names[f.customerId] ?? l.ordersCustomer,
           () => cubit.applyFilter(f.withCustomer(null)));
     }
     if (f.dateFrom != null) {
@@ -279,32 +267,32 @@ class _Filters extends StatelessWidget {
                 isLabelVisible: f.advancedCount > 0,
                 label: Text('${f.advancedCount}'),
                 child: const Icon(Icons.tune, size: 18)),
-            label: const Text('Filtre')),
+            label: Text(l.ordersListFilterButton)),
         const SizedBox(width: 10),
         Container(width: 1, height: 24, color: p.line2),
         const SizedBox(width: 10),
         ChoiceChip(
-            label: const Text('Tümü'),
+            label: Text(l.ordersListAll),
             selected: s.isEmpty && ps.isEmpty,
             onSelected: (_) {
               cubit.setStatus('');
               cubit.setPayment('');
             }),
         const SizedBox(width: 8),
-        for (final e in orderStatusLabels.entries) ...[
+        for (final k in orderStatusKeys) ...[
           ChoiceChip(
-              label: Text(e.value),
-              selected: s == e.key,
-              onSelected: (_) => cubit.setStatus(s == e.key ? '' : e.key)),
+              label: Text(orderStatusLabel(l, k)),
+              selected: s == k,
+              onSelected: (_) => cubit.setStatus(s == k ? '' : k)),
           const SizedBox(width: 8),
         ],
         Container(width: 1, height: 24, color: p.line2),
-        for (final e in paymentLabels.entries) ...[
+        for (final k in orderPaymentKeys) ...[
           const SizedBox(width: 8),
           ChoiceChip(
-              label: Text(e.value),
-              selected: ps == e.key,
-              onSelected: (_) => cubit.setPayment(ps == e.key ? '' : e.key)),
+              label: Text(orderPaymentLabel(l, k)),
+              selected: ps == k,
+              onSelected: (_) => cubit.setPayment(ps == k ? '' : k)),
         ],
         ...adv,
       ]),
@@ -326,18 +314,18 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Siparişler', style: context.type.kpi),
+          Text(context.l10n.ordersListTitle, style: context.type.kpi),
           const SizedBox(width: 6),
           BlocBuilder<OrderListCubit, OrderListState>(
-              builder: (_, s) =>
-                  Text('· ${s.total} sipariş', style: context.type.caption)),
+              builder: (_, s) => Text(context.l10n.ordersListCount(s.total),
+                  style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 340, child: _SearchBox()),
           const SizedBox(width: 12),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
               icon: const Icon(Icons.add),
-              label: const Text('Yeni sipariş')),
+              label: Text(context.l10n.ordersListNew)),
         ]),
       ),
       const _Filters(),
@@ -381,11 +369,11 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('MÜŞTERİ / KOD', 4),
-                  head('TARİH', 2),
-                  head('DURUM', 2),
-                  head('ÖDEME', 2),
-                  head('TUTAR', 2, r: true),
+                  head(context.l10n.ordersListColCustomer, 4),
+                  head(context.l10n.ordersListColDate, 2),
+                  head(context.l10n.ordersListColStatus, 2),
+                  head(context.l10n.ordersListColPayment, 2),
+                  head(context.l10n.ordersListColAmount, 2, r: true),
                   const SizedBox(width: 34)
                 ]),
               ),
@@ -412,6 +400,7 @@ class _Table extends StatelessWidget {
   Widget _row(
       BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
     final p = context.palette;
+    final l = context.l10n;
     final cust = _customerOf(m, names);
     final code = (m['code'] ?? '').toString();
     final ps = (m['payment_status'] ?? '').toString();
@@ -429,7 +418,9 @@ class _Table extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                        cust.isEmpty ? (code.isEmpty ? 'Sipariş' : code) : cust,
+                        cust.isEmpty
+                            ? (code.isEmpty ? l.ordersFallbackTitle : code)
+                            : cust,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -446,8 +437,8 @@ class _Table extends StatelessWidget {
               flex: 2,
               child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _chip(
-                      context, orderStatusLabels[st] ?? st, sv.$1, sv.$2))),
+                  child:
+                      _chip(context, orderStatusLabel(l, st), sv.$1, sv.$2))),
           // Taslak teklif ve iptal siparis borc degildir: odeme durumu gosterilmez.
           Expanded(
               flex: 2,
@@ -455,7 +446,8 @@ class _Table extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: !orderOwesPayment(st)
                       ? Text('—', style: TextStyle(color: p.ink3))
-                      : _chip(context, paymentLabels[ps] ?? ps, pv.$1, pv.$2))),
+                      : _chip(
+                          context, orderPaymentLabel(l, ps), pv.$1, pv.$2))),
           Expanded(
               flex: 2,
               child: Text(
@@ -534,6 +526,7 @@ class _Cards extends StatelessWidget {
   Widget _card(
       BuildContext context, Map<String, dynamic> m, Map<String, String> names) {
     final p = context.palette;
+    final l = context.l10n;
     final cust = _customerOf(m, names);
     final code = (m['code'] ?? '').toString();
     final ps = (m['payment_status'] ?? '').toString();
@@ -567,7 +560,7 @@ class _Cards extends StatelessWidget {
                         children: [
                       Text(
                           cust.isEmpty
-                              ? (code.isEmpty ? 'Sipariş' : code)
+                              ? (code.isEmpty ? l.ordersFallbackTitle : code)
                               : cust,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -579,7 +572,7 @@ class _Cards extends StatelessWidget {
                           style: context.type.caption),
                     ])),
                 const SizedBox(width: 10),
-                _chip(context, orderStatusLabels[st] ?? st, sv.$1, sv.$2),
+                _chip(context, orderStatusLabel(l, st), sv.$1, sv.$2),
               ]),
               const SizedBox(height: 11),
               Container(
@@ -592,20 +585,20 @@ class _Cards extends StatelessWidget {
                     _amountCol(
                         context,
                         p,
-                        st == 'draft' ? 'Teklif tutarı' : 'Tutar',
+                        st == 'draft' ? l.ordersOfferAmount : l.ordersAmount,
                         money(m['grand_total'], currency: cur),
                         st == 'draft' ? p.onSurface : p.ink3),
-                    _amountCol(context, p, 'Ödeme',
+                    _amountCol(context, p, l.ordersPayment,
                         orderNoPaymentNote(st) ?? '', p.ink3),
                   ] else ...[
-                    _amountCol(context, p, 'Genel toplam',
+                    _amountCol(context, p, l.ordersGrandTotal,
                         money(m['grand_total'], currency: cur), p.onSurface),
-                    _amountCol(context, p, 'Ödenen',
+                    _amountCol(context, p, l.ordersPaid,
                         money(m['paid_amount'], currency: cur), p.primaryInk),
                     _amountCol(
                         context,
                         p,
-                        'Ödenecek',
+                        l.ordersToPay,
                         money(m['remaining_amount'], currency: cur),
                         ps == 'paid' ? p.ink2 : p.danger),
                   ],
