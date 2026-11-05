@@ -45,16 +45,14 @@ class CollectionCard extends StatelessWidget {
     Widget amount(String label, dynamic v, {Color? color}) => Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(label, style: context.type.caption),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(money(v, currency: 'TRY'),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.5,
-                      color: color ?? p.onSurface)),
+                  style: context.type.button
+                      .copyWith(color: color ?? p.onSurface)),
             ),
           ]),
         );
@@ -69,10 +67,7 @@ class CollectionCard extends StatelessWidget {
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15.5,
-                      color: p.onSurface)),
+                  style: context.type.title),
               const SizedBox(height: 2),
               Text(
                   [
@@ -81,10 +76,10 @@ class CollectionCard extends StatelessWidget {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      color: days > 0 ? p.danger : p.ink3,
-                      fontWeight: days > 0 ? FontWeight.w700 : null)),
+                  style: context.type.label.copyWith(
+                    color: days > 0 ? p.danger : p.ink3,
+                    fontWeight: days > 0 ? FontWeight.w700 : null,
+                  )),
             ]),
           ),
           if (overdue > 0.005 && agingLabels[bucket] != null) ...[
@@ -117,7 +112,7 @@ class CollectionCard extends StatelessWidget {
               child: Text(promiseText(promise),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                  style: context.type.label),
             ),
           ]),
         ],
@@ -127,8 +122,10 @@ class CollectionCard extends StatelessWidget {
             '“${last['note']}”${(last['user_name'] ?? '').toString().isEmpty ? '' : ' — ${last['user_name']}'}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 12.5, color: p.ink3, fontStyle: FontStyle.italic),
+            style: context.type.label.copyWith(
+              color: p.ink3,
+              fontStyle: FontStyle.italic,
+            ),
           ),
         ],
         const SizedBox(height: 10),

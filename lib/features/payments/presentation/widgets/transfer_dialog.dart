@@ -232,8 +232,8 @@ class _TransferDialogState extends State<_TransferDialog> {
                           Padding(
                             padding: const EdgeInsets.only(top: 10),
                             child: Text(_submitError!,
-                                style:
-                                    TextStyle(color: p.danger, fontSize: 13)),
+                                style: context.type.bodySm
+                                    .copyWith(color: p.danger)),
                           ),
                       ]),
       ),
@@ -266,10 +266,10 @@ class _TransferDialogState extends State<_TransferDialog> {
           children: [
             Text(
                 '${_src['name'] ?? ''} · bakiye ${money(_balance, currency: _currency)}',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    color: p.ink3,
-                    fontWeight: FontWeight.w600)),
+                style: context.type.label.copyWith(
+                  color: p.ink3,
+                  fontWeight: FontWeight.w600,
+                )),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _targetId,
@@ -358,10 +358,10 @@ class _TransferDialogState extends State<_TransferDialog> {
               Text(
                   reason ??
                       '${money(s.net, currency: _currency)} merkeze teslim edilir.',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: reason == null ? p.primaryInk : p.danger))
+                  style: context.type.bodySm.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: reason == null ? p.primaryInk : p.danger,
+                  ))
             else
               _preview(p, s, reason),
           ]),
@@ -374,9 +374,7 @@ class _TransferDialogState extends State<_TransferDialog> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(children: [
-            Expanded(
-                child:
-                    Text(label, style: TextStyle(fontSize: 13, color: p.ink2))),
+            Expanded(child: Text(label, style: context.type.bodySm)),
             const SizedBox(width: 8),
             // Uzun tutar dar diyalogda tasmasin: kuculur.
             Flexible(
@@ -384,10 +382,11 @@ class _TransferDialogState extends State<_TransferDialog> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(value,
-                    style: TextStyle(
-                        fontSize: bold ? 15 : 13.5,
-                        fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
-                        color: color ?? p.onSurface)),
+                    style: (bold ? context.type.title : context.type.bodySm)
+                        .copyWith(
+                            fontWeight:
+                                bold ? FontWeight.w800 : FontWeight.w700,
+                            color: color ?? p.onSurface)),
               ),
             ),
           ]),
@@ -412,10 +411,10 @@ class _TransferDialogState extends State<_TransferDialog> {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(reason,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: p.danger,
-                    fontWeight: FontWeight.w700)),
+                style: context.type.caption.copyWith(
+                  color: p.danger,
+                  fontWeight: FontWeight.w700,
+                )),
           ),
         ],
       ]),

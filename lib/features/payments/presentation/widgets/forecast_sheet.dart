@@ -87,26 +87,22 @@ class _ForecastSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(dayText(f.date),
-                      style: TextStyle(fontSize: 13, color: p.ink3)),
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
                 ),
               ]),
               const SizedBox(height: 10),
-              Text(f.label,
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+              Text(f.label, style: context.type.subtitle),
               const SizedBox(height: 4),
               Text(
                   '≈ ${f.incoming ? '' : '−'}${money(f.amount, currency: 'TRY')} · ${f.incoming ? 'düzenli tahsilat' : 'düzenli ödeme'}',
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontStyle: FontStyle.italic,
-                      color: p.ink2)),
+                  style: context.type.button.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: p.ink2,
+                  )),
               const SizedBox(height: 8),
               Text(
                   'Son 6 aydaki kayıtlardan tahmin edildi. Kayıt değildir; kasaya ve toplamlara girmez.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style: context.type.label.copyWith(color: p.ink3)),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,

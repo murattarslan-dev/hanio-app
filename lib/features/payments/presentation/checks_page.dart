@@ -177,16 +177,13 @@ class CheckListTile extends StatelessWidget {
               child: Text(
                   money(c['amount'],
                       currency: (c['currency'] ?? 'TRY').toString()),
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.button),
             ),
             const SizedBox(height: 4),
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (files > 0) ...[
                 Icon(Icons.attach_file, size: 13, color: p.ink3),
-                Text('$files', style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                Text('$files', style: context.type.caption),
                 const SizedBox(width: 6),
               ],
               Flexible(

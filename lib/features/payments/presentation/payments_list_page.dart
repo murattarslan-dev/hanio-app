@@ -189,9 +189,7 @@ class _ActiveFilterBar extends StatelessWidget {
         Icon(Icons.filter_alt_outlined, size: 16, color: p.ink3),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(parts.join(' · '),
-              style: TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+          child: Text(parts.join(' · '), style: context.type.label),
         ),
         TextButton(
           onPressed: () => cubit.setFilter(PaymentFilter(q: f.q)),
@@ -295,10 +293,9 @@ List<Widget> _badges(Map<String, dynamic> m) => [
             tone: HanioTone.danger),
     ];
 
-TextStyle _amountStyle(AppPalette p, Map<String, dynamic> m, double size) =>
-    TextStyle(
+TextStyle _amountStyle(TextStyle base, AppPalette p, Map<String, dynamic> m) =>
+    base.copyWith(
       fontWeight: FontWeight.w800,
-      fontSize: size,
       color: isVoided(m) ? p.ink3 : p.onSurface,
       decoration: isVoided(m) ? TextDecoration.lineThrough : null,
     );
@@ -344,7 +341,7 @@ class _WebView extends StatelessWidget {
                     builder: (_, s) => Text('· ${s.total} kayıt',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.ink3, fontSize: 12))),
+                        style: context.type.caption)),
               ),
               const SizedBox(width: 12),
               // Dugmeler sigmazsa ikinci satira iner, tasmaz.
@@ -439,11 +436,10 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .4,
+                )));
         return LayoutBuilder(builder: (context, c) {
           // Dar tabloda yontem (ikon zaten gosterir) ve kaydeden gizlenir.
           final compact = c.maxWidth < 860;
@@ -504,10 +500,10 @@ class _Table extends StatelessWidget {
               child: Text(paymentTitle(m),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.primaryInk))),
+                  style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: p.primaryInk,
+                  ))),
           Expanded(
               flex: 4,
               child: Row(children: [
@@ -545,28 +541,28 @@ class _Table extends StatelessWidget {
                 child: Text(paymentMethodLabels[method] ?? method,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: p.ink2))),
+                    style: context.type.bodySm)),
           Expanded(
               flex: 2,
               child: Text(dayText(m['received_at']),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                  style: context.type.label.copyWith(color: p.ink3))),
           if (!compact)
             Expanded(
                 flex: 2,
                 child: Text((m['user_name'] ?? '—').toString(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                    style: context.type.label.copyWith(color: p.ink3))),
           Expanded(
               flex: 3,
               // Buyuk tutar alt satira kaymasin, sigmazsa kuculsun.
               child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
-                  child:
-                      Text(_signedAmount(m), style: _amountStyle(p, m, 14)))),
+                  child: Text(_signedAmount(m),
+                      style: _amountStyle(context.type.body, p, m)))),
           SizedBox(
               width: 34,
               child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
@@ -749,10 +745,7 @@ class _Cards extends StatelessWidget {
                                 Text(title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
-                                        color: p.onSurface)),
+                                    style: context.type.title),
                                 const SizedBox(height: 3),
                                 Text(
                                     [
@@ -763,8 +756,8 @@ class _Cards extends StatelessWidget {
                                     ].join(' · '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 12.5, color: p.ink3)),
+                                    style: context.type.label
+                                        .copyWith(color: p.ink3)),
                               ]),
                         ),
                         const SizedBox(width: 10),
@@ -776,7 +769,8 @@ class _Cards extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerRight,
                               child: Text(_signedAmount(m),
-                                  style: _amountStyle(p, m, 16))),
+                                  style:
+                                      _amountStyle(context.type.title, p, m))),
                         ),
                       ])),
               // Rozetler tam genislikte (dar ekranda tutara sikismasin).

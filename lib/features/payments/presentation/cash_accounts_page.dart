@@ -135,11 +135,8 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                   multi
                       ? 'Toplam bakiye · para birimine göre'
                       : 'Toplam bakiye · ${_items.length} kasa',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.onPrimary.withValues(alpha: 0.86),
-                  ),
+                  style: context.type.label
+                      .copyWith(color: p.onPrimary.withValues(alpha: 0.86)),
                 ),
               ),
             ],
@@ -151,20 +148,16 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
               alignment: Alignment.centerLeft,
               child: Text(
                 money(t.total, currency: t.currency),
-                style: TextStyle(
-                  fontSize: multi ? 22 : 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: p.onPrimary,
-                ),
+                style: (multi ? context.type.kpi : context.type.display)
+                    .copyWith(color: p.onPrimary),
               ),
             ),
             const SizedBox(height: 2),
             Text(
               '${multi ? '${t.count} kasa · ' : ''}vadesiz ${money(t.liquid, currency: t.currency)} · '
               'vadeli ${money(t.term, currency: t.currency)}',
-              style: TextStyle(
-                  fontSize: 12, color: p.onPrimary.withValues(alpha: 0.84)),
+              style: context.type.caption
+                  .copyWith(color: p.onPrimary.withValues(alpha: 0.84)),
             ),
           ],
         ],
@@ -212,11 +205,7 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                               (a['name'] ?? '').toString(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                                color: p.onSurface,
-                              ),
+                              style: context.type.title,
                             ),
                             const SizedBox(height: 6),
                             Wrap(
@@ -253,16 +242,11 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                               child: Text(
                                 money(a['balance'],
                                     currency: (a['currency'] ?? '').toString()),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.onSurface,
-                                ),
+                                style: context.type.title,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text('bakiye',
-                                style: TextStyle(fontSize: 11, color: p.ink3)),
+                            Text('bakiye', style: context.type.micro),
                           ],
                         ),
                       ),
@@ -287,7 +271,10 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg),
+        style: context.type.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          color: fg,
+        ),
       ),
     );
   }
@@ -489,7 +476,7 @@ class _AccountFormState extends State<_AccountForm> {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(_error!,
-                    style: TextStyle(color: p.danger, fontSize: 13)),
+                    style: context.type.bodySm.copyWith(color: p.danger)),
               ),
           ]),
         ),

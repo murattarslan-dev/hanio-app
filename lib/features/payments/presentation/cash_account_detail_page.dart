@@ -41,7 +41,9 @@ class CashAccountDetailPage extends StatelessWidget {
     if (me == null) {
       try {
         me = context.read<AuthCubit>().state.user;
-      } catch (_) {}
+      } catch (_) {
+        // AuthCubit yok (test): kullanici bilinmiyor, API yine denetler.
+      }
     }
     return BlocProvider(
       create: (_) => CashAccountCubit(repo, id),
@@ -215,10 +217,7 @@ class _View extends StatelessWidget {
                     Text((a['name'] ?? '').toString(),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                        style: context.type.subtitle),
                     const SizedBox(height: 5),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       HanioChip(accountTypeLabels[type] ?? type,
@@ -241,17 +240,13 @@ class _View extends StatelessWidget {
           ]),
           const SizedBox(height: 14),
           Text('Bakiye',
-              style: TextStyle(
-                  fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+              style:
+                  context.type.caption.copyWith(fontWeight: FontWeight.w600)),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(money(s.balance, currency: cur),
-                style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                    letterSpacing: -0.5)),
+                style: context.type.display),
           ),
           if (s.isTerm && s.balance > 0) ...[
             const SizedBox(height: 4),
@@ -268,7 +263,7 @@ class _View extends StatelessWidget {
                           '  ·  Bekleyen ${money(s.upcomingTotal, currency: cur)}',
                       style: TextStyle(color: p.ink3)),
                 ]),
-                style: const TextStyle(fontSize: 13)),
+                style: context.type.bodySm.copyWith(color: p.onSurface)),
           ],
           const SizedBox(height: 10),
           Align(
@@ -311,7 +306,7 @@ class _View extends StatelessWidget {
             '${a['owner_user_id'] ?? ''}'.isEmpty
                 ? 'Atanmadı — tahsilatlar merkez kasa gibi işlenir.'
                 : '${a['owner_name'] ?? '—'} · bu kullanıcının tahsilatları varsayılan olarak bu kasaya girer.',
-            style: TextStyle(fontSize: 13.5, color: p.ink2),
+            style: context.type.bodySm,
           ),
         ),
       if (type == 'credit_card')
@@ -447,16 +442,13 @@ class _MaturityRow extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(money(remaining, currency: currency),
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.button),
         ),
         if (remaining < amount - 0.005)
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text('/ ${money(amount, currency: currency)}',
-                style: TextStyle(fontSize: 11, color: p.ink3)),
+                style: context.type.micro),
           ),
       ]),
       footer: Row(children: [
@@ -466,12 +458,12 @@ class _MaturityRow extends StatelessWidget {
             Text(status,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: matured
-                        ? p.primaryInk
-                        : (days <= 7 ? p.accentInk : p.ink3))),
+                style: context.type.label.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: matured
+                      ? p.primaryInk
+                      : (days <= 7 ? p.accentInk : p.ink3),
+                )),
             // Komisyon/net uzun: sag blokta tutari sikistirmasin, burada dursun.
             if (commission > 0.005)
               Text(
@@ -479,7 +471,7 @@ class _MaturityRow extends StatelessWidget {
                   key: const ValueKey('maturity-commission'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                  style: context.type.caption),
           ]),
         ),
         if (matured && onTransfer != null)
@@ -580,9 +572,7 @@ class _TxRow extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(out ? '− $amount' : '+ $amount',
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                  style: context.type.button.copyWith(
                       color: ref == 'commission'
                           ? p.danger
                           : (out ? p.onSurface : p.primaryInk))),
@@ -592,7 +582,7 @@ class _TxRow extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                     'bakiye ${money(tx['balance_after'], currency: currency)}',
-                    style: TextStyle(fontSize: 11, color: p.ink3)),
+                    style: context.type.micro),
               ),
           ]),
         ),
@@ -737,7 +727,7 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(_error!,
-                    style: TextStyle(color: p.danger, fontSize: 13)),
+                    style: context.type.bodySm.copyWith(color: p.danger)),
               ),
           ]),
         ),

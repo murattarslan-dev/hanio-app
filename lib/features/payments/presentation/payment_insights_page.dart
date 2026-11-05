@@ -254,7 +254,7 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text('Yüklenemedi: ${_cardErrors[key]}',
-                style: TextStyle(fontSize: 13, color: context.palette.ink2)),
+                style: context.type.bodySm),
           ),
           TextButton(onPressed: _load, child: const Text('Tekrar dene')),
         ]),
@@ -525,8 +525,7 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
         Icon(Icons.info_outline, size: 16, color: p.ink3),
         const SizedBox(width: 6),
       ],
-      Flexible(
-          child: Text(text, style: TextStyle(fontSize: 12.5, color: p.ink2))),
+      Flexible(child: Text(text, style: context.type.label)),
       if (info != null) InfoTip(info),
     ]);
   }
@@ -553,7 +552,6 @@ class _EmptyInsights extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return HanioSectionCard(
       key: const ValueKey('insight-empty'),
       label: noAccounts ? 'Başlangıç' : '$rangeLabel · kayıt yok',
@@ -562,7 +560,7 @@ class _EmptyInsights extends StatelessWidget {
             noAccounts
                 ? 'Gelir ve giderleri görmek için önce bir kasa ya da banka hesabı ekleyin, ardından ilk tahsilat veya giderinizi girin.'
                 : 'Bu dönemde tahsilat ya da ödeme yok. Gider veya tahsilat girdikçe nereye harcadığınız ve nereden kazandığınız burada görünür.',
-            style: TextStyle(fontSize: 13.5, color: p.ink2)),
+            style: context.type.bodySm),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (noAccounts)
@@ -628,7 +626,7 @@ class _BreakdownCard extends StatelessWidget {
       action: action,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (lines.isEmpty)
-          Text(empty, style: TextStyle(fontSize: 13.5, color: p.ink3))
+          Text(empty, style: context.type.bodySm.copyWith(color: p.ink3))
         else
           Column(children: [
             for (final l in lines)
@@ -646,10 +644,10 @@ class _BreakdownCard extends StatelessWidget {
                             child: Text(l.label,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.onSurface)),
+                                style: context.type.bodySm.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: p.onSurface,
+                                )),
                           ),
                           const SizedBox(width: 8),
                           _rightFlex(
@@ -660,10 +658,10 @@ class _BreakdownCard extends StatelessWidget {
                                 alignment: Alignment.centerRight,
                                 child: Text(
                                     '${money(l.amount, currency: 'TRY')}  ·  %${l.share.toStringAsFixed(l.share % 1 == 0 ? 0 : 1)}',
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        color: p.onSurface)),
+                                    style: context.type.bodySm.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: p.onSurface,
+                                    )),
                               ),
                             ),
                           ),
@@ -723,7 +721,7 @@ class _PayrollCard extends StatelessWidget {
       ),
       child: emps.isEmpty
           ? Text('Bu dönemde maaş ödemesi yok.',
-              style: TextStyle(fontSize: 13.5, color: p.ink3))
+              style: context.type.bodySm.copyWith(color: p.ink3))
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _PayrollLines(m: payroll),
               const SizedBox(height: 8),
@@ -741,13 +739,11 @@ class _PayrollCard extends StatelessWidget {
                             : '${e['name']}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                        style: context.type.body
+                            .copyWith(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                         'Net ${money(e['net'], currency: 'TRY')} · ${e['count']} ödeme',
-                        style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                        style: context.type.label.copyWith(color: p.ink3)),
                     children: [
                       _PayrollLines(m: e),
                       if ((e['employee_id'] ?? '').toString().isNotEmpty)
@@ -790,20 +786,20 @@ class _PayrollLines extends StatelessWidget {
           child: Row(children: [
             Expanded(
                 child: Text(label,
-                    style: TextStyle(
-                        fontSize: 13,
-                        color: bold ? p.onSurface : p.ink2,
-                        fontWeight: bold ? FontWeight.w800 : null))),
+                    style: context.type.bodySm.copyWith(
+                      color: bold ? p.onSurface : p.ink2,
+                      fontWeight: bold ? FontWeight.w800 : null,
+                    ))),
             const SizedBox(width: 8),
             _rightFlex(
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(money(v, currency: 'TRY'),
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                        color: p.onSurface)),
+                    style: context.type.bodySm.copyWith(
+                      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+                      color: p.onSurface,
+                    )),
               ),
             ),
           ]),
@@ -857,20 +853,17 @@ class _TaxCard extends StatelessWidget {
         const SizedBox(height: 6),
         // Donemden bagimsiz toplam: donem KPI'lari arasinda degil burada.
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Ödenecek (tüm zamanlar)',
-              style: TextStyle(fontSize: 11.5, color: p.ink3)),
+          Text('Ödenecek (tüm zamanlar)', style: context.type.caption),
           Text(money(due, currency: 'TRY'),
               key: const ValueKey('taxes-due'),
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: due > 0.005 ? p.accentInk : p.onSurface)),
+              style: context.type.title
+                  .copyWith(color: due > 0.005 ? p.accentInk : p.onSurface)),
         ]),
         const SizedBox(height: 8),
         if (lines.isEmpty)
           Text(
               'Tahakkuk yok. Maaş ya da stopajlı gider girince burada görünür.',
-              style: TextStyle(fontSize: 13.5, color: p.ink3))
+              style: context.type.bodySm.copyWith(color: p.ink3))
         else
           for (final l in lines) _line(context, l, n),
       ]),
@@ -896,13 +889,13 @@ class _TaxCard extends StatelessWidget {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                   '${taxTypeLabels[l['tax_type']] ?? l['tax_type']} · ${periodText(l['period'])}',
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface)),
+                  style: context.type.bodySm.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: p.onSurface,
+                  )),
               Text(
                   'Tahakkuk ${money(l['accrued'], currency: 'TRY')} · ödenen ${money(l['paid'], currency: 'TRY')}',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           ),
           const SizedBox(width: 8),
@@ -914,10 +907,10 @@ class _TaxCard extends StatelessWidget {
                     : bal < -0.005
                         ? 'Fazla ${money(-bal, currency: 'TRY')}'
                         : 'Ödendi',
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: bal > 0.005 ? p.accentInk : p.primaryInk)),
+                style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: bal > 0.005 ? p.accentInk : p.primaryInk,
+                )),
           )),
         ]),
         const SizedBox(height: 4),
@@ -993,7 +986,7 @@ class _VatCard extends StatelessWidget {
         if (!any)
           Text(
               'Henüz KDV\'li satış, alış ya da gider yok. Onaylı satış girince aylık KDV burada hesaplanır.',
-              style: TextStyle(fontSize: 13.5, color: p.ink3))
+              style: context.type.bodySm.copyWith(color: p.ink3))
         else ...[
           Wrap(spacing: 16, runSpacing: 6, children: [
             _kv(context, 'Kalan', money(totals['remaining'], currency: 'TRY'),
@@ -1009,12 +1002,9 @@ class _VatCard extends StatelessWidget {
   }
 
   Widget _kv(BuildContext context, String k, String v, Color c) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(k, style: TextStyle(fontSize: 11.5, color: p.ink3)),
-      Text(v,
-          style:
-              TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c)),
+      Text(k, style: context.type.caption),
+      Text(v, style: context.type.title.copyWith(color: c)),
     ]);
   }
 
@@ -1036,27 +1026,26 @@ class _VatCard extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(periodText(v['period']),
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface)),
+                  style: context.type.bodySm.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: p.onSurface,
+                  )),
               Text(st.label,
                   key: ValueKey('vat-status-${v['period']}'),
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: color)),
+                  style: context.type.label.copyWith(color: color)),
               Text(
                   'Hesaplanan ${money(v['output'], currency: 'TRY')} · indirilecek ${money(v['input'], currency: 'TRY')}${(v['carry_in'] as num? ?? 0) > 0.005 ? ' · devreden ${money(v['carry_in'], currency: 'TRY')}' : ''}',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           ),
           const SizedBox(width: 8),
           _rightFlex(FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(money(st.amount, currency: 'TRY'),
-                style: TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w800, color: color)),
+                style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                )),
           )),
         ]),
         if (draft != null && st.remaining > 0.005)
@@ -1176,13 +1165,12 @@ class _VatSettingsDialogState extends State<_VatSettingsDialog> {
 
 /// Kart aciklamasi: tek satir ozet + (i) ile ayrinti (uzun paragraf yerine).
 Widget _caption(BuildContext context, String short, String info) {
-  final p = context.palette;
   return Row(children: [
     Flexible(
         child: Text(short,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: p.ink2))),
+            style: context.type.label)),
     InfoTip(info),
   ]);
 }
@@ -1246,13 +1234,13 @@ class _TaxEstimateCard extends StatelessWidget {
                     children: [
                       Text(
                           '${q['label']}${q['closed'] == true ? '' : ' · devam ediyor'}',
-                          style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: p.onSurface)),
+                          style: context.type.bodySm.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: p.onSurface,
+                          )),
                       Text(
                           'Gelir ${money(q['income'], currency: 'TRY')} · gider ${money(q['cost'], currency: 'TRY')} · kâr ${money(q['profit'], currency: 'TRY')}',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                          style: context.type.caption),
                     ]),
               ),
               const SizedBox(width: 8),
@@ -1261,15 +1249,14 @@ class _TaxEstimateCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(money(q['tax'], currency: 'TRY'),
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color:
-                              n(q['tax']) > 0.005 ? p.accentInk : p.onSurface)),
+                      style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: n(q['tax']) > 0.005 ? p.accentInk : p.onSurface,
+                      )),
                 ),
                 Text(
                     '${q['annual'] == true ? 'Yıllık beyan' : 'Son gün'} ${day(q['due_date'])}',
-                    style: TextStyle(fontSize: 11, color: p.ink3)),
+                    style: context.type.micro),
               ])),
             ]),
           ),
@@ -1278,12 +1265,9 @@ class _TaxEstimateCard extends StatelessWidget {
   }
 
   Widget _kv(BuildContext context, String k, String v, Color c) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(k, style: TextStyle(fontSize: 11.5, color: p.ink3)),
-      Text(v,
-          style:
-              TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c)),
+      Text(k, style: context.type.caption),
+      Text(v, style: context.type.title.copyWith(color: c)),
     ]);
   }
 }
@@ -1323,10 +1307,8 @@ class _ForecastCard extends StatelessWidget {
                 SizedBox(
                   width: 54,
                   child: Text(f.shortDate,
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: p.ink2)),
+                      style: context.type.label
+                          .copyWith(fontWeight: FontWeight.w800)),
                 ),
                 Icon(f.incoming ? Icons.south_west : Icons.north_east,
                     size: 16, color: f.incoming ? p.primaryInk : p.danger),
@@ -1335,18 +1317,17 @@ class _ForecastCard extends StatelessWidget {
                   child: Text(f.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(color: p.onSurface)),
                 ),
                 const SizedBox(width: 8),
                 _rightFlex(FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                       '≈ ${f.incoming ? '' : '−'}${money(f.amount, currency: 'TRY')}',
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          fontStyle: FontStyle.italic,
-                          color: p.ink2)),
+                      style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontStyle: FontStyle.italic,
+                      )),
                 )),
               ]),
             ),

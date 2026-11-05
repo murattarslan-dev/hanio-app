@@ -197,10 +197,10 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
               Icon(Icons.add_a_photo_outlined, color: p.primaryInk, size: 22),
               const SizedBox(height: 4),
               Text('Ekle',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: p.primaryInk)),
+                  style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: p.primaryInk,
+                  )),
             ]),
           ),
         ),
@@ -210,7 +210,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
       if (!widget.readOnly) ...[
         const SizedBox(height: 6),
         Text('Fotoğraf ya da PDF, dosya başına en fazla 10 MB. İsteğe bağlı.',
-            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            style: context.type.caption),
       ],
     ]);
   }
@@ -251,7 +251,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 11, color: p.ink2)),
+                            style: context.type.micro.copyWith(color: p.ink2)),
                       ]),
                 )
               : PrivateImage(

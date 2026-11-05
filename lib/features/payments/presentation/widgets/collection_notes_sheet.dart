@@ -234,9 +234,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
       padding: EdgeInsets.fromLTRB(
           16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
       children: [
-        Text(widget.customerName,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(widget.customerName, style: context.type.subtitle),
         const SizedBox(height: 2),
         Text('Tahsilat takibi', style: TextStyle(color: p.ink3)),
         const SizedBox(height: 14),
@@ -316,7 +314,8 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
         ),
         if (_formError != null) ...[
           const SizedBox(height: 8),
-          Text(_formError!, style: TextStyle(color: p.danger, fontSize: 13)),
+          Text(_formError!,
+              style: context.type.bodySm.copyWith(color: p.danger)),
         ],
         const SizedBox(height: 12),
         Align(
@@ -372,7 +371,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
           ],
           const SizedBox(height: 4),
           Text([at, if (user.isNotEmpty) user].join(' · '),
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
           if (open) ...[
             const SizedBox(height: 6),
             if (_busyId == '${n['id']}')

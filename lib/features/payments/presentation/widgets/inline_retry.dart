@@ -31,7 +31,8 @@ class InlineRetry extends StatelessWidget {
       const SizedBox(width: 8),
       Expanded(
         child: Text(message,
-            style: TextStyle(fontSize: dense ? 12 : 13, color: p.ink2)),
+            style: (dense ? context.type.caption : context.type.bodySm)
+                .copyWith(color: p.ink2)),
       ),
       if (onRetry != null)
         TextButton(

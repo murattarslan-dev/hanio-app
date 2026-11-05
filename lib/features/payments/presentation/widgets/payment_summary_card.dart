@@ -28,14 +28,13 @@ class PaymentSummaryCard extends StatelessWidget {
     Widget stat(String label, double v, Color c) => Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(label, style: context.type.caption),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(money(v, currency: 'TRY'),
-                  style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w800, color: c)),
+                  style: context.type.title.copyWith(color: c)),
             ),
           ]),
         );
@@ -55,13 +54,12 @@ class PaymentSummaryCard extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(title,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface,
+                )),
           ),
-          Text('${_n(t['count']).toInt()} kayıt',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+          Text('${_n(t['count']).toInt()} kayıt', style: context.type.caption),
         ]),
         const SizedBox(height: 10),
         Row(children: [
@@ -80,7 +78,7 @@ class PaymentSummaryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999)),
                 child: Text(
                     '${m['direction'] == 'out' ? '↑' : '↓'} ${paymentMethodNames[m['method']] ?? m['method']}: ${money(m['amount'], currency: 'TRY')}',
-                    style: TextStyle(fontSize: 11.5, color: p.ink2)),
+                    style: context.type.caption.copyWith(color: p.ink2)),
               ),
           ]),
         ],
@@ -92,7 +90,7 @@ class PaymentSummaryCard extends StatelessWidget {
                   'Açıkta: ${money(unalloc, currency: 'TRY')}',
                 if (cancelled > 0) '$cancelled iptal (toplama girmez)',
               ].join(' · '),
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ],
       ]),
     );

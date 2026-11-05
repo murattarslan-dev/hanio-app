@@ -74,11 +74,11 @@ class _PosRatesCardState extends State<PosRatesCard> {
         Expanded(
           child: Text(t,
               textAlign: align,
-              style: TextStyle(
-                  fontSize: head ? 11.5 : 13.5,
-                  fontWeight: head ? FontWeight.w800 : FontWeight.w600,
-                  letterSpacing: head ? .4 : 0,
-                  color: head ? p.ink3 : p.onSurface)),
+              style: (head ? context.type.caption : context.type.bodySm)
+                  .copyWith(
+                      fontWeight: head ? FontWeight.w800 : FontWeight.w600,
+                      letterSpacing: head ? .4 : 0,
+                      color: head ? p.ink3 : p.onSurface)),
         );
     return HanioSectionCard(
       label: 'Taksit komisyon tablosu',
@@ -93,7 +93,7 @@ class _PosRatesCardState extends State<PosRatesCard> {
               : _rates.isEmpty
                   ? Text(
                       'Tablo yok: kartla tahsilat hesabın varsayılan oranı ve vadesiyle tek çekim işlenir.',
-                      style: TextStyle(fontSize: 13.5, color: p.ink2))
+                      style: context.type.bodySm)
                   : Column(children: [
                       Row(children: [
                         cell('TAKSİT', head: true),
@@ -218,14 +218,12 @@ class _PosRatesSheetState extends State<_PosRatesSheet> {
       padding: EdgeInsets.fromLTRB(
           20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Taksit komisyon tablosu',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text('Taksit komisyon tablosu', style: context.type.subtitle),
         const SizedBox(height: 4),
         Text(
             'Bankanın taksit sayısına göre kestiği oran ve paranın hesaba geçiş süresi.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
         const SizedBox(height: 14),
         Flexible(
           child: ListView(shrinkWrap: true, children: [

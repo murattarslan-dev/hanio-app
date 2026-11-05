@@ -42,9 +42,7 @@ String overdueText(int days) =>
 
 /// "Söz: 06.11.2026 · 5.000,00 TRY" (tarih ISO ya da YYYY-MM-DD).
 String promiseText(Map<String, dynamic> p) {
-  final d = (p['date'] ?? p['promise_date'] ?? '').toString().split('T').first;
-  final parts = d.split('-');
-  final tr = parts.length == 3 ? '${parts[2]}.${parts[1]}.${parts[0]}' : d;
+  final tr = dayText(p['date'] ?? p['promise_date']);
   final amt = p['amount'] ?? p['promise_amount'];
   return 'Söz: $tr · ${money(amt, currency: (p['currency'] ?? 'TRY').toString())}';
 }

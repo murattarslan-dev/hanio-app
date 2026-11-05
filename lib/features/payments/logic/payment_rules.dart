@@ -70,12 +70,11 @@ String newIdempotencyKey([Random? rnd]) {
 String receiptShareText(Map<String, dynamic> p, {String companyName = ''}) {
   final out = p['direction'] == 'out';
   final cur = (p['currency'] ?? 'TRY').toString();
-  final date = (p['received_at'] ?? '').toString().split('T').first;
   final method = paymentMethodNames[p['method']] ?? (p['method'] ?? '');
   final b = StringBuffer()
     ..writeln(out ? 'Ödeme bilgisi' : 'Tahsilat makbuzu')
     ..writeln('No: ${paymentTitle(p)}')
-    ..writeln('Tarih: ${_trDate(date)}')
+    ..writeln('Tarih: ${dayText(p['received_at'])}')
     ..writeln('Tutar: ${money(p['amount'], currency: cur)} ($method)');
   final allocs = (p['allocations'] as List?) ?? const [];
   if (allocs.isNotEmpty) {
@@ -94,13 +93,8 @@ String receiptShareText(Map<String, dynamic> p, {String companyName = ''}) {
   return b.toString().trimRight();
 }
 
-String _trDate(String iso) {
-  final p = iso.split('-');
-  return p.length == 3 ? '${p[2]}.${p[1]}.${p[0]}' : iso;
-}
-
 /// Kartla tahsilat kosullari: "3 taksit · komisyon %5,2 (52,00 TRY) · hesaba
-/// geçiş 2026-11-29". Kart bilgisi yoksa bos.
+/// geçiş 29.11.2026". Kart bilgisi yoksa bos.
 String cardTermsText(Map<String, dynamic> p) {
   final n = (p['card_installments'] as num?)?.toInt();
   if (n == null) return '';
@@ -114,8 +108,7 @@ String cardTermsText(Map<String, dynamic> p) {
   final parts = [
     n <= 1 ? 'Tek çekim' : '$n taksit',
     'komisyon %$rateS (${money(p['commission_amount'], currency: 'TRY')})',
-    if (p['value_date'] != null)
-      'hesaba geçiş ${p['value_date'].toString().split('T').first}',
+    if (p['value_date'] != null) 'hesaba geçiş ${dayText(p['value_date'])}',
   ];
   return parts.join(' · ');
 }

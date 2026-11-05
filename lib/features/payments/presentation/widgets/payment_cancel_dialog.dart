@@ -47,7 +47,7 @@ class _CancelDialogState extends State<_CancelDialog> {
                   child: Text(
                       'Kasa, cari ve taksit etkisi iptal tarihine ters kayıtla geri alınır. '
                       'Kayıt silinmez, "İptal edildi" olarak kalır. Bu işlem geri alınamaz.',
-                      style: TextStyle(fontSize: 12.5, color: p.danger))),
+                      style: context.type.label.copyWith(color: p.danger))),
             ]),
           ),
           const SizedBox(height: 12),

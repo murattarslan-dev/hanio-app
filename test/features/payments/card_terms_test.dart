@@ -102,7 +102,7 @@ void main() {
             'commission_amount': 52,
             'value_date': '2026-11-29T00:00:00Z',
           }),
-          '3 taksit · komisyon %5,2 (52,00 TRY) · hesaba geçiş 2026-11-29');
+          '3 taksit · komisyon %5,2 (52,00 TRY) · hesaba geçiş 29.11.2026');
       expect(cardTermsText({}), '');
     });
   });

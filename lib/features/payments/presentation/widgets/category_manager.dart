@@ -128,14 +128,11 @@ class _CategoryManagerState extends State<_CategoryManager> {
                   widget.direction == 'in'
                       ? 'Gelir kategorileri'
                       : 'Gider kategorileri',
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.subtitle),
               const SizedBox(height: 4),
               Text(
                   'Yeniden adlandırın ya da yazımı farklı kategorileri birleştirin (ör. "Yakit" → "Yakıt"). Geçmiş kayıtlar da güncellenir.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style: context.type.label.copyWith(color: p.ink3)),
               const SizedBox(height: 12),
               if (_loading)
                 const Padding(
@@ -153,7 +150,7 @@ class _CategoryManagerState extends State<_CategoryManager> {
                 )
               else if (_items.isEmpty)
                 Text('Henüz kategori yok.',
-                    style: TextStyle(fontSize: 13.5, color: p.ink3))
+                    style: context.type.bodySm.copyWith(color: p.ink3))
               else
                 Flexible(
                   child: ListView(shrinkWrap: true, children: [
@@ -164,7 +161,7 @@ class _CategoryManagerState extends State<_CategoryManager> {
                         title: Text(r.category,
                             maxLines: 2, overflow: TextOverflow.ellipsis),
                         subtitle: Text('${r.count} kayıt',
-                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                            style: context.type.caption),
                         trailing: const Icon(Icons.edit_outlined, size: 20),
                         onTap: () => _rename(r.category),
                       ),

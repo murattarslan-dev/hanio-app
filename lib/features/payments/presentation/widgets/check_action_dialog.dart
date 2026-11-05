@@ -137,14 +137,14 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
                 Text(
                     checkActionConfirm(action,
                         endorsed: widget.check['status'] == 'endorsed'),
-                    style: TextStyle(fontSize: 13.5, color: p.ink2)),
+                    style: context.type.bodySm),
                 const SizedBox(height: 14),
                 if (_needsAccount) ...[
                   if (_loading)
                     const LinearProgressIndicator()
                   else if (_accounts.isEmpty)
                     Text('Uygun kasa/hesap yok — Kasalar sayfasından ekleyin.',
-                        style: TextStyle(fontSize: 13, color: p.danger))
+                        style: context.type.bodySm.copyWith(color: p.danger))
                   else
                     DropdownButtonFormField<String>(
                       key: const ValueKey('check-action-account'),

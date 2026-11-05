@@ -98,12 +98,7 @@ class _DetailView extends StatelessWidget {
                             ? context.pop()
                             : context.goPayments()),
                     const SizedBox(width: 6),
-                    Text(title ?? 'Tahsilat',
-                        style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                            color: p.onSurface)),
+                    Text(title ?? 'Tahsilat', style: context.type.headline),
                   ]),
                 ),
                 Expanded(child: body),
@@ -165,8 +160,7 @@ class _DetailView extends StatelessWidget {
           Text(
             paymentTitle(pay),
             textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface),
+            style: context.type.headline,
           ),
           const SizedBox(height: 4),
           Wrap(
@@ -178,7 +172,7 @@ class _DetailView extends StatelessWidget {
                 Text(
                     expenseKindLabels[pay['expense_kind']] ??
                         (out ? 'Ödeme (çıkış)' : 'Tahsilat (giriş)'),
-                    style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                    style: context.type.label.copyWith(color: p.ink3)),
                 HanioChip(paymentStatusLabels[status] ?? status,
                     tone: switch (status) {
                       'cleared' => HanioTone.teal,
@@ -189,20 +183,18 @@ class _DetailView extends StatelessWidget {
               ]),
           const SizedBox(height: 16),
           Text('Tutar',
-              style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w600, color: p.ink3)),
+              style:
+                  context.type.caption.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           // Buyuk tutar tek satirda kalir, sigmazsa kuculur.
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               money(pay['amount'], currency: cur),
-              style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: voided ? p.ink3 : dirColor,
-                  decoration: voided ? TextDecoration.lineThrough : null),
+              style: context.type.display.copyWith(
+                color: voided ? p.ink3 : dirColor,
+                decoration: voided ? TextDecoration.lineThrough : null,
+              ),
             ),
           ),
           if (cur != 'TRY' && fx > 0) ...[
@@ -210,7 +202,7 @@ class _DetailView extends StatelessWidget {
             Text(
                 'TRY karşılığı: ${money(amount * fx, currency: 'TRY')}  (kur $fx)',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.caption),
           ],
           // Taslak henuz odenmedi: yontem onayda secilir, gosterilmez.
           if (!isDraft(pay)) ...[
@@ -223,10 +215,10 @@ class _DetailView extends StatelessWidget {
               child: Text(method,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: p.ink2)),
+                  style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: p.ink2,
+                  )),
             ),
           ],
         ],
@@ -263,7 +255,7 @@ class _DetailView extends StatelessWidget {
         _sectionCard(context, 'Fatura / belgeler (${files.length})', [
       const SizedBox(height: 6),
       if (voided && files.isEmpty)
-        Text('Belge yok.', style: TextStyle(fontSize: 13.5, color: p.ink3))
+        Text('Belge yok.', style: context.type.bodySm.copyWith(color: p.ink3))
       else
         CheckAttachmentsField(
           key: const ValueKey('payment-files'),
@@ -299,7 +291,7 @@ class _DetailView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text('Bir taksite dağıtılmadı.',
-                    style: TextStyle(fontSize: 13.5, color: p.ink3)),
+                    style: context.type.bodySm.copyWith(color: p.ink3)),
               ),
             ]
           : [
@@ -329,17 +321,14 @@ class _DetailView extends StatelessWidget {
                 Flexible(
                   child: Text(
                       'Açıkta kalan: ${money(pay['unallocated_amount'], currency: cur)}',
-                      style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: p.accentInk)),
+                      style: context.type.title.copyWith(color: p.accentInk)),
                 ),
                 InfoTip(PaymentTerms.unallocated, color: p.accentInk),
               ]),
               const SizedBox(height: 4),
               Text(
                   'Bu tutar henüz bir siparişe bağlanmadı (avans). Yeni sipariş onaylanınca da otomatik bağlanır.',
-                  style: TextStyle(fontSize: 12.5, color: p.accentInk)),
+                  style: context.type.label.copyWith(color: p.accentInk)),
               if (pay['can_allocate'] == true) ...[
                 const SizedBox(height: 10),
                 FilledButton.icon(
@@ -374,13 +363,13 @@ class _DetailView extends StatelessWidget {
                     if ((pay['cancelled_by_name'] ?? '').toString().isNotEmpty)
                       pay['cancelled_by_name'],
                   ].join(' · '),
-                  style: TextStyle(fontSize: 12.5, color: p.danger)),
+                  style: context.type.label.copyWith(color: p.danger)),
               if ((pay['cancel_reason'] ?? '').toString().isNotEmpty)
                 Text('Neden: ${pay['cancel_reason']}',
-                    style: TextStyle(fontSize: 12.5, color: p.danger)),
+                    style: context.type.label.copyWith(color: p.danger)),
               const SizedBox(height: 4),
               Text('Kasa, cari ve taksit etkisi ters kayıtla geri alındı.',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           );
 
@@ -404,14 +393,11 @@ class _DetailView extends StatelessWidget {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                   'Son ödeme günü: ${dayText(pay['received_at'])}${draftDueText(dueIn)}',
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: boxInk)),
+                  style: context.type.title.copyWith(color: boxInk)),
               const SizedBox(height: 4),
               Text(
                   'Bu tutar onaylı satış ve alışlarınızdan otomatik hesaplandı; dönemde değişiklik olursa güncellenir. Kasadan henüz düşülmedi. Ödemeyi yaptığınızda onaylayın.',
-                  style: TextStyle(fontSize: 12.5, color: boxInk)),
+                  style: context.type.label.copyWith(color: boxInk)),
               const SizedBox(height: 10),
               FilledButton.icon(
                   key: const ValueKey('confirm-draft'),
@@ -470,7 +456,7 @@ class _DetailView extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
                 child: Text('İptal edilemez: $block',
-                    style: TextStyle(fontSize: 12, color: p.ink3))),
+                    style: context.type.caption)),
           ]),
         ),
       const SizedBox(height: 12),
@@ -586,8 +572,7 @@ class _DetailView extends StatelessWidget {
         children: [
           Text(
             trUpper(title),
-            style: TextStyle(
-              fontSize: 12.5,
+            style: context.type.label.copyWith(
               fontWeight: FontWeight.w800,
               letterSpacing: 0.5,
               color: p.ink3,
@@ -609,7 +594,7 @@ class _DetailView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text('Bilgi yok.',
-              style: TextStyle(fontSize: 13.5, color: p.ink3)),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ),
       ];
     }
@@ -626,18 +611,14 @@ class _DetailView extends StatelessWidget {
               SizedBox(
                 width: 96,
                 child: Text(visible[i].$1,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: p.ink3,
-                        fontWeight: FontWeight.w600)),
+                    style: context.type.caption
+                        .copyWith(fontWeight: FontWeight.w600)),
               ),
               Expanded(
                 child: Text(
                   visible[i].$2.toString(),
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -679,17 +660,15 @@ class _DetailView extends StatelessWidget {
                               '${a['order_code'] ?? 'Sipariş'} · ${a['seq'] ?? ''}. taksit',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: p.onSurface)),
+                              style: context.type.body
+                                  .copyWith(fontWeight: FontWeight.w700)),
                           Text(
                               [
                                 if (due.isNotEmpty) 'Vade $due',
                                 if (ocur != cur)
                                   'Tahsilattan ${money(a['payment_amount'], currency: cur)}',
                               ].join(' · '),
-                              style: TextStyle(fontSize: 12, color: p.ink3)),
+                              style: context.type.caption),
                         ]),
                   ),
                   const SizedBox(width: 8),
@@ -703,10 +682,7 @@ class _DetailView extends StatelessWidget {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(money(a['amount'], currency: ocur),
-                                style: TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: p.onSurface)),
+                                style: context.type.button),
                           ),
                           if (onRelease != null)
                             Tooltip(

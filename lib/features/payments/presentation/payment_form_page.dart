@@ -207,7 +207,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     if (u == null) {
       try {
         u = context.read<AuthCubit>().state.user;
-      } catch (_) {}
+      } catch (_) {
+        // AuthCubit yok (onizleme/test): asagidaki varsayilan gecerli.
+      }
     }
     // Kullanici bilinmiyorsa (onizleme/test) kisitlama yok; API yine denetler.
     return u == null || u.role == 'owner';
@@ -457,11 +459,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       List<Map<String, dynamic>> mine = const [];
       try {
         mine = await _repo.cashAccounts(mine: true);
-      } catch (_) {}
+      } catch (_) {
+        // Yalniz kendi kasasini onsecmek icin; olmazsa kullanici kasayi secer.
+      }
       Map<String, double> rates = const {};
       try {
         rates = await _repo.latestRates();
-      } catch (_) {}
+      } catch (_) {
+        // Kur yalniz kur alanini on doldurur; bossa kullanici elle yazar.
+      }
       if (!mounted) return;
       setState(() {
         // Cek/senet portfoyu otomatik yonetilir (API); kasa seciminde gosterilmez.
@@ -516,7 +522,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     String name = '';
     try {
       name = ((await _repo.partner(cid))['name'] ?? '').toString();
-    } catch (_) {}
+    } catch (e) {
+      // Cari secili kalir (id ile), yalniz adi gelmedi: kullaniciya soylenir.
+      if (mounted) _snack(apiErrorMessage(e));
+    }
     if (!mounted) return;
     await _onCustomer(cid, name: name);
     if (oid == null || !mounted) return;
@@ -591,6 +600,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   void _discard(Map<String, dynamic> f) {
     final url = (f['url'] ?? '').toString();
     if (url.isEmpty) return;
+    // Kayda baglanmamis dosyanin temizligi en iyi caba; form zaten kapaniyor.
     _repo.discardUpload(url).catchError((_) {});
   }
 
@@ -1054,10 +1064,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                       : 'Yeni tahsilat',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.kpi),
         ),
         IconButton(
           tooltip: 'Vazgeç',
@@ -1071,20 +1078,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   // ---- ortak stil yardimcilari (tasarim input stili) ----
 
   Widget _sectionLabel(String t) {
-    final p = context.palette;
     return Text(trUpper(t),
-        style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.ink3));
+        style: context.type.caption.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ));
   }
 
   Widget _fieldLabel(String t) {
-    final p = context.palette;
-    return Text(t,
-        style: TextStyle(
-            fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2));
+    return Text(t, style: context.type.label);
   }
 
   /// Etiketli alan. [field]: hata kaydirma hedefi; [showError]: alan kendi
@@ -1117,7 +1119,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     return Padding(
       padding: const EdgeInsets.only(top: 6, left: 4),
       child: Text(e,
-          style: TextStyle(fontSize: 12, color: context.palette.danger)),
+          style: context.type.caption.copyWith(color: context.palette.danger)),
     );
   }
 
@@ -1179,10 +1181,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   child: Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: selected ? p.onPrimary : p.ink2)),
+                      style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: selected ? p.onPrimary : p.ink2,
+                      )),
                 ),
               ]),
             ),
@@ -1217,10 +1219,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             child: Text(label,
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? p.onPrimary : p.ink2)),
+                style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: selected ? p.onPrimary : p.ink2,
+                )),
           ),
         ),
       ),
@@ -1244,9 +1246,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             constraints: const BoxConstraints(minHeight: 46),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
             child: Row(children: [
-              Expanded(
-                  child: Text(text,
-                      style: TextStyle(fontSize: 14, color: p.onSurface))),
+              Expanded(child: Text(text, style: context.type.body)),
               Icon(Icons.calendar_today_outlined, size: 18, color: p.ink3),
             ]),
           ),
@@ -1270,16 +1270,13 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                         : 'Tutar',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: p.ink3, fontSize: 12)),
+                style: context.type.caption),
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(money(_amount, currency: _cur),
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: p.primaryInk)),
+                  style: context.type.kpi.copyWith(color: p.primaryInk)),
             ),
           ]),
         ),
@@ -1295,8 +1292,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            textStyle:
-                const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+            textStyle: context.type.button,
           ),
           child: const Text('Vazgeç'),
         ),
@@ -1439,7 +1435,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                           'TRY karşılığı: ${money(_amount * _fxRate, currency: 'TRY')}',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                          style: context.type.caption),
                     ),
                 ],
 
@@ -1505,8 +1501,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                               Expanded(
                                 child: Text(
                                     'Henüz kasa ya da banka hesabı yok.',
-                                    style: TextStyle(
-                                        fontSize: 12.5, color: p.ink3)),
+                                    style: context.type.label
+                                        .copyWith(color: p.ink3)),
                               ),
                               TextButton.icon(
                                 key: const ValueKey('form-add-account'),
@@ -1543,7 +1539,6 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   /// Referans no, not ve fatura / belge: istege bagli alanlar katlanir.
   Widget _extraSection() {
-    final p = context.palette;
     final filled = [
       if (_refC.text.trim().isNotEmpty) 'referans',
       if (_noteC.text.trim().isNotEmpty) 'not',
@@ -1563,7 +1558,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             filled.isEmpty
                 ? 'Referans no, not, fatura / belge (isteğe bağlı)'
                 : 'Dolu: ${filled.join(', ')}',
-            style: TextStyle(fontSize: 12, color: p.ink3)),
+            style: context.type.caption),
         children: [
           _labeled(
               'Referans no',
@@ -1744,7 +1739,6 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   }
 
   List<Widget> _payrollFields() {
-    final p = context.palette;
     final net = _payrollNet;
     final gross = _num(_grossC);
     final cost = employerCost(
@@ -1810,7 +1804,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           title: _sectionLabel('Bordro kalemleri'),
           subtitle: Text(
               'Kesintiler ${money(deductions, currency: _currency)} · İşveren payı ${money(employer, currency: _currency)}',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
           children: [
             _sectionLabel('Çalışan kesintileri'),
             const SizedBox(height: 8),
@@ -1897,14 +1891,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
               '${periodLabel(_period)} için otomatik KDV taslağı var (${money(rem, currency: 'TRY')}).',
-              style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.onSurface)),
+              style: context.type.bodySm.copyWith(
+                fontWeight: FontWeight.w700,
+                color: p.onSurface,
+              )),
           const SizedBox(height: 4),
           Text(
               'Ödediyseniz taslağı onaylayın; ayrıca kayıt girmeyin. Kısmi ödeme de taslaktan onaylanır.',
-              style: TextStyle(fontSize: 12.5, color: p.ink2)),
+              style: context.type.label),
           const SizedBox(height: 8),
           FilledButton.icon(
             key: const ValueKey('vat-draft-open'),
@@ -1985,10 +1979,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         Expanded(child: _sectionLabel('Portföyden ver')),
         if (_selectedNotes.isNotEmpty)
           Text('${_selectedNotes.length} seçili',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.primaryInk)),
+              style: context.type.label.copyWith(color: p.primaryInk)),
       ]),
       _errLine('notes'),
       const SizedBox(height: 8),
@@ -2044,10 +2035,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                     Text(no.isEmpty ? (from.isEmpty ? 'Senet' : from) : no,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                        style: context.type.body
+                            .copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(
                       [
@@ -2055,7 +2044,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                         'Vade $due${days == null ? '' : ' · ${dueText(days)}'}',
                         if (files > 0) '$files belge'
                       ].join(' · '),
-                      style: TextStyle(fontSize: 12, color: p.ink3),
+                      style: context.type.caption,
                     ),
                   ]),
             ),
@@ -2067,10 +2056,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                 child: Text(
                     money(c['amount'],
                         currency: (c['currency'] ?? 'TRY').toString()),
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                    style: context.type.body
+                        .copyWith(fontWeight: FontWeight.w800)),
               ),
             ),
           ]),
@@ -2090,10 +2077,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
-        Text(hint, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+        Text(value, style: context.type.title),
+        Text(hint, style: context.type.caption),
       ]),
     );
   }
@@ -2110,7 +2095,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         const SizedBox(width: 8),
         Expanded(
             child: Text(text,
-                style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
+                style: context.type.label.copyWith(color: p.primaryInk))),
       ]),
     );
   }
@@ -2143,7 +2128,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             child: Text(
               'Komisyon %${rateText(pv.rate)} · ${money(pv.commission, currency: 'TRY')}\n'
               'Hesaba geçecek ${money(pv.net, currency: 'TRY')} · ${checkDate(pv.valueDate.toIso8601String())}',
-              style: TextStyle(fontSize: 13, color: p.ink2, height: 1.4),
+              style: context.type.bodySm.copyWith(height: 1.4),
             ),
           ),
         if (_posRatesError != null)
@@ -2160,7 +2145,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
                 'Taksit tablosu yok; hesabın varsayılan oranıyla tek çekim. Tablo: Kasalar → POS hesabı.',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.caption),
           ),
       ]),
     );
@@ -2177,7 +2162,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       ),
       child: Text(text,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: p.ink3)),
+          style: context.type.bodySm.copyWith(color: p.ink3)),
     );
   }
 
@@ -2215,14 +2200,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               '${code.isEmpty ? 'Sipariş' : code}  ·  ${a.inst['seq'] ?? ''}. taksit',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 3),
           Text(
               'Vade: $due  ·  Kalan: ${money(a.remaining, currency: a.currency)}',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ]);
         // Dagitim tutari taksitin para birimindedir.
         final field = _numField(a.amountC, 'Bu taksite (${a.currency})');
@@ -2254,13 +2236,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         _touch();
       },
       title: Text('Kalanı otomatik dağıt (en eski vade)',
-          style: TextStyle(
-              fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface)),
+          style: context.type.bodySm.copyWith(
+            fontWeight: FontWeight.w700,
+            color: p.onSurface,
+          )),
       subtitle: Text(
           _autoAllocate
               ? 'Dağıtılmayan tutar en eski vadeli açık taksitlere bağlanır.'
               : 'Dağıtılmayan tutar avans olarak açıkta kalır: henüz bir taksite bağlanmamış tutar, sonradan "Taksitlere bağla" ile bağlanabilir.',
-          style: TextStyle(fontSize: 12, color: p.ink3)),
+          style: context.type.caption),
     );
   }
 }

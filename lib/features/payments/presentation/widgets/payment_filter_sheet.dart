@@ -62,31 +62,24 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   Widget _label(String t) {
-    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 8),
       child: Text(trUpper(t),
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .6,
-              color: p.ink3)),
+          style: context.type.caption.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: .6,
+          )),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Filtre',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Filtre', style: context.type.subtitle),
           _label('Tür'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final e in const [

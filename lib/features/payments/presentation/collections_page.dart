@@ -317,7 +317,7 @@ class _ForecastIncoming extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
             'Geçmiş düzenli girişlerden tahmin edildi; açık alacak değildir ve toplamlara girmez.',
-            style: TextStyle(fontSize: 12.5, color: p.ink2)),
+            style: context.type.label),
         const SizedBox(height: 6),
         for (final f in items)
           InkWell(
@@ -334,7 +334,7 @@ class _ForecastIncoming extends StatelessWidget {
                   child: Text('${f.shortDate} · ${f.label}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(color: p.onSurface)),
                 ),
                 const SizedBox(width: 8),
                 // Uzun tutar dar ekranda tasmasin: kuculur.
@@ -343,11 +343,10 @@ class _ForecastIncoming extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text('≈ ${money(f.amount, currency: 'TRY')}',
-                        style: TextStyle(
-                            fontSize: 13.5,
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w700,
-                            color: p.ink2)),
+                        style: context.type.bodySm.copyWith(
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w700,
+                        )),
                   ),
                 ),
               ]),

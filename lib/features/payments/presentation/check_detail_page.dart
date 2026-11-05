@@ -138,10 +138,7 @@ class _View extends StatelessWidget {
                                 '${checkKindLabels[c['kind']] ?? 'Çek'}${no.isEmpty ? '' : ' $no'}',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    color: p.onSurface)),
+                                style: context.type.subtitle),
                             const SizedBox(height: 4),
                             HanioChip(checkStatusLabels[status] ?? status,
                                 tone: checkStatusTone(status)),
@@ -158,18 +155,15 @@ class _View extends StatelessWidget {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(money(c['amount'], currency: cur),
-                                  style: TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w800,
-                                      color: p.onSurface)),
+                                  style: context.type.headline),
                             ),
                             if (status == 'in_portfolio' && days != null)
                               Text(dueText(days),
                                   textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: days <= 7 ? p.accentInk : p.ink3,
-                                      fontWeight: FontWeight.w700)),
+                                  style: context.type.caption.copyWith(
+                                    color: days <= 7 ? p.accentInk : p.ink3,
+                                    fontWeight: FontWeight.w700,
+                                  )),
                           ]),
                     ),
                   ])),
@@ -283,11 +277,9 @@ class _View extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
               child: Text(label,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface))),
-          Text(date, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700))),
+          Text(date, style: context.type.label.copyWith(color: p.ink3)),
           const SizedBox(width: 6),
           Icon(Icons.chevron_right, size: 18, color: p.ink3),
         ]),
@@ -342,16 +334,12 @@ class CheckEventTimeline extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(checkEventLabels[action] ?? action,
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: p.onSurface)),
+                          style: context.type.body
+                              .copyWith(fontWeight: FontWeight.w700)),
                       if (meta.isNotEmpty)
-                        Text(meta,
-                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                        Text(meta, style: context.type.caption),
                       if (note.isNotEmpty)
-                        Text(note,
-                            style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                        Text(note, style: context.type.label),
                     ]),
               ),
             ]),
