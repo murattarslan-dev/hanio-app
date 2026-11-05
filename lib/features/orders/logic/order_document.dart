@@ -1,32 +1,33 @@
 import 'dart:typed_data';
 
+import '../../../l10n/l10n.dart';
 import '../../documents/documents_module.dart';
 import '../data/order_repository.dart';
 
-// PDF (musteri belgesi) etiketleri: belge icerigi ayri turda yerellesir;
-// ekrandaki etiketler presentation/order_labels.dart (ARB).
-const _orderStatusLabels = {
-  'draft': 'Taslak',
-  'confirmed': 'Onaylandı',
-  'delivered': 'Teslim',
-  'cancelled': 'İptal'
-};
-const _paymentLabels = {
-  'unpaid': 'Ödenmedi',
-  'partial': 'Kısmi',
-  'paid': 'Ödendi'
-};
-const _deliveryLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi',
-  'delivered': 'Teslim'
-};
-const _instLabels = {
-  'pending': 'Bekliyor',
-  'partial': 'Kısmi',
-  'paid': 'Ödendi',
-  'overdue': 'Gecikmiş',
-};
+// PDF (musteri belgesi) etiketleri; belge dili uygulama diliyle ayni
+// (`l10nCurrent`). Ekrandaki etiketler presentation/order_labels.dart.
+Map<String, String> get _orderStatusLabels => {
+      'draft': l10nCurrent.ordersStatusDraft,
+      'confirmed': l10nCurrent.ordersStatusConfirmed,
+      'delivered': l10nCurrent.ordersStatusDelivered,
+      'cancelled': l10nCurrent.ordersStatusCancelled,
+    };
+Map<String, String> get _paymentLabels => {
+      'unpaid': l10nCurrent.ordersPaymentUnpaid,
+      'partial': l10nCurrent.ordersPaymentPartial,
+      'paid': l10nCurrent.ordersPaymentPaid,
+    };
+Map<String, String> get _deliveryLabels => {
+      'pending': l10nCurrent.ordersDeliveryPending,
+      'partial': l10nCurrent.ordersDeliveryPartial,
+      'delivered': l10nCurrent.ordersDeliveryDelivered,
+    };
+Map<String, String> get _instLabels => {
+      'pending': l10nCurrent.ordersInstPending,
+      'partial': l10nCurrent.ordersInstPartial,
+      'paid': l10nCurrent.ordersInstPaid,
+      'overdue': l10nCurrent.ordersInstOverdue,
+    };
 
 /// Siparisin belge (teklif / satis-alis ozeti) PDF'i icin gereken her sey:
 /// sirket + sablon, partner, yetkili kisiler, duzenleyen. PDF onizleme ve

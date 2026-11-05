@@ -2,6 +2,8 @@
 /// test/features/signing/signing_status_test.dart.
 library;
 
+import '../../../l10n/l10n.dart';
+
 /// Talep hala imza bekliyor mu (link gonderildi / goruntulendi / islak imza bekleniyor).
 bool signatureOpen(Map<String, dynamic>? r) {
   final s = r?['status'];
@@ -13,14 +15,15 @@ bool signatureSigned(Map<String, dynamic>? r) => r?['status'] == 'signed';
 /// Durum etiketi (firma tarafi).
 String signatureStatusLabel(Map<String, dynamic> r) {
   final pdf = r['method'] == 'pdf';
+  final l = l10nCurrent;
   return switch (r['status']) {
-    'pending' => pdf ? 'Islak imza bekleniyor' : 'Müşteriye gönderildi',
-    'viewed' => 'Müşteri belgeyi açtı',
-    'signed' => pdf ? 'İmzalı belge yüklendi' : 'İmzalandı',
-    'declined' => 'Reddedildi',
-    'cancelled' => 'İptal edildi',
-    'expired' => 'Süresi doldu',
-    _ => 'Bilinmiyor',
+    'pending' => pdf ? l.signingStatusWetPending : l.signingStatusSent,
+    'viewed' => l.signingStatusViewed,
+    'signed' => pdf ? l.signingStatusWetSigned : l.signingStatusSigned,
+    'declined' => l.signingStatusDeclined,
+    'cancelled' => l.signingStatusCancelled,
+    'expired' => l.signingStatusExpired,
+    _ => l.signingStatusUnknown,
   };
 }
 
@@ -55,23 +58,26 @@ List<MapEntry<String, String>> signatureAuditRows(Map<String, dynamic> r,
   String s(Object? v) => (v ?? '').toString().trim();
   String who(String name, String title) =>
       title.isEmpty ? name : '$name ($title)';
+  final l = l10nCurrent;
   final rows = <MapEntry<String, String>>[
     MapEntry(
-        'Belge', contractName.isEmpty ? 'Teklif' : 'Teklif + $contractName'),
-    MapEntry('Belge parmak izi (SHA-256)', s(r['document_hash'])),
-    MapEntry('Gönderen (firma adına)',
+        l.signingAuditDocument,
+        contractName.isEmpty
+            ? l.signingAuditDocOffer
+            : l.signingAuditDocOfferWithContract(contractName)),
+    MapEntry(l.signingAuditHash, s(r['document_hash'])),
+    MapEntry(l.signingAuditSender,
         '${who(s(r['sender_name']), s(r['sender_title']))} · ${s(r['sender_email'])}'),
-    MapEntry('Gönderim zamanı', trDateTime(r['sent_at'])),
-    MapEntry('Alıcı e-posta', s(r['recipient_email'])),
-    MapEntry('İlk görüntülenme', trDateTime(r['viewed_at'])),
-    MapEntry('İmzalayan', who(s(r['signer_name']), s(r['signer_title']))),
-    MapEntry('İmza zamanı', trDateTime(r['signed_at'])),
-    MapEntry('IP adresi', s(r['signer_ip'])),
-    MapEntry('Cihaz / tarayıcı', s(r['signer_user_agent'])),
-    const MapEntry('Onaylar',
-        'Teklifi ve sözleşmeyi okuduğunu ve kabul ettiğini; KVKK aydınlatma metnini okuduğunu onayladı.'),
-    const MapEntry('Yöntem',
-        'Basit elektronik imza (e-posta ile iletilen kişiye özel bağlantı) · hanio.app'),
+    MapEntry(l.signingAuditSentAt, trDateTime(r['sent_at'])),
+    MapEntry(l.signingAuditRecipient, s(r['recipient_email'])),
+    MapEntry(l.signingAuditViewedAt, trDateTime(r['viewed_at'])),
+    MapEntry(
+        l.signingAuditSigner, who(s(r['signer_name']), s(r['signer_title']))),
+    MapEntry(l.signingAuditSignedAt, trDateTime(r['signed_at'])),
+    MapEntry(l.signingAuditIp, s(r['signer_ip'])),
+    MapEntry(l.signingAuditDevice, s(r['signer_user_agent'])),
+    MapEntry(l.signingAuditConsents, l.signingAuditConsentsValue),
+    MapEntry(l.signingAuditMethod, l.signingAuditMethodValue),
   ];
   return rows
       .where((e) => e.value.trim().isNotEmpty && e.value.trim() != '·')

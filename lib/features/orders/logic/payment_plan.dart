@@ -9,6 +9,8 @@
 ///   tutarlar kalani esit paylasir; kurus farki son otomatik taksite.
 library;
 
+import '../../../l10n/l10n.dart';
+
 enum PayMode { single, installments }
 
 class PlanEntry {
@@ -114,12 +116,12 @@ class PaymentPlan {
   String? get error {
     final list = entries;
     if (list.any((e) => e.amount < 0)) {
-      return 'Taksit tutarları genel toplamı aşıyor';
+      return l10nCurrent.ordersPlanErrorExceeds;
     }
-    if (!balanced) return 'Taksitlerin toplamı genel toplama eşit olmalı';
+    if (!balanced) return l10nCurrent.ordersPlanErrorUnbalanced;
     for (var i = 1; i < list.length; i++) {
       if (list[i].due.isBefore(list[i - 1].due)) {
-        return '${list[i].no}. taksit bir öncekinden önce olamaz';
+        return l10nCurrent.ordersPlanErrorDateOrder(list[i].no);
       }
     }
     return null;

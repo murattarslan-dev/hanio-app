@@ -799,5 +799,30 @@
   "ordersFormNote": "Açıklama",
   "ordersFormRemoveNote": "Açıklamayı kaldır",
   "ordersFormNoteHint": "Sipariş için açıklama",
-  "ordersFormNoteRemoved": "Açıklama kaldırıldı"
+  "ordersFormNoteRemoved": "Açıklama kaldırıldı",
+  "ordersNoPaymentNoteDraft": "Onaylanınca",
+  "@ordersNoPaymentNoteDraft": {
+    "description": "Liste: taslak teklifte odeme alani yerine kisa not"
+  },
+  "ordersNoPaymentNoteCancelled": "İptal edildi",
+  "@ordersNoPaymentNoteCancelled": {
+    "description": "Liste: iptal edilmis sipariste odeme alani yerine kisa not"
+  },
+  "ordersPlanErrorExceeds": "Taksit tutarları genel toplamı aşıyor",
+  "@ordersPlanErrorExceeds": {
+    "description": "Odeme plani hatasi"
+  },
+  "ordersPlanErrorUnbalanced": "Taksitlerin toplamı genel toplama eşit olmalı",
+  "@ordersPlanErrorUnbalanced": {
+    "description": "Odeme plani hatasi"
+  },
+  "ordersPlanErrorDateOrder": "{no}. taksit bir öncekinden önce olamaz",
+  "@ordersPlanErrorDateOrder": {
+    "description": "Odeme plani hatasi: taksit tarihi sirasi",
+    "placeholders": {
+      "no": {
+        "type": "int"
+      }
+    }
+  }
 }

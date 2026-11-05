@@ -1877,6 +1877,54 @@
       }
     }
   },
+  "documentsColDiscount": "İSKONTO",
+  "@documentsColDiscount": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColName": "ÜRÜN",
+  "@documentsColName": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColQty": "MİKTAR",
+  "@documentsColQty": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColShortDiscount": "İskonto",
+  "@documentsColShortDiscount": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortName": "Ürün adı",
+  "@documentsColShortName": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortQty": "Miktar",
+  "@documentsColShortQty": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortTotal": "Tutar",
+  "@documentsColShortTotal": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortUnitPrice": "Birim fiyat",
+  "@documentsColShortUnitPrice": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortVat": "KDV",
+  "@documentsColShortVat": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColTotal": "TUTAR",
+  "@documentsColTotal": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColUnitPrice": "BİRİM FİYAT",
+  "@documentsColUnitPrice": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColVat": "KDV",
+  "@documentsColVat": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
   "documentsContractActive": "Aktif",
   "documentsContractActiveHelp": "Pasif sözleşme yeni tekliflerde seçilemez",
   "documentsContractBodyHelp": "Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.",
@@ -1908,7 +1956,263 @@
       }
     }
   },
+  "documentsDocTitleDraft": "TEKLİF",
+  "@documentsDocTitleDraft": {
+    "description": "PDF varsayilan buyuk baslik: teklif"
+  },
+  "documentsDocTitlePurchase": "ALIŞ ÖZETİ",
+  "@documentsDocTitlePurchase": {
+    "description": "PDF varsayilan buyuk baslik: alis ozeti"
+  },
+  "documentsDocTitleSales": "SATIŞ ÖZETİ",
+  "@documentsDocTitleSales": {
+    "description": "PDF varsayilan buyuk baslik: satis ozeti"
+  },
   "documentsFormMissingFields": "Eksik alanlar var",
+  "documentsLogoLeft": "Solda",
+  "@documentsLogoLeft": {
+    "description": "Logo konumu"
+  },
+  "documentsLogoNone": "Gizli",
+  "@documentsLogoNone": {
+    "description": "Logo konumu: gosterme"
+  },
+  "documentsLogoRight": "Sağda",
+  "@documentsLogoRight": {
+    "description": "Logo konumu"
+  },
+  "documentsPackageFallback": "Paket",
+  "@documentsPackageFallback": {
+    "description": "Adi olmayan paketin varsayilan adi"
+  },
+  "documentsPaperA4": "A4",
+  "@documentsPaperA4": {
+    "description": "Kagit boyutu"
+  },
+  "documentsPaperLetter": "Letter",
+  "@documentsPaperLetter": {
+    "description": "Kagit boyutu (ABD Letter)"
+  },
+  "documentsPdfAuditIntro": "Bu sayfa belgenin elektronik ortamda imzalanmasına ait kayıtları içerir.",
+  "@documentsPdfAuditIntro": {
+    "description": "PDF imza kaydi aciklamasi"
+  },
+  "documentsPdfAuditTitle": "İMZA KAYDI",
+  "@documentsPdfAuditTitle": {
+    "description": "PDF imza kaydi sayfasi basligi"
+  },
+  "documentsPdfCode": "No: {code}",
+  "@documentsPdfCode": {
+    "description": "PDF belge numarasi",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfContact": "Yetkili:",
+  "@documentsPdfContact": {
+    "description": "PDF: yetkili kisi etiketi"
+  },
+  "documentsPdfCustomer": "Müşteri",
+  "@documentsPdfCustomer": {
+    "description": "PDF taraf kutusu basligi (satis)"
+  },
+  "documentsPdfDate": "Tarih: {date}",
+  "@documentsPdfDate": {
+    "description": "PDF belge tarihi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfFooterDefault": "Bu belge {company} tarafından oluşturulmuştur.",
+  "@documentsPdfFooterDefault": {
+    "description": "PDF varsayilan alt bilgi",
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfFxRow": "{label} (kur {rate})",
+  "@documentsPdfFxRow": {
+    "description": "PDF toplamlar: TRY karsiligi satiri + kur",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfInstAmount": "TUTAR",
+  "@documentsPdfInstAmount": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstDue": "VADE",
+  "@documentsPdfInstDue": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstPaid": "ÖDENEN",
+  "@documentsPdfInstPaid": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstStatus": "DURUM",
+  "@documentsPdfInstStatus": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstallments": "Ödeme Takvimi",
+  "@documentsPdfInstallments": {
+    "description": "PDF odeme takvimi basligi"
+  },
+  "documentsPdfMixedVat": "Karma",
+  "@documentsPdfMixedVat": {
+    "description": "PDF: paket bilesenlerinde birden fazla KDV orani"
+  },
+  "documentsPdfNote": "Not: {notes}",
+  "@documentsPdfNote": {
+    "description": "PDF siparis notu",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfPackageBadge": "PAKET",
+  "@documentsPdfPackageBadge": {
+    "description": "PDF paket satiri rozeti"
+  },
+  "documentsPdfPackageContent": "Paket içeriği",
+  "@documentsPdfPackageContent": {
+    "description": "PDF paket bileseni alt notu"
+  },
+  "documentsPdfPackageContentCategory": "Paket içeriği · kategori, model teslimatta seçilir",
+  "@documentsPdfPackageContentCategory": {
+    "description": "PDF paket bileseni (kategori) alt notu"
+  },
+  "documentsPdfPackageNoteDiscounted": "Paket içeriğindeki fiyatlar bilgi amaçlıdır; paket fiyatı uygulanır.  Liste değeri {list} · Paket {package} · Avantaj {saving}",
+  "@documentsPdfPackageNoteDiscounted": {
+    "description": "PDF paket alt notu (indirimli paket)",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "package": {
+        "type": "String"
+      },
+      "saving": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfPackageNoteIncluded": "Paket içeriği paket fiyatına dahildir; ayrıca fiyatlandırılmaz.",
+  "@documentsPdfPackageNoteIncluded": {
+    "description": "PDF paket alt notu"
+  },
+  "documentsPdfPhone": "Tel:",
+  "@documentsPdfPhone": {
+    "description": "PDF: telefon etiketi"
+  },
+  "documentsPdfPreparedBy": "Düzenleyen",
+  "@documentsPdfPreparedBy": {
+    "description": "PDF imza kutusu: belgeyi duzenleyen"
+  },
+  "documentsPdfPrivacyNotice": "Kişisel verilerin işlenmesine ilişkin aydınlatma metni: {url}",
+  "@documentsPdfPrivacyNotice": {
+    "description": "PDF alt bilgisindeki KVKK baglantisi",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfProductFallback": "Ürün",
+  "@documentsPdfProductFallback": {
+    "description": "Adi olmayan kalem"
+  },
+  "documentsPdfStatus": "Durum",
+  "@documentsPdfStatus": {
+    "description": "PDF durum kutusu basligi"
+  },
+  "documentsPdfStatusDelivery": "Teslimat",
+  "@documentsPdfStatusDelivery": {
+    "description": "PDF durum kutusu satiri"
+  },
+  "documentsPdfStatusOrder": "Sipariş",
+  "@documentsPdfStatusOrder": {
+    "description": "PDF durum kutusu satiri"
+  },
+  "documentsPdfStatusPayment": "Ödeme",
+  "@documentsPdfStatusPayment": {
+    "description": "PDF durum kutusu satiri"
+  },
+  "documentsPdfSupplier": "Tedarikçi",
+  "@documentsPdfSupplier": {
+    "description": "PDF taraf kutusu basligi (alis)"
+  },
+  "documentsPdfTaxOffice": "VD:",
+  "@documentsPdfTaxOffice": {
+    "description": "PDF: vergi dairesi etiketi"
+  },
+  "documentsSectionInstallments": "Ödeme takvimi",
+  "@documentsSectionInstallments": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionInstallmentsHint": "Taksit varsa vade tablosu",
+  "@documentsSectionInstallmentsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionItems": "Ürün tablosu",
+  "@documentsSectionItems": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionItemsHint": "Kalemler tablosu",
+  "@documentsSectionItemsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionNotes": "Sipariş notu",
+  "@documentsSectionNotes": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionNotesHint": "Siparişteki not alanı",
+  "@documentsSectionNotesHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionParties": "Taraflar",
+  "@documentsSectionParties": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionPartiesHint": "Müşteri/tedarikçi bilgisi ve sipariş durumu kutuları",
+  "@documentsSectionPartiesHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionSignature": "İmza alanı",
+  "@documentsSectionSignature": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionSignatureHint": "Altta iki imza kutusu",
+  "@documentsSectionSignatureHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionTerms": "Şartlar / açıklama",
+  "@documentsSectionTerms": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionTermsHint": "Her belgede çıkacak sabit metin",
+  "@documentsSectionTermsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionTotals": "Toplamlar",
+  "@documentsSectionTotals": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionTotalsHint": "Ara toplam, KDV, genel toplam",
+  "@documentsSectionTotalsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
   "documentsTemplateBrandColor": "Marka rengi",
   "documentsTemplateBrandColorInvalid": "Geçerli bir renk kodu yaz (#RRGGBB)",
   "documentsTemplateBrandColorSemantics": "Marka rengi {hex}",
@@ -1952,6 +2256,30 @@
   "documentsTemplateTitlesHelp": "Boş bırakılırsa varsayılan başlık kullanılır.",
   "documentsTemplateTryEquivalentNote": "“TRY karşılığı” yalnızca yabancı para birimli belgelerde basılır.",
   "documentsTemplateUnsaved": "Kaydedilmemiş değişiklik",
+  "documentsTotalFx": "TRY karşılığı",
+  "@documentsTotalFx": {
+    "description": "PDF toplamlar satiri: yabanci para belgede TRY karsiligi"
+  },
+  "documentsTotalGrand": "Genel Toplam",
+  "@documentsTotalGrand": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalPaid": "Ödenen",
+  "@documentsTotalPaid": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalRemaining": "Kalan",
+  "@documentsTotalRemaining": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalSubtotal": "Ara toplam",
+  "@documentsTotalSubtotal": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalTax": "KDV",
+  "@documentsTotalTax": {
+    "description": "PDF toplamlar satiri"
+  },
   "entitlementsActions": "İşlemler",
   "@entitlementsActions": {
     "description": "Satir menusu ipucu"
@@ -3210,6 +3538,14 @@
   },
   "ordersListSearchHint": "Müşteri adı veya sipariş kodu ara",
   "ordersListTitle": "Siparişler",
+  "ordersNoPaymentNoteCancelled": "İptal edildi",
+  "@ordersNoPaymentNoteCancelled": {
+    "description": "Liste: iptal edilmis sipariste odeme alani yerine kisa not"
+  },
+  "ordersNoPaymentNoteDraft": "Onaylanınca",
+  "@ordersNoPaymentNoteDraft": {
+    "description": "Liste: taslak teklifte odeme alani yerine kisa not"
+  },
   "ordersOfferAmount": "Teklif tutarı",
   "ordersPaid": "Ödenen",
   "ordersPayment": "Ödeme",
@@ -3227,6 +3563,23 @@
   "ordersPaymentUnpaid": "Ödenmedi",
   "@ordersPaymentUnpaid": {
     "description": "Siparisin odeme durumu"
+  },
+  "ordersPlanErrorDateOrder": "{no}. taksit bir öncekinden önce olamaz",
+  "@ordersPlanErrorDateOrder": {
+    "description": "Odeme plani hatasi: taksit tarihi sirasi",
+    "placeholders": {
+      "no": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersPlanErrorExceeds": "Taksit tutarları genel toplamı aşıyor",
+  "@ordersPlanErrorExceeds": {
+    "description": "Odeme plani hatasi"
+  },
+  "ordersPlanErrorUnbalanced": "Taksitlerin toplamı genel toplama eşit olmalı",
+  "@ordersPlanErrorUnbalanced": {
+    "description": "Odeme plani hatasi"
   },
   "ordersProductFallback": "Ürün",
   "@ordersProductFallback": {
@@ -6653,6 +7006,75 @@
   "signingApprovalSubtitle": "Teklif, müşteri imzaladığında onaylanır. İmzayı nasıl almak istersiniz?",
   "signingApprovalTitle": "Alışverişi onayla",
   "signingApprovalYourSignature": "FİRMA ADINA İMZANIZ",
+  "signingAuditConsents": "Onaylar",
+  "@signingAuditConsents": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditConsentsValue": "Teklifi ve sözleşmeyi okuduğunu ve kabul ettiğini; KVKK aydınlatma metnini okuduğunu onayladı.",
+  "@signingAuditConsentsValue": {
+    "description": "PDF imza kaydi: imzalayanin verdigi onaylar"
+  },
+  "signingAuditDevice": "Cihaz / tarayıcı",
+  "@signingAuditDevice": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditDocOffer": "Teklif",
+  "@signingAuditDocOffer": {
+    "description": "PDF imza kaydi: belge = yalniz teklif"
+  },
+  "signingAuditDocOfferWithContract": "Teklif + {contract}",
+  "@signingAuditDocOfferWithContract": {
+    "description": "PDF imza kaydi: teklif + sozlesme adi",
+    "placeholders": {
+      "contract": {
+        "type": "String"
+      }
+    }
+  },
+  "signingAuditDocument": "Belge",
+  "@signingAuditDocument": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditHash": "Belge parmak izi (SHA-256)",
+  "@signingAuditHash": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditIp": "IP adresi",
+  "@signingAuditIp": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditMethod": "Yöntem",
+  "@signingAuditMethod": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditMethodValue": "Basit elektronik imza (e-posta ile iletilen kişiye özel bağlantı) · hanio.app",
+  "@signingAuditMethodValue": {
+    "description": "PDF imza kaydi: imza yontemi"
+  },
+  "signingAuditRecipient": "Alıcı e-posta",
+  "@signingAuditRecipient": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSender": "Gönderen (firma adına)",
+  "@signingAuditSender": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSentAt": "Gönderim zamanı",
+  "@signingAuditSentAt": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSignedAt": "İmza zamanı",
+  "@signingAuditSignedAt": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditSigner": "İmzalayan",
+  "@signingAuditSigner": {
+    "description": "PDF imza kaydi satiri"
+  },
+  "signingAuditViewedAt": "İlk görüntülenme",
+  "@signingAuditViewedAt": {
+    "description": "PDF imza kaydi satiri"
+  },
   "signingBack": "Geri",
   "signingCardCancelLink": "Linki iptal et",
   "signingCardCancelMessage": "Müşteriye gönderilen link artık açılmaz ve imzalanamaz. Teklifi onaylatmak için yeniden göndermen gerekir. Bu işlem geri alınamaz.",
@@ -6739,7 +7161,132 @@
   "signingCardWet": "ISLAK İMZA",
   "signingCardWetHint": "İki tarafın imzaladığı belgeyi yükleyince teklif onaylanır.",
   "signingChange": "Değiştir",
+  "signingDocDeliveryPartial": "Kısmi teslimat",
+  "@signingDocDeliveryPartial": {
+    "description": "Dondurulmus belge PDF: teslimat durumu"
+  },
+  "signingDocPaymentPartial": "Kısmi ödeme",
+  "@signingDocPaymentPartial": {
+    "description": "Dondurulmus belge PDF: odeme durumu"
+  },
+  "signingDocSignerCompany": "Firma adına · {company}",
+  "@signingDocSignerCompany": {
+    "description": "PDF imza kutusu rolu",
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocSignerCustomer": "Müşteri · {name}",
+  "@signingDocSignerCustomer": {
+    "description": "PDF imza kutusu rolu",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocStatusDelivered": "Teslim edildi",
+  "@signingDocStatusDelivered": {
+    "description": "Dondurulmus belge PDF: siparis/teslimat durumu"
+  },
+  "signingDocStatusOffer": "Teklif",
+  "@signingDocStatusOffer": {
+    "description": "Dondurulmus belge PDF: siparis durumu (imza oncesi teklif)"
+  },
   "signingNoticeTitle": "Aydınlatma Metni",
+  "signingOfferDiscount": "İskonto −{amount}",
+  "@signingOfferDiscount": {
+    "description": "Imza sayfasi satir iskontosu",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferDiscountQty": "İskonto −{amount} ({qty} adet)",
+  "@signingOfferDiscountQty": {
+    "description": "Imza sayfasi satir iskontosu (adetli)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferInstallment": "{no}. taksit",
+  "@signingOfferInstallment": {
+    "description": "Odeme plani satiri",
+    "placeholders": {
+      "no": {
+        "type": "int"
+      }
+    }
+  },
+  "signingOfferPackageDetail": "{qty} paket × {price}",
+  "@signingOfferPackageDetail": {
+    "description": "Imza sayfasi: paket adedi x paket fiyati",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferPackageName": "{name} (paket)",
+  "@signingOfferPackageName": {
+    "description": "Imza sayfasi teklif satiri: paket adi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signingOfferSinglePayment": "Tek ödeme",
+  "@signingOfferSinglePayment": {
+    "description": "Odeme plani: tek taksit"
+  },
+  "signingOfferTax": "KDV %{rates}",
+  "@signingOfferTax": {
+    "description": "Imza sayfasi satir KDV orani; rates \"20 / %10\" gibi",
+    "placeholders": {
+      "rates": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPartyContact": "Yetkili: {value}",
+  "@signingPartyContact": {
+    "description": "Taraf bilgisi: yetkili kisi",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPartyPhone": "Tel: {value}",
+  "@signingPartyPhone": {
+    "description": "Taraf bilgisi: telefon",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPartyTax": "VD: {value}",
+  "@signingPartyTax": {
+    "description": "Taraf bilgisi: vergi dairesi + no",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "signingPublicAcceptBoth": "Devam etmek için iki onay kutusunu da işaretleyin",
   "signingPublicAcceptNotice": "Kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okudum.",
   "signingPublicAcceptOffer": "Teklifi okudum, şartlarını kabul ediyorum.",
@@ -6882,6 +7429,42 @@
   "signingPublicVat": "KDV",
   "signingPublicWriteEmail": "E-posta yaz",
   "signingPublicYourSignature": "İmzanız",
+  "signingStatusCancelled": "İptal edildi",
+  "@signingStatusCancelled": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusDeclined": "Reddedildi",
+  "@signingStatusDeclined": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusExpired": "Süresi doldu",
+  "@signingStatusExpired": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusSent": "Müşteriye gönderildi",
+  "@signingStatusSent": {
+    "description": "Imza talebi durumu: link gonderildi"
+  },
+  "signingStatusSigned": "İmzalandı",
+  "@signingStatusSigned": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusUnknown": "Bilinmiyor",
+  "@signingStatusUnknown": {
+    "description": "Imza talebi durumu: bilinmeyen"
+  },
+  "signingStatusViewed": "Müşteri belgeyi açtı",
+  "@signingStatusViewed": {
+    "description": "Imza talebi durumu"
+  },
+  "signingStatusWetPending": "Islak imza bekleniyor",
+  "@signingStatusWetPending": {
+    "description": "Imza talebi durumu (islak imza)"
+  },
+  "signingStatusWetSigned": "İmzalı belge yüklendi",
+  "@signingStatusWetSigned": {
+    "description": "Imza talebi durumu (islak imza)"
+  },
   "stockAddLot": "Lot ekle",
   "stockAddProduct": "Ürün ekle",
   "stockAddSerial": "Seri ekle",

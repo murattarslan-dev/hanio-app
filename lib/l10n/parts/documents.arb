@@ -6,11 +6,20 @@
   "documentsContractCreate": "Sözleşme oluştur",
   "documentsContractNew": "Yeni sözleşme",
   "documentsContractsIntro": "Tekliflere eklenecek sözleşme metinleri. {example} gibi alanlar teklif imzaya gönderilirken otomatik doldurulur.",
-  "@documentsContractsIntro": {"description": "example: ornek alan belirteci, ornegin {partner_adi}", "placeholders": {"example": {"type": "String"}}},
+  "@documentsContractsIntro": {
+    "description": "example: ornek alan belirteci, ornegin {partner_adi}",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
   "documentsContractsEmptyTitle": "Henüz sözleşme yok",
   "documentsContractsEmptySubtitle": "Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.",
   "documentsContractPassive": "Pasif",
-  "@documentsContractPassive": {"description": "Pasif sozlesme rozeti"},
+  "@documentsContractPassive": {
+    "description": "Pasif sozlesme rozeti"
+  },
   "documentsFormMissingFields": "Eksik alanlar var",
   "documentsContractSaved": "Sözleşme kaydedildi",
   "documentsContractNameLabel": "SÖZLEŞME ADI",
@@ -28,7 +37,9 @@
   "documentsTemplateResetTitle": "Varsayılana dönülsün mü?",
   "documentsTemplateResetMessage": "Şablon ayarların (renk, başlıklar, bölümler, koşullar) silinir ve belgeler gömülü standart tasarımla üretilir. Bu işlem geri alınamaz.",
   "documentsTemplatePaneEdit": "Düzen",
-  "@documentsTemplatePaneEdit": {"description": "Dar ekranda duzenleyici sekmesi"},
+  "@documentsTemplatePaneEdit": {
+    "description": "Dar ekranda duzenleyici sekmesi"
+  },
   "documentsTemplatePanePreview": "Önizleme",
   "documentsTemplateGeneral": "Genel",
   "documentsTemplateBrandColor": "Marka rengi",
@@ -36,7 +47,13 @@
   "documentsTemplatePaperSize": "Kağıt boyutu",
   "documentsTemplateCompanyInfoNote": "Logo, unvan ve vergi bilgisi Ayarlar › Şirket ekranından gelir.",
   "documentsTemplateBrandColorSemantics": "Marka rengi {hex}",
-  "@documentsTemplateBrandColorSemantics": {"placeholders": {"hex": {"type": "String"}}},
+  "@documentsTemplateBrandColorSemantics": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
   "documentsTemplateTitles": "Belge başlıkları",
   "documentsTemplateTitlesHelp": "Boş bırakılırsa varsayılan başlık kullanılır.",
   "documentsTemplateHeader": "Üst bilgi (antet)",
@@ -56,5 +73,333 @@
   "documentsTemplateFooter": "Alt bilgi",
   "documentsTemplateFooterText": "Metin",
   "documentsTemplateFooterHint": "Boş bırakılırsa firma adı yazılır",
-  "documentsTemplatePageNumbers": "Sayfa numarası"
+  "documentsTemplatePageNumbers": "Sayfa numarası",
+  "documentsDocTitleDraft": "TEKLİF",
+  "@documentsDocTitleDraft": {
+    "description": "PDF varsayilan buyuk baslik: teklif"
+  },
+  "documentsDocTitleSales": "SATIŞ ÖZETİ",
+  "@documentsDocTitleSales": {
+    "description": "PDF varsayilan buyuk baslik: satis ozeti"
+  },
+  "documentsDocTitlePurchase": "ALIŞ ÖZETİ",
+  "@documentsDocTitlePurchase": {
+    "description": "PDF varsayilan buyuk baslik: alis ozeti"
+  },
+  "documentsColName": "ÜRÜN",
+  "@documentsColName": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColQty": "MİKTAR",
+  "@documentsColQty": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColUnitPrice": "BİRİM FİYAT",
+  "@documentsColUnitPrice": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColDiscount": "İSKONTO",
+  "@documentsColDiscount": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColVat": "KDV",
+  "@documentsColVat": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColTotal": "TUTAR",
+  "@documentsColTotal": {
+    "description": "PDF urun tablosu kolon basligi"
+  },
+  "documentsColShortName": "Ürün adı",
+  "@documentsColShortName": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortQty": "Miktar",
+  "@documentsColShortQty": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortUnitPrice": "Birim fiyat",
+  "@documentsColShortUnitPrice": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortDiscount": "İskonto",
+  "@documentsColShortDiscount": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortVat": "KDV",
+  "@documentsColShortVat": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsColShortTotal": "Tutar",
+  "@documentsColShortTotal": {
+    "description": "Sablon editoru kolon secimi"
+  },
+  "documentsTotalSubtotal": "Ara toplam",
+  "@documentsTotalSubtotal": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalTax": "KDV",
+  "@documentsTotalTax": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalGrand": "Genel Toplam",
+  "@documentsTotalGrand": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalFx": "TRY karşılığı",
+  "@documentsTotalFx": {
+    "description": "PDF toplamlar satiri: yabanci para belgede TRY karsiligi"
+  },
+  "documentsTotalPaid": "Ödenen",
+  "@documentsTotalPaid": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalRemaining": "Kalan",
+  "@documentsTotalRemaining": {
+    "description": "PDF toplamlar satiri"
+  },
+  "documentsSectionParties": "Taraflar",
+  "@documentsSectionParties": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionItems": "Ürün tablosu",
+  "@documentsSectionItems": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionTotals": "Toplamlar",
+  "@documentsSectionTotals": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionInstallments": "Ödeme takvimi",
+  "@documentsSectionInstallments": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionNotes": "Sipariş notu",
+  "@documentsSectionNotes": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionTerms": "Şartlar / açıklama",
+  "@documentsSectionTerms": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionSignature": "İmza alanı",
+  "@documentsSectionSignature": {
+    "description": "Sablon bolumu"
+  },
+  "documentsSectionPartiesHint": "Müşteri/tedarikçi bilgisi ve sipariş durumu kutuları",
+  "@documentsSectionPartiesHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionItemsHint": "Kalemler tablosu",
+  "@documentsSectionItemsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionTotalsHint": "Ara toplam, KDV, genel toplam",
+  "@documentsSectionTotalsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionInstallmentsHint": "Taksit varsa vade tablosu",
+  "@documentsSectionInstallmentsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionNotesHint": "Siparişteki not alanı",
+  "@documentsSectionNotesHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionTermsHint": "Her belgede çıkacak sabit metin",
+  "@documentsSectionTermsHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsSectionSignatureHint": "Altta iki imza kutusu",
+  "@documentsSectionSignatureHint": {
+    "description": "Sablon bolumu aciklamasi"
+  },
+  "documentsLogoLeft": "Solda",
+  "@documentsLogoLeft": {
+    "description": "Logo konumu"
+  },
+  "documentsLogoRight": "Sağda",
+  "@documentsLogoRight": {
+    "description": "Logo konumu"
+  },
+  "documentsLogoNone": "Gizli",
+  "@documentsLogoNone": {
+    "description": "Logo konumu: gosterme"
+  },
+  "documentsPaperA4": "A4",
+  "@documentsPaperA4": {
+    "description": "Kagit boyutu"
+  },
+  "documentsPaperLetter": "Letter",
+  "@documentsPaperLetter": {
+    "description": "Kagit boyutu (ABD Letter)"
+  },
+  "documentsPackageFallback": "Paket",
+  "@documentsPackageFallback": {
+    "description": "Adi olmayan paketin varsayilan adi"
+  },
+  "documentsPdfSupplier": "Tedarikçi",
+  "@documentsPdfSupplier": {
+    "description": "PDF taraf kutusu basligi (alis)"
+  },
+  "documentsPdfCustomer": "Müşteri",
+  "@documentsPdfCustomer": {
+    "description": "PDF taraf kutusu basligi (satis)"
+  },
+  "documentsPdfNote": "Not: {notes}",
+  "@documentsPdfNote": {
+    "description": "PDF siparis notu",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfTaxOffice": "VD:",
+  "@documentsPdfTaxOffice": {
+    "description": "PDF: vergi dairesi etiketi"
+  },
+  "documentsPdfPhone": "Tel:",
+  "@documentsPdfPhone": {
+    "description": "PDF: telefon etiketi"
+  },
+  "documentsPdfContact": "Yetkili:",
+  "@documentsPdfContact": {
+    "description": "PDF: yetkili kisi etiketi"
+  },
+  "documentsPdfStatus": "Durum",
+  "@documentsPdfStatus": {
+    "description": "PDF durum kutusu basligi"
+  },
+  "documentsPdfStatusOrder": "Sipariş",
+  "@documentsPdfStatusOrder": {
+    "description": "PDF durum kutusu satiri"
+  },
+  "documentsPdfStatusPayment": "Ödeme",
+  "@documentsPdfStatusPayment": {
+    "description": "PDF durum kutusu satiri"
+  },
+  "documentsPdfStatusDelivery": "Teslimat",
+  "@documentsPdfStatusDelivery": {
+    "description": "PDF durum kutusu satiri"
+  },
+  "documentsPdfCode": "No: {code}",
+  "@documentsPdfCode": {
+    "description": "PDF belge numarasi",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfDate": "Tarih: {date}",
+  "@documentsPdfDate": {
+    "description": "PDF belge tarihi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfProductFallback": "Ürün",
+  "@documentsPdfProductFallback": {
+    "description": "Adi olmayan kalem"
+  },
+  "documentsPdfPackageBadge": "PAKET",
+  "@documentsPdfPackageBadge": {
+    "description": "PDF paket satiri rozeti"
+  },
+  "documentsPdfMixedVat": "Karma",
+  "@documentsPdfMixedVat": {
+    "description": "PDF: paket bilesenlerinde birden fazla KDV orani"
+  },
+  "documentsPdfPackageContent": "Paket içeriği",
+  "@documentsPdfPackageContent": {
+    "description": "PDF paket bileseni alt notu"
+  },
+  "documentsPdfPackageContentCategory": "Paket içeriği · kategori, model teslimatta seçilir",
+  "@documentsPdfPackageContentCategory": {
+    "description": "PDF paket bileseni (kategori) alt notu"
+  },
+  "documentsPdfPackageNoteDiscounted": "Paket içeriğindeki fiyatlar bilgi amaçlıdır; paket fiyatı uygulanır.  Liste değeri {list} · Paket {package} · Avantaj {saving}",
+  "@documentsPdfPackageNoteDiscounted": {
+    "description": "PDF paket alt notu (indirimli paket)",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "package": {
+        "type": "String"
+      },
+      "saving": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfPackageNoteIncluded": "Paket içeriği paket fiyatına dahildir; ayrıca fiyatlandırılmaz.",
+  "@documentsPdfPackageNoteIncluded": {
+    "description": "PDF paket alt notu"
+  },
+  "documentsPdfFxRow": "{label} (kur {rate})",
+  "@documentsPdfFxRow": {
+    "description": "PDF toplamlar: TRY karsiligi satiri + kur",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfInstallments": "Ödeme Takvimi",
+  "@documentsPdfInstallments": {
+    "description": "PDF odeme takvimi basligi"
+  },
+  "documentsPdfInstDue": "VADE",
+  "@documentsPdfInstDue": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstAmount": "TUTAR",
+  "@documentsPdfInstAmount": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstPaid": "ÖDENEN",
+  "@documentsPdfInstPaid": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfInstStatus": "DURUM",
+  "@documentsPdfInstStatus": {
+    "description": "PDF odeme takvimi kolonu"
+  },
+  "documentsPdfAuditTitle": "İMZA KAYDI",
+  "@documentsPdfAuditTitle": {
+    "description": "PDF imza kaydi sayfasi basligi"
+  },
+  "documentsPdfAuditIntro": "Bu sayfa belgenin elektronik ortamda imzalanmasına ait kayıtları içerir.",
+  "@documentsPdfAuditIntro": {
+    "description": "PDF imza kaydi aciklamasi"
+  },
+  "documentsPdfPreparedBy": "Düzenleyen",
+  "@documentsPdfPreparedBy": {
+    "description": "PDF imza kutusu: belgeyi duzenleyen"
+  },
+  "documentsPdfPrivacyNotice": "Kişisel verilerin işlenmesine ilişkin aydınlatma metni: {url}",
+  "@documentsPdfPrivacyNotice": {
+    "description": "PDF alt bilgisindeki KVKK baglantisi",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsPdfFooterDefault": "Bu belge {company} tarafından oluşturulmuştur.",
+  "@documentsPdfFooterDefault": {
+    "description": "PDF varsayilan alt bilgi",
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  }
 }

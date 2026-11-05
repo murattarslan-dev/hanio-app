@@ -1,4 +1,5 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 import '../../documents/documents_module.dart';
 import 'signing_status.dart';
 
@@ -32,7 +33,7 @@ class OfferLine {
 String _taxText(Iterable<Map<String, dynamic>> items) {
   final rates = <String>{for (final it in items) qty(_d(it['tax_rate']))};
   if (rates.isEmpty) return '';
-  return 'KDV %${rates.join(' / %')}';
+  return l10nCurrent.signingOfferTax(rates.join(' / %'));
 }
 
 List<OfferLine> offerLines(Map<String, dynamic> order) {
@@ -42,8 +43,9 @@ List<OfferLine> offerLines(Map<String, dynamic> order) {
     if (b.isGroup) {
       final price = _d(b.group?['package_price']);
       out.add(OfferLine(
-        name: '${b.groupName} (paket)',
-        detail: '${qty(b.groupQty)} paket × ${money(price, currency: cur)}',
+        name: l10nCurrent.signingOfferPackageName(b.groupName),
+        detail: l10nCurrent.signingOfferPackageDetail(
+            qty(b.groupQty), money(price, currency: cur)),
         total: money(b.groupTotal, currency: cur),
         tax: _taxText(b.items),
         components: [
@@ -64,7 +66,10 @@ List<OfferLine> offerLines(Map<String, dynamic> order) {
             '${qty(_d(it['quantity']))} × ${money(it['unit_price'], currency: cur)}',
         total: money(it['line_total'], currency: cur),
         discount: disc > 0
-            ? 'İskonto −${money(disc, currency: cur)}${dq == null ? '' : ' (${qty(_d(dq))} adet)'}'
+            ? (dq == null
+                ? l10nCurrent.signingOfferDiscount(money(disc, currency: cur))
+                : l10nCurrent.signingOfferDiscountQty(
+                    money(disc, currency: cur), qty(_d(dq))))
             : '',
         tax: _taxText([it]),
       ));
@@ -99,7 +104,9 @@ List<PaymentRow> paymentRows(Map<String, dynamic> order) {
   return [
     for (var i = 0; i < insts.length; i++)
       PaymentRow(
-        insts.length == 1 ? 'Tek ödeme' : '${i + 1}. taksit',
+        insts.length == 1
+            ? l10nCurrent.signingOfferSinglePayment
+            : l10nCurrent.signingOfferInstallment(i + 1),
         trDateTime(insts[i]['due_date']).split(' ').first,
         money(insts[i]['amount'], currency: cur),
       ),
@@ -123,10 +130,11 @@ List<String> partyLines(Map<String, dynamic> p,
       [_s(c['name']), _s(c['title'])].where((e) => e.isNotEmpty).join(', ');
   return [
     if (legal.isNotEmpty && legal != _s(p['name'])) legal,
-    if (tax.isNotEmpty) 'VD: $tax',
+    if (tax.isNotEmpty) l10nCurrent.signingPartyTax(tax),
     if (addr.isNotEmpty) addr,
-    if (_s(p['phone']).isNotEmpty) 'Tel: ${_s(p['phone'])}',
+    if (_s(p['phone']).isNotEmpty)
+      l10nCurrent.signingPartyPhone(_s(p['phone'])),
     if (_s(p['email']).isNotEmpty) _s(p['email']),
-    if (who.isNotEmpty) 'Yetkili: $who',
+    if (who.isNotEmpty) l10nCurrent.signingPartyContact(who),
   ];
 }

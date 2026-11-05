@@ -7,6 +7,7 @@ import 'package:printing/printing.dart' show networkImage;
 
 import '../../../core/config/env.dart';
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 import '../data/order_lines.dart';
 import '../data/pdf_template.dart';
 
@@ -145,7 +146,10 @@ Future<Uint8List> renderDocumentPdf({
   final fx = _d(order['fx_rate_to_try']);
   final grand = _d(order['grand_total']);
   final insts = (order['installments'] as List?) ?? const [];
-  final partnerLabel = data.kind == DocKind.purchase ? 'Tedarikçi' : 'Müşteri';
+  final l = l10nCurrent;
+  final partnerLabel = data.kind == DocKind.purchase
+      ? l.documentsPdfSupplier
+      : l.documentsPdfCustomer;
 
   final doc = pw.Document();
 
@@ -175,7 +179,7 @@ Future<Uint8List> renderDocumentPdf({
       case SectionKeys.notes:
         final notes = _s(order['notes']);
         if (notes.trim().isNotEmpty) {
-          block = pw.Text('Not: $notes',
+          block = pw.Text(l.documentsPdfNote(notes),
               style: const pw.TextStyle(fontSize: 9, color: _muted));
         }
         break;
@@ -258,10 +262,11 @@ pw.Widget _header(
             style: const pw.TextStyle(fontSize: 10, color: _muted)),
       pw.SizedBox(height: 3),
       if (h.showTaxInfo)
-        _kv('VD:',
+        _kv(l10nCurrent.documentsPdfTaxOffice,
             '${_s(company['tax_office'])} ${_s(company['tax_number'])}'.trim()),
       if (h.showAddress) _kv('', _s(company['address'])),
-      if (h.showContact) _kv('Tel:', _s(company['phone'])),
+      if (h.showContact)
+        _kv(l10nCurrent.documentsPdfPhone, _s(company['phone'])),
       if (h.showContact) _kv('', _s(company['email'])),
     ]),
   );
@@ -271,10 +276,10 @@ pw.Widget _header(
     pw.Text(tpl.titleFor(data.kind),
         style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
     if (h.showCode && _s(order['code']).isNotEmpty)
-      pw.Text('No: ${_s(order['code'])}',
+      pw.Text(l10nCurrent.documentsPdfCode(_s(order['code'])),
           style: const pw.TextStyle(fontSize: 9, color: _muted)),
     if (h.showDate)
-      pw.Text('Tarih: ${dayText(order['order_date'])}',
+      pw.Text(l10nCurrent.documentsPdfDate(dayText(order['order_date'])),
           style: const pw.TextStyle(fontSize: 9, color: _muted)),
   ]);
 
@@ -297,6 +302,7 @@ pw.Widget _header(
 // ----------------------------------------------------------------- taraflar
 
 pw.Widget _partiesBlock(DocumentPdfData data, String partnerLabel) {
+  final l = l10nCurrent;
   final partner = data.partner;
   final order = data.order;
   return pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -305,24 +311,24 @@ pw.Widget _partiesBlock(DocumentPdfData data, String partnerLabel) {
         pw.Text(_s(partner['name']),
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 2),
-        _kv('Yetkili:', data.partnerContact),
-        _kv('VD:',
+        _kv(l.documentsPdfContact, data.partnerContact),
+        _kv(l.documentsPdfTaxOffice,
             '${_s(partner['tax_office'])} ${_s(partner['tax_number'])}'.trim()),
         _kv('', _s(partner['address'])),
-        _kv('Tel:', _s(partner['phone'])),
+        _kv(l.documentsPdfPhone, _s(partner['phone'])),
       ]),
     ),
     pw.SizedBox(width: 12),
     pw.Expanded(
-      child: _box('Durum', [
-        _statusRow('Sipariş',
+      child: _box(l.documentsPdfStatus, [
+        _statusRow(l.documentsPdfStatusOrder,
             data.orderStatusLabels[_s(order['status'])] ?? _s(order['status'])),
         _statusRow(
-            'Ödeme',
+            l.documentsPdfStatusPayment,
             data.paymentStatusLabels[_s(order['payment_status'])] ??
                 _s(order['payment_status'])),
         _statusRow(
-            'Teslimat',
+            l.documentsPdfStatusDelivery,
             data.deliveryStatusLabels[_s(order['delivery_status'])] ??
                 _s(order['delivery_status'])),
       ]),
@@ -352,7 +358,7 @@ List<pw.Widget> _itemsBlocks(Map<String, dynamic> order, List<String> columns,
     switch (c) {
       case ItemColumns.name:
         final n = _s(it['name_snapshot']);
-        return n.isEmpty ? 'Ürün' : n;
+        return n.isEmpty ? l10nCurrent.documentsPdfProductFallback : n;
       case ItemColumns.qty:
         return qty(it['quantity']);
       case ItemColumns.unitPrice:
@@ -454,7 +460,7 @@ pw.TableRow _packageRow(
                   color: accent, borderRadius: pw.BorderRadius.circular(3)),
               // const degil: Flutter 3.35 (CI) analizcisi PdfColors.white'i const ifadede kabul etmez.
               // ignore: prefer_const_constructors
-              child: pw.Text('PAKET',
+              child: pw.Text(l10nCurrent.documentsPdfPackageBadge,
                   style: pw.TextStyle(
                       fontSize: 6.5,
                       fontWeight: pw.FontWeight.bold,
@@ -471,7 +477,9 @@ pw.TableRow _packageRow(
       case ItemColumns.discount:
         return right('—');
       case ItemColumns.vat:
-        return right(rates.length == 1 ? '%${qty(rates.first)}' : 'Karma');
+        return right(rates.length == 1
+            ? '%${qty(rates.first)}'
+            : l10nCurrent.documentsPdfMixedVat);
       case ItemColumns.total:
         return right(money(b.groupTotal, currency: cur));
     }
@@ -501,11 +509,12 @@ pw.TableRow _componentRow(
 }) {
   final struck = _packageDiscounted(b);
   final isCat = _s(it['category']).isNotEmpty && _s(it['product_id']).isEmpty;
-  final name =
-      _s(it['name_snapshot']).isEmpty ? 'Ürün' : _s(it['name_snapshot']);
+  final name = _s(it['name_snapshot']).isEmpty
+      ? l10nCurrent.documentsPdfProductFallback
+      : _s(it['name_snapshot']);
   final sub = isCat
-      ? 'Paket içeriği · kategori, model teslimatta seçilir'
-      : 'Paket içeriği';
+      ? l10nCurrent.documentsPdfPackageContentCategory
+      : l10nCurrent.documentsPdfPackageContent;
   pw.Widget strike(String t) => pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 3),
         child: pw.Text(
@@ -547,10 +556,11 @@ pw.Widget _packageNote(OrderLineBlock b, String cur) {
   final list = _packageList(b);
   final saving = list - b.groupTotal;
   final text = _packageDiscounted(b) && saving > 0.004
-      ? 'Paket içeriğindeki fiyatlar bilgi amaçlıdır; paket fiyatı uygulanır.  '
-          'Liste değeri ${money(list, currency: cur)} · Paket ${money(b.groupTotal, currency: cur)} · '
-          'Avantaj ${money(saving, currency: cur)}'
-      : 'Paket içeriği paket fiyatına dahildir; ayrıca fiyatlandırılmaz.';
+      ? l10nCurrent.documentsPdfPackageNoteDiscounted(
+          money(list, currency: cur),
+          money(b.groupTotal, currency: cur),
+          money(saving, currency: cur))
+      : l10nCurrent.documentsPdfPackageNoteIncluded;
   return pw.Padding(
     padding: const pw.EdgeInsets.fromLTRB(18, 3, 3, 4),
     child:
@@ -639,7 +649,8 @@ pw.Widget _totalsBlock(
         break;
       case TotalRows.fx:
         if (cur != 'TRY' && fx > 0) {
-          children.add(_totRow('${TotalRows.labels[key]!} (kur ${qty(fx)})',
+          children.add(_totRow(
+              l10nCurrent.documentsPdfFxRow(TotalRows.labels[key]!, qty(fx)),
               money(grand * fx, currency: 'TRY')));
         }
         break;
@@ -669,7 +680,7 @@ pw.Widget _installmentsBlock(
   Map<String, String> statusLabels,
 ) {
   return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-    pw.Text('Ödeme Takvimi',
+    pw.Text(l10nCurrent.documentsPdfInstallments,
         style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
     pw.SizedBox(height: 6),
     pw.Table(
@@ -688,10 +699,10 @@ pw.Widget _installmentsBlock(
           ),
           children: [
             _th('#'),
-            _th('VADE'),
-            _th('TUTAR', right: true),
-            _th('ÖDENEN', right: true),
-            _th('DURUM', right: true),
+            _th(l10nCurrent.documentsPdfInstDue),
+            _th(l10nCurrent.documentsPdfInstAmount, right: true),
+            _th(l10nCurrent.documentsPdfInstPaid, right: true),
+            _th(l10nCurrent.documentsPdfInstStatus, right: true),
           ],
         ),
         for (final raw in insts)
@@ -807,15 +818,14 @@ pw.Widget _auditBlock(List<MapEntry<String, String>> rows, PdfColor accent) =>
     pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text('İMZA KAYDI',
+        pw.Text(l10nCurrent.documentsPdfAuditTitle,
             style: pw.TextStyle(
                 fontSize: 13,
                 fontWeight: pw.FontWeight.bold,
                 color: accent,
                 letterSpacing: 0.6)),
         pw.SizedBox(height: 4),
-        pw.Text(
-            'Bu sayfa belgenin elektronik ortamda imzalanmasına ait kayıtları içerir.',
+        pw.Text(l10nCurrent.documentsPdfAuditIntro,
             style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
         pw.SizedBox(height: 12),
         pw.Table(
@@ -847,7 +857,9 @@ pw.Widget _auditBlock(List<MapEntry<String, String>> rows, PdfColor accent) =>
 pw.Widget _signatureBlock(DocumentPdfData data, String partnerLabel) => pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Expanded(child: _signBox('Düzenleyen', data.preparedBy)),
+        pw.Expanded(
+            child:
+                _signBox(l10nCurrent.documentsPdfPreparedBy, data.preparedBy)),
         pw.SizedBox(width: 24),
         pw.Expanded(child: _signBox(partnerLabel, data.partnerContact)),
       ],
@@ -874,13 +886,13 @@ pw.Widget _signBox(String label, String name) => pw.Column(
 String? privacyNoticeLine(Map<String, dynamic> company) {
   final id = (company['id'] ?? '').toString().trim();
   if (id.isEmpty) return null;
-  return 'Kişisel verilerin işlenmesine ilişkin aydınlatma metni: ${Env.privacyNoticeUrl(id)}';
+  return l10nCurrent.documentsPdfPrivacyNotice(Env.privacyNoticeUrl(id));
 }
 
 pw.Widget _footer(
     PdfTemplate tpl, Map<String, dynamic> company, pw.Context ctx) {
   final text = tpl.footer.text.trim().isEmpty
-      ? 'Bu belge ${_s(company['name'])} tarafından oluşturulmuştur.'
+      ? l10nCurrent.documentsPdfFooterDefault(_s(company['name']))
       : tpl.footer.text.trim();
   final notice = privacyNoticeLine(company);
   return pw.Column(children: [
