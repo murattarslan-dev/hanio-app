@@ -632,7 +632,7 @@ Widget _amountCol(AppPalette p, String label, String value, Color valueColor) =>
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label,
             style: TextStyle(
-                fontSize: 10.5, fontWeight: FontWeight.w600, color: p.ink3)),
+                fontSize: 11, fontWeight: FontWeight.w600, color: p.ink3)),
         const SizedBox(height: 1),
         Text(value,
             maxLines: 1,

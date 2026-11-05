@@ -371,7 +371,9 @@ class HanioInfoRow extends StatelessWidget {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            Text(label,
+                style:
+                    context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             const SizedBox(height: 1),
             Text(value,
                 style: TextStyle(
@@ -410,11 +412,8 @@ class HanioKpiTile extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(value,
-              style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: valueColor ?? p.onSurface,
-                  letterSpacing: -0.3)),
+              style: context.type.headline.copyWith(
+                  color: valueColor ?? p.onSurface, letterSpacing: -0.3)),
         ),
       ]),
     );
@@ -482,15 +481,12 @@ class HanioEmptyState extends StatelessWidget {
       child: Column(children: [
         Icon(icon, size: 30, color: p.ink3),
         const SizedBox(height: 12),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(title, textAlign: TextAlign.center, style: context.type.title),
         if (subtitle != null) ...[
           const SizedBox(height: 5),
           Text(subtitle!,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: p.ink3)),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ],
         if (action != null) ...[const SizedBox(height: 14), action!],
       ]),
@@ -652,8 +648,7 @@ class HanioButton extends StatelessWidget {
           child: Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14.5, fontWeight: FontWeight.w800, color: fg)),
+              style: context.type.button.copyWith(color: fg)),
         ),
       ],
     );
@@ -725,11 +720,8 @@ class HanioField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label,
-          style: TextStyle(
-              fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      Text(label, style: context.type.label),
       const SizedBox(height: 6),
       child,
     ]);
@@ -813,7 +805,7 @@ class HanioPager extends StatelessWidget {
         );
     final row = Row(children: [
       Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
-          style: TextStyle(fontSize: 12, color: p.ink3)),
+          style: context.type.caption),
       const Spacer(),
       nav(Icons.chevron_left, page > 1, page - 1, 'Önceki sayfa'),
       Text('$page / $totalPages',

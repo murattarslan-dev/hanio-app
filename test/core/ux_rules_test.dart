@@ -88,4 +88,22 @@ void main() {
     ];
     expect(hits, isEmpty, reason: 'docs/terimler.md: $hits');
   });
+
+  test('11 punto altinda yazi yok', () {
+    // HanioType.micro (11) en kucuk olcektir; PDF ve cihaz cizimi haric.
+    const allowed = {
+      'lib/features/documents/presentation/pdf_renderer.dart',
+      'lib/features/onboarding/presentation/widgets/device_frames.dart',
+    };
+    final re = RegExp(r'fontSize:\s*([0-9]+(?:\.[0-9]+)?)');
+    final hits = <String>[];
+    for (final (p, l, t) in _codeLines('lib')) {
+      if (allowed.contains(p)) continue;
+      for (final m in re.allMatches(t)) {
+        if (double.parse(m.group(1)!) < 11) hits.add('$p:$l');
+      }
+    }
+    expect(hits, isEmpty,
+        reason: 'context.type.micro (11) ya da buyugu: $hits');
+  });
 }

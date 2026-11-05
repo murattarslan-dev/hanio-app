@@ -2253,7 +2253,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
             style: TextStyle(
-                fontSize: 10.5, fontWeight: FontWeight.w800, color: fg)),
+                fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
       );
 
   Widget _totalsCard() {

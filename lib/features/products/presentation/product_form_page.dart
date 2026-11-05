@@ -740,7 +740,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
                             const SizedBox(height: 5),
                             Text('Görsel',
                                 style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: p.ink3)),
                           ])),

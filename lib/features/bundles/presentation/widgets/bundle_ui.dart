@@ -96,7 +96,7 @@ class CategoryBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(999)),
       child: Text(label,
           style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               color: muted ? p.ink3 : p.accentInk)),
     );

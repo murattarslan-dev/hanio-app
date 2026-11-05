@@ -77,7 +77,8 @@ Kısa özet (bunları bozma):
     kilitli (`HanioButton(loading:)`). Diyalog içi hata diyalogda gösterilir, SnackBar'a değil.
   - Tarih `dayText` / `dateTimeText` (yerel saat; ISO metin kesme yok), tutar `money(v, currency:)`. İkon-yalnız düğmede
     `tooltip`; `GestureDetector` ile düğme yapma (InkWell + Semantics); dokunma hedefi ≥ 44 dp. Metin rengi `ink3`
-    kontrastı AA'ya göre ayarlı, yeni metin rengi ekleme. Barkodla çok kalem giriliyorsa `showContinuousScanner`.
+    kontrastı AA'ya göre ayarlı, yeni metin rengi ekleme. Yazı boyutu `context.type` ölçeğinden (`micro` 11 · `caption` ·
+    `label` · `bodySm` · `body` · `button` · `title` · `headline` · `kpi`); yeni kodda `fontSize:` gömme, 11 pt altı yok. Barkodla çok kalem giriliyorsa `showContinuousScanner`.
   - Global arama `core/shell/global_search.dart` (Ctrl+K): müşteri, sipariş, ürün, tahsilat.
   - Terimler `docs/terimler.md` (Vazgeç/İptal et, Tahsilat/Ödeme, İsteğe bağlı ...); kural ihlalleri
     `test/core/ux_rules_test.dart`'ta yakalanır (Material renk sabiti, modülde hex, ISO tarih kesme, ASCII Türkçe,

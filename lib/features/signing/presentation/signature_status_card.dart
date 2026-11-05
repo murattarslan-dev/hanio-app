@@ -292,7 +292,7 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(link ? 'UZAKTAN İMZA' : 'ISLAK İMZA',
                   style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: .6,
                       color: p.ink3)),

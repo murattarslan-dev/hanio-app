@@ -1182,7 +1182,7 @@ class _DetailViewState extends State<_DetailView> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(l,
                 style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     color: p.ink3,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),

@@ -435,7 +435,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
                 ),
                 child: Text(r.tag!,
                     style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: sale ? p.primaryInk : p.ink2)),
               ),

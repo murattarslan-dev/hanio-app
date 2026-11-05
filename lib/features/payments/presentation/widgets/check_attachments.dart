@@ -251,7 +251,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 10.5, color: p.ink2)),
+                            style: TextStyle(fontSize: 11, color: p.ink2)),
                       ]),
                 )
               : PrivateImage(

@@ -710,5 +710,5 @@ Widget _passiveTag(AppPalette p) => Container(
           color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
       child: Text('Pasif',
           style: TextStyle(
-              fontSize: 10.5, fontWeight: FontWeight.w800, color: p.ink3)),
+              fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3)),
     );

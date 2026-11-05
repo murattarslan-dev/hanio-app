@@ -398,3 +398,59 @@ class AppTheme {
     );
   }
 }
+
+/// TEK yazi olcegi. Ekranlarda `fontSize:` gommek yerine bunu kullan:
+/// `Text('x', style: context.type.caption)`; renk gerekiyorsa
+/// `context.type.caption.copyWith(color: p.danger)`.
+///
+/// Olcek (pt): micro 11 · caption 12 · label 12.5 (kalin) · bodySm 13 ·
+/// body 14 · button 14.5 · title 15.5 · headline 19 · kpi 20. 11'in altina
+/// inilmez (`ux_rules_test`); yazi buyutme (textScaler) her token'a uygulanir.
+class HanioType {
+  const HanioType(this._p);
+  final AppPalette _p;
+
+  /// Rozet, grafik etiketi, sayfalayici gibi en kucuk metin (ikincil renk).
+  TextStyle get micro =>
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _p.ink3);
+
+  /// Aciklama / alt satir (ikincil renk).
+  TextStyle get caption => TextStyle(fontSize: 12, color: _p.ink3);
+
+  /// Bolum etiketi, cip metni.
+  TextStyle get label =>
+      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _p.ink2);
+
+  /// Kart icindeki ikincil govde metni.
+  TextStyle get bodySm => TextStyle(fontSize: 13, color: _p.ink2);
+
+  /// Varsayilan govde metni.
+  TextStyle get body => TextStyle(fontSize: 14, color: _p.onSurface);
+
+  /// Dugme ve vurgulu satir basligi.
+  TextStyle get button => TextStyle(
+      fontSize: 14.5, fontWeight: FontWeight.w800, color: _p.onSurface);
+
+  /// Kart / satir basligi.
+  TextStyle get title => TextStyle(
+      fontSize: 15.5, fontWeight: FontWeight.w800, color: _p.onSurface);
+
+  /// Sayfa ici buyuk baslik.
+  TextStyle get headline => TextStyle(
+      fontSize: 19,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.3,
+      color: _p.onSurface);
+
+  /// KPI rakami.
+  TextStyle get kpi => TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.4,
+      color: _p.onSurface);
+}
+
+/// Kisayol: `context.type.caption`.
+extension HanioTypeX on BuildContext {
+  HanioType get type => HanioType(palette);
+}

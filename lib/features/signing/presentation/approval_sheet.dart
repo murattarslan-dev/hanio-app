@@ -340,7 +340,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                               borderRadius: BorderRadius.circular(999)),
                           child: Text(badge,
                               style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: p.onPrimary)),
                         ),
