@@ -122,4 +122,26 @@ void main() {
     ];
     expect(hits, isEmpty, reason: 'context.type.<token> kullan: $hits');
   });
+
+  test('kullanici metinleri ARB\'de (lib/l10n/parts)', () {
+    // Turkce karakterli string literal yalniz bilincli istisnalarda kalir:
+    // kayda yazilan veri (iade nedeni, varsayilan kategori onerileri),
+    // ornek belge verisi ve harf donusumleri. Yeni metin -> <modul>.arb.
+    const allowed = {
+      'lib/features/returns/logic/return_math.dart', // returnReasons: kayda yazilir
+      'lib/features/payments/logic/expense_math.dart', // varsayilan kategoriler: kayda yazilir
+      'lib/features/documents/presentation/demo_document.dart', // ornek veri
+    };
+    final re = RegExp("'[^'\$]*[\u00e7\u011f\u0131\u00f6\u015f\u00fc"
+        "\u00c7\u011e\u0130\u00d6\u015e\u00dc][^']*'");
+    final hits = [
+      for (final (p, l, t) in _codeLines('lib'))
+        if (!p.startsWith('lib/l10n/app_localizations') &&
+            !allowed.contains(p) &&
+            !t.contains('replaceAll(') &&
+            re.hasMatch(t))
+          '$p:$l: ${t.trim()}',
+    ];
+    expect(hits, isEmpty, reason: 'context.l10n / l10nCurrent kullan: $hits');
+  });
 }

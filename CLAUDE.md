@@ -58,7 +58,13 @@ Kısa özet (bunları bozma):
   `prefer_final_locals`. Yeni kod analiz uyarısı üretmemeli.
 - Durum yönetimi Bloc/Cubit. Ekran cubit'i sayfada `BlocProvider` ile kurulur,
   repository argümansız (`XRepository()`) oluşturulur ve bağımlılığını `sl`'den alır.
-- Kullanıcıya görünen metinler Türkçe.
+- Kullanıcıya görünen metinler Türkçe ve **koda gömülmez**: `lib/l10n/parts/<modul>.arb` (anahtar öneki = parça adı,
+  ör. `orders.arb` → `ordersSaveButton`; ortak metinler `common.arb`). Ekleyince `dart run tool/l10n_merge.dart`
+  (→ `lib/l10n/app_tr.arb`) ve `flutter gen-l10n` (pub get de üretir; üretilen `app_localizations*.dart` git'e girmez).
+  Widget'ta `context.l10n.x`, context olmayan kodda (doğrulayıcı, logic etiket tablosu, PDF) `l10nCurrent.x`
+  (`lib/l10n/l10n.dart`; MaterialApp.builder günceller, varsayılan Türkçe). Etiket tablosu `const Map` değil getter/fonksiyon.
+  Kayda yazılan veri (iade nedeni, varsayılan kategori önerileri) ve API değerleri çevrilmez. Testlerde
+  `test/support/l10n_app.dart` (`testApp`, `testLocalizationsDelegates`). Kural `ux_rules_test`'te.
 - **TL simgesi (U+20BA) kullanma.** Uygulamanın yazı tipi Figtree bu simgeyi içermez, mobilde
   kutu olarak görünür. Tutarlar her yerde para birimi koduyla yazılır: `1.250,00 TRY`,
   `12,3 B TRY` (`money(v, currency: 'TRY')`, dashboard `moneyShort`). Etiketlerde de
