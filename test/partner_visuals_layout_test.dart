@@ -66,14 +66,19 @@ void main() {
     expect(
         PartnerNet.of(const {'current_balance': -1500}).kind, NetKind.payable);
     expect(PartnerNet.of(const {'current_balance': 0}).kind, NetKind.settled);
-    // Tutar her zaman mutlak deger olarak yazilir (yon renkle anlatilir).
-    expect(PartnerNet.of(const {'current_balance': -1500}).text, '1.500 TRY');
+    // Tutar mutlak deger olarak yazilir; yon renge ek olarak etiketle anlatilir.
+    expect(
+        PartnerNet.of(const {'current_balance': -1500}).text, '1.500,00 TRY');
+    expect(PartnerNet.of(const {'current_balance': -1500}).label, 'Borç');
+    expect(PartnerNet.of(const {'current_balance': 1500.5}).labeledText,
+        '1.500,50 TRY · Alacak');
+    expect(PartnerNet.of(const {'current_balance': 0}).labeledText, '0,00 TRY');
   });
 
   test('tlCompact kisaltmalari para birimi koduyla uretir', () {
     expect(tlCompact(1200000), '1,2 Mn TRY');
     expect(tlCompact(860000), '860 B TRY');
-    expect(tlCompact(4200), '4.200 TRY');
+    expect(tlCompact(4200), '4.200,00 TRY');
   });
 }
 

@@ -1,12 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
-import '../../crud/model/field_def.dart';
-import '../../crud/model/module_config.dart';
+import '../../../core/utils/format.dart';
 import '../logic/partner_revenue.dart';
 import 'partner_insights.dart';
 import 'partner_overdue.dart';
@@ -291,7 +289,7 @@ class PartnerRepository {
     return PartnerRecentOrder(
       id: (o['id'] ?? '').toString(),
       title: code.isEmpty ? 'Sipariş' : code,
-      subtitle: date == null ? '' : _dayLabel(date),
+      subtitle: date == null ? '' : dayText(date),
       amount: _try(o['grand_total'], o['fx_rate_to_try']),
       status: _orderStatusLabels[status] ?? status,
       tone: switch (status) {
@@ -300,24 +298,6 @@ class PartnerRepository {
         _ => OrderTone.neutral,
       },
     );
-  }
-
-  static String _dayLabel(DateTime d) {
-    const m = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara'
-    ];
-    return '${d.day} ${m[d.month - 1]} ${d.year}';
   }
 
   // ---- contacts ----
@@ -334,20 +314,3 @@ class PartnerRepository {
       _dio.patch('/contacts/$id', data: body);
   Future<void> deleteContact(String id) async => _dio.delete('/contacts/$id');
 }
-
-/// Baglanti ekle/duzenle formu (openCrudForm ile kullanilir).
-final contactFormConfig = ModuleConfig(
-  key: 'contacts',
-  path: 'contacts',
-  title: 'Baglanti',
-  icon: Icons.person_outline,
-  color: const Color(0xFF0F766E),
-  itemTitle: (m) => (m['name'] ?? '').toString(),
-  fields: const [
-    FieldDef('name', 'Ad Soyad', required: true),
-    FieldDef('title', 'Unvan'),
-    FieldDef('phone', 'Telefon', type: FieldType.phone),
-    FieldDef('email', 'E-posta', type: FieldType.email),
-    FieldDef('is_primary', 'Birincil baglanti', type: FieldType.toggle),
-  ],
-);

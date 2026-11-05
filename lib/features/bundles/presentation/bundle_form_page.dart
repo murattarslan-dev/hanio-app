@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../../../core/utils/format.dart';
 import '../bundles_module.dart';
@@ -41,39 +44,77 @@ class _BundleFormPageState extends State<BundleFormPage> {
   bool _loading = true, _saving = false;
   bool _showLineError = false;
 
+  /// Duzenlenecek paket yuklenemediyse: form ACILMAZ (bos formu kaydetmek
+  /// paketi ezer), "Tekrar dene" gosterilir.
+  String? _loadError;
+
+  /// Kaydedilmemis degisiklik (yukleme sirasinda doldurulanlar sayilmaz).
+  bool _dirty = false;
+  bool _submitted = false;
+
   bool get _isEdit => widget.id != null;
+
+  void _touch() {
+    if (_loading || _dirty || !mounted) return;
+    setState(() => _dirty = true);
+  }
 
   @override
   void initState() {
     super.initState();
+    for (final c in [_name, _code, _desc, _priceC, _pctC]) {
+      c.addListener(_touch);
+    }
     _load();
   }
 
+  /// Kur tablosu ve paket ayri istenir: kur alinamazsa (rates() bos tablo
+  /// doner) paket yine acilir; paket alinamazsa form acilmaz.
   Future<void> _load() async {
-    try {
-      final fx = await _repo.rates();
-      Map<String, dynamic>? b;
-      if (_isEdit) b = await _repo.detail(widget.id!);
-      if (!mounted) return;
+    if (_loadError != null) {
       setState(() {
-        _fx = fx;
-        if (b != null) {
-          _name.text = (b['name'] ?? '').toString();
-          _code.text = (b['code'] ?? '').toString();
-          _desc.text = (b['description'] ?? '').toString();
-          _currency = (b['currency'] ?? 'TRY').toString();
-          _isActive = b['is_active'] != false;
-          _priceC.text = numToInput(b['price']);
-          _lines.addAll(bundleLinesOf(b));
-        }
-        _loading = false;
+        _loading = true;
+        _loadError = null;
       });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-      _snack(apiErrorMessage(e));
     }
+    final fxFuture = _repo.rates().catchError((_) => const FxTable.empty());
+    Map<String, dynamic>? b;
+    if (_isEdit) {
+      try {
+        b = await _repo.detail(widget.id!);
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _loadError = apiErrorMessage(e);
+        });
+        return;
+      }
+    }
+    final fx = await fxFuture;
+    if (!mounted) return;
+    setState(() {
+      _fx = fx;
+      if (b != null) {
+        _name.text = (b['name'] ?? '').toString();
+        _code.text = (b['code'] ?? '').toString();
+        _desc.text = (b['description'] ?? '').toString();
+        _currency = (b['currency'] ?? 'TRY').toString();
+        _isActive = b['is_active'] != false;
+        _priceC.text = numToInput(b['price']);
+        _lines
+          ..clear()
+          ..addAll(bundleLinesOf(b));
+      }
+      _loading = false;
+    });
   }
+
+  /// setState + kirli isareti (secim/bilesen degisiklikleri).
+  void _change(VoidCallback fn) => setState(() {
+        fn();
+        _dirty = true;
+      });
 
   @override
   void dispose() {
@@ -110,7 +151,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
   /// KDV modunu degistir: yazili tutar ayni paket fiyatini gosterecek sekilde cevrilir.
   void _setVat(VatMode m) {
     if (m == _vat) return;
-    setState(() {
+    _change(() {
       if (_priceC.text.trim().isNotEmpty) {
         final v = _num(_priceC);
         _priceC.text = numToInput(m == VatMode.incl
@@ -134,7 +175,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
   void _setMode(_PriceMode m) {
     if (m == _mode) return;
     final price = _price;
-    setState(() {
+    _change(() {
       if (m == _PriceMode.percent) {
         _pctC.text =
             _listTotal > 0 ? pctLabel(bundleSavingPct(_listTotal, price)) : '';
@@ -148,19 +189,19 @@ class _BundleFormPageState extends State<BundleFormPage> {
   }
 
   /// Hizli indirim: yuzde moduna gecip degeri yazar.
-  void _quickPct(double pct) => setState(() {
+  void _quickPct(double pct) => _change(() {
         _mode = _PriceMode.percent;
         _pctC.text = qty(pct);
       });
 
-  void _useListPrice() => setState(() {
+  void _useListPrice() => _change(() {
         _mode = _PriceMode.amount;
         _priceC.clear();
       });
 
   void _setCurrency(String cur) {
     if (cur == _currency) return;
-    setState(() {
+    _change(() {
       // Elle yazilmis tutari yeni birime cevir (kur varsa); yuzde modunda gerek yok.
       if (_mode == _PriceMode.amount &&
           _priceC.text.trim().isNotEmpty &&
@@ -186,7 +227,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
     final picked = await showProductPicker(context,
         existingIds: {for (final l in _lines) l.productId});
     if (picked == null || picked.isEmpty || !mounted) return;
-    setState(() {
+    _change(() {
       _lines.addAll(picked.map((m) => BundleLine(m, 1)));
       _showLineError = false;
     });
@@ -199,7 +240,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         if (l.category != null) l.category!,
     });
     if (picked == null || picked.isEmpty || !mounted) return;
-    setState(() {
+    _change(() {
       _lines.addAll(picked.map((m) => BundleLine(m, 1)));
       _showLineError = false;
     });
@@ -212,50 +253,111 @@ class _BundleFormPageState extends State<BundleFormPage> {
       ];
 
   void _setQty(BundleLine l, double v) =>
-      setState(() => l.quantity = v < 0 ? 0 : v);
+      _change(() => l.quantity = v < 0 ? 0 : v);
 
-  void _remove(BundleLine l) => setState(() => _lines.remove(l));
+  /// Bileseni cikarir; "Geri al" ile ayni yerine geri konur.
+  void _remove(BundleLine l) {
+    final i = _lines.indexOf(l);
+    if (i < 0) return;
+    _change(() => _lines.removeAt(i));
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text('${l.name} paketten çıkarıldı'),
+      action: SnackBarAction(
+        label: 'Geri al',
+        onPressed: () {
+          if (!mounted || _lines.contains(l)) return;
+          _change(() => _lines.insert(i.clamp(0, _lines.length), l));
+        },
+      ),
+    ));
+  }
 
   Future<void> _editQty(BundleLine l) async {
     final cur = qty(l.quantity);
     // Mevcut deger secili gelsin: yazilan sayi eskisinin yerine gecer.
     final c = TextEditingController(text: cur)
       ..selection = TextSelection(baseOffset: 0, extentOffset: cur.length);
+    String? error;
     final v = await showDialog<double>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
+        void submit() {
+          final n = parseNum(c.text);
+          if (n == null || n <= 0) {
+            setD(() => error = 'Miktar sıfırdan büyük olmalı');
+            return;
+          }
+          Navigator.pop(ctx, n);
+        }
+
+        return AlertDialog(
+          title: Text(l.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          content: TextField(
+            controller: c,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+            ],
+            onChanged: (_) {
+              if (error != null) setD(() => error = null);
+            },
+            decoration: InputDecoration(
+                labelText: 'Miktar', suffixText: l.unit, errorText: error),
+            onSubmitted: (_) => submit(),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Vazgeç')),
+            FilledButton(onPressed: submit, child: const Text('Tamam')),
           ],
-          decoration: InputDecoration(labelText: 'Miktar', suffixText: l.unit),
-          onSubmitted: (_) => Navigator.pop(ctx, parseNum(c.text)),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, parseNum(c.text)),
-              child: const Text('Tamam')),
-        ],
-      ),
+        );
+      }),
     );
     c.dispose();
     if (v != null && v > 0) _setQty(l, v);
   }
 
+  /// Dogrulama basarisizsa ilk hatali alana kaydirir.
+  void _scrollToFirstError() {
+    Element? first;
+    void visit(Element e) {
+      if (first != null) return;
+      if (e is StatefulElement &&
+          e.state is FormFieldState &&
+          (e.state as FormFieldState).hasError) {
+        first = e;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    _formKey.currentContext?.visitChildElements(visit);
+    final target = first ?? _linesKey.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(target,
+          alignment: 0.2, duration: const Duration(milliseconds: 250));
+    }
+  }
+
+  final _linesKey = GlobalKey();
+
   // ---------- kaydet ----------
 
   Future<void> _save() async {
+    if (_saving) return;
     final formOk = _formKey.currentState!.validate();
     final linesOk = _lines.isNotEmpty && _lines.every((l) => l.quantity > 0);
-    setState(() => _showLineError = !linesOk);
+    setState(() {
+      _showLineError = !linesOk;
+      _submitted = true;
+    });
     if (!formOk || !linesOk) {
-      if (formOk) _snack('Pakete en az bir ürün ekle');
+      _scrollToFirstError();
       return;
     }
     final price = _round2(_price);
@@ -284,11 +386,13 @@ class _BundleFormPageState extends State<BundleFormPage> {
         await _repo.update(widget.id!, body);
         if (!mounted) return;
         _snack('Paket güncellendi');
+        setState(() => _dirty = false);
         context.goBundleDetail(widget.id!);
       } else {
         final created = await _repo.create(body);
         if (!mounted) return;
         _snack('Paket oluşturuldu');
+        setState(() => _dirty = false);
         context.goBundleDetail('${created['id']}');
       }
     } catch (e) {
@@ -298,8 +402,16 @@ class _BundleFormPageState extends State<BundleFormPage> {
     }
   }
 
-  void _close() =>
+  void _goBack() =>
       _isEdit ? context.goBundleDetail(widget.id!) : context.goBundles();
+
+  /// "Vazgeç": kirliyse onay (bu context guard'in ustunde; onay burada).
+  Future<void> _close() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (!mounted) return;
+    setState(() => _dirty = false);
+    await UnsavedChangesGuard.leave(context, force: true, fallback: _goBack);
+  }
 
   // ---------- UI ----------
 
@@ -311,6 +423,18 @@ class _BundleFormPageState extends State<BundleFormPage> {
           ? const Center(child: CircularProgressIndicator())
           : const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (_loadError != null) {
+      final err = HanioError(message: _loadError, onRetry: _load);
+      return isWide(context) ? err : Scaffold(body: err);
+    }
+    return UnsavedChangesGuard(dirty: _dirty, child: _page(p));
+  }
+
+  AutovalidateMode get _autovalidate => _submitted
+      ? AutovalidateMode.onUserInteraction
+      : AutovalidateMode.disabled;
+
+  Widget _page(AppPalette p) {
     final title = _isEdit ? 'Paketi düzenle' : 'Yeni paket';
     if (isWide(context)) {
       return Column(children: [
@@ -321,6 +445,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
               border: Border(bottom: BorderSide(color: p.line))),
           child: Row(children: [
             IconButton(
+                tooltip: 'Geri',
                 icon: Icon(Icons.arrow_back, color: p.onSurface),
                 onPressed: _close),
             const SizedBox(width: 4),
@@ -334,6 +459,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         Expanded(
           child: Form(
             key: _formKey,
+            autovalidateMode: _autovalidate,
             child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
                 children: [
@@ -369,33 +495,58 @@ class _BundleFormPageState extends State<BundleFormPage> {
         _footer(),
       ]);
     }
+    // Mobil: Kaydet/Vazgec ve paket fiyati altta sabit.
     return Scaffold(
-      body: Form(
-        key: _formKey,
-        child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-            children: [
-              _infoSection(),
-              const SizedBox(height: 14),
-              _linesSection(),
-              const SizedBox(height: 14),
-              _priceSection(),
-              const SizedBox(height: 14),
-              _statusBox(),
-              const SizedBox(height: 16),
-              _actions(),
-            ]),
-      ),
+      body: Column(children: [
+        Expanded(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: _autovalidate,
+            child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  _infoSection(),
+                  const SizedBox(height: 14),
+                  _linesSection(),
+                  const SizedBox(height: 14),
+                  _priceSection(),
+                  const SizedBox(height: 14),
+                  _statusBox(),
+                ]),
+          ),
+        ),
+        _footer(),
+      ]),
     );
   }
 
   Widget _section(
-      {required IconData icon,
+      {Key? key,
+      required IconData icon,
       required String title,
       Widget? trailing,
+      bool wrapTrailing = false,
       required Widget child}) {
     final p = context.palette;
+    final head = Row(children: [
+      Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+            color: p.primaryTint, borderRadius: BorderRadius.circular(9)),
+        child: Icon(icon, size: 16, color: p.primaryInk),
+      ),
+      const SizedBox(width: 9),
+      Expanded(
+          child: Text(title,
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  color: p.onSurface))),
+      if (trailing != null && !wrapTrailing) trailing,
+    ]);
     return Container(
+      key: key,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: p.surface,
@@ -404,23 +555,22 @@ class _BundleFormPageState extends State<BundleFormPage> {
         boxShadow: p.shadowSm,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-                color: p.primaryTint, borderRadius: BorderRadius.circular(9)),
-            child: Icon(icon, size: 16, color: p.primaryInk),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-              child: Text(title,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.5,
-                      color: p.onSurface))),
-          if (trailing != null) trailing,
-        ]),
+        // Genis eylemler (iki dugme) dar ekranda basligi sikistirmasin:
+        // baslik altinda saga yasli satira kayar.
+        if (trailing != null && wrapTrailing)
+          LayoutBuilder(builder: (context, c) {
+            if (c.maxWidth >= 420) {
+              return Row(children: [Expanded(child: head), trailing]);
+            }
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  head,
+                  Align(alignment: Alignment.centerRight, child: trailing),
+                ]);
+          })
+        else
+          head,
         const SizedBox(height: 14),
         child,
       ]),
@@ -435,7 +585,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
           _labeled('Paket adı',
               _input(_name, hint: 'Örn. Başlangıç Seti', required: true)),
           const SizedBox(height: 12),
-          _labeled('Paket kodu', _input(_code, hint: 'Opsiyonel, örn. SET-01')),
+          _labeled(
+              'Paket kodu', _input(_code, hint: 'İsteğe bağlı, örn. SET-01')),
           const SizedBox(height: 12),
           _labeled(
               'Açıklama',
@@ -448,12 +599,14 @@ class _BundleFormPageState extends State<BundleFormPage> {
     final p = context.palette;
     final missing = _missingRates;
     return _section(
+      key: _linesKey,
       icon: Icons.list_alt_outlined,
       title:
           _lines.isEmpty ? 'Paket içeriği' : 'Paket içeriği · ${_lines.length}',
+      wrapTrailing: true,
       trailing: _lines.isEmpty
           ? null
-          : Row(mainAxisSize: MainAxisSize.min, children: [
+          : Wrap(alignment: WrapAlignment.end, children: [
               TextButton.icon(
                   onPressed: _addCategories,
                   icon: const Icon(Icons.category_outlined, size: 18),
@@ -476,6 +629,14 @@ class _BundleFormPageState extends State<BundleFormPage> {
         ] else
           for (var i = 0; i < _lines.length; i++)
             _lineRow(p, _lines[i], last: i == _lines.length - 1),
+        if (_showLineError) ...[
+          const SizedBox(height: 8),
+          Text('Pakete en az bir ürün ya da kategori ekle',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: p.danger)),
+        ],
         if (missing.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(
@@ -557,8 +718,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         const SizedBox(width: 8),
         _stepper(p, l),
         IconButton(
-          tooltip: 'Çıkar',
-          visualDensity: VisualDensity.compact,
+          tooltip: 'Paketten çıkar',
           icon: Icon(Icons.close, size: 18, color: p.ink3),
           onPressed: () => _remove(l),
         ),
@@ -567,13 +727,17 @@ class _BundleFormPageState extends State<BundleFormPage> {
   }
 
   Widget _stepper(AppPalette p, BundleLine l) {
-    Widget btn(IconData ic, VoidCallback? on) => InkWell(
-          onTap: on,
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-              width: 32,
-              height: 32,
-              child: Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+    Widget btn(IconData ic, String tip, VoidCallback? on) => Tooltip(
+          message: tip,
+          child: InkWell(
+            onTap: on,
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+                width: 40,
+                height: 40,
+                child:
+                    Icon(ic, size: 18, color: on == null ? p.line2 : p.ink2)),
+          ),
         );
     return Container(
       decoration: BoxDecoration(
@@ -582,10 +746,11 @@ class _BundleFormPageState extends State<BundleFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        btn(Icons.remove,
+        btn(Icons.remove, 'Azalt',
             l.quantity > 1 ? () => _setQty(l, l.quantity - 1) : null),
         InkWell(
           onTap: () => _editQty(l),
+          // Ekran okuyucu: miktara dokununca elle yazma diyalogu acilir.
           child: Container(
             constraints: const BoxConstraints(minWidth: 34),
             alignment: Alignment.center,
@@ -597,7 +762,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
                     color: p.onSurface)),
           ),
         ),
-        btn(Icons.add, () => _setQty(l, l.quantity + 1)),
+        btn(Icons.add, 'Artır', () => _setQty(l, l.quantity + 1)),
       ]),
     );
   }
@@ -638,7 +803,9 @@ class _BundleFormPageState extends State<BundleFormPage> {
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: p.onSurface),
-                    decoration: _dec(list > 0 ? money(list) : '0,00'),
+                    decoration: _dec(list > 0
+                        ? money(list, currency: _currency)
+                        : '0,00 $_currency'),
                   )
                 : TextFormField(
                     controller: _pctC,
@@ -653,8 +820,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
                         fontWeight: FontWeight.w700,
                         color: p.onSurface),
                     decoration: _dec('0').copyWith(prefixText: '% '),
-                    validator: (v) =>
-                        _num(_pctC) > 100 ? '%100\'den büyük olamaz' : null,
+                    validator: (v) => percentText(v),
                   ),
           ),
           const SizedBox(width: 8),
@@ -789,7 +955,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         ),
         value: _isActive && _passiveNames.isEmpty,
         onChanged:
-            _passiveNames.isEmpty ? (v) => setState(() => _isActive = v) : null,
+            _passiveNames.isEmpty ? (v) => _change(() => _isActive = v) : null,
       ),
     );
   }
@@ -835,10 +1001,11 @@ class _BundleFormPageState extends State<BundleFormPage> {
       controller: c,
       maxLines: lines,
       keyboardType: lines > 1 ? TextInputType.multiline : null,
+      textInputAction:
+          lines > 1 ? TextInputAction.newline : TextInputAction.next,
       style: TextStyle(fontSize: 14, color: p.onSurface),
       decoration: _dec(hint),
-      validator: (v) =>
-          (required && (v == null || v.trim().isEmpty)) ? 'Zorunlu' : null,
+      validator: (v) => required ? requiredText(v) : null,
     );
   }
 
@@ -863,61 +1030,40 @@ class _BundleFormPageState extends State<BundleFormPage> {
     );
   }
 
-  Widget _actions() {
-    final p = context.palette;
-    return Row(children: [
-      Expanded(
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            side: BorderSide(color: p.line2),
-            backgroundColor: p.surfaceAlt,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onPressed: _saving ? null : _close,
-          child: Text('Vazgeç',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800, fontSize: 14, color: p.ink2)),
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onPressed: _saving ? null : _save,
-          child: _saving
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
-              : const Text('Kaydet',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-        ),
-      ),
-    ]);
-  }
-
+  /// Kaydet/Vazgec seridi (mobilde paket fiyatiyla).
   Widget _footer() {
+    final p = context.palette;
+    final wide = isWide(context);
+    final cancel = HanioButton('Vazgeç',
+        tone: HanioTone.neutral,
+        expand: !wide,
+        onPressed: _saving ? null : _close);
+    final save = HanioButton('Kaydet',
+        expand: !wide, loading: _saving, onPressed: _save);
+    if (wide) {
+      return HanioBottomBar(
+          child: Row(children: [cancel, const Spacer(), save]));
+    }
     return HanioBottomBar(
-      child: Row(children: [
-        OutlinedButton(
-            onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
-        const Spacer(),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: _saving
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
-        ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (_lines.isNotEmpty) ...[
+          Row(children: [
+            Text('Paket fiyatı (KDV hariç)',
+                style: TextStyle(fontSize: 12.5, color: p.ink2)),
+            const Spacer(),
+            Text(money(_price, currency: _currency),
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: p.onSurface)),
+          ]),
+          const SizedBox(height: 8),
+        ],
+        Row(children: [
+          Expanded(child: cancel),
+          const SizedBox(width: 10),
+          Expanded(child: save),
+        ]),
       ]),
     );
   }

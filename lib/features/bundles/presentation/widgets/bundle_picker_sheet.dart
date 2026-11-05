@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_pricing.dart';
 import '../../data/bundle_repository.dart';
 import 'bundle_ui.dart';
@@ -46,9 +47,10 @@ class _BundlePickerState extends State<_BundlePicker> {
   @override
   void initState() {
     super.initState();
+    // Kur alinamazsa fiyatlar cevrilmeden gosterilir; secici yine calisir.
     _repo.rates().then((fx) {
       if (mounted) setState(() => _fx = fx);
-    });
+    }).catchError((Object _) {});
     _search('');
   }
 
@@ -122,7 +124,8 @@ class _BundlePickerState extends State<_BundlePicker> {
 
   Widget _list(AppPalette p) {
     if (_error != null) {
-      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+      return HanioError(
+          message: _error, onRetry: () => _search(_q.text.trim()));
     }
     if (!_loading && _items.isEmpty) {
       return Center(

@@ -21,7 +21,7 @@ class PartnersListPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => PartnerListCubit(PartnerRepository()),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<PartnerListCubit>().load(),
+        onReappear: (ctx) => ctx.read<PartnerListCubit>().load(silent: true),
         child: isWide(context) ? const _WebView() : const _MobileView(),
       ),
     );
@@ -64,6 +64,7 @@ class _MobileView extends StatelessWidget {
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, state) {
         final cubit = context.read<PartnerListCubit>();
+        final filtered = state.q.isNotEmpty || state.filter != 'all';
         final children = <Widget>[
           Row(children: [
             Text('${state.total} kayıt',
@@ -78,7 +79,10 @@ class _MobileView extends StatelessWidget {
             HanioButton('Yeni',
                 icon: Icons.add, onPressed: () => context.goNewPartner()),
           ]),
-          _SearchField(initial: state.q, onSubmit: cubit.search),
+          _SearchField(
+              key: ValueKey('partner-q-${state.q}'),
+              initial: state.q,
+              onSubmit: cubit.search),
           HanioFilterChips(
             filters: _filterChips(state),
             selected: state.filter,
@@ -97,13 +101,16 @@ class _MobileView extends StatelessWidget {
         } else if (state.items.isEmpty) {
           children.add(Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: HanioEmptyState(
-              icon: Icons.people_outline,
-              title: 'Kayıt yok',
-              subtitle: 'İlk partneri ekleyerek başla.',
-              action: HanioButton('Yeni partner',
-                  icon: Icons.add, onPressed: () => context.goNewPartner()),
-            ),
+            child: filtered
+                ? HanioNoResults(onClear: cubit.clearFilters)
+                : HanioEmptyState(
+                    icon: Icons.people_outline,
+                    title: 'Kayıt yok',
+                    subtitle: 'İlk partneri ekleyerek başla.',
+                    action: HanioButton('Yeni partner',
+                        icon: Icons.add,
+                        onPressed: () => context.goNewPartner()),
+                  ),
           ));
         } else {
           for (final m in state.items) {
@@ -113,7 +120,12 @@ class _MobileView extends StatelessWidget {
           if (state.total > state.pageSize) children.add(const _Pager());
         }
 
-        return HanioBody(gap: 10, children: children);
+        // Aşağı çekip yenileme: HanioBody (controller'siz ListView) her
+        // zaman kaydirilabilir, bos/hata durumunda da calisir.
+        return RefreshIndicator(
+          onRefresh: () => cubit.load(silent: true),
+          child: HanioBody(gap: 10, children: children),
+        );
       },
     );
   }
@@ -149,7 +161,7 @@ class _MobilePartnerCard extends StatelessWidget {
             ]),
       footer: Row(children: [
         Expanded(
-          child: Text(net.text,
+          child: Text(net.labeledText,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -168,7 +180,7 @@ class _MobilePartnerCard extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onSubmit, this.initial = ''});
+  const _SearchField({super.key, required this.onSubmit, this.initial = ''});
   final ValueChanged<String> onSubmit;
   final String initial;
 
@@ -177,6 +189,7 @@ class _SearchField extends StatelessWidget {
     return TextFormField(
       initialValue: initial,
       onFieldSubmitted: onSubmit,
+      textInputAction: TextInputAction.search,
       decoration: const InputDecoration(
           isDense: true, hintText: 'Ara…', prefixIcon: Icon(Icons.search)),
     );
@@ -188,31 +201,21 @@ class _Pager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<PartnerListCubit, PartnerListState>(
       builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
         final cubit = context.read<PartnerListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('$from–$to / ${s.total}',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
-          const SizedBox(width: 8),
-          IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: s.page > 1 ? () => cubit.setPage(s.page - 1) : null,
-              icon: const Icon(Icons.chevron_left, size: 20)),
-          Text('${s.page} / ${s.totalPages}',
-              style:
-                  TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-          IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: s.page < s.totalPages
-                  ? () => cubit.setPage(s.page + 1)
-                  : null,
-              icon: const Icon(Icons.chevron_right, size: 20)),
-        ]);
+        return HanioPager(
+          page: s.page,
+          pageSize: s.pageSize,
+          total: s.total,
+          noun: 'partner',
+          onPage: (n) {
+            // Yeni sayfa listenin basindan baslasin.
+            final pos = Scrollable.maybeOf(context)?.position;
+            if (pos != null && pos.hasPixels) pos.jumpTo(0);
+            cubit.setPage(n);
+          },
+        );
       },
     );
   }
@@ -241,13 +244,16 @@ class _WebView extends StatelessWidget {
         } else if (state.items.isEmpty) {
           rows.add(Padding(
             padding: const EdgeInsets.only(top: 30),
-            child: HanioEmptyState(
-              icon: Icons.people_outline,
-              title: 'Kayıt yok',
-              subtitle: 'İlk partneri ekleyerek başla.',
-              action: HanioButton('Yeni partner',
-                  icon: Icons.add, onPressed: () => context.goNewPartner()),
-            ),
+            child: state.q.isNotEmpty || state.filter != 'all'
+                ? HanioNoResults(onClear: cubit.clearFilters)
+                : HanioEmptyState(
+                    icon: Icons.people_outline,
+                    title: 'Kayıt yok',
+                    subtitle: 'İlk partneri ekleyerek başla.',
+                    action: HanioButton('Yeni partner',
+                        icon: Icons.add,
+                        onPressed: () => context.goNewPartner()),
+                  ),
           ));
         } else {
           for (var i = 0; i < state.items.length; i++) {
@@ -283,8 +289,10 @@ class _WebView extends StatelessWidget {
               const Spacer(),
               SizedBox(
                   width: 240,
-                  child:
-                      _SearchField(initial: state.q, onSubmit: cubit.search)),
+                  child: _SearchField(
+                      key: ValueKey('partner-q-${state.q}'),
+                      initial: state.q,
+                      onSubmit: cubit.search)),
               const SizedBox(width: 8),
               ImportExportMenu(
                   basePath: '/customers',
@@ -359,7 +367,7 @@ class _WebPartnerCard extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 18),
-        Text(net.text,
+        Text(net.labeledText,
             style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,

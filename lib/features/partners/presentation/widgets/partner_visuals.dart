@@ -9,10 +9,11 @@ import '../../data/partner_insights.dart';
 /// Renkler DAIMA `context.palette`'ten gelir; burada hex yok.
 
 // ---------------------------------------------------------------------------
-// Para bicimleri ("186.400 TRY", "1,2 Mn TRY"). Uygulamanin geri kalaniyla
+// Para bicimleri ("186.400,50 TRY", "1,2 Mn TRY"). Uygulamanin geri kalaniyla
 // ayni: simge yerine para birimi kodu (Figtree'de TL simgesi yok, kutu cikar).
+// Kurus yuvarlanmaz (cari bakiye kurusu kurusuna gosterilir).
 // ---------------------------------------------------------------------------
-String tl(dynamic v) => '${qty((parseNum(v) ?? 0).round())} TRY';
+String tl(dynamic v) => money(parseNum(v) ?? 0, currency: 'TRY');
 
 String tlCompact(dynamic v) {
   final d = parseNum(v) ?? 0;
@@ -43,6 +44,17 @@ class PartnerNet {
   }
 
   String get text => tl(amount.abs());
+
+  /// Yon etiketi: renge ek olarak yaziyla. Pozitif bakiye (borc kaydi fazla)
+  /// partnerin bize borcudur = bizim alacagimiz.
+  String get label => switch (kind) {
+        NetKind.receivable => 'Alacak',
+        NetKind.payable => 'Borç',
+        NetKind.settled => 'Kapalı',
+      };
+
+  /// "1.500,00 TRY · Alacak" — kapali bakiyede yalniz tutar.
+  String get labeledText => kind == NetKind.settled ? text : '$text · $label';
 
   Color color(AppPalette p) => switch (kind) {
         NetKind.receivable => p.primaryInk,
@@ -150,16 +162,18 @@ class PartnerTintButton extends StatelessWidget {
   }
 }
 
-/// Kucuk kare ikon butonu (satir sonu duzenle/sil).
+/// Kare ikon butonu (satir sonu duzenle/sil). Dokunma hedefi 44 dp.
 class PartnerIconButton extends StatelessWidget {
   const PartnerIconButton(
       {super.key,
       required this.icon,
+      required this.tooltip,
       this.onPressed,
       this.danger = false,
-      this.size = 32});
+      this.size = 44});
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback? onPressed;
   final bool danger;
   final double size;
@@ -167,6 +181,17 @@ class PartnerIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: _box(p),
+      ),
+    );
+  }
+
+  Widget _box(AppPalette p) {
     return Material(
       color: p.surfaceAlt,
       borderRadius: BorderRadius.circular(9),
@@ -181,7 +206,7 @@ class PartnerIconButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             border: Border.all(color: p.line2),
           ),
-          child: Icon(icon, size: 15, color: danger ? p.danger : p.ink3),
+          child: Icon(icon, size: 17, color: danger ? p.danger : p.ink3),
         ),
       ),
     );

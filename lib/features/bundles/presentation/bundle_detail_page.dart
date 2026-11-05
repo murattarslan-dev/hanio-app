@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../products/products_module.dart';
 import '../bundles_module.dart';
@@ -37,7 +40,6 @@ class _View extends StatelessWidget {
   /// aktiflestirilemez; pencere urunu cikarmak icin duzenlemeye yonlendirir.
   Future<void> _toggleActive(
       BuildContext context, Map<String, dynamic> b) async {
-    final p = context.palette;
     final cubit = context.read<BundleDetailCubit>();
     final passive = b['is_active'] == false;
     final blocked = passiveProductsOf(b);
@@ -61,31 +63,18 @@ class _View extends StatelessWidget {
       if (edit == true && context.mounted) context.goEditBundle(id);
       return;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(passive
-            ? 'Paket aktifleştirilsin mi?'
-            : 'Paket pasife alınsın mı?'),
-        content: Text(passive
-            ? 'Paket yeniden teklif oluştururken listelenir.'
-            : 'Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği teklifler etkilenmez; '
-                'istediğinizde yeniden aktifleştirebilirsiniz.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-            style: passive
-                ? null
-                : FilledButton.styleFrom(backgroundColor: p.danger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(passive ? 'Aktifleştir' : 'Pasife al'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title:
+          passive ? 'Paket aktifleştirilsin mi?' : 'Paket pasife alınsın mı?',
+      message: passive
+          ? 'Paket yeniden teklif oluştururken listelenir.'
+          : 'Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği '
+              'teklifler etkilenmez; "Aktifleştir" ile yeniden açabilirsin.',
+      confirmLabel: passive ? 'Aktifleştir' : 'Pasife al',
+      destructive: !passive,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     final err = await cubit.setActive(passive);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -98,9 +87,12 @@ class _View extends StatelessWidget {
     return BlocBuilder<BundleDetailCubit, BundleDetailState>(
       builder: (context, state) {
         final loaded = state.status == BundleDetailStatus.loaded;
+        final cubit = context.read<BundleDetailCubit>();
+        final name = loaded ? (state.bundle['name'] ?? '').toString() : '';
         final actions = loaded
             ? [
                 IconButton(
+                    tooltip: 'Düzenle',
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => context.goEditBundle(id)),
                 IconButton(
@@ -118,7 +110,7 @@ class _View extends StatelessWidget {
           BundleDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
           BundleDetailStatus.error =>
-            Center(child: Text(state.error ?? 'Hata')),
+            HanioError(message: state.error, onRetry: cubit.load),
           BundleDetailStatus.loaded => _content(context, state),
         };
         if (isWide(context)) {
@@ -131,10 +123,16 @@ class _View extends StatelessWidget {
                   border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
                 IconButton(
+                    tooltip: 'Paketler',
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.goBundles()),
                 const SizedBox(width: 6),
-                Text('Paket', style: Theme.of(context).textTheme.titleLarge),
+                Flexible(
+                  child: Text(name.isEmpty ? 'Paket' : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge),
+                ),
                 const Spacer(),
                 ...actions,
               ]),
@@ -142,11 +140,17 @@ class _View extends StatelessWidget {
             Expanded(child: body),
           ]);
         }
-        return Scaffold(
-            body: Column(children: [
-          PageActionBar(actions: actions),
-          Expanded(child: body)
-        ]));
+        return ShellTitle(
+          title: name.isEmpty ? null : name,
+          child: Scaffold(
+              body: Column(children: [
+            PageActionBar(actions: actions),
+            Expanded(
+                child: loaded
+                    ? RefreshIndicator(onRefresh: cubit.load, child: body)
+                    : body)
+          ])),
+        );
       },
     );
   }
@@ -262,16 +266,13 @@ class _View extends StatelessWidget {
             ),
           ]);
     }
-    return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-        children: [
-          profile,
-          const SizedBox(height: 12),
-          pricing,
-          const SizedBox(height: 12),
-          components,
-          if (descCard != null) ...[const SizedBox(height: 12), descCard],
-        ]);
+    // HanioBody: alt bosluk hub/guvenli alana gore, her zaman kaydirilabilir.
+    return HanioBody(gap: 12, children: [
+      profile,
+      pricing,
+      components,
+      if (descCard != null) descCard,
+    ]);
   }
 
   Widget _priceCard(AppPalette p, BundleSummary s) {

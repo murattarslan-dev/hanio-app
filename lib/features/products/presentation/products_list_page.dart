@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/hub_inset.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/import_export_menu.dart';
 import '../../bundles/bundles_module.dart';
 import '../data/product_repository.dart';
@@ -21,7 +23,7 @@ class ProductsListPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => ProductListCubit(ProductRepository()),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<ProductListCubit>().load(),
+        onReappear: (ctx) => ctx.read<ProductListCubit>().load(silent: true),
         child: isWide(context) ? const _WebView() : const _MobileView(),
       ),
     );
@@ -36,11 +38,29 @@ Future<void> _openFilter(BuildContext context) async {
   if (result != null) cubit.applyFilter(result);
 }
 
-Widget _search(BuildContext context) => TextField(
-      onSubmitted: (q) => context.read<ProductListCubit>().load(q),
+/// Arama kutusu. Anahtar arama metnine bagli: filtreler temizlenince kutu da
+/// bosalir.
+class _Search extends StatelessWidget {
+  const _Search();
+  @override
+  Widget build(BuildContext context) {
+    final q = context.select((ProductListCubit c) => c.state.filter.q);
+    return TextFormField(
+      key: ValueKey('product-q-$q'),
+      initialValue: q,
+      textInputAction: TextInputAction.search,
+      onFieldSubmitted: (v) => context.read<ProductListCubit>().search(v),
       decoration: const InputDecoration(
           isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
     );
+  }
+}
+
+/// Mobil liste alt boslugu: hub (varsa) + guvenli alan; sabit 116 yerine.
+double _listBottom(BuildContext context) {
+  final hub = HubInset.of(context);
+  return hub > 0 ? hub + 24 : 24 + MediaQuery.viewPaddingOf(context).bottom;
+}
 
 String _initials(String name) {
   final t = name.trim();
@@ -53,27 +73,44 @@ String _initials(String name) {
   return (parts[0].substring(0, 1) + parts[1].substring(0, 1)).toUpperCase();
 }
 
-Widget _thumb(BuildContext context, String url, double size) {
+/// Urun gorseli; gorsel yoksa (ya da acilamazsa) [name] verildiyse bas harfler,
+/// verilmediyse kutu ikonu.
+Widget _thumb(BuildContext context, String url, double size,
+    {String? name, double radius = 10}) {
   final p = context.palette;
+  Widget placeholder() => name == null
+      ? Container(
+          width: size,
+          height: size,
+          color: p.surfaceAlt,
+          child:
+              Icon(Icons.inventory_2_outlined, size: size * .45, color: p.ink3))
+      : Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          color: p.primaryTint,
+          child: Text(_initials(name),
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  color: p.primaryInk)));
   return ClipRRect(
-    borderRadius: BorderRadius.circular(10),
+    borderRadius: BorderRadius.circular(radius),
     child: url.isEmpty
-        ? Container(
-            width: size,
-            height: size,
-            color: p.surfaceAlt,
-            child: Icon(Icons.inventory_2_outlined,
-                size: size * .45, color: p.ink3))
+        ? placeholder()
         : Image.network(url,
             width: size,
             height: size,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-                width: size,
-                height: size,
-                color: p.surfaceAlt,
-                child: Icon(Icons.broken_image_outlined,
-                    size: size * .4, color: p.ink3))),
+            errorBuilder: (_, __, ___) => name != null
+                ? placeholder()
+                : Container(
+                    width: size,
+                    height: size,
+                    color: p.surfaceAlt,
+                    child: Icon(Icons.broken_image_outlined,
+                        size: size * .4, color: p.ink3))),
   );
 }
 
@@ -90,23 +127,32 @@ class _FilterBar extends StatelessWidget {
     final chips = <Widget>[];
     void chip(String label, VoidCallback onClear) => chips.add(Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: GestureDetector(
-            onTap: onClear,
-            child: Container(
-              padding:
-                  const EdgeInsets.only(left: 11, right: 7, top: 6, bottom: 6),
-              decoration: BoxDecoration(
-                  color: p.primaryTint,
-                  borderRadius: BorderRadius.circular(999)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: p.primaryInk)),
-                const SizedBox(width: 4),
-                Icon(Icons.close, size: 14, color: p.primaryInk),
-              ]),
+          child: Semantics(
+            button: true,
+            label: '$label filtresini kaldır',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: onClear,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  padding: const EdgeInsets.only(
+                      left: 11, right: 7, top: 6, bottom: 6),
+                  decoration: BoxDecoration(
+                      color: p.primaryTint,
+                      borderRadius: BorderRadius.circular(999)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(label,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: p.primaryInk)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.close, size: 14, color: p.primaryInk),
+                  ]),
+                ),
+              ),
             ),
           ),
         ));
@@ -116,12 +162,13 @@ class _FilterBar extends StatelessWidget {
     if (f.brand != null) {
       chip(f.brand!, () => cubit.applyFilter(f.copyWith(brand: null)));
     }
+    // Fiyat filtresi urunun kendi para biriminde karsilastirilir (API).
     if (f.priceMin != null) {
-      chip('≥ ${f.priceMin!.toStringAsFixed(0)}',
+      chip('Satış fiyatı ≥ ${qty(f.priceMin)}',
           () => cubit.applyFilter(f.copyWith(priceMin: null)));
     }
     if (f.priceMax != null) {
-      chip('≤ ${f.priceMax!.toStringAsFixed(0)}',
+      chip('Satış fiyatı ≤ ${qty(f.priceMax)}',
           () => cubit.applyFilter(f.copyWith(priceMax: null)));
     }
 
@@ -129,39 +176,47 @@ class _FilterBar extends StatelessWidget {
       height: 44,
       child: Row(children: [
         const SizedBox(width: 16),
-        GestureDetector(
-          onTap: () => _openFilter(context),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-            decoration: BoxDecoration(
-              color: p.surface,
+        Semantics(
+          button: true,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: p.line2),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.tune, size: 16, color: p.ink2),
-              const SizedBox(width: 6),
-              Text('Filtrele',
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.ink2)),
-              if (f.activeCount > 0) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
-                      color: p.primary,
-                      borderRadius: BorderRadius.circular(999)),
-                  child: Text('${f.activeCount}',
-                      style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white)),
+              onTap: () => _openFilter(context),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: p.line2),
                 ),
-              ],
-            ]),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.tune, size: 16, color: p.ink2),
+                  const SizedBox(width: 6),
+                  Text('Filtrele',
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: p.ink2)),
+                  if (f.activeCount > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(
+                          color: p.primary,
+                          borderRadius: BorderRadius.circular(999)),
+                      child: Text('${f.activeCount}',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: p.onPrimary)),
+                    ),
+                  ],
+                ]),
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -200,23 +255,31 @@ class _CategoryChips extends StatelessWidget {
         itemBuilder: (_, i) {
           final c = cats[i].toString();
           final on = c == sel;
-          return GestureDetector(
-            onTap: () => cubit.applyFilter(
-                cubit.state.filter.copyWith(category: on ? null : c)),
-            child: Container(
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: on ? p.primary : p.surface,
+          return Semantics(
+            button: true,
+            selected: on,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: on ? p.primary : p.line2),
-              ),
-              child: Text(
-                c,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: on ? Colors.white : p.ink2),
+                onTap: () => cubit.applyFilter(
+                    cubit.state.filter.copyWith(category: on ? null : c)),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: on ? p.primary : p.surface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: on ? p.primary : p.line2),
+                  ),
+                  child: Text(
+                    c,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: on ? p.onPrimary : p.ink2),
+                  ),
+                ),
               ),
             ),
           );
@@ -246,12 +309,13 @@ class _WebView extends StatelessWidget {
               builder: (_, s) => Text('· ${s.total} ürün',
                   style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
-          SizedBox(width: 240, child: _search(context)),
+          const SizedBox(width: 240, child: _Search()),
           const SizedBox(width: 8),
           ImportExportMenu(
               basePath: '/products',
               fileBase: 'urunler',
-              onImported: () => context.read<ProductListCubit>().load()),
+              onImported: () =>
+                  context.read<ProductListCubit>().load(silent: true)),
           const SizedBox(width: 8),
           OutlinedButton.icon(
               onPressed: () => context.goBundles(),
@@ -317,10 +381,13 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(
-                        child:
-                            Text('Ürün yok', style: TextStyle(color: p.ink3)))
+                    ? ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [_empty(context, state)])
                     : ListView.separated(
+                        // Sayfa/filtre degisince liste basa doner.
+                        key: ValueKey(
+                            'products-${state.page}-${state.filter.hashCode}'),
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
                             Divider(height: 1, color: p.line),
@@ -412,7 +479,7 @@ class _MobileView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Row(children: [
-              Expanded(child: _search(context)),
+              const Expanded(child: _Search()),
               const SizedBox(width: 4),
               IconButton(
                   tooltip: 'Paketler',
@@ -421,7 +488,8 @@ class _MobileView extends StatelessWidget {
               ImportExportMenu(
                   basePath: '/products',
                   fileBase: 'urunler',
-                  onImported: () => context.read<ProductListCubit>().load()),
+                  onImported: () =>
+                      context.read<ProductListCubit>().load(silent: true)),
             ]),
           ),
           const _FilterBar(),
@@ -441,68 +509,41 @@ class _Cards extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ProductListCubit, ProductListState>(
       builder: (context, state) {
+        final cubit = context.read<ProductListCubit>();
         if (state.status == ProductListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        final bottom = _listBottom(context);
+        final Widget list;
         if (state.status == ProductListStatus.error) {
-          return _errBox(context, state.error);
-        }
-        if (state.items.isEmpty) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-            children: [_emptyBox(context)],
+          list = ListView(
+            padding: EdgeInsets.fromLTRB(16, 40, 16, bottom),
+            children: [_errBox(context, state.error)],
+          );
+        } else if (state.items.isEmpty) {
+          list = ListView(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
+            children: [_empty(context, state)],
+          );
+        } else {
+          list = ListView.builder(
+            // Sayfa/filtre degisince liste basa doner.
+            key: ValueKey('products-${state.page}-${state.filter.hashCode}'),
+            padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+            itemCount: state.items.length + 1,
+            itemBuilder: (_, i) {
+              if (i == state.items.length) {
+                return const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: _Pager(compact: true));
+              }
+              return _card(context, state.items[i]);
+            },
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
-          itemCount: state.items.length + 1,
-          itemBuilder: (_, i) {
-            if (i == state.items.length) {
-              return const Padding(
-                  padding: EdgeInsets.only(top: 6),
-                  child: _Pager(compact: true));
-            }
-            return _card(context, state.items[i]);
-          },
-        );
+        return RefreshIndicator(
+            onRefresh: () => cubit.load(silent: true), child: list);
       },
-    );
-  }
-
-  Widget _emptyBox(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 34),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.line2),
-      ),
-      child: Column(children: [
-        Text('Henüz ürün yok',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, fontSize: 15, color: p.onSurface)),
-        const SizedBox(height: 5),
-        Text('İlk ürünü ekle.', style: TextStyle(fontSize: 13, color: p.ink3)),
-        const SizedBox(height: 14),
-        GestureDetector(
-          onTap: () => context.goNewProduct(),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-                color: p.primary, borderRadius: BorderRadius.circular(11)),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.add, size: 16, color: Colors.white),
-              SizedBox(width: 7),
-              Text('Yeni Ürün',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                      color: Colors.white)),
-            ]),
-          ),
-        ),
-      ]),
     );
   }
 
@@ -515,79 +556,76 @@ class _Cards extends StatelessWidget {
     ].join('  ·  ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: GestureDetector(
-        onTap: () => context.goProductDetail('${m['id']}'),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: p.line),
-            boxShadow: p.shadowSm,
-          ),
-          child: Row(children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  color: p.primaryTint,
-                  borderRadius: BorderRadius.circular(13)),
-              child: Text(_initials((m['name'] ?? '').toString()),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: p.primaryInk)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Row(children: [
-                    Flexible(
-                        child: Text((m['name'] ?? '').toString(),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: p.shadowSm,
+        ),
+        child: Material(
+          color: p.surface,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: p.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.goProductDetail('${m['id']}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(children: [
+                _thumb(context, (m['image_url'] ?? '').toString(), 44,
+                    name: (m['name'] ?? '').toString(), radius: 13),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Row(children: [
+                        Flexible(
+                            child: Text((m['name'] ?? '').toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                    color: p.onSurface))),
+                        if (m['is_active'] == false) ...[
+                          const SizedBox(width: 6),
+                          _passiveTag(p)
+                        ],
+                      ]),
+                      if (sub.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(sub,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14.5,
-                                color: p.onSurface))),
-                    if (m['is_active'] == false) ...[
-                      const SizedBox(width: 6),
-                      _passiveTag(p)
-                    ],
-                  ]),
-                  if (sub.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.ink3)),
-                  ],
-                ])),
-            const SizedBox(width: 10),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(money(m['price'], currency: cur),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                      color: p.onSurface)),
-              const SizedBox(height: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                    color: p.surfaceAlt,
-                    borderRadius: BorderRadius.circular(999)),
-                child: Text(
-                    'Alış ${money(m['cost'], currency: (m['cost_currency'] ?? '').toString())}',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: p.ink2)),
-              ),
-            ]),
-          ]),
+                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                      ],
+                    ])),
+                const SizedBox(width: 10),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(money(m['price'], currency: cur),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          color: p.onSurface)),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                        color: p.surfaceAlt,
+                        borderRadius: BorderRadius.circular(999)),
+                    child: Text(
+                        'Alış ${money(m['cost'], currency: (m['cost_currency'] ?? '').toString())}',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: p.ink2)),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
         ),
       ),
     );
@@ -611,46 +649,33 @@ Widget _errBox(BuildContext context, String? err) {
   );
 }
 
+/// Bos liste: arama/filtre aktifse "Sonuç yok" + temizle; degilse ilk urun CTA.
+Widget _empty(BuildContext context, ProductListState state) {
+  final cubit = context.read<ProductListCubit>();
+  if (state.filter.any) return HanioNoResults(onClear: cubit.clearAll);
+  return HanioEmptyState(
+    icon: Icons.inventory_2_outlined,
+    title: 'Henüz ürün yok',
+    subtitle: 'İlk ürünü ekle.',
+    action: HanioButton('Yeni ürün',
+        icon: Icons.add, onPressed: () => context.goNewProduct()),
+  );
+}
+
 class _Pager extends StatelessWidget {
   const _Pager({required this.compact});
   final bool compact;
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<ProductListCubit, ProductListState>(
-      builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
-        final cubit = context.read<ProductListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: on ? cb : null,
-            icon: Icon(ic, size: 20));
-        return Container(
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.line),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(children: [
-            Text(
-                compact
-                    ? '$from–$to / ${s.total}'
-                    : '$from–$to / ${s.total} ürün',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
-            const Spacer(),
-            nav(Icons.chevron_left, s.page > 1,
-                () => cubit.setPage(s.page - 1)),
-            Text('${s.page} / ${s.totalPages}',
-                style:
-                    TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-            nav(Icons.chevron_right, s.page < s.totalPages,
-                () => cubit.setPage(s.page + 1)),
-          ]),
-        );
-      },
+      builder: (context, s) => HanioPager(
+        page: s.page,
+        pageSize: s.pageSize,
+        total: s.total,
+        inline: compact,
+        noun: compact ? '' : 'ürün',
+        onPage: context.read<ProductListCubit>().setPage,
+      ),
     );
   }
 }

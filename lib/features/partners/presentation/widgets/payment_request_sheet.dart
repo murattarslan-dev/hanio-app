@@ -166,6 +166,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   void _pickChannel(_Channel ch) {
     if (ch == _channel) return;
     setState(() {
+      _error = null;
       _channel = ch;
       if (!_usable(_recipient)) _selectFirstUsable();
       if (!_edited) _fill();
@@ -173,6 +174,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   }
 
   void _pickRecipient(int i) => setState(() {
+        _error = null;
         _selected = i;
         if (!_edited) _fill();
       });
@@ -192,19 +194,28 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
     _messageC.text = paymentReminderText(i);
   }
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  /// Gonderim hatasi: SnackBar sheet'in arkasinda kalacagi icin sheet icinde
+  /// gonder dugmesinin ustunde gosterilir.
+  String? _error;
+
+  void _fail(String m) => setState(() {
+        _sending = false;
+        _error = m;
+      });
 
   Future<void> _send() async {
     final to = _target;
     final email = _channel == _Channel.email;
     if (email && !emailPattern.hasMatch(to)) {
-      return _snack('Geçerli bir e-posta adresi girin');
+      return _fail('Geçerli bir e-posta adresi gir');
     }
     if (!email && whatsappNumber(to).length < 10) {
-      return _snack('Geçerli bir telefon numarası girin');
+      return _fail('Geçerli bir telefon numarası gir');
     }
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
     final nav = Navigator.of(context);
     try {
       final text = _messageC.text.trim();
@@ -213,16 +224,14 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
           : await openWhatsAppChat(to, text);
       if (!mounted) return;
       if (!opened) {
-        setState(() => _sending = false);
-        return _snack(email
+        return _fail(email
             ? 'Cihazda e-posta uygulaması bulunamadı'
             : 'WhatsApp açılamadı');
       }
       nav.pop();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _sending = false);
-      _snack('Mesaj uygulaması açılamadı');
+      _fail('Mesaj uygulaması açılamadı');
     }
   }
 
@@ -275,6 +284,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             TextField(
               controller: _customC,
               autofocus: true,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
               keyboardType:
                   email ? TextInputType.emailAddress : TextInputType.phone,
               decoration: InputDecoration(
@@ -289,7 +301,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
           if (email) ...[
             TextField(
               controller: _subjectC,
-              onChanged: (_) => _edited = true,
+              onChanged: (_) {
+                if (!_edited) setState(() => _edited = true);
+              },
               decoration: const InputDecoration(
                   isDense: true,
                   border: OutlineInputBorder(),
@@ -301,7 +315,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             controller: _messageC,
             minLines: 6,
             maxLines: 16,
-            onChanged: (_) => _edited = true,
+            onChanged: (_) {
+              if (!_edited) setState(() => _edited = true);
+            },
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
@@ -320,6 +336,22 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
                   : null,
             ),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: p.dangerBg, borderRadius: BorderRadius.circular(10)),
+              child: Row(children: [
+                Icon(Icons.error_outline, size: 18, color: p.danger),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(_error!,
+                      style: TextStyle(fontSize: 13, color: p.danger)),
+                ),
+              ]),
+            ),
+          ],
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _sending ? null : _send,

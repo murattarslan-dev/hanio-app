@@ -15,6 +15,9 @@ class ProductFilter extends Equatable {
   final double? priceMin;
   final double? priceMax;
 
+  /// Arama ya da filtre aktif mi (bos liste "Sonuç yok" mu, "Henüz ürün yok" mu).
+  bool get any => q.isNotEmpty || activeCount > 0;
+
   int get activeCount =>
       (category != null ? 1 : 0) +
       (brand != null ? 1 : 0) +
@@ -116,11 +119,13 @@ class ProductListCubit extends Cubit<ProductListState> {
     } catch (_) {}
   }
 
-  Future<void> load([String? q]) async {
-    final f = q != null ? state.filter.copyWith(q: q) : state.filter;
-    final page = q != null ? 1 : state.page;
-    emit(state.copyWith(
-        status: ProductListStatus.loading, filter: f, page: page));
+  /// [silent]: aksiyon/geri donus sonrasi yenileme; veri varken yukleme
+  /// durumuna gecilmez (liste yerinde kalir).
+  Future<void> load({bool silent = false}) async {
+    final f = state.filter;
+    if (!(silent && state.status == ProductListStatus.loaded)) {
+      emit(state.copyWith(status: ProductListStatus.loading));
+    }
     try {
       final r = await _repo.listPaged(
         q: f.q,
@@ -131,12 +136,26 @@ class ProductListCubit extends Cubit<ProductListState> {
         page: state.page,
         limit: state.pageSize,
       );
+      if (isClosed) return;
       emit(state.copyWith(
           status: ProductListStatus.loaded, items: r.items, total: r.total));
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(
           status: ProductListStatus.error, error: apiErrorMessage(e)));
     }
+  }
+
+  /// Arama metni (sunucuda); ilk sayfaya doner.
+  void search(String q) {
+    emit(state.copyWith(filter: state.filter.copyWith(q: q.trim()), page: 1));
+    load();
+  }
+
+  /// Arama dahil tum filtreleri temizler ("Sonuç yok" eylemi).
+  void clearAll() {
+    emit(state.copyWith(filter: const ProductFilter(), page: 1));
+    load();
   }
 
   void applyFilter(ProductFilter f) {

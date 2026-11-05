@@ -7,6 +7,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/utils/barcode.dart';
 import '../../../../core/widgets/barcode_scanner.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_repository.dart';
 
 /// Urun secici (alt panel). Arama ad/SKU/barkod uzerinden sunucuda, 20'ser
@@ -31,7 +33,11 @@ Future<List<Map<String, dynamic>>?> showProductPicker(
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
+    // Coklu secimde surukleyerek kapatma kapali: Navigator.pop'u dogrudan
+    // cagirdigi icin secim sorulmadan kaybolurdu. Kapat dugmesi, dis alana
+    // dokunma ve geri tusu secim varsa onay ister (PopScope).
+    showDragHandle: single,
+    enableDrag: single,
     backgroundColor: context.palette.surface,
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (_) => FractionallySizedBox(
@@ -79,6 +85,10 @@ class _ProductPickerState extends State<_ProductPicker> {
   bool _loading = true;
   bool _loadingMore = false;
   String? _error;
+
+  /// Barkod sonucu gibi bilgi mesajlari: SnackBar sheet'in arkasinda kalir,
+  /// bu yuzden arama kutusunun altinda gosterilir.
+  String? _notice;
   Timer? _debounce;
   int _seq = 0;
 
@@ -125,6 +135,7 @@ class _ProductPickerState extends State<_ProductPicker> {
     setState(() {
       _loading = true;
       _error = null;
+      _notice = null;
     });
     try {
       final r = await _fetch(q, 1);
@@ -188,22 +199,37 @@ class _ProductPickerState extends State<_ProductPicker> {
         exact.length == 1 ? exact.first : (r.length == 1 ? r.first : null);
     if (hit == null) {
       if (exact.isEmpty && r.isEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Barkod eşleşmedi: $term')));
+        setState(() => _notice = 'Barkod eşleşmedi: $term');
       }
       return;
     }
     final id = '${hit['id']}';
     if (widget.existingIds.contains(id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${hit['name']} zaten listede')));
+      setState(() => _notice = '${hit['name']} zaten listede');
       return;
     }
     if (widget.single) {
       Navigator.pop(context, [hit]);
       return;
     }
-    setState(() => _selected[id] = hit);
+    setState(() {
+      _selected[id] = hit;
+      _notice = '${hit['name']} seçildi';
+    });
+  }
+
+  /// Kapat / dis alana dokunma / geri: secim varsa onay.
+  Future<void> _close() async {
+    if (_selected.isNotEmpty &&
+        !await confirmAction(context,
+            title: 'Seçim kaydedilmedi',
+            message:
+                '${_selected.length} ürün seçtin. Eklemeden kapatırsan seçim kaybolur.',
+            confirmLabel: 'Eklemeden kapat',
+            cancelLabel: 'Seçime dön')) {
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _toggle(Map<String, dynamic> m) {
@@ -233,9 +259,19 @@ class _ProductPickerState extends State<_ProductPicker> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    return PopScope(
+      canPop: _selected.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: _body(p),
+    );
+  }
+
+  Widget _body(AppPalette p) {
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        padding: EdgeInsets.fromLTRB(16, widget.single ? 0 : 8, 8, 10),
         child: Row(children: [
           Expanded(
               child: Text(widget.title,
@@ -247,6 +283,11 @@ class _ProductPickerState extends State<_ProductPicker> {
             TextButton(
                 onPressed: () => setState(_selected.clear),
                 child: const Text('Seçimi temizle')),
+          if (!widget.single)
+            IconButton(
+                tooltip: 'Kapat',
+                onPressed: _close,
+                icon: Icon(Icons.close, color: p.ink2)),
         ]),
       ),
       Padding(
@@ -268,6 +309,17 @@ class _ProductPickerState extends State<_ProductPicker> {
           ),
         ),
       ),
+      if (_notice != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(children: [
+            Icon(Icons.info_outline, size: 16, color: p.ink2),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Text(_notice!,
+                    style: TextStyle(fontSize: 12.5, color: p.ink2))),
+          ]),
+        ),
       if (_loading)
         const LinearProgressIndicator(minHeight: 2)
       else
@@ -293,7 +345,8 @@ class _ProductPickerState extends State<_ProductPicker> {
 
   Widget _list(AppPalette p) {
     if (_error != null) {
-      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+      return HanioError(
+          message: _error, onRetry: () => _search(_q.text.trim()));
     }
     if (!_loading && _results.isEmpty) {
       return Center(
@@ -384,8 +437,7 @@ class _ProductPickerState extends State<_ProductPicker> {
           border: Border.all(
               color: on ? (dim ? p.line2 : p.primary) : p.line2, width: 2),
         ),
-        child:
-            on ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+        child: on ? Icon(Icons.check, size: 16, color: p.onPrimary) : null,
       );
 
   Widget _footer(AppPalette p) {

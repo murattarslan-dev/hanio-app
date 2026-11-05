@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/hub_inset.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../bundles_module.dart';
 import '../data/bundle_repository.dart';
 import '../logic/bundle_list_cubit.dart';
@@ -19,18 +21,42 @@ class BundlesListPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => BundleListCubit(BundleRepository()),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<BundleListCubit>().load(),
+        onReappear: (ctx) => ctx.read<BundleListCubit>().refresh(),
         child: isWide(context) ? const _WebView() : const _MobileView(),
       ),
     );
   }
 }
 
-Widget _search(BuildContext context) => TextField(
-      onSubmitted: (q) => context.read<BundleListCubit>().load(q),
+/// Arama kutusu; anahtar arama metnine bagli (temizlenince kutu da bosalir).
+class _Search extends StatelessWidget {
+  const _Search();
+  @override
+  Widget build(BuildContext context) {
+    final q = context.select((BundleListCubit c) => c.state.q);
+    return TextFormField(
+      key: ValueKey('bundle-q-$q'),
+      initialValue: q,
+      textInputAction: TextInputAction.search,
+      onFieldSubmitted: (v) => context.read<BundleListCubit>().load(v.trim()),
       decoration: const InputDecoration(
           isDense: true, hintText: 'Paket ara', prefixIcon: Icon(Icons.search)),
     );
+  }
+}
+
+/// Mobil liste alt boslugu: hub (varsa) + guvenli alan; sabit 116 yerine.
+double _listBottom(BuildContext context) {
+  final hub = HubInset.of(context);
+  return hub > 0 ? hub + 24 : 24 + MediaQuery.viewPaddingOf(context).bottom;
+}
+
+/// Bos liste: arama aktifse "Sonuç yok" + temizle; degilse ilk paket CTA.
+Widget _empty(BuildContext context, BundleListState state) => state.q.isNotEmpty
+    ? HanioNoResults(
+        subtitle: 'Aramaya uyan paket bulunamadı.',
+        onClear: () => context.read<BundleListCubit>().load(''))
+    : _emptyBox(context);
 
 // ------------------------------------------------------------- DESKTOP
 
@@ -52,7 +78,7 @@ class _WebView extends StatelessWidget {
               builder: (_, s) => Text('· ${s.total} paket',
                   style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
-          SizedBox(width: 240, child: _search(context)),
+          const SizedBox(width: 240, child: _Search()),
           const SizedBox(width: 8),
           FilledButton.icon(
               onPressed: () => context.goNewBundle(),
@@ -82,7 +108,8 @@ class _Table extends StatelessWidget {
           return _errBox(context, state.error);
         }
         if (state.items.isEmpty) {
-          return Center(child: SizedBox(width: 420, child: _emptyBox(context)));
+          return Center(
+              child: SizedBox(width: 420, child: _empty(context, state)));
         }
         Widget head(String t, int flex, {bool r = false}) => Expanded(
             flex: flex,
@@ -116,6 +143,8 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: ListView.separated(
+                  // Sayfa/arama degisince liste basa doner.
+                  key: ValueKey('bundles-${state.page}-${state.q}'),
                   itemCount: state.items.length,
                   separatorBuilder: (_, __) =>
                       Divider(height: 1, color: p.line),
@@ -210,11 +239,10 @@ class _MobileView extends StatelessWidget {
     return Scaffold(
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: () => context.goNewBundle())],
-        child: Column(children: [
+        child: const Column(children: [
           Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: _search(context)),
-          const Expanded(child: _Cards()),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 8), child: _Search()),
+          Expanded(child: _Cards()),
         ]),
       ),
     );
@@ -230,26 +258,34 @@ class _Cards extends StatelessWidget {
         if (state.status == BundleListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        final cubit = context.read<BundleListCubit>();
+        final bottom = _listBottom(context);
+        final Widget list;
         if (state.status == BundleListStatus.error) {
-          return _errBox(context, state.error);
+          list = ListView(
+              padding: EdgeInsets.fromLTRB(16, 40, 16, bottom),
+              children: [_errBox(context, state.error)]);
+        } else if (state.items.isEmpty) {
+          list = ListView(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
+              children: [_empty(context, state)]);
+        } else {
+          list = ListView.builder(
+            // Sayfa/arama degisince liste basa doner.
+            key: ValueKey('bundles-${state.page}-${state.q}'),
+            padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+            itemCount: state.items.length + 1,
+            itemBuilder: (_, i) {
+              if (i == state.items.length) {
+                return const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: _Pager(compact: true));
+              }
+              return _card(context, state, state.items[i]);
+            },
+          );
         }
-        if (state.items.isEmpty) {
-          return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-              children: [_emptyBox(context)]);
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
-          itemCount: state.items.length + 1,
-          itemBuilder: (_, i) {
-            if (i == state.items.length) {
-              return const Padding(
-                  padding: EdgeInsets.only(top: 6),
-                  child: _Pager(compact: true));
-            }
-            return _card(context, state, state.items[i]);
-          },
-        );
+        return RefreshIndicator(onRefresh: cubit.refresh, child: list);
       },
     );
   }
@@ -261,62 +297,76 @@ class _Cards extends StatelessWidget {
     final active = m['is_active'] != false;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: GestureDetector(
-        onTap: () => context.goBundleDetail('${m['id']}'),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: p.line),
-            boxShadow: p.shadowSm,
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              const BundleAvatar(),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Flexible(
-                          child: Text((m['name'] ?? '').toString(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14.5,
-                                  color: active ? p.onSurface : p.ink3)),
-                        ),
-                        if (!active) ...[const SizedBox(width: 6), _passive(p)],
-                      ]),
-                      const SizedBox(height: 3),
-                      Text(bundleCountLabel(s),
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16), boxShadow: p.shadowSm),
+        child: Material(
+          color: p.surface,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: p.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.goBundleDetail('${m['id']}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      const BundleAvatar(),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Flexible(
+                                  child: Text((m['name'] ?? '').toString(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14.5,
+                                          color:
+                                              active ? p.onSurface : p.ink3)),
+                                ),
+                                if (!active) ...[
+                                  const SizedBox(width: 6),
+                                  _passive(p)
+                                ],
+                              ]),
+                              const SizedBox(height: 3),
+                              Text(bundleCountLabel(s),
+                                  style:
+                                      TextStyle(fontSize: 12, color: p.ink3)),
+                            ]),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(money(s.price, currency: s.currency),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                    color: p.onSurface)),
+                            const SizedBox(height: 4),
+                            SavingBadge(pct: s.savingPct),
+                          ]),
                     ]),
-              ),
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(money(s.price, currency: s.currency),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        color: p.onSurface)),
-                const SizedBox(height: 4),
-                SavingBadge(pct: s.savingPct),
-              ]),
-            ]),
-            if (s.lines.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final l in s.lines.take(4))
-                  _pill(p, '${qty(l.quantity)}× ${l.name}'),
-                if (s.lines.length > 4) _pill(p, '+${s.lines.length - 4}'),
-              ]),
-            ],
-          ]),
+                    if (s.lines.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final l in s.lines.take(4))
+                          _pill(p, '${qty(l.quantity)}× ${l.name}'),
+                        if (s.lines.length > 4)
+                          _pill(p, '+${s.lines.length - 4}'),
+                      ]),
+                    ],
+                  ]),
+            ),
+          ),
         ),
       ),
     );
@@ -397,38 +447,15 @@ class _Pager extends StatelessWidget {
   final bool compact;
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<BundleListCubit, BundleListState>(
       builder: (context, s) {
         if (s.total <= s.pageSize) return const SizedBox.shrink();
-        final cubit = context.read<BundleListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: on ? cb : null,
-            icon: Icon(ic, size: 20));
-        return Container(
-          decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: p.line)),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(children: [
-            Text(
-                compact
-                    ? '$from–$to / ${s.total}'
-                    : '$from–$to / ${s.total} paket',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
-            const Spacer(),
-            nav(Icons.chevron_left, s.page > 1,
-                () => cubit.setPage(s.page - 1)),
-            Text('${s.page} / ${s.totalPages}',
-                style:
-                    TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-            nav(Icons.chevron_right, s.page < s.totalPages,
-                () => cubit.setPage(s.page + 1)),
-          ]),
+        return HanioPager(
+          page: s.page,
+          pageSize: s.pageSize,
+          total: s.total,
+          noun: compact ? '' : 'paket',
+          onPage: context.read<BundleListCubit>().setPage,
         );
       },
     );

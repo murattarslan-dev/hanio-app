@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_pricing.dart';
 import '../../data/bundle_repository.dart';
 
@@ -42,6 +43,16 @@ class _CategoryPickerState extends State<_CategoryPicker> {
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  void _load() {
+    if (_error != null) {
+      setState(() {
+        _error = null;
+        _loading = true;
+      });
+    }
     _repo.categories().then((c) {
       if (!mounted) return;
       setState(() {
@@ -100,7 +111,7 @@ class _CategoryPickerState extends State<_CategoryPicker> {
   Widget _body(AppPalette p) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(child: Text(_error!, style: TextStyle(color: p.danger)));
+      return HanioError(message: _error, onRetry: _load);
     }
     if (_cats.isEmpty) {
       return Center(
@@ -137,7 +148,8 @@ class _CategoryPickerState extends State<_CategoryPicker> {
           subtitle: Text(
             taken
                 ? 'Pakette zaten var'
-                : '$count ürün · ort. ${money(parseNum(c['avg_price']) ?? 0)} / ${c['unit'] ?? 'adet'}',
+                // avg_price API'de TRY karsiligidir.
+                : '$count ürün · ort. ${money(parseNum(c['avg_price']) ?? 0, currency: 'TRY')} / ${c['unit'] ?? 'adet'}',
             style: TextStyle(fontSize: 12, color: p.ink3),
           ),
         );

@@ -5,9 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/location_picker.dart';
+import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../data/partner_repository.dart';
 import '../partners_module.dart';
 import 'widgets/partner_visuals.dart';
@@ -63,6 +66,12 @@ extension _ContactTypeX on _ContactType {
         _ContactType.phone || _ContactType.whatsapp => TextInputType.phone,
         _ContactType.mail => TextInputType.emailAddress,
         _ContactType.web => TextInputType.url,
+      };
+
+  String? Function(String?)? get validator => switch (this) {
+        _ContactType.phone || _ContactType.whatsapp => phoneText,
+        _ContactType.mail => emailText,
+        _ContactType.web => null,
       };
 }
 
@@ -130,14 +139,26 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   DateTime? _founded;
 
   bool _loading = true;
+  String? _loadError;
   bool _saving = false;
   bool _uploading = false;
+  bool _dirty = false;
+  bool _submitted = false;
+
+  bool get _isEdit => widget.id != null;
+
+  /// Kullanici bir alani degistirdi (yukleme sirasinda doldurulan degerler
+  /// sayilmaz).
+  void _touch() {
+    if (_loading || _dirty) return;
+    setState(() => _dirty = true);
+  }
 
   @override
   void initState() {
     super.initState();
     for (final k in _textKeys) {
-      _c[k] = TextEditingController();
+      _c[k] = TextEditingController()..addListener(_touch);
     }
     if (widget.id == null) {
       _contacts.add(_ContactType.phone);
@@ -156,6 +177,14 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   }
 
   Future<void> _load() async {
+    if (_loadError != null || !_loading) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
+    }
+    _contacts.clear();
+    _open.clear();
     try {
       final m = await _repo.detail(widget.id!);
       if (!mounted) return;
@@ -195,9 +224,12 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
 
       setState(() => _loading = false);
     } catch (e) {
+      // Yuklenemeyen kayit icin form ACILMAZ: bos formu kaydetmek kaydi ezer.
       if (mounted) {
-        _snack(apiErrorMessage(e));
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _loadError = apiErrorMessage(e);
+        });
       }
     }
   }
@@ -216,7 +248,12 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     setState(() => _uploading = true);
     try {
       final url = await _repo.uploadImage(f);
-      if (mounted) setState(() => _avatar = url);
+      if (mounted) {
+        setState(() {
+          _avatar = url;
+          _dirty = true;
+        });
+      }
     } catch (e) {
       if (mounted) _snack(apiErrorMessage(e));
     } finally {
@@ -232,7 +269,12 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       firstDate: DateTime(1900),
       lastDate: now,
     );
-    if (d != null) setState(() => _founded = d);
+    if (d != null) {
+      setState(() {
+        _founded = d;
+        _dirty = true;
+      });
+    }
   }
 
   Future<void> _pickLocation() async {
@@ -241,16 +283,58 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       setState(() {
         _lat = picked.latitude;
         _lng = picked.longitude;
+        _dirty = true;
       });
     }
   }
 
-  void _close() => widget.id == null
+  void _goBack() => widget.id == null
       ? context.goPartners()
       : context.goPartnerDetail('${widget.id}');
 
+  /// "Vazgeç": kaydedilmemis degisiklik varsa onay ister. (Bu context guard'in
+  /// ustunde oldugundan onay burada sorulur, cikis zorlanir.)
+  Future<void> _close() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (!mounted) return;
+    setState(() => _dirty = false);
+    await UnsavedChangesGuard.leave(context, force: true, fallback: _goBack);
+  }
+
+  bool get _roleMissing => !_isCustomer && !_isSupplier;
+
+  /// Dogrulama basarisizsa ilk hatali alana kaydirir (SnackBar alttaki
+  /// Kaydet seridini ortmesin diye mesaj yerine alanin kendisi gosterilir).
+  void _scrollToFirstError() {
+    Element? first;
+    void visit(Element e) {
+      if (first != null) return;
+      if (e is StatefulElement &&
+          e.state is FormFieldState &&
+          (e.state as FormFieldState).hasError) {
+        first = e;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    _formKey.currentContext?.visitChildElements(visit);
+    final target = first;
+    if (target != null) {
+      Scrollable.ensureVisible(target,
+          alignment: 0.2, duration: const Duration(milliseconds: 250));
+    }
+  }
+
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || _uploading) return;
+    final valid = _formKey.currentState!.validate();
+    if (!valid || _roleMissing) {
+      // Rol uyarisi rol kartlarinin altinda kirmiziya doner.
+      setState(() => _submitted = true);
+      if (!valid) _scrollToFirstError();
+      return;
+    }
 
     // "Yetkili" tek alandir; API'de ad/soyad ayri tutulur (leads ile ayni desen).
     final yetkili = _c['yetkili']!.text.trim();
@@ -260,48 +344,62 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
 
     String txt(String k) => _c[k]!.text.trim();
     final open = _open;
+    final edit = _isEdit;
 
+    // Duzenlemede bos/kaldirilan alan null gider (API alani temizler);
+    // olusturmada bos alan hic gonderilmez.
     final body = <String, dynamic>{
       'name': txt('name'),
-      'first_name': first,
-      'last_name': last,
       'type': _type,
       'is_customer': _isCustomer,
       'is_supplier': _isSupplier,
       if ((_avatar ?? '').isNotEmpty) 'avatar_url': _avatar,
-      // Kaldirilan iletisim satiri = alani temizle.
-      for (final t in _ContactType.values)
-        t.field: _contacts.contains(t) ? txt(t.field) : '',
-      'city': open.contains(_Section.address) ? txt('city') : '',
-      'district': open.contains(_Section.address) ? txt('district') : '',
-      'address': open.contains(_Section.address) ? txt('address') : '',
-      'birth_date':
-          open.contains(_Section.date) ? _founded?.toIso8601String() : null,
-      'lat': open.contains(_Section.location) ? _lat : null,
-      'lng': open.contains(_Section.location) ? _lng : null,
-      'tax_number': open.contains(_Section.tax) ? txt('tax_number') : '',
-      'tax_office': open.contains(_Section.tax) ? txt('tax_office') : '',
-      'credit_limit': open.contains(_Section.finance)
-          ? (double.tryParse(unformatInput(txt('credit_limit'))) ?? 0)
-          : 0,
-      'payment_term_days': open.contains(_Section.finance)
-          ? (int.tryParse(txt('payment_term_days')) ?? 0)
-          : 0,
-      'notes': open.contains(_Section.note) ? txt('notes') : '',
     };
+    putText(body, 'first_name', first, editing: edit);
+    putText(body, 'last_name', last, editing: edit);
+    // Kaldirilan iletisim satiri = alani temizle.
+    for (final t in _ContactType.values) {
+      putText(body, t.field, _contacts.contains(t) ? txt(t.field) : '',
+          editing: edit);
+    }
+    for (final k in ['city', 'district', 'address']) {
+      putText(body, k, open.contains(_Section.address) ? txt(k) : '',
+          editing: edit);
+    }
+    putValue(body, 'birth_date',
+        open.contains(_Section.date) ? _founded?.toIso8601String() : null,
+        editing: edit);
+    putValue(body, 'lat', open.contains(_Section.location) ? _lat : null,
+        editing: edit);
+    putValue(body, 'lng', open.contains(_Section.location) ? _lng : null,
+        editing: edit);
+    for (final k in ['tax_number', 'tax_office']) {
+      putText(body, k, open.contains(_Section.tax) ? txt(k) : '',
+          editing: edit);
+    }
+    // Kredi limiti / vade NOT NULL sayilardir: bos ya da kaldirilmis = 0.
+    final finance = open.contains(_Section.finance);
+    if (finance || edit) {
+      body['credit_limit'] = finance
+          ? (double.tryParse(unformatInput(txt('credit_limit'))) ?? 0)
+          : 0;
+      body['payment_term_days'] =
+          finance ? (int.tryParse(txt('payment_term_days')) ?? 0) : 0;
+    }
+    putText(body, 'notes', open.contains(_Section.note) ? txt('notes') : '',
+        editing: edit);
 
     setState(() => _saving = true);
     try {
       if (widget.id == null) {
-        // Yeni kayitta bos alanlari hic gondermiyoruz.
-        body.removeWhere((k, v) => v == null || (v is String && v.isEmpty));
         await _repo.create(body);
       } else {
         await _repo.update(widget.id!, body);
       }
       if (!mounted) return;
       _snack(widget.id == null ? 'Partner eklendi' : 'Güncellendi');
-      _close();
+      setState(() => _dirty = false);
+      _goBack();
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
@@ -309,6 +407,30 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       }
     }
   }
+
+  /// Opsiyonel blok / iletisim satiri kaldirilirken: blokta deger varsa
+  /// kayitta silinecegini sorar.
+  Future<bool> _confirmRemove(String title, bool hasValue) async {
+    if (!hasValue) return true;
+    return confirmAction(
+      context,
+      title: '"$title" kaldırılsın mı?',
+      message: _isEdit
+          ? 'Bu alandaki bilgiler kaydettiğinde partnerden silinir.'
+          : 'Bu alana girdiğin bilgiler kaydedilmez.',
+      confirmLabel: 'Kaldır',
+    );
+  }
+
+  bool _sectionHasValue(_Section s) => switch (s) {
+        _Section.address => _has(['city', 'district', 'address']),
+        _Section.date => _founded != null,
+        _Section.location => _lat != null && _lng != null,
+        _Section.tax => _has(['tax_number', 'tax_office']),
+        _Section.finance =>
+          _has(['credit_limit', 'payment_term_days']) || _type != 'bireysel',
+        _Section.note => _has(['notes']),
+      };
 
   // ----------------------------------------------------------------- iskelet
   @override
@@ -319,14 +441,27 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           ? const Center(child: CircularProgressIndicator())
           : const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return wide ? _webLayout(context) : Scaffold(body: _mobileLayout(context));
+    if (_loadError != null) {
+      final err = HanioError(message: _loadError, onRetry: _load);
+      return wide ? err : Scaffold(body: err);
+    }
+    return UnsavedChangesGuard(
+      dirty: _dirty,
+      child:
+          wide ? _webLayout(context) : Scaffold(body: _mobileLayout(context)),
+    );
   }
+
+  AutovalidateMode get _autovalidate => _submitted
+      ? AutovalidateMode.onUserInteraction
+      : AutovalidateMode.disabled;
 
   /// Web: geri baglantisi + baslik + TEK buyuk kart + saga yasli butonlar.
   Widget _webLayout(BuildContext context) {
     final p = context.palette;
     return Form(
       key: _formKey,
+      autovalidateMode: _autovalidate,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 44),
         children: [
@@ -390,16 +525,20 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     );
   }
 
-  /// Mobil: kartsiz akis + altta iki esit buton.
+  /// Mobil: kartsiz akis + altta sabit iki esit buton (HanioBottomBar).
   Widget _mobileLayout(BuildContext context) {
     return Form(
       key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, HanioScale.bodyBottom),
-        children: [
-          ..._blocks(gap: 18),
-          const SizedBox(height: 18),
-          Row(children: [
+      autovalidateMode: _autovalidate,
+      child: Column(children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: _blocks(gap: 18),
+          ),
+        ),
+        HanioBottomBar(
+          child: Row(children: [
             Expanded(
                 child: HanioButton('Vazgeç',
                     tone: HanioTone.neutral,
@@ -408,29 +547,14 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             const SizedBox(width: 10),
             Expanded(child: _saveButton(expand: true)),
           ]),
-        ],
-      ),
+        ),
+      ]),
     );
   }
 
-  Widget _saveButton({required bool expand}) {
-    final p = context.palette;
-    if (!_saving) {
-      return HanioButton('Kaydet', expand: expand, onPressed: _save);
-    }
-    return Container(
-      height: 46,
-      width: expand ? null : 120,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-          color: p.primary, borderRadius: BorderRadius.circular(12)),
-      child: const SizedBox(
-          height: 20,
-          width: 20,
-          child:
-              CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-    );
-  }
+  /// Logo yuklenirken kayit kapali (yarim yuklenen logo kaybolmasin).
+  Widget _saveButton({required bool expand}) => HanioButton('Kaydet',
+      expand: expand, loading: _saving, onPressed: _uploading ? null : _save);
 
   /// Formun govdesi — mobil/web ayni siralamayi paylasir.
   List<Widget> _blocks({required double gap}) {
@@ -463,8 +587,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
               controller: _c['name'],
               decoration: const InputDecoration(
                   hintText: 'Örn. Yılmaz Gıda San. Tic. Ltd. Şti.'),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Zorunlu' : null,
+              textInputAction: TextInputAction.next,
+              validator: (v) => requiredText(v, message: 'Firma adı zorunlu'),
             ),
           ),
           const SizedBox(height: 12),
@@ -472,6 +596,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             label: 'Yetkili',
             child: TextFormField(
               controller: _c['yetkili'],
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(hintText: 'Ad Soyad'),
             ),
           ),
@@ -483,36 +608,44 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   Widget _logoPicker() {
     final p = context.palette;
     final url = _avatar ?? '';
-    return GestureDetector(
-      onTap: _uploading ? null : _pickAvatar,
-      child: Container(
-        width: 84,
-        height: 84,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: p.surfaceAlt,
+    return Tooltip(
+      message: url.isEmpty ? 'Logo ekle' : 'Logoyu değiştir',
+      child: Semantics(
+        button: true,
+        label: url.isEmpty ? 'Logo ekle' : 'Logoyu değiştir',
+        child: InkWell(
+          onTap: _uploading ? null : _pickAvatar,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.line2, width: 2),
+          child: Container(
+            width: 84,
+            height: 84,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: p.surfaceAlt,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: p.line2, width: 2),
+            ),
+            child: _uploading
+                ? const Center(child: CircularProgressIndicator())
+                : (url.isEmpty
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                            Icon(Icons.add_photo_alternate_outlined,
+                                size: 22, color: p.ink3),
+                            const SizedBox(height: 5),
+                            Text('Logo',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.ink3)),
+                          ])
+                    : Image.network(url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            Icon(Icons.business, color: p.primaryInk))),
+          ),
         ),
-        child: _uploading
-            ? const Center(child: CircularProgressIndicator())
-            : (url.isEmpty
-                ? Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                        Icon(Icons.add_photo_alternate_outlined,
-                            size: 22, color: p.ink3),
-                        const SizedBox(height: 5),
-                        Text('Logo',
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: p.ink3)),
-                      ])
-                : Image.network(url,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        Icon(Icons.business, color: p.primaryInk))),
       ),
     );
   }
@@ -527,7 +660,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           title: 'Müşteri',
           subtitle: 'Bizden alım yapıyor',
           value: _isCustomer,
-          onChanged: (v) => setState(() => _isCustomer = v),
+          onChanged: (v) => setState(() {
+            _isCustomer = v;
+            _dirty = true;
+          }),
         ),
         _roleCard(
           icon: Icons.local_shipping_outlined,
@@ -535,18 +671,30 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           title: 'Tedarikçi',
           subtitle: 'Bize tedarik sağlıyor',
           value: _isSupplier,
-          onChanged: (v) => setState(() => _isSupplier = v),
+          onChanged: (v) => setState(() {
+            _isSupplier = v;
+            _dirty = true;
+          }),
         ),
       ];
       // Prototip: min-width 190 → daraldiginda alt alta.
-      if (c.maxWidth < 400) {
-        return Column(
-            children: [cards[0], const SizedBox(height: 12), cards[1]]);
-      }
-      return Row(children: [
-        Expanded(child: cards[0]),
-        const SizedBox(width: 12),
-        Expanded(child: cards[1]),
+      final Widget row = c.maxWidth < 400
+          ? Column(children: [cards[0], const SizedBox(height: 12), cards[1]])
+          : Row(children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[1]),
+            ]);
+      if (!_roleMissing) return row;
+      final p = context.palette;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        row,
+        const SizedBox(height: 6),
+        Text('En az bir rol seç: Müşteri ya da Tedarikçi',
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: _submitted ? p.danger : p.ink3)),
       ]);
     });
   }
@@ -622,17 +770,27 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                 child: TextFormField(
                   controller: _c[t.field],
                   keyboardType: t.keyboard,
+                  textInputAction: TextInputAction.next,
+                  validator: t.validator,
                   decoration: InputDecoration(hintText: t.hint, isDense: true),
                 ),
               ),
             ),
             IconButton(
-              tooltip: 'Kaldır',
+              tooltip: '${t.label} satırını kaldır',
               icon: Icon(Icons.close, size: 17, color: p.ink3),
-              onPressed: () => setState(() {
-                _contacts.remove(t);
-                _c[t.field]!.clear();
-              }),
+              onPressed: () async {
+                if (!await _confirmRemove(
+                    t.label, _c[t.field]!.text.trim().isNotEmpty)) {
+                  return;
+                }
+                if (!mounted) return;
+                setState(() {
+                  _contacts.remove(t);
+                  _c[t.field]!.clear();
+                  _dirty = true;
+                });
+              },
             ),
           ]),
         ),
@@ -644,7 +802,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             position: PopupMenuPosition.under,
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            onSelected: (t) => setState(() => _contacts.add(t)),
+            onSelected: (t) => setState(() {
+              _contacts.add(t);
+              _dirty = true;
+            }),
             itemBuilder: (_) => [
               for (final t in free)
                 PopupMenuItem(
@@ -701,10 +862,16 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                     color: p.onSurface)),
           ),
           IconButton(
-            tooltip: 'Kaldır',
-            visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.close, size: 16, color: p.ink3),
-            onPressed: () => setState(() => _open.remove(s)),
+            tooltip: '${s.label} bloğunu kaldır',
+            icon: Icon(Icons.close, size: 18, color: p.ink3),
+            onPressed: () async {
+              if (!await _confirmRemove(s.title, _sectionHasValue(s))) return;
+              if (!mounted) return;
+              setState(() {
+                _open.remove(s);
+                _dirty = true;
+              });
+            },
           ),
         ]),
         const SizedBox(height: 12),
@@ -736,7 +903,14 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         return [
           _two(
             HanioField(
-                label: 'Vergi no', child: _input('tax_number', '1234567890')),
+                label: 'Vergi / TC kimlik no',
+                child: _input('tax_number', '1234567890',
+                    keyboard: TextInputType.number,
+                    formatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(11),
+                    ],
+                    validator: taxNumberText)),
             HanioField(
                 label: 'Vergi dairesi',
                 child: _input('tax_office', 'Bornova V.D.')),
@@ -750,12 +924,14 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
               child: _input('credit_limit', '0',
                   keyboard:
                       const TextInputType.numberWithOptions(decimal: true),
-                  formatters: [ThousandsInputFormatter()]),
+                  formatters: [ThousandsInputFormatter()],
+                  validator: (v) => amountText(v)),
             ),
             HanioField(
               label: 'Vade (gün)',
               child: _input('payment_term_days', '30',
-                  keyboard: TextInputType.number),
+                  keyboard: TextInputType.number,
+                  formatters: [FilteringTextInputFormatter.digitsOnly]),
             ),
           ),
           const SizedBox(height: 12),
@@ -767,7 +943,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                 DropdownMenuItem(value: 'bireysel', child: Text('Bireysel')),
                 DropdownMenuItem(value: 'kurumsal', child: Text('Kurumsal')),
               ],
-              onChanged: (v) => setState(() => _type = v ?? 'bireysel'),
+              onChanged: (v) => setState(() {
+                _type = v ?? 'bireysel';
+                _dirty = true;
+              }),
             ),
           ),
         ];
@@ -786,12 +965,16 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     int lines = 1,
     TextInputType? keyboard,
     List<TextInputFormatter>? formatters,
+    String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: _c[key],
       maxLines: lines,
       keyboardType: lines > 1 ? TextInputType.multiline : keyboard,
+      textInputAction:
+          lines > 1 ? TextInputAction.newline : TextInputAction.next,
       inputFormatters: formatters,
+      validator: validator,
       decoration: InputDecoration(hintText: hint),
     );
   }
@@ -816,7 +999,6 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
   Widget _dateField() {
     final p = context.palette;
     final t = _founded;
-    String two(int n) => n.toString().padLeft(2, '0');
     return InkWell(
       onTap: _pickDate,
       borderRadius: BorderRadius.circular(11),
@@ -829,10 +1011,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           border: Border.all(color: p.line2),
         ),
         child: Row(children: [
-          Text(
-              t == null
-                  ? 'Tarih seç'
-                  : '${two(t.day)}.${two(t.month)}.${t.year}',
+          Text(t == null ? 'Tarih seç' : dayText(t),
               style: TextStyle(
                   fontSize: 14, color: t == null ? p.ink3 : p.onSurface)),
           const Spacer(),
@@ -895,7 +1074,10 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         for (final s in free)
           InkWell(
             borderRadius: BorderRadius.circular(11),
-            onTap: () => setState(() => _open.add(s)),
+            onTap: () => setState(() {
+              _open.add(s);
+              _dirty = true;
+            }),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(

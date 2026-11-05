@@ -8,9 +8,18 @@ import '../../../warehouses/warehouses_module.dart';
 /// + toplam satiri. Depo adina dokununca depo detayina gider.
 class ProductStocksTable extends StatelessWidget {
   const ProductStocksTable(
-      {super.key, required this.stocks, this.unit = '', this.minLevel = 0});
+      {super.key,
+      required this.stocks,
+      this.unit = '',
+      this.minLevel = 0,
+      this.error,
+      this.onRetry});
 
   final List<Map<String, dynamic>> stocks;
+
+  /// Stoklar alinamadiysa hata metni; "hicbir depoda yok" yerine gosterilir.
+  final String? error;
+  final VoidCallback? onRetry;
   final String unit;
 
   /// Urun min. stok seviyesi; depo miktari bunun altindaysa uyari ikonu.
@@ -19,6 +28,21 @@ class ProductStocksTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    if (error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Icon(Icons.error_outline, size: 18, color: p.danger),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Depo stokları yüklenemedi. $error',
+                style: TextStyle(fontSize: 13, color: p.ink2)),
+          ),
+          if (onRetry != null)
+            TextButton(onPressed: onRetry, child: const Text('Tekrar dene')),
+        ]),
+      );
+    }
     if (stocks.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
