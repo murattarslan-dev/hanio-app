@@ -36,6 +36,15 @@ class ProductsListPage extends StatelessWidget {
 
 Future<void> _openFilter(BuildContext context) async {
   final cubit = context.read<ProductListCubit>();
+  if (cubit.state.facetsError != null) {
+    await cubit.loadFacets();
+    final err = cubit.state.facetsError;
+    if (err != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Kategori ve marka listesi yüklenemedi: $err')));
+    }
+  }
+  if (!context.mounted) return;
   final s = cubit.state;
   final result = await showProductFilter(context,
       current: s.filter, categories: s.categories, brands: s.brands);
@@ -95,10 +104,8 @@ Widget _thumb(BuildContext context, String url, double size,
           alignment: Alignment.center,
           color: p.primaryTint,
           child: Text(_initials(name),
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                  color: p.primaryInk)));
+              style: context.type.body
+                  .copyWith(fontWeight: FontWeight.w800, color: p.primaryInk)));
   return ClipRRect(
     borderRadius: BorderRadius.circular(radius),
     child: url.isEmpty
@@ -140,7 +147,7 @@ class _FilterBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 onTap: onClear,
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 36),
+                  constraints: const BoxConstraints(minHeight: 44),
                   padding: const EdgeInsets.only(
                       left: 11, right: 7, top: 6, bottom: 6),
                   decoration: BoxDecoration(
@@ -148,10 +155,8 @@ class _FilterBar extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(label,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: p.primaryInk)),
+                        style: context.type.caption.copyWith(
+                            fontWeight: FontWeight.w800, color: p.primaryInk)),
                     const SizedBox(width: 4),
                     Icon(Icons.close, size: 14, color: p.primaryInk),
                   ]),
@@ -199,10 +204,8 @@ class _FilterBar extends StatelessWidget {
                   Icon(Icons.tune, size: 16, color: p.ink2),
                   const SizedBox(width: 6),
                   Text('Filtrele',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: p.ink2)),
+                      style: context.type.label
+                          .copyWith(fontWeight: FontWeight.w800)),
                   if (f.activeCount > 0) ...[
                     const SizedBox(width: 6),
                     Container(
@@ -212,10 +215,8 @@ class _FilterBar extends StatelessWidget {
                           color: p.primary,
                           borderRadius: BorderRadius.circular(999)),
                       child: Text('${f.activeCount}',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: p.onPrimary)),
+                          style: context.type.micro.copyWith(
+                              fontWeight: FontWeight.w800, color: p.onPrimary)),
                     ),
                   ],
                 ]),
@@ -237,8 +238,7 @@ class _FilterBar extends StatelessWidget {
                 selectedColor: p.primary,
                 backgroundColor: p.surface,
                 side: BorderSide(color: f.lowStock ? p.primary : p.line2),
-                labelStyle: TextStyle(
-                    fontSize: 12.5,
+                labelStyle: context.type.label.copyWith(
                     fontWeight: FontWeight.w800,
                     color: f.lowStock ? p.onPrimary : p.ink2),
                 tooltip: 'Kritik stoktaki ürünler',
@@ -269,7 +269,7 @@ class _CategoryChips extends StatelessWidget {
     if (cats.isEmpty) return const SizedBox.shrink();
     final cubit = context.read<ProductListCubit>();
     return SizedBox(
-      height: 38,
+      height: 44, // dokunma hedefi >= 44 dp
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -297,8 +297,7 @@ class _CategoryChips extends StatelessWidget {
                   ),
                   child: Text(
                     c,
-                    style: TextStyle(
-                        fontSize: 12.5,
+                    style: context.type.label.copyWith(
                         fontWeight: FontWeight.w800,
                         color: on ? p.onPrimary : p.ink2),
                   ),
@@ -329,8 +328,8 @@ class _WebView extends StatelessWidget {
           Text('Ürünler', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<ProductListCubit, ProductListState>(
-              builder: (_, s) => Text('· ${s.total} ürün',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total} ürün', style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 240, child: _Search()),
           const SizedBox(width: 8),
@@ -375,11 +374,8 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -454,18 +450,17 @@ class _Table extends StatelessWidget {
                         ],
                       ]),
                       if ((m['sku'] ?? '').toString().isNotEmpty)
-                        Text(m['sku'].toString(),
-                            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                        Text(m['sku'].toString(), style: context.type.caption),
                     ])),
               ])),
           Expanded(
               flex: 2,
               child: Text((m['brand'] ?? '—').toString(),
-                  style: TextStyle(fontSize: 13, color: p.onSurface))),
+                  style: context.type.bodySm.copyWith(color: p.onSurface))),
           Expanded(
               flex: 2,
               child: Text((m['category'] ?? '—').toString(),
-                  style: TextStyle(fontSize: 13, color: p.ink3))),
+                  style: context.type.bodySm.copyWith(color: p.ink3))),
           Expanded(
               flex: 2,
               child: Text(money(m['price'], currency: cur),
@@ -478,7 +473,8 @@ class _Table extends StatelessWidget {
                   money(m['cost'],
                       currency: (m['cost_currency'] ?? '').toString()),
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3))),
           SizedBox(
               width: 34,
               child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
@@ -607,10 +603,7 @@ class _Cards extends StatelessWidget {
                             child: Text((m['name'] ?? '').toString(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14.5,
-                                    color: p.onSurface))),
+                                style: context.type.button)),
                         if (m['is_active'] == false) ...[
                           const SizedBox(width: 6),
                           _passiveTag(p)
@@ -621,16 +614,14 @@ class _Cards extends StatelessWidget {
                         Text(sub,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                            style: context.type.caption),
                       ],
                     ])),
                 const SizedBox(width: 10),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(money(m['price'], currency: cur),
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                          color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w800, color: p.onSurface)),
                   const SizedBox(height: 5),
                   Container(
                     padding:
@@ -640,10 +631,8 @@ class _Cards extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999)),
                     child: Text(
                         'Alış ${money(m['cost'], currency: (m['cost_currency'] ?? '').toString())}',
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: p.ink2)),
+                        style: context.type.caption.copyWith(
+                            fontWeight: FontWeight.w800, color: p.ink2)),
                   ),
                 ]),
               ]),
@@ -709,6 +698,5 @@ Widget _passiveTag(AppPalette p) => Container(
       decoration: BoxDecoration(
           color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
       child: Text('Pasif',
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3)),
+          style: HanioType(p).micro.copyWith(fontWeight: FontWeight.w800)),
     );

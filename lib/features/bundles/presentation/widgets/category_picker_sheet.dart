@@ -80,16 +80,14 @@ class _CategoryPickerState extends State<_CategoryPicker> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-        child: Text('Kategori ekle',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        child: Text('Kategori ekle', style: context.type.subtitle),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
         child: Text(
           'Müşteri bu miktarı kategorideki ürünlerden teslimatta seçerek alır '
           '(ör. 50 Abutment: 10 tane 3102, 40 tane 3101).',
-          style: TextStyle(fontSize: 12, color: p.ink3),
+          style: context.type.caption,
         ),
       ),
       Expanded(child: _body(p)),
@@ -150,7 +148,7 @@ class _CategoryPickerState extends State<_CategoryPicker> {
                 ? 'Pakette zaten var'
                 // avg_price API'de TRY karsiligidir.
                 : '$count ürün · ort. ${money(parseNum(c['avg_price']) ?? 0, currency: 'TRY')} / ${c['unit'] ?? 'adet'}',
-            style: TextStyle(fontSize: 12, color: p.ink3),
+            style: context.type.caption,
           ),
         );
       },

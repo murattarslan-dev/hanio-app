@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/barcode.dart';
 import 'bundle_pricing.dart';
@@ -109,8 +110,9 @@ class BundleRepository {
           (e['currency'] ?? '').toString():
               (e['rate'] as num?)?.toDouble() ?? 0,
       });
-    } catch (_) {
-      return const FxTable.empty();
+    } catch (e) {
+      // Kur ikincil veri: paket yine acilir, hata FxTable.error ile gosterilir.
+      return FxTable.failed(apiErrorMessage(e));
     }
   }
 }

@@ -68,8 +68,8 @@ class _MobileView extends StatelessWidget {
         final children = <Widget>[
           Row(children: [
             Text('${state.total} kayıt',
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w600, color: p.ink3)),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w600, color: p.ink3)),
             const Spacer(),
             ImportExportMenu(
                 basePath: '/customers',
@@ -164,10 +164,7 @@ class _MobilePartnerCard extends StatelessWidget {
           child: Text(net.labeledText,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: net.color(p))),
+              style: context.type.title.copyWith(color: net.color(p))),
         ),
         const SizedBox(width: 8),
         Wrap(spacing: 6, children: [
@@ -276,15 +273,10 @@ class _WebView extends StatelessWidget {
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Partnerler',
-                    style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: p.onSurface)),
+                Text('Partnerler', style: context.type.display),
                 const SizedBox(height: 3),
                 Text('${state.total} kayıt',
-                    style: TextStyle(fontSize: 14, color: p.ink3)),
+                    style: context.type.body.copyWith(color: p.ink3)),
               ]),
               const Spacer(),
               SizedBox(
@@ -347,10 +339,7 @@ class _WebPartnerCard extends StatelessWidget {
             Text(name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.title),
             if (contact.isNotEmpty) ...[
               const SizedBox(height: 3),
               Row(children: [
@@ -360,7 +349,7 @@ class _WebPartnerCard extends StatelessWidget {
                   child: Text(contact,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, color: p.ink3)),
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
                 ),
               ]),
             ],
@@ -368,10 +357,7 @@ class _WebPartnerCard extends StatelessWidget {
         ),
         const SizedBox(width: 18),
         Text(net.labeledText,
-            style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: net.color(p))),
+            style: context.type.subtitle.copyWith(color: net.color(p))),
         const SizedBox(width: 22),
         SizedBox(
           width: 104,

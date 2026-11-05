@@ -75,8 +75,8 @@ class _WebView extends StatelessWidget {
           Text('Paketler', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<BundleListCubit, BundleListState>(
-              builder: (_, s) => Text('· ${s.total} paket',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total} paket', style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 240, child: _Search()),
           const SizedBox(width: 8),
@@ -115,11 +115,8 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -189,8 +186,7 @@ class _Table extends StatelessWidget {
                         if (!active) ...[const SizedBox(width: 6), _passive(p)],
                       ]),
                       if ((m['code'] ?? '').toString().isNotEmpty)
-                        Text(m['code'].toString(),
-                            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                        Text(m['code'].toString(), style: context.type.caption),
                     ]),
               ),
             ]),
@@ -201,14 +197,15 @@ class _Table extends StatelessWidget {
               s.lines.map((l) => '${qty(l.quantity)}× ${l.name}').join(', '),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: p.ink2),
+              style: context.type.label.copyWith(fontWeight: FontWeight.w400),
             ),
           ),
           Expanded(
             flex: 2,
             child: Text(money(s.listTotal, currency: s.currency),
                 textAlign: TextAlign.right,
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           ),
           Expanded(
             flex: 2,
@@ -325,9 +322,7 @@ class _Cards extends StatelessWidget {
                                   child: Text((m['name'] ?? '').toString(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 14.5,
+                                      style: context.type.button.copyWith(
                                           color:
                                               active ? p.onSurface : p.ink3)),
                                 ),
@@ -338,8 +333,7 @@ class _Cards extends StatelessWidget {
                               ]),
                               const SizedBox(height: 3),
                               Text(bundleCountLabel(s),
-                                  style:
-                                      TextStyle(fontSize: 12, color: p.ink3)),
+                                  style: context.type.caption),
                             ]),
                       ),
                       const SizedBox(width: 10),
@@ -347,10 +341,8 @@ class _Cards extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(money(s.price, currency: s.currency),
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                    color: p.onSurface)),
+                                style: context.type.body
+                                    .copyWith(fontWeight: FontWeight.w800)),
                             const SizedBox(height: 4),
                             SavingBadge(pct: s.savingPct),
                           ]),
@@ -380,8 +372,9 @@ class _Cards extends StatelessWidget {
         child: Text(t,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink2)),
+            style: HanioType(p)
+                .caption
+                .copyWith(fontWeight: FontWeight.w700, color: p.ink2)),
       );
 }
 
@@ -392,8 +385,7 @@ Widget _passive(AppPalette p) => Container(
       decoration: BoxDecoration(
           color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
       child: Text('Pasif',
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w800, color: p.ink3)),
+          style: HanioType(p).micro.copyWith(fontWeight: FontWeight.w800)),
     );
 
 Widget _emptyBox(BuildContext context) {
@@ -408,14 +400,12 @@ Widget _emptyBox(BuildContext context) {
     child: Column(children: [
       const BundleAvatar(size: 52),
       const SizedBox(height: 12),
-      Text('Henüz paket yok',
-          style: TextStyle(
-              fontWeight: FontWeight.w800, fontSize: 15, color: p.onSurface)),
+      Text('Henüz paket yok', style: context.type.title),
       const SizedBox(height: 5),
       Text(
         'Sık birlikte satılan ürünleri paketle, tekliflere tek dokunuşla ekle.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13, color: p.ink3, height: 1.4),
+        style: context.type.bodySm.copyWith(color: p.ink3, height: 1.4),
       ),
       const SizedBox(height: 14),
       FilledButton.icon(

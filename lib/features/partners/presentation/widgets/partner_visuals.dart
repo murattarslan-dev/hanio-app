@@ -113,8 +113,8 @@ class PartnerSectionHeader extends StatelessWidget {
           decoration: BoxDecoration(
               color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
           child: Text('$count',
-              style: TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
+              style: context.type.caption
+                  .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
         ),
       ],
       const SizedBox(width: 10),
@@ -160,10 +160,8 @@ class PartnerTintButton extends StatelessWidget {
             Icon(icon, size: 15, color: p.primaryInk),
             const SizedBox(width: 6),
             Text(label,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk)),
+                style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w800, color: p.primaryInk)),
           ]),
         ),
       ),
@@ -269,7 +267,8 @@ class PartnerBarChart extends StatelessWidget {
                 child: Text(bars[i].label,
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: TextStyle(fontSize: 11, height: 1.2, color: p.ink3)),
+                    style: context.type.micro
+                        .copyWith(fontWeight: FontWeight.w400, height: 1.2)),
               ),
             ]),
           ),
@@ -303,14 +302,11 @@ class PartnerProductBar extends StatelessWidget {
           child: Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: p.onSurface)),
+              style: context.type.body.copyWith(fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 10),
         Text('${qty(quantity)} adet',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       ]),
       const SizedBox(height: 7),
       ClipRRect(

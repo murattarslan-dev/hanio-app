@@ -68,8 +68,9 @@ class _BundleFormPageState extends State<BundleFormPage> {
     _load();
   }
 
-  /// Kur tablosu ve paket ayri istenir: kur alinamazsa (rates() bos tablo
-  /// doner) paket yine acilir; paket alinamazsa form acilmaz.
+  /// Kur tablosu ve paket ayri istenir: kur alinamazsa (rates() hatali tablo
+  /// doner, uyari + "Tekrar dene") paket yine acilir; paket alinamazsa form
+  /// acilmaz.
   Future<void> _load() async {
     if (_loadError != null) {
       setState(() {
@@ -77,7 +78,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         _loadError = null;
       });
     }
-    final fxFuture = _repo.rates().catchError((_) => const FxTable.empty());
+    final fxFuture = _repo.rates();
     Map<String, dynamic>? b;
     if (_isEdit) {
       try {
@@ -108,6 +109,12 @@ class _BundleFormPageState extends State<BundleFormPage> {
       }
       _loading = false;
     });
+  }
+
+  /// Kur tablosunu yeniden ister (kur hatasi uyarisindaki "Tekrar dene").
+  Future<void> _reloadRates() async {
+    final fx = await _repo.rates();
+    if (mounted) setState(() => _fx = fx);
   }
 
   /// setState + kirli isareti (secim/bilesen degisiklikleri).
@@ -449,11 +456,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
                 icon: Icon(Icons.arrow_back, color: p.onSurface),
                 onPressed: _close),
             const SizedBox(width: 4),
-            Text(title,
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Text(title, style: context.type.kpi),
           ]),
         ),
         Expanded(
@@ -537,12 +540,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         child: Icon(icon, size: 16, color: p.primaryInk),
       ),
       const SizedBox(width: 9),
-      Expanded(
-          child: Text(title,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14.5,
-                  color: p.onSurface))),
+      Expanded(child: Text(title, style: context.type.button)),
       if (trailing != null && !wrapTrailing) trailing,
     ]);
     return Container(
@@ -632,17 +630,23 @@ class _BundleFormPageState extends State<BundleFormPage> {
         if (_showLineError) ...[
           const SizedBox(height: 8),
           Text('Pakete en az bir ürün ya da kategori ekle',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.danger)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w600, color: p.danger)),
         ],
         if (missing.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(
-            '${missing.join(', ')} kuru bulunamadı; bu ürünlerin fiyatı çevrilmeden toplandı.',
-            style: TextStyle(fontSize: 12, color: p.danger),
+            _fx.error != null
+                ? 'Kurlar yüklenemedi (${_fx.error}); ${missing.join(', ')} fiyatları çevrilmeden toplandı.'
+                : '${missing.join(', ')} kuru bulunamadı; bu ürünlerin fiyatı çevrilmeden toplandı.',
+            style: context.type.caption.copyWith(color: p.danger),
           ),
+          if (_fx.error != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: _reloadRates, child: const Text('Tekrar dene')),
+            ),
         ],
       ]),
     );
@@ -664,14 +668,10 @@ class _BundleFormPageState extends State<BundleFormPage> {
                 size: 28, color: _showLineError ? p.danger : p.primary),
             const SizedBox(height: 8),
             Text('Ürün ekle',
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: p.onSurface)),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 3),
             Text('Ara, barkod okut ya da listeden birden fazla ürün seç',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                textAlign: TextAlign.center, style: context.type.caption),
           ]),
         ),
       );
@@ -700,10 +700,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                 child: Text(l.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.onSurface)),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w700, color: p.onSurface)),
               ),
             ]),
             const SizedBox(height: 2),
@@ -711,7 +709,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
               l.category != null
                   ? 'Ort. ${money(unit, currency: _currency)} / ${l.unit} · ${l.product['product_count'] ?? 0} ürün'
                   : '${money(unit, currency: _currency)} / ${l.unit}',
-              style: TextStyle(fontSize: 11.5, color: p.ink3),
+              style: context.type.caption,
             ),
           ]),
         ),
@@ -733,8 +731,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
             onTap: on,
             borderRadius: BorderRadius.circular(8),
             child: SizedBox(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 child:
                     Icon(ic, size: 18, color: on == null ? p.line2 : p.ink2)),
           ),
@@ -756,10 +754,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(qty(l.quantity),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           ),
         ),
         btn(Icons.add, 'Artır', () => _setQty(l, l.quantity + 1)),
@@ -777,8 +773,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
       icon: Icons.local_offer_outlined,
       title: 'Paket fiyatı',
       trailing: Text('KDV hariç',
-          style: TextStyle(
-              fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+          style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SegmentedButton<_PriceMode>(
           showSelectedIcon: false,
@@ -799,10 +794,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [ThousandsInputFormatter()],
                     onChanged: (_) => setState(() {}),
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: p.onSurface),
+                    style: context.type.title
+                        .copyWith(fontWeight: FontWeight.w700),
                     decoration: _dec(list > 0
                         ? money(list, currency: _currency)
                         : '0,00 $_currency'),
@@ -815,10 +808,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9,]'))
                     ],
                     onChanged: (_) => setState(() {}),
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: p.onSurface),
+                    style: context.type.title
+                        .copyWith(fontWeight: FontWeight.w700),
                     decoration: _dec('0').copyWith(prefixText: '% '),
                     validator: (v) => percentText(v),
                   ),
@@ -871,17 +862,11 @@ class _BundleFormPageState extends State<BundleFormPage> {
             Row(children: [
               Expanded(
                   child: Text('Paket fiyatı',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: p.onSurface))),
+                      style: context.type.body
+                          .copyWith(fontWeight: FontWeight.w800))),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(money(price, currency: _currency),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: p.onSurface,
-                        letterSpacing: -.3)),
+                    style: context.type.subtitle.copyWith(letterSpacing: -.3)),
                 const SizedBox(height: 3),
                 SavingBadge(pct: bundleSavingPct(list, price)),
               ]),
@@ -892,7 +877,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
             if (usingList && _lines.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text('Tutar boş: paket liste toplamından satılır.',
-                  style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                  style: context.type.caption),
             ],
           ]),
         ),
@@ -902,13 +887,10 @@ class _BundleFormPageState extends State<BundleFormPage> {
 
   Widget _sumRow(AppPalette p, String label, String value, {Color? color}) =>
       Row(children: [
-        Expanded(
-            child: Text(label, style: TextStyle(fontSize: 13, color: p.ink2))),
+        Expanded(child: Text(label, style: context.type.bodySm)),
         Text(value,
-            style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: color ?? p.onSurface)),
+            style: context.type.bodySm.copyWith(
+                fontWeight: FontWeight.w700, color: color ?? p.onSurface)),
       ]);
 
   Widget _quickChip(AppPalette p, String label, VoidCallback onTap,
@@ -924,8 +906,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
             border: Border.all(color: selected ? p.primary : p.line2),
           ),
           child: Text(label,
-              style: TextStyle(
-                  fontSize: 12,
+              style: context.type.caption.copyWith(
                   fontWeight: FontWeight.w800,
                   color: selected ? p.primaryInk : p.ink2)),
         ),
@@ -944,14 +925,13 @@ class _BundleFormPageState extends State<BundleFormPage> {
         dense: true,
         activeThumbColor: p.primary,
         title: Text('Aktif',
-            style: TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+            style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
         subtitle: Text(
           _passiveNames.isEmpty
               ? 'Pasif paketler teklife eklenirken listelenmez'
               : 'Pakette pasif ürün var (${_passiveNames.join(', ')}); çıkarılana kadar paket pasif kalır',
-          style: TextStyle(
-              fontSize: 11.5, color: _passiveNames.isEmpty ? p.ink3 : p.danger),
+          style: context.type.caption
+              .copyWith(color: _passiveNames.isEmpty ? p.ink3 : p.danger),
         ),
         value: _isActive && _passiveNames.isEmpty,
         onChanged:
@@ -963,11 +943,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
   // ---------- form parçaları (ürün formuyla aynı görünüm) ----------
 
   Widget _labeled(String label, Widget field) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label,
-          style: TextStyle(
-              fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      Text(label, style: context.type.label),
       const SizedBox(height: 6),
       field,
     ]);
@@ -980,8 +957,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
-      hintStyle:
-          TextStyle(color: p.ink3, fontSize: 14, fontWeight: FontWeight.w400),
+      hintStyle: context.type.body.copyWith(color: p.ink3),
       filled: true,
       fillColor: p.surfaceAlt,
       isDense: true,
@@ -996,14 +972,13 @@ class _BundleFormPageState extends State<BundleFormPage> {
 
   Widget _input(TextEditingController c,
       {String? hint, bool required = false, int lines = 1}) {
-    final p = context.palette;
     return TextFormField(
       controller: c,
       maxLines: lines,
       keyboardType: lines > 1 ? TextInputType.multiline : null,
       textInputAction:
           lines > 1 ? TextInputAction.newline : TextInputAction.next,
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       decoration: _dec(hint),
       validator: (v) => required ? requiredText(v) : null,
     );
@@ -1016,7 +991,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
       child: DropdownButtonFormField<String>(
         initialValue: _currency,
         isDense: true,
-        style: TextStyle(fontSize: 14, color: p.onSurface),
+        style: context.type.body,
         dropdownColor: p.surface,
         icon: Icon(Icons.expand_more, size: 18, color: p.ink3),
         decoration: _dec(null),
@@ -1032,7 +1007,6 @@ class _BundleFormPageState extends State<BundleFormPage> {
 
   /// Kaydet/Vazgec seridi (mobilde paket fiyatiyla).
   Widget _footer() {
-    final p = context.palette;
     final wide = isWide(context);
     final cancel = HanioButton('Vazgeç',
         tone: HanioTone.neutral,
@@ -1049,13 +1023,10 @@ class _BundleFormPageState extends State<BundleFormPage> {
         if (_lines.isNotEmpty) ...[
           Row(children: [
             Text('Paket fiyatı (KDV hariç)',
-                style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                style:
+                    context.type.label.copyWith(fontWeight: FontWeight.w400)),
             const Spacer(),
-            Text(money(_price, currency: _currency),
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Text(money(_price, currency: _currency), style: context.type.title),
           ]),
           const SizedBox(height: 8),
         ],

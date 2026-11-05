@@ -63,8 +63,7 @@ class SavingBadge extends StatelessWidget {
       ),
       child: Text(
         saving ? '%${pctLabel(pct)} avantaj' : '%${pctLabel(-pct)} üzeri',
-        style: TextStyle(
-          fontSize: large ? 12.5 : 11.5,
+        style: (large ? context.type.label : context.type.caption).copyWith(
           fontWeight: FontWeight.w800,
           color: saving ? p.primaryInk : p.danger,
         ),
@@ -95,8 +94,7 @@ class CategoryBadge extends StatelessWidget {
           color: muted ? p.surfaceAlt : p.accentBg,
           borderRadius: BorderRadius.circular(999)),
       child: Text(label,
-          style: TextStyle(
-              fontSize: 11,
+          style: context.type.micro.copyWith(
               fontWeight: FontWeight.w800,
               color: muted ? p.ink3 : p.accentInk)),
     );

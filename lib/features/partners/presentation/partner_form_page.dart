@@ -477,15 +477,15 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                       child: InkWell(
                         onTap: _close,
                         borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 6),
+                        child: Container(
+                          // dokunma hedefi >= 44 dp
+                          constraints: const BoxConstraints(minHeight: 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.arrow_back, size: 17, color: p.ink2),
                             const SizedBox(width: 7),
                             Text('Partnerler',
-                                style: TextStyle(
-                                    fontSize: 14,
+                                style: context.type.body.copyWith(
                                     fontWeight: FontWeight.w700,
                                     color: p.ink2)),
                           ]),
@@ -495,11 +495,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                     const SizedBox(height: 10),
                     Text(
                         widget.id == null ? 'Yeni Partner' : 'Partneri Düzenle',
-                        style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: p.onSurface)),
+                        style: context.type.display),
                     const SizedBox(height: 20),
                     HanioCard(
                       radius: 20,
@@ -635,10 +631,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                                 size: 22, color: p.ink3),
                             const SizedBox(height: 5),
                             Text('Logo',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.ink3)),
+                                style: context.type.micro
+                                    .copyWith(fontWeight: FontWeight.w700)),
                           ])
                     : Image.network(url,
                         fit: BoxFit.cover,
@@ -691,8 +685,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         row,
         const SizedBox(height: 6),
         Text('En az bir rol seç: Müşteri ya da Tedarikçi',
-            style: TextStyle(
-                fontSize: 12.5,
+            style: context.type.label.copyWith(
                 fontWeight: FontWeight.w600,
                 color: _submitted ? p.danger : p.ink3)),
       ]);
@@ -731,11 +724,9 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14.5,
-                    color: p.onSurface)),
-            Text(subtitle, style: TextStyle(fontSize: 12, color: p.ink3)),
+                style:
+                    context.type.button.copyWith(fontWeight: FontWeight.w700)),
+            Text(subtitle, style: context.type.caption),
           ]),
         ),
         Switch(value: value, onChanged: onChanged),
@@ -813,8 +804,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                   child: Row(children: [
                     Icon(t.icon, size: 17, color: p.ink2),
                     const SizedBox(width: 10),
-                    Text(t.label,
-                        style: TextStyle(fontSize: 14, color: p.onSurface)),
+                    Text(t.label, style: context.type.body),
                   ]),
                 ),
             ],
@@ -829,10 +819,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                 Icon(Icons.add, size: 16, color: p.primaryInk),
                 const SizedBox(width: 7),
                 Text('İletişim ekle',
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.primaryInk)),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w700, color: p.primaryInk)),
               ]),
             ),
           ),
@@ -856,10 +844,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(s.title,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
           ),
           IconButton(
             tooltip: '${s.label} bloğunu kaldır',
@@ -1012,8 +998,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
         ),
         child: Row(children: [
           Text(t == null ? 'Tarih seç' : dayText(t),
-              style: TextStyle(
-                  fontSize: 14, color: t == null ? p.ink3 : p.onSurface)),
+              style: context.type.body
+                  .copyWith(color: t == null ? p.ink3 : p.onSurface)),
           const Spacer(),
           Icon(Icons.calendar_month_outlined, size: 18, color: p.ink3),
         ]),
@@ -1039,8 +1025,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
             Icon(Icons.place_outlined, size: 22, color: p.ink3),
             const SizedBox(height: 6),
             Text('Haritadan seç',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
+                style:
+                    context.type.bodySm.copyWith(fontWeight: FontWeight.w700)),
           ]),
         ),
       );
@@ -1051,7 +1037,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
       Row(children: [
         Expanded(
           child: Text('Pini değiştirmek için haritadan yeniden seç.',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ),
         PartnerTintButton(
             label: 'Değiştir',
@@ -1067,8 +1053,7 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
     final free = _Section.values.where((s) => !_open.contains(s)).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Daha fazla alan ekle',
-          style: TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3)),
+          style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 9),
       Wrap(spacing: 9, runSpacing: 9, children: [
         for (final s in free)
@@ -1089,10 +1074,8 @@ class _PartnerFormPageState extends State<PartnerFormPage> {
                 Icon(s.icon, size: 16, color: p.ink2),
                 const SizedBox(width: 7),
                 Text(s.label,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink2)),
+                    style: context.type.bodySm
+                        .copyWith(fontWeight: FontWeight.w700)),
               ]),
             ),
           ),

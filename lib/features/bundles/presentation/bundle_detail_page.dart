@@ -169,15 +169,11 @@ class _View extends StatelessWidget {
           const BundleAvatar(size: 64),
           const SizedBox(height: 12),
           Text((b['name'] ?? '').toString(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              textAlign: TextAlign.center, style: context.type.headline),
           if ((b['code'] ?? '').toString().isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(b['code'].toString(),
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           ],
           const SizedBox(height: 10),
           Wrap(
@@ -204,8 +200,7 @@ class _View extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Pakette pasif ürün var: ${blocked.join(', ')}. Paket bu ürün çıkarılana kadar pasif kalır.',
-                    style: TextStyle(
-                        fontSize: 12.5,
+                    style: context.type.label.copyWith(
                         height: 1.35,
                         color: p.danger,
                         fontWeight: FontWeight.w600),
@@ -225,14 +220,32 @@ class _View extends StatelessWidget {
           ),
         ]));
 
-    final pricing = _priceCard(p, s);
+    // Kur hatasi "kur yok" gibi gorunmesin: doviz kalemi varsa uyari + tekrar dene.
+    final fxFailed = state.fx.error != null &&
+        s.lines
+            .any((l) => l.currency.toUpperCase() != s.currency.toUpperCase());
+    final pricing = !fxFailed
+        ? _priceCard(p, s)
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _priceCard(p, s),
+            const SizedBox(height: 8),
+            Text(
+                'Kurlar yüklenemedi (${state.fx.error}); liste toplamı çevrilmeden hesaplandı.',
+                style: context.type.caption.copyWith(color: p.danger)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: () => context.read<BundleDetailCubit>().load(),
+                  child: const Text('Tekrar dene')),
+            ),
+          ]);
     final components = _componentsCard(context, p, s, state.fx);
     final descCard = desc.isEmpty
         ? null
         : _card(p,
             label: 'Açıklama',
-            child: Text(desc,
-                style: TextStyle(fontSize: 13, height: 1.55, color: p.ink2)));
+            child:
+                Text(desc, style: context.type.bodySm.copyWith(height: 1.55)));
 
     if (isWide(context)) {
       return ListView(
@@ -294,18 +307,16 @@ class _View extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Paket fiyatı',
-                          style: TextStyle(fontSize: 13, color: p.ink3)),
+                          style: HanioType(p).bodySm.copyWith(color: p.ink3)),
                       Text('KDV hariç',
-                          style: TextStyle(fontSize: 11, color: p.ink3)),
+                          style: HanioType(p)
+                              .micro
+                              .copyWith(fontWeight: FontWeight.w400)),
                     ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(money(s.price, currency: s.currency),
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface,
-                        letterSpacing: -.3)),
+                    style: HanioType(p).kpi.copyWith(letterSpacing: -.3)),
                 const SizedBox(height: 3),
                 SavingBadge(pct: s.savingPct, large: true),
               ]),
@@ -350,10 +361,8 @@ class _View extends StatelessWidget {
                 color: p.primaryTint, borderRadius: BorderRadius.circular(9)),
             child: Text('${qty(l.quantity)}×',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk)),
+                style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w800, color: p.primaryInk)),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -372,10 +381,8 @@ class _View extends StatelessWidget {
                   child: Text(l.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w700, color: p.onSurface)),
                 ),
               ]),
               const SizedBox(height: 2),
@@ -385,14 +392,13 @@ class _View extends StatelessWidget {
                     : foreign
                         ? '${money(unit, currency: cur)} / ${l.unit}  ·  ${money(l.listPrice, currency: l.currency)}'
                         : '${money(unit, currency: cur)} / ${l.unit}',
-                style: TextStyle(fontSize: 11.5, color: p.ink3),
+                style: context.type.caption,
               ),
             ]),
           ),
           const SizedBox(width: 8),
           Text(money(unit * l.quantity, currency: cur),
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700, color: p.ink2)),
+              style: context.type.bodySm.copyWith(fontWeight: FontWeight.w700)),
         ]),
       ),
     );
@@ -414,11 +420,8 @@ class _View extends StatelessWidget {
             ? child
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label.toUpperCase(),
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                        color: p.ink3)),
+                    style: HanioType(p).caption.copyWith(
+                        fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                 const SizedBox(height: 8),
                 child,
               ]),
@@ -432,11 +435,10 @@ class _View extends StatelessWidget {
             BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Expanded(
-              child:
-                  Text(label, style: TextStyle(fontSize: 13, color: p.ink3))),
+              child: Text(label,
+                  style: HanioType(p).bodySm.copyWith(color: p.ink3))),
           Text(value,
-              style: TextStyle(
-                  fontSize: 13.5,
+              style: HanioType(p).bodySm.copyWith(
                   fontWeight: FontWeight.w700,
                   color: valueColor ?? p.onSurface)),
         ]),
@@ -447,7 +449,8 @@ class _View extends StatelessWidget {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+            style: HanioType(p)
+                .caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 }

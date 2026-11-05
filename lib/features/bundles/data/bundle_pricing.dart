@@ -4,10 +4,19 @@ import '../../../core/utils/format.dart';
 
 /// Kur tablosu: 1 birim doviz = ? TRY (`/exchange-rates/latest`).
 class FxTable {
-  const FxTable(this.toTry);
-  const FxTable.empty() : toTry = const {};
+  const FxTable(this.toTry) : error = null;
+  const FxTable.empty()
+      : toTry = const {},
+        error = null;
+
+  /// Kurlar yuklenemedi: tablo bos, [error] ekranda gosterilir (kur yok
+  /// sanilmasin).
+  const FxTable.failed(String this.error) : toTry = const {};
 
   final Map<String, double> toTry;
+
+  /// Kur istegi basarisizsa hata metni.
+  final String? error;
 
   double rate(String cur) {
     final c = cur.trim().toUpperCase();

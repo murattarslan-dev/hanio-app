@@ -174,8 +174,13 @@ class _ProductPickerState extends State<_ProductPicker> {
         _page += 1;
         _loadingMore = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loadingMore = false);
+    } catch (e) {
+      if (mounted && seq == _seq) {
+        setState(() {
+          _loadingMore = false;
+          _notice = 'Devamı yüklenemedi: ${apiErrorMessage(e)}';
+        });
+      }
     }
   }
 
@@ -189,7 +194,10 @@ class _ProductPickerState extends State<_ProductPicker> {
     var exact = const <Map<String, dynamic>>[];
     try {
       exact = await _repo.productsByBarcode(code);
-    } catch (_) {}
+    } catch (_) {
+      // bilincli: birebir eslesme yoksa asagidaki metin aramasi devreye girer,
+      // o aramanin hatasi _error ile gosterilir.
+    }
     final r = await _search(term);
     if (!mounted) return;
     if (exact.isEmpty) {
@@ -273,12 +281,7 @@ class _ProductPickerState extends State<_ProductPicker> {
       Padding(
         padding: EdgeInsets.fromLTRB(16, widget.single ? 0 : 8, 8, 10),
         child: Row(children: [
-          Expanded(
-              child: Text(widget.title,
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface))),
+          Expanded(child: Text(widget.title, style: context.type.subtitle)),
           if (_selected.isNotEmpty)
             TextButton(
                 onPressed: () => setState(_selected.clear),
@@ -317,7 +320,8 @@ class _ProductPickerState extends State<_ProductPicker> {
             const SizedBox(width: 6),
             Expanded(
                 child: Text(_notice!,
-                    style: TextStyle(fontSize: 12.5, color: p.ink2))),
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400))),
           ]),
         ),
       if (_loading)
@@ -331,11 +335,8 @@ class _ProductPickerState extends State<_ProductPicker> {
             Icon(Icons.trending_up, size: 15, color: p.ink3),
             const SizedBox(width: 6),
             Text(_sectionLabel!.toUpperCase(),
-                style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .5,
-                    color: p.ink3)),
+                style: context.type.caption
+                    .copyWith(fontWeight: FontWeight.w800, letterSpacing: .5)),
           ]),
         ),
       Expanded(child: _list(p)),
@@ -396,9 +397,8 @@ class _ProductPickerState extends State<_ProductPicker> {
           title: Text((m['name'] ?? '').toString(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: context.type.body.copyWith(
                   fontWeight: FontWeight.w700,
-                  fontSize: 14,
                   color: existing ? p.ink3 : p.onSurface)),
           subtitle: (sub.isEmpty && customerSales == 0)
               ? null
@@ -409,18 +409,16 @@ class _ProductPickerState extends State<_ProductPicker> {
                   ].join('  ·  '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: p.ink3),
+                  style: context.type.caption,
                 ),
           trailing: existing
               ? Text('Eklendi',
-                  style: TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3))
+                  style: context.type.caption
+                      .copyWith(fontWeight: FontWeight.w800))
               : Text(
                   money(m['price'], currency: (m['currency'] ?? '').toString()),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                      color: p.ink2)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w800)),
         );
       },
     );
@@ -452,8 +450,7 @@ class _ProductPickerState extends State<_ProductPicker> {
           Expanded(
             child: Text(
               n == 0 ? 'Eklemek istediğin ürünlere dokun' : '$n ürün seçildi',
-              style: TextStyle(
-                  fontSize: 13,
+              style: context.type.bodySm.copyWith(
                   fontWeight: FontWeight.w700,
                   color: n == 0 ? p.ink3 : p.onSurface),
             ),

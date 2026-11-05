@@ -67,6 +67,7 @@ class ProductListState extends Equatable {
     this.pageSize = 20,
     this.total = 0,
     this.error,
+    this.facetsError,
   });
 
   final ProductListStatus status;
@@ -79,6 +80,9 @@ class ProductListState extends Equatable {
   final int total;
   final String? error;
 
+  /// Kategori/marka listesi (filtre secenekleri) yuklenemediyse hata metni.
+  final String? facetsError;
+
   int get totalPages => total <= 0 ? 1 : ((total + pageSize - 1) ~/ pageSize);
 
   ProductListState copyWith({
@@ -90,6 +94,7 @@ class ProductListState extends Equatable {
     int? page,
     int? total,
     String? error,
+    Object? facetsError = _keep,
   }) =>
       ProductListState(
         status: status ?? this.status,
@@ -101,26 +106,43 @@ class ProductListState extends Equatable {
         pageSize: pageSize,
         total: total ?? this.total,
         error: error,
+        facetsError: identical(facetsError, _keep)
+            ? this.facetsError
+            : facetsError as String?,
       );
 
   @override
-  List<Object?> get props =>
-      [status, items, filter, categories, brands, page, pageSize, total, error];
+  List<Object?> get props => [
+        status,
+        items,
+        filter,
+        categories,
+        brands,
+        page,
+        pageSize,
+        total,
+        error,
+        facetsError
+      ];
 }
 
 class ProductListCubit extends Cubit<ProductListState> {
   ProductListCubit(this._repo, {ProductFilter filter = const ProductFilter()})
       : super(ProductListState(filter: filter)) {
-    _loadFacets();
+    loadFacets();
     load();
   }
 
   final ProductRepository _repo;
 
-  Future<void> _loadFacets() async {
+  /// Filtre secenekleri. Hata yutulmaz: [ProductListState.facetsError]'a
+  /// yazilir; filtre paneli acilirken yeniden denenir ve kullaniciya soylenir.
+  Future<void> loadFacets() async {
     try {
       final f = await _repo.facets();
+      if (isClosed) return;
       emit(state.copyWith(
+        facetsError: null,
         categories: ((f['categories'] as List?) ?? const [])
             .map((e) => e.toString())
             .toList(),
@@ -128,13 +150,17 @@ class ProductListCubit extends Cubit<ProductListState> {
             .map((e) => e.toString())
             .toList(),
       ));
-    } catch (_) {}
+    } catch (e) {
+      if (isClosed) return;
+      emit(state.copyWith(facetsError: apiErrorMessage(e)));
+    }
   }
 
   /// [silent]: aksiyon/geri donus sonrasi yenileme; veri varken yukleme
   /// durumuna gecilmez (liste yerinde kalir).
   Future<void> load({bool silent = false}) async {
     final f = state.filter;
+    if (state.facetsError != null) loadFacets();
     if (!(silent && state.status == ProductListStatus.loaded)) {
       emit(state.copyWith(status: ProductListStatus.loading));
     }

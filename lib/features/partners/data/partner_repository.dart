@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/format.dart';
 import '../logic/partner_revenue.dart';
@@ -125,11 +126,20 @@ class PartnerRepository {
   ///   GET /customers/:id/top-products         (en cok alinan urunler — teslim edilen miktara gore)
   ///   GET /customers/:id/stats                (ort. tahsilat suresi)
   Future<PartnerInsights> insights(String id) async {
+    // Yan kartlarin hatasi sayfayi dusurmez, ilgili kartta gosterilir.
+    String? topError;
+    String? statsError;
     final results = await Future.wait([
       _orders(id),
       _paymentsIn(id),
-      _topProducts(id),
-      _avgCollectionDays(id),
+      _topProducts(id).catchError((Object e) {
+        topError = apiErrorMessage(e);
+        return const <PartnerTopProduct>[];
+      }),
+      _avgCollectionDays(id).catchError((Object e) {
+        statsError = apiErrorMessage(e);
+        return null;
+      }),
     ]);
     final orders =
         results[0] as ({List<Map<String, dynamic>> items, int total});
@@ -199,12 +209,14 @@ class PartnerRepository {
       revenue12m: revenue12m,
       orderCount: orders.total,
       avgCollectionDays: avgCollectionDays,
+      avgCollectionError: statsError,
       payments: PartnerPayments(
           total: total,
           deltaPercent: delta,
           months: months,
           recent: recentPayments),
       topProducts: topProducts,
+      topProductsError: topError,
       recentOrders: recentOrders,
     );
   }
@@ -239,33 +251,25 @@ class PartnerRepository {
   }
 
   /// Partnerin en cok aldigi urunler (iptal disi satis kalemleri, miktar DESC).
-  /// Ikincil bir kart oldugu icin hata detay ekranini dusurmez; bos liste doner.
+  /// Hata [insights] icinde yakalanir ve kartta gosterilir.
   Future<List<PartnerTopProduct>> _topProducts(String customerId) async {
-    try {
-      final resp = await _dio.get('/customers/$customerId/top-products',
-          queryParameters: {'limit': 4});
-      final data = (resp.data['data'] as List?) ?? const [];
-      return [
-        for (final e in data)
-          PartnerTopProduct(
-            name: ((e as Map)['name'] ?? '').toString(),
-            quantity: (e['quantity'] as num?)?.toDouble() ?? 0,
-          ),
-      ];
-    } catch (_) {
-      return const [];
-    }
+    final resp = await _dio.get('/customers/$customerId/top-products',
+        queryParameters: {'limit': 4});
+    final data = (resp.data['data'] as List?) ?? const [];
+    return [
+      for (final e in data)
+        PartnerTopProduct(
+          name: ((e as Map)['name'] ?? '').toString(),
+          quantity: (e['quantity'] as num?)?.toDouble() ?? 0,
+        ),
+    ];
   }
 
-  /// Ortalama tahsilat suresi (gun). Dagitilmis tahsilat yoksa ya da istek
-  /// basarisizsa null — kart "—" gosterir.
+  /// Ortalama tahsilat suresi (gun). Dagitilmis tahsilat yoksa null — kart
+  /// "—" gosterir. Hata [insights] icinde yakalanir.
   Future<int?> _avgCollectionDays(String customerId) async {
-    try {
-      final resp = await _dio.get('/customers/$customerId/stats');
-      return (resp.data['data']?['avg_collection_days'] as num?)?.toInt();
-    } catch (_) {
-      return null;
-    }
+    final resp = await _dio.get('/customers/$customerId/stats');
+    return (resp.data['data']?['avg_collection_days'] as num?)?.toInt();
   }
 
   /// Tutari TRY'ye normalize eder (kasa/cari her zaman TRY tutuluyor).

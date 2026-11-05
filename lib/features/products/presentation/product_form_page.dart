@@ -339,11 +339,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 icon: Icon(Icons.arrow_back, color: p.onSurface),
                 onPressed: _close),
             const SizedBox(width: 4),
-            Text(title,
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Text(title, style: context.type.kpi),
           ]),
         ),
         Expanded(child: _body()),
@@ -414,7 +410,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
                         CategoryField(
                           controller: _c['category']!,
                           categories: _categories,
-                          style: TextStyle(fontSize: 14, color: p.onSurface),
+                          style: context.type.body,
                           decoration: _dec(
                               'Örn. Abutment (paket haklarında kullanılır)'),
                         )),
@@ -525,7 +521,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
         Expanded(
           child: Text(
             'Barkod okutulan koddan dolduruldu.$tracking Ürün adını ve fiyatı girip kaydedin.',
-            style: TextStyle(fontSize: 12.5, color: p.primaryInk),
+            style: context.type.label
+                .copyWith(fontWeight: FontWeight.w400, color: p.primaryInk),
           ),
         ),
       ]),
@@ -533,11 +530,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
   }
 
   Widget _labeled(String label, Widget field) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label,
-          style: TextStyle(
-              fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+      Text(label, style: context.type.label),
       const SizedBox(height: 6),
       field,
     ]);
@@ -550,7 +544,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
         borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: p.ink3, fontSize: 14),
+      hintStyle: context.type.body.copyWith(color: p.ink3),
       filled: true,
       fillColor: p.surfaceAlt,
       isDense: true,
@@ -571,14 +565,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
       TextInputType? kb,
       Widget? suffixIcon,
       String? Function(String?)? validator}) {
-    final p = context.palette;
     return TextFormField(
       controller: _c[key],
       keyboardType: lines > 1 ? TextInputType.multiline : kb,
       textInputAction:
           lines > 1 ? TextInputAction.newline : TextInputAction.next,
       maxLines: lines,
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       decoration: _dec(hint, suffixIcon: suffixIcon),
       validator: (v) {
         if (required) {
@@ -608,7 +601,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
   }
 
   Widget _moneyInput(String key) {
-    final p = context.palette;
     return TextFormField(
       controller: _c[key],
       onChanged: (_) => setState(() {}),
@@ -616,7 +608,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       textInputAction: TextInputAction.next,
       inputFormatters: [ThousandsInputFormatter()],
       validator: (v) => amountText(v),
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       decoration: _dec('0,00'),
     );
   }
@@ -637,18 +629,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
           value: _requiresExpiry,
           onChanged: (v) => _change(() => _requiresExpiry = v),
           title: Text('Girişte SKT zorunlu',
-              style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
           subtitle: Text('Depoya giren her parti için son kullanma tarihi',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ),
         TextField(
           controller: _shelfLife,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: TextStyle(fontSize: 14, color: p.onSurface),
+          style: context.type.body,
           decoration: _dec('Raf ömrü (gün, isteğe bağlı)'),
         ),
       ]),
@@ -662,7 +652,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     return DropdownButtonFormField<String>(
       initialValue: _tracking,
       isExpanded: true,
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       dropdownColor: p.surface,
       icon: Icon(Icons.expand_more, size: 18, color: p.ink3),
       decoration: _dec(null),
@@ -685,7 +675,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
         initialValue: value,
         isDense: true,
         isExpanded: true,
-        style: TextStyle(fontSize: 14, color: p.onSurface),
+        style: context.type.body,
         dropdownColor: p.surface,
         icon: Icon(Icons.expand_more, size: 18, color: p.ink3),
         decoration: _dec(null),
@@ -739,10 +729,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
                                 size: 22, color: p.ink3),
                             const SizedBox(height: 5),
                             Text('Görsel',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.ink3)),
+                                style: context.type.micro
+                                    .copyWith(fontWeight: FontWeight.w700)),
                           ])),
           ),
         ),
@@ -781,10 +769,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
             flex: 2,
             child: Text(title,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           ),
           // Dar telefonda baslikla sigmazsa anahtar kuculur (tasma yok).
           Flexible(
@@ -831,10 +817,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
           Icon(Icons.notes_outlined, size: 16, color: p.primary),
           const SizedBox(width: 8),
           Text('Açıklama',
-              style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13.5,
-                  color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
         ]),
         const SizedBox(height: 12),
         _input('description', hint: 'Ürün hakkında kısa açıklama…', lines: 4),
@@ -867,8 +851,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       dense: true,
       activeThumbColor: p.primary,
       title: Text(label,
-          style: TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w700, color: p.onSurface)),
+          style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
       value: value,
       onChanged: onChanged,
     );

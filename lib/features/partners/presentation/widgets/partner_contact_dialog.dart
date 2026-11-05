@@ -205,7 +205,8 @@ class _ContactDialogState extends State<_ContactDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(_error!,
-                            style: TextStyle(fontSize: 13, color: p.danger)),
+                            style:
+                                context.type.bodySm.copyWith(color: p.danger)),
                       ),
                     ],
                     const SizedBox(height: 18),
@@ -255,12 +256,10 @@ class _ContactDialogState extends State<_ContactDialog> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.contact == null ? 'Kişi Ekle' : 'Kişiyi Düzenle',
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.title),
             Text('Firmada iletişim kurulacak kişi',
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           ]),
         ),
         const SizedBox(width: 8),

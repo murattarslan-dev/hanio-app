@@ -71,6 +71,8 @@ class BundleListCubit extends Cubit<BundleListState> {
   /// [q] verilirse arama degisir ve ilk sayfaya donulur. [silent]: veri varken
   /// yukleme durumuna gecilmez (geri donus, asagi cekip yenileme).
   Future<void> load([String? q, bool silent = false]) async {
+    // Kur hatasi kalici olmasin: yenilemede kurlar da yeniden istenir.
+    if (state.fx.error != null) _loadRates();
     final query = q ?? state.q;
     final page = q != null ? 1 : state.page;
     final keep = silent && state.status == BundleListStatus.loaded;

@@ -47,10 +47,11 @@ class _BundlePickerState extends State<_BundlePicker> {
   @override
   void initState() {
     super.initState();
-    // Kur alinamazsa fiyatlar cevrilmeden gosterilir; secici yine calisir.
+    // Kur alinamazsa (rates() hata atmaz, FxTable.failed doner) fiyatlar
+    // cevrilmeden gosterilir; secici yine calisir.
     _repo.rates().then((fx) {
       if (mounted) setState(() => _fx = fx);
-    }).catchError((Object _) {});
+    });
     _search('');
   }
 
@@ -92,11 +93,7 @@ class _BundlePickerState extends State<_BundlePicker> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Text('Paket ekle',
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          child: Text('Paket ekle', style: context.type.subtitle),
         ),
       ),
       Padding(
@@ -168,10 +165,8 @@ class _BundlePickerState extends State<_BundlePicker> {
                       Text((b['name'] ?? '').toString(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                              color: p.onSurface)),
+                          style: context.type.body
+                              .copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
                       Text(
                         s.lines
@@ -179,17 +174,15 @@ class _BundlePickerState extends State<_BundlePicker> {
                             .join(', '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.ink3),
+                        style: context.type.caption,
                       ),
                     ]),
               ),
               const SizedBox(width: 8),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(money(s.price, currency: s.currency),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                        color: p.onSurface)),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800, color: p.onSurface)),
                 const SizedBox(height: 3),
                 SavingBadge(pct: s.savingPct),
               ]),

@@ -210,27 +210,21 @@ class _View extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('%${qty(p['discount_rate'])} indirim',
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: pal.accentInk)),
+                  style: context.type.body.copyWith(
+                      fontWeight: FontWeight.w800, color: pal.accentInk)),
               const SizedBox(height: 2),
               Text('İndirimli satış fiyatı',
-                  style: TextStyle(fontSize: 11.5, color: pal.ink2)),
+                  style: context.type.caption.copyWith(color: pal.ink2)),
             ]),
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(money(price, currency: cur),
-                style: TextStyle(
-                    fontSize: 11,
-                    color: pal.ink3,
+                style: context.type.micro.copyWith(
+                    fontWeight: FontWeight.w400,
                     decoration: TextDecoration.lineThrough)),
             Text(money(discPrice, currency: cur),
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: pal.accentInk)),
+                style: context.type.title.copyWith(color: pal.accentInk)),
           ]),
         ]),
       );
@@ -336,7 +330,7 @@ class _View extends StatelessWidget {
         : _card(pal,
             label: 'Açıklama',
             child: Text(descText,
-                style: TextStyle(fontSize: 13, height: 1.55, color: pal.ink2)));
+                style: context.type.bodySm.copyWith(height: 1.55)));
 
     if (wide) {
       return ListView(
@@ -406,10 +400,7 @@ class _View extends StatelessWidget {
               color: p.primaryTint, borderRadius: BorderRadius.circular(19)),
           alignment: Alignment.center,
           child: Text(initials,
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: p.primaryInk)),
+              style: context.type.kpi.copyWith(color: p.primaryInk)),
         );
     final avatar = url.isEmpty
         ? initialsBox()
@@ -479,16 +470,12 @@ class _View extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text((pr['name'] ?? '').toString(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              textAlign: TextAlign.center, style: context.type.headline),
           if (sub.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(sub,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           ],
           if (tagChips.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -521,22 +508,20 @@ class _View extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label,
-              style: TextStyle(
-                  fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+              style:
+                  HanioType(p).caption.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(value,
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                    letterSpacing: -.3)),
+                style: HanioType(p).subtitle.copyWith(letterSpacing: -.3)),
           ),
           if (note != null) ...[
             const SizedBox(height: 2),
-            Text(note, style: TextStyle(fontSize: 11, color: p.ink3)),
+            Text(note,
+                style:
+                    HanioType(p).micro.copyWith(fontWeight: FontWeight.w400)),
           ],
         ]),
       );
@@ -561,11 +546,9 @@ class _View extends StatelessWidget {
       );
 
   Widget _sectionLabel(AppPalette p, String t) => Text(t.toUpperCase(),
-      style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.6,
-          color: p.ink3));
+      style: HanioType(p)
+          .caption
+          .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6));
 
   Widget _infoRow(AppPalette p, String label, String value,
           {bool last = false}) =>
@@ -576,16 +559,15 @@ class _View extends StatelessWidget {
             : BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Expanded(
-              child:
-                  Text(label, style: TextStyle(fontSize: 13, color: p.ink3))),
+              child: Text(label,
+                  style: HanioType(p).bodySm.copyWith(color: p.ink3))),
           const SizedBox(width: 12),
           Flexible(
             child: Text(value,
                 textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: HanioType(p)
+                    .bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
           ),
         ]),
       );
@@ -595,8 +577,9 @@ class _View extends StatelessWidget {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+            style: HanioType(p)
+                .caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   String _initials(String name) {

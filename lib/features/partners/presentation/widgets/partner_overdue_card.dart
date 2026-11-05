@@ -32,8 +32,7 @@ class PartnerOverdueCard extends StatelessWidget {
           label: 'Vadesi Geçen Ödemeler',
           count: items.length,
           trailing: Text(tl(overdue.totalTry),
-              style: TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w800, color: p.danger)),
+              style: context.type.title.copyWith(color: p.danger)),
         ),
         const SizedBox(height: 4),
         for (var i = 0; i < items.length; i++)
@@ -61,8 +60,10 @@ class PartnerOverdueCard extends StatelessWidget {
                   ? null
                   : () => context.goOrderDetail(t.orderId),
               borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Container(
+                // dokunma hedefi >= 44 dp
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.receipt_long_outlined, size: 16, color: p.ink2),
                   const SizedBox(width: 6),
@@ -70,10 +71,7 @@ class PartnerOverdueCard extends StatelessWidget {
                     child: Text(t.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: p.primary)),
+                        style: context.type.button.copyWith(color: p.primary)),
                   ),
                 ]),
               ),
@@ -82,17 +80,15 @@ class PartnerOverdueCard extends StatelessWidget {
           const SizedBox(width: 8),
           const Spacer(),
           Text(money(t.remaining, currency: t.currency),
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14.5,
-                  color: p.onSurface)),
+              style: context.type.button),
         ]),
         Padding(
           padding: const EdgeInsets.only(left: 4, top: 2),
           child: Text('$seq${due.isEmpty ? '' : ' · $due'}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         ),
         const SizedBox(height: 8),
         Wrap(

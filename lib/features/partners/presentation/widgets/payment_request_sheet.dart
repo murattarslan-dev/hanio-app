@@ -106,7 +106,9 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
         _companyName = _s(c['name']);
         if (!_edited) _fill();
       });
-    }).catchError((Object _) {});
+    }).catchError((Object _) {
+      // bilincli: sirket adi yalniz imza susu; mesaj elle duzenlenebilir.
+    });
   }
 
   @override
@@ -249,16 +251,13 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Ödeme iste',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Ödeme iste', style: context.type.subtitle),
           const SizedBox(height: 3),
           Text(
               '${o.title} · ${widget.installments.length} gecikmiş taksit · '
               '${money(totalOverdue, currency: o.currency)}',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           const SizedBox(height: 14),
           _label(p, 'KANAL'),
           const SizedBox(height: 6),
@@ -347,7 +346,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(_error!,
-                      style: TextStyle(fontSize: 13, color: p.danger)),
+                      style: context.type.bodySm.copyWith(color: p.danger)),
                 ),
               ]),
             ),
@@ -371,11 +370,8 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
   }
 
   Widget _label(AppPalette p, String text) => Text(text,
-      style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: .6,
-          color: p.ink3));
+      style: context.type.caption
+          .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6));
 
   Widget _channelCard(AppPalette p, _Channel ch, IconData icon, String title) {
     final on = _channel == ch;
@@ -394,9 +390,8 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             Icon(icon, size: 18, color: on ? p.primaryInk : p.ink2),
             const SizedBox(width: 8),
             Text(title,
-                style: TextStyle(
+                style: context.type.bodySm.copyWith(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
                     color: on ? p.primaryInk : p.onSurface)),
           ]),
         ),
@@ -434,8 +429,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(r.tag!,
-                    style: TextStyle(
-                        fontSize: 11,
+                    style: context.type.micro.copyWith(
                         fontWeight: FontWeight.w800,
                         color: sale ? p.primaryInk : p.ink2)),
               ),
@@ -446,7 +440,7 @@ class _PaymentRequestSheetState extends State<_PaymentRequestSheet> {
             : (email
                 ? 'E-posta adresi kayıtlı değil'
                 : 'Telefon kayıtlı değil'),
-        style: TextStyle(fontSize: 12, color: p.ink3),
+        style: context.type.caption,
       ),
     );
   }

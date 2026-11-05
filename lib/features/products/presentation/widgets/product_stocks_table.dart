@@ -36,7 +36,7 @@ class ProductStocksTable extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text('Depo stokları yüklenemedi. $error',
-                style: TextStyle(fontSize: 13, color: p.ink2)),
+                style: context.type.bodySm),
           ),
           if (onRetry != null)
             TextButton(onPressed: onRetry, child: const Text('Tekrar dene')),
@@ -47,22 +47,19 @@ class ProductStocksTable extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Text('Bu ürün henüz hiçbir depoda yok.',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
 
     double sum(String k) => stocks.fold(0, (s, e) => s + (parseNum(e[k]) ?? 0));
     final hasReserved =
         stocks.any((e) => (parseNum(e['reserved_quantity']) ?? 0) != 0);
-    final head = TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.3,
-        color: p.ink3);
-    final cell = TextStyle(
-        fontSize: 13.5, fontWeight: FontWeight.w700, color: p.onSurface);
-    final total = TextStyle(
-        fontSize: 13.5, fontWeight: FontWeight.w800, color: p.onSurface);
+    final head = context.type.caption
+        .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.3);
+    final cell = context.type.bodySm
+        .copyWith(fontWeight: FontWeight.w700, color: p.onSurface);
+    final total = context.type.bodySm
+        .copyWith(fontWeight: FontWeight.w800, color: p.onSurface);
 
     Widget num(String text, TextStyle st) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -93,10 +90,8 @@ class ProductStocksTable extends StatelessWidget {
                   child: Text((s['warehouse_name'] ?? 'Depo').toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: p.primaryInk)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w700, color: p.primaryInk)),
                 ),
               ]),
             ),

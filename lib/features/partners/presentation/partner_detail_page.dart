@@ -211,7 +211,10 @@ class _View extends StatelessWidget {
               context.read<PartnerDetailCubit>().load(silent: true),
         ),
       _PaymentsCard(payments: s.insights.payments),
-      _TopProductsCard(products: s.insights.topProducts),
+      _TopProductsCard(
+          products: s.insights.topProducts,
+          error: s.insights.topProductsError,
+          onRetry: () => context.read<PartnerDetailCubit>().load(silent: true)),
       _RecentOrdersCard(customerId: id, orders: s.insights.recentOrders),
     ]);
   }
@@ -271,7 +274,10 @@ class _View extends StatelessWidget {
         onDelete: (c) => _deleteContact(context, c),
       ),
       _PaymentsCard(payments: s.insights.payments),
-      _TopProductsCard(products: s.insights.topProducts),
+      _TopProductsCard(
+          products: s.insights.topProducts,
+          error: s.insights.topProductsError,
+          onRetry: () => context.read<PartnerDetailCubit>().load(silent: true)),
       _RecentOrdersCard(customerId: id, orders: s.insights.recentOrders),
     ];
     final right = <Widget>[
@@ -324,8 +330,12 @@ class _View extends StatelessWidget {
       HanioKpiTile(label: 'Sipariş Adedi', value: '${i.orderCount}'),
       HanioKpiTile(
           label: 'Ort. Tahsilat',
-          value:
-              i.avgCollectionDays == null ? '—' : '${i.avgCollectionDays} gün'),
+          value: i.avgCollectionError != null
+              ? 'Yüklenemedi'
+              : i.avgCollectionDays == null
+                  ? '—'
+                  : '${i.avgCollectionDays} gün',
+          valueColor: i.avgCollectionError != null ? p.danger : null),
     ]);
   }
 }
@@ -344,14 +354,16 @@ class _BackLink extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Container(
+          // dokunma hedefi >= 44 dp
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.arrow_back, size: 17, color: p.ink2),
             const SizedBox(width: 7),
             Text('Partnerler',
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w700, color: p.ink2)),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w700, color: p.ink2)),
           ]),
         ),
       ),
@@ -406,14 +418,10 @@ class _HeaderCard extends StatelessWidget {
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                          color: p.onSurface)),
+                      style: context.type.kpi.copyWith(letterSpacing: -0.3)),
                   if (sub.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(sub, style: TextStyle(fontSize: 14, color: p.ink3)),
+                    Text(sub, style: context.type.body.copyWith(color: p.ink3)),
                   ],
                 ]),
           ),
@@ -432,13 +440,10 @@ class _HeaderCard extends StatelessWidget {
       child: Column(children: [
         HanioAvatar(name, size: 64),
         const SizedBox(height: 10),
-        Text(name,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 19, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text(name, textAlign: TextAlign.center, style: context.type.headline),
         if (sub.isNotEmpty) ...[
           const SizedBox(height: 2),
-          Text(sub, style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text(sub, style: context.type.bodySm.copyWith(color: p.ink3)),
         ],
         if (chips.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -560,7 +565,7 @@ class _ContactsCard extends StatelessWidget {
             child: Text(
               'Bu firmada kayıtlı kişi yok. “$addLabel” ile iletişim kurulacak kişileri ekleyin.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: p.ink3),
+              style: context.type.bodySm.copyWith(color: p.ink3),
             ),
           )
         else
@@ -597,14 +602,11 @@ class _ContactsCard extends StatelessWidget {
             Text((c['name'] ?? '').toString(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: p.onSurface)),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
             Text(role.isEmpty ? 'İlgili kişi' : role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.caption),
             if (phone.isNotEmpty) ...[
               const SizedBox(height: 2),
               _LinkText(
@@ -655,7 +657,7 @@ class _PaymentsCard extends StatelessWidget {
           const HanioSectionLabel('Bize Ödemeler'),
           const Spacer(),
           Text('Son ${payments.months.length} ay',
-              style: TextStyle(fontSize: 13, color: p.ink3)),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -663,11 +665,7 @@ class _PaymentsCard extends StatelessWidget {
             child: Text(tl(payments.total),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: p.onSurface)),
+                style: context.type.display),
           ),
           const SizedBox(width: 12),
           Padding(
@@ -684,7 +682,7 @@ class _PaymentsCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text('Tahsilat kaydı yok.',
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           )
         else
           for (var i = 0; i < entries.length; i++)
@@ -711,14 +709,11 @@ class _PaymentsCard extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(dayText(e.date),
-              style: TextStyle(fontSize: 13.5, color: p.ink2)),
+          child: Text(dayText(e.date), style: context.type.bodySm),
         ),
         Text(tl(e.amount),
-            style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-                color: p.primaryInk)),
+            style: context.type.body
+                .copyWith(fontWeight: FontWeight.w800, color: p.primaryInk)),
       ]),
     );
   }
@@ -726,17 +721,26 @@ class _PaymentsCard extends StatelessWidget {
 
 /// "En Çok Aldığı Ürünler" karti — GET /customers/:id/top-products.
 class _TopProductsCard extends StatelessWidget {
-  const _TopProductsCard({required this.products});
+  const _TopProductsCard(
+      {required this.products, this.error, required this.onRetry});
   final List<PartnerTopProduct> products;
+  final String? error;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    if (error != null) {
+      return HanioSectionCard(
+        label: 'En Çok Aldığı Ürünler',
+        child: HanioError(message: error, onRetry: onRetry),
+      );
+    }
     if (products.isEmpty) {
       return HanioSectionCard(
         label: 'En Çok Aldığı Ürünler',
         child: Text('Henüz teslim edilmiş ürün yok.',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
     final maxQ =
@@ -779,10 +783,8 @@ class _RecentOrdersCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Text('Tümü',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.primary)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700, color: p.primary)),
             ),
           ),
         ]),
@@ -790,7 +792,7 @@ class _RecentOrdersCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text('Sipariş kaydı yok.',
-                style: TextStyle(fontSize: 13, color: p.ink3)),
+                style: context.type.bodySm.copyWith(color: p.ink3)),
           )
         else
           for (var i = 0; i < orders.length; i++)
@@ -830,23 +832,18 @@ class _RecentOrdersCard extends StatelessWidget {
               Text(o.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
-                      color: p.onSurface)),
+                  style: context.type.button
+                      .copyWith(fontWeight: FontWeight.w700)),
               if (o.subtitle.isNotEmpty)
                 Text(o.subtitle,
-                    style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
             ]),
           ),
           const SizedBox(width: 8),
           // Tutar + durum alt alta: buyuk tutar dar ekranda tasmasin.
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(tl(o.amount),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14.5,
-                    color: p.onSurface)),
+            Text(tl(o.amount), style: context.type.button),
             const SizedBox(height: 4),
             HanioChip(o.status, tone: tone),
           ]),
@@ -913,7 +910,7 @@ class _InfoCard extends StatelessWidget {
       label: 'İletişim & Bilgiler',
       child: rows.isEmpty
           ? Text('İletişim bilgisi girilmemiş.',
-              style: TextStyle(fontSize: 13, color: p.ink3))
+              style: context.type.bodySm.copyWith(color: p.ink3))
           : Column(children: [
               for (var i = 0; i < rows.length; i++)
                 _infoRow(context, rows[i], i != rows.length - 1),
@@ -962,13 +959,14 @@ class _LinkText extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Container(
+          // dokunma hedefi >= 44 dp
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.centerLeft,
           child: Text(text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12.5,
+              style: context.type.label.copyWith(
                   fontWeight: FontWeight.w600,
                   color: p.primaryInk,
                   decoration: TextDecoration.underline,
@@ -1016,8 +1014,8 @@ class _LocationCard extends StatelessWidget {
       return HanioSectionCard(
         label: 'Konum',
         child: Text(addr.isEmpty ? 'Konum işaretlenmemiş.' : addr,
-            style: TextStyle(
-                fontSize: 13.5, color: addr.isEmpty ? p.ink3 : p.ink2)),
+            style: context.type.bodySm
+                .copyWith(color: addr.isEmpty ? p.ink3 : p.ink2)),
       );
     }
 
@@ -1043,10 +1041,8 @@ class _LocationCard extends StatelessWidget {
                 child: Text(addr,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: p.onSurface)),
+                    style: context.type.caption.copyWith(
+                        fontWeight: FontWeight.w600, color: p.onSurface)),
               ),
             ),
           ),
