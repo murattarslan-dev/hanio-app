@@ -10,6 +10,7 @@ import '../../../../core/widgets/barcode_scanner.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_repository.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Urun secici (alt panel). Arama ad/SKU/barkod uzerinden sunucuda, 20'ser
 /// sayfali yapilir (asagi kaydirdikca devami yuklenir). Arama bossa en cok
@@ -22,7 +23,7 @@ import '../../data/bundle_repository.dart';
 Future<List<Map<String, dynamic>>?> showProductPicker(
   BuildContext context, {
   Set<String> existingIds = const {},
-  String title = 'Ürün ekle',
+  String? title,
   bool single = false,
   String? customerId,
   String direction = 'sale',
@@ -62,7 +63,9 @@ class _ProductPicker extends StatefulWidget {
     required this.direction,
   });
   final Set<String> existingIds;
-  final String title;
+
+  /// Bos ise "Ürün ekle".
+  final String? title;
   final bool single;
   final String? customerId;
   final String direction;
@@ -178,7 +181,8 @@ class _ProductPickerState extends State<_ProductPicker> {
       if (mounted && seq == _seq) {
         setState(() {
           _loadingMore = false;
-          _notice = 'Devamı yüklenemedi: ${apiErrorMessage(e)}';
+          _notice =
+              context.l10n.bundlesPickerLoadMoreFailed(apiErrorMessage(e));
         });
       }
     }
@@ -207,13 +211,15 @@ class _ProductPickerState extends State<_ProductPicker> {
         exact.length == 1 ? exact.first : (r.length == 1 ? r.first : null);
     if (hit == null) {
       if (exact.isEmpty && r.isEmpty) {
-        setState(() => _notice = 'Barkod eşleşmedi: $term');
+        setState(
+            () => _notice = context.l10n.bundlesPickerBarcodeNoMatch(term));
       }
       return;
     }
     final id = '${hit['id']}';
     if (widget.existingIds.contains(id)) {
-      setState(() => _notice = '${hit['name']} zaten listede');
+      setState(() =>
+          _notice = context.l10n.bundlesPickerAlreadyListed('${hit['name']}'));
       return;
     }
     if (widget.single) {
@@ -222,7 +228,7 @@ class _ProductPickerState extends State<_ProductPicker> {
     }
     setState(() {
       _selected[id] = hit;
-      _notice = '${hit['name']} seçildi';
+      _notice = context.l10n.bundlesPickerSelected('${hit['name']}');
     });
   }
 
@@ -230,11 +236,10 @@ class _ProductPickerState extends State<_ProductPicker> {
   Future<void> _close() async {
     if (_selected.isNotEmpty &&
         !await confirmAction(context,
-            title: 'Seçim kaydedilmedi',
-            message:
-                '${_selected.length} ürün seçtin. Eklemeden kapatırsan seçim kaybolur.',
-            confirmLabel: 'Eklemeden kapat',
-            cancelLabel: 'Seçime dön')) {
+            title: context.l10n.bundlesPickerDiscardTitle,
+            message: context.l10n.bundlesPickerDiscardMessage(_selected.length),
+            confirmLabel: context.l10n.bundlesPickerDiscardConfirm,
+            cancelLabel: context.l10n.bundlesPickerDiscardCancel)) {
       return;
     }
     if (mounted) Navigator.of(context).pop();
@@ -256,12 +261,12 @@ class _ProductPickerState extends State<_ProductPicker> {
     if (_query.isNotEmpty) return null;
     if (widget.customerId == null) {
       return widget.direction == 'purchase'
-          ? 'En çok alınanlar'
-          : 'En çok satılanlar';
+          ? context.l10n.bundlesPickerTopPurchased
+          : context.l10n.bundlesPickerTopSold;
     }
     return widget.direction == 'purchase'
-        ? 'Bu tedarikçiden en çok alınanlar'
-        : 'Bu müşteriye en çok satılanlar';
+        ? context.l10n.bundlesPickerTopPurchasedFromSupplier
+        : context.l10n.bundlesPickerTopSoldToCustomer;
   }
 
   @override
@@ -281,14 +286,16 @@ class _ProductPickerState extends State<_ProductPicker> {
       Padding(
         padding: EdgeInsets.fromLTRB(16, widget.single ? 0 : 8, 8, 10),
         child: Row(children: [
-          Expanded(child: Text(widget.title, style: context.type.subtitle)),
+          Expanded(
+              child: Text(widget.title ?? context.l10n.bundlesPickerTitle,
+                  style: context.type.subtitle)),
           if (_selected.isNotEmpty)
             TextButton(
                 onPressed: () => setState(_selected.clear),
-                child: const Text('Seçimi temizle')),
+                child: Text(context.l10n.bundlesPickerClearSelection)),
           if (!widget.single)
             IconButton(
-                tooltip: 'Kapat',
+                tooltip: context.l10n.commonClose,
                 onPressed: _close,
                 icon: Icon(Icons.close, color: p.ink2)),
         ]),
@@ -302,10 +309,10 @@ class _ProductPickerState extends State<_ProductPicker> {
           onSubmitted: (v) => _search(v.trim()),
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Ürün adı, stok kodu veya barkod',
+            hintText: context.l10n.bundlesPickerSearchHint,
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
-              tooltip: 'Barkod okut',
+              tooltip: context.l10n.bundlesPickerScanTooltip,
               icon: Icon(Icons.qr_code_scanner, color: p.ink2),
               onPressed: _scan,
             ),
@@ -351,7 +358,10 @@ class _ProductPickerState extends State<_ProductPicker> {
     }
     if (!_loading && _results.isEmpty) {
       return Center(
-        child: Text(_query.isEmpty ? 'Henüz ürün yok' : 'Sonuç bulunamadı',
+        child: Text(
+            _query.isEmpty
+                ? context.l10n.bundlesPickerNoProducts
+                : context.l10n.bundlesPickerNoResults,
             style: TextStyle(color: p.ink3)),
       );
     }
@@ -374,8 +384,8 @@ class _ProductPickerState extends State<_ProductPicker> {
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : TextButton(
                       onPressed: _loadMore,
-                      child: Text(
-                          'Daha fazla göster (${_total - _results.length})')),
+                      child: Text(context.l10n
+                          .bundlesPickerShowMore(_total - _results.length))),
             ),
           );
         }
@@ -404,7 +414,8 @@ class _ProductPickerState extends State<_ProductPicker> {
               ? null
               : Text(
                   [
-                    if (customerSales > 0) '$customerSales kez aldı',
+                    if (customerSales > 0)
+                      context.l10n.bundlesPickerCustomerBought(customerSales),
                     if (sub.isNotEmpty) sub,
                   ].join('  ·  '),
                   maxLines: 1,
@@ -412,7 +423,7 @@ class _ProductPickerState extends State<_ProductPicker> {
                   style: context.type.caption,
                 ),
           trailing: existing
-              ? Text('Eklendi',
+              ? Text(context.l10n.bundlesPickerAdded,
                   style: context.type.caption
                       .copyWith(fontWeight: FontWeight.w800))
               : Text(
@@ -449,7 +460,9 @@ class _ProductPickerState extends State<_ProductPicker> {
         child: Row(children: [
           Expanded(
             child: Text(
-              n == 0 ? 'Eklemek istediğin ürünlere dokun' : '$n ürün seçildi',
+              n == 0
+                  ? context.l10n.bundlesPickerFooterHint
+                  : context.l10n.bundlesPickerFooterSelected(n),
               style: context.type.bodySm.copyWith(
                   fontWeight: FontWeight.w700,
                   color: n == 0 ? p.ink3 : p.onSurface),
@@ -459,7 +472,9 @@ class _ProductPickerState extends State<_ProductPicker> {
             onPressed: n == 0
                 ? null
                 : () => Navigator.pop(context, _selected.values.toList()),
-            child: Text(n == 0 ? 'Ekle' : '$n ürünü ekle'),
+            child: Text(n == 0
+                ? context.l10n.bundlesPickerAddButton
+                : context.l10n.bundlesPickerAddCount(n)),
           ),
         ]),
       ),

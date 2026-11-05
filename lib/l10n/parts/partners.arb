@@ -1,0 +1,385 @@
+{
+  "partnersFilterAll": "Tümü",
+  "@partnersFilterAll": {
+    "description": "Partner listesi filtre cipi: hepsi"
+  },
+  "partnersFilterCustomer": "Müşteri",
+  "@partnersFilterCustomer": {
+    "description": "Partner listesi filtre cipi"
+  },
+  "partnersFilterSupplier": "Tedarikçi",
+  "@partnersFilterSupplier": {
+    "description": "Partner listesi filtre cipi"
+  },
+  "partnersFilterDebtor": "Borçlu",
+  "@partnersFilterDebtor": {
+    "description": "Vadesi gecmis odemesi olan partnerler filtresi"
+  },
+  "partnersListCount": "{count} kayıt",
+  "@partnersListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersNewShort": "Yeni",
+  "@partnersNewShort": {
+    "description": "Mobil listede yeni partner dugmesi"
+  },
+  "partnersEmptyTitle": "Kayıt yok",
+  "partnersEmptySubtitle": "İlk partneri ekleyerek başla.",
+  "partnersNewButton": "Yeni partner",
+  "partnersNewButtonWide": "Yeni Partner",
+  "@partnersNewButtonWide": {
+    "description": "Web liste basligindaki dugme"
+  },
+  "partnersSearchHint": "Ara…",
+  "partnersPagerNoun": "partner",
+  "@partnersPagerNoun": {
+    "description": "Sayfalayici sayisinin arkasindaki isim (1-20 / 54 partner)"
+  },
+  "partnersListTitle": "Partnerler",
+  "partnersNetReceivable": "Alacak",
+  "@partnersNetReceivable": {
+    "description": "Cari bakiye yonu: partner bize borclu"
+  },
+  "partnersNetPayable": "Borç",
+  "@partnersNetPayable": {
+    "description": "Cari bakiye yonu: biz partnere borcluyuz"
+  },
+  "partnersNetSettled": "Kapalı",
+  "@partnersNetSettled": {
+    "description": "Cari bakiye sifir"
+  },
+  "partnersRoleCustomer": "Müşteri",
+  "@partnersRoleCustomer": {
+    "description": "Partner rol cipi"
+  },
+  "partnersRoleSupplier": "Tedarikçi",
+  "@partnersRoleSupplier": {
+    "description": "Partner rol cipi"
+  },
+  "partnersStatusPassive": "Pasif",
+  "@partnersStatusPassive": {
+    "description": "Pasife alinmis partner cipi"
+  },
+  "partnersDebtorChip": "Borçlu",
+  "@partnersDebtorChip": {
+    "description": "Vadesi gecmis odemesi olan partner rozeti"
+  },
+  "partnersDebtorChipAmount": "Borçlu · {amount}",
+  "@partnersDebtorChipAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12 B TRY"
+      }
+    }
+  },
+  "partnersProductQty": "{quantity} adet",
+  "@partnersProductQty": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersActivateConfirmTitle": "Partner aktifleştirilsin mi?",
+  "partnersPassivateConfirmTitle": "Partner pasife alınsın mı?",
+  "partnersActivateConfirmMessage": "Partner yeniden teklif ve sipariş oluştururken listelenir.",
+  "partnersPassivateConfirmMessage": "Pasif partner yeni teklif ve sipariş oluştururken listelenmez. Geçmiş siparişleri, cari hesabı ve teslimatları korunur; menüden \"Aktifleştir\" ile yeniden açabilirsin.",
+  "partnersActivateAction": "Aktifleştir",
+  "partnersPassivateAction": "Pasife al",
+  "partnersActivatedSnack": "Partner aktifleştirildi",
+  "partnersPassivatedSnack": "Partner pasife alındı",
+  "partnersContactDeleteConfirmTitle": "Kişi silinsin mi?",
+  "partnersContactDeleteConfirmMessage": "{name} bu firmadan kaldırılacak. Bu işlem geri alınamaz.",
+  "@partnersContactDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersContactDeleteThisPerson": "Bu kişi",
+  "@partnersContactDeleteThisPerson": {
+    "description": "Kisinin adi yoksa silme onayinda kullanilir"
+  },
+  "partnersContactDeleteAction": "Sil",
+  "partnersContactAddShort": "Ekle",
+  "@partnersContactAddShort": {
+    "description": "Mobilde kisi ekleme dugmesi"
+  },
+  "partnersContactAddWide": "Kişi Ekle",
+  "@partnersContactAddWide": {
+    "description": "Webde kisi ekleme dugmesi"
+  },
+  "partnersMakePayment": "Ödeme yap",
+  "partnersTakeCollection": "Tahsilat al",
+  "partnersCollectionsLink": "Tahsilat takibi",
+  "partnersKpiNetBalance": "Net Bakiye",
+  "partnersKpiNetBalanceWithDir": "Net Bakiye · {direction}",
+  "@partnersKpiNetBalanceWithDir": {
+    "placeholders": {
+      "direction": {
+        "type": "String",
+        "example": "Alacak"
+      }
+    }
+  },
+  "partnersKpiRevenue12m": "12 Ay Ciro",
+  "partnersKpiOrderCount": "Sipariş Adedi",
+  "partnersKpiAvgCollection": "Ort. Tahsilat",
+  "@partnersKpiAvgCollection": {
+    "description": "Ortalama tahsilat suresi KPI basligi"
+  },
+  "partnersKpiLoadFailed": "Yüklenemedi",
+  "partnersKpiDays": "{days} gün",
+  "@partnersKpiDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersEditButton": "Düzenle",
+  "partnersMoreActions": "Diğer işlemler",
+  "partnersContactsTitle": "Bağlantılar",
+  "@partnersContactsTitle": {
+    "description": "Partnerin iletisim kisileri karti"
+  },
+  "partnersContactsEmpty": "Bu firmada kayıtlı kişi yok. “{addLabel}” ile iletişim kurulacak kişileri ekleyin.",
+  "@partnersContactsEmpty": {
+    "placeholders": {
+      "addLabel": {
+        "type": "String",
+        "example": "Kişi Ekle"
+      }
+    }
+  },
+  "partnersContactDefaultRole": "İlgili kişi",
+  "partnersCallTooltip": "Ara",
+  "@partnersCallTooltip": {
+    "description": "Telefonu arama ipucu"
+  },
+  "partnersEmailTooltip": "E-posta gönder",
+  "partnersContactEditTooltip": "Kişiyi düzenle",
+  "partnersContactDeleteTooltip": "Kişiyi sil",
+  "partnersPaymentsTitle": "Bize Ödemeler",
+  "partnersPaymentsLastMonths": "Son {months} ay",
+  "@partnersPaymentsLastMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersPaymentsRecent": "Son ödemeler",
+  "partnersPaymentsEmpty": "Tahsilat kaydı yok.",
+  "partnersTopProductsTitle": "En Çok Aldığı Ürünler",
+  "partnersTopProductsEmpty": "Henüz teslim edilmiş ürün yok.",
+  "partnersRecentOrdersTitle": "Son Siparişler",
+  "partnersRecentOrdersAll": "Tümü",
+  "@partnersRecentOrdersAll": {
+    "description": "Musterinin tum siparislerini acan baglanti"
+  },
+  "partnersRecentOrdersEmpty": "Sipariş kaydı yok.",
+  "partnersInfoTitle": "İletişim & Bilgiler",
+  "partnersInfoEmpty": "İletişim bilgisi girilmemiş.",
+  "partnersInfoPhone": "Telefon",
+  "partnersInfoWhatsapp": "WhatsApp",
+  "partnersInfoEmail": "E-posta",
+  "partnersInfoWeb": "Web",
+  "partnersInfoCityDistrict": "Şehir / İlçe",
+  "partnersInfoFounded": "Kuruluş",
+  "@partnersInfoFounded": {
+    "description": "Firmanin kurulus tarihi"
+  },
+  "partnersInfoTaxNumber": "Vergi No",
+  "partnersInfoTaxOffice": "Vergi Dairesi",
+  "partnersLinkOpenFailed": "Bağlantı bu cihazda açılamadı",
+  "partnersLocationTitle": "Konum",
+  "partnersLocationEmpty": "Konum işaretlenmemiş.",
+  "partnersFormWebsite": "Web sitesi",
+  "partnersFormPhoneHint": "0232 000 00 00",
+  "@partnersFormPhoneHint": {
+    "description": "Telefon alani ornek degeri"
+  },
+  "partnersFormEmailHint": "ornek@firma.com",
+  "@partnersFormEmailHint": {
+    "description": "E-posta alani ornek degeri"
+  },
+  "partnersFormWhatsappHint": "05__ ___ __ __",
+  "@partnersFormWhatsappHint": {
+    "description": "WhatsApp numarasi ornek bicimi"
+  },
+  "partnersFormWebsiteHint": "www.firma.com",
+  "@partnersFormWebsiteHint": {
+    "description": "Web sitesi ornek degeri"
+  },
+  "partnersFormSectionAddress": "Adres",
+  "partnersFormSectionDate": "Kuruluş tarihi",
+  "partnersFormSectionDateTitle": "Kuruluş / doğum tarihi",
+  "partnersFormSectionTax": "Vergi bilgileri",
+  "partnersFormSectionFinance": "Finans",
+  "partnersFormSectionNote": "Not",
+  "partnersFormCreatedSnack": "Partner eklendi",
+  "partnersFormUpdatedSnack": "Güncellendi",
+  "partnersFormRemoveConfirmTitle": "\"{title}\" kaldırılsın mı?",
+  "@partnersFormRemoveConfirmTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Adres"
+      }
+    }
+  },
+  "partnersFormRemoveConfirmEdit": "Bu alandaki bilgiler kaydettiğinde partnerden silinir.",
+  "partnersFormRemoveConfirmNew": "Bu alana girdiğin bilgiler kaydedilmez.",
+  "partnersFormRemoveAction": "Kaldır",
+  "@partnersFormRemoveAction": {
+    "description": "Formdan opsiyonel blogu/satiri kaldirma onayi"
+  },
+  "partnersFormEditTitle": "Partneri Düzenle",
+  "partnersFormNameLabel": "Firma adı / ünvan",
+  "partnersFormNameHint": "Örn. Yılmaz Gıda San. Tic. Ltd. Şti.",
+  "partnersFormNameRequired": "Firma adı zorunlu",
+  "partnersFormContactPersonLabel": "Yetkili",
+  "partnersFormContactPersonHint": "Ad Soyad",
+  "partnersFormLogoAdd": "Logo ekle",
+  "partnersFormLogoChange": "Logoyu değiştir",
+  "partnersFormLogo": "Logo",
+  "partnersFormRoleCustomerHint": "Bizden alım yapıyor",
+  "partnersFormRoleSupplierHint": "Bize tedarik sağlıyor",
+  "partnersFormRoleRequired": "En az bir rol seç: Müşteri ya da Tedarikçi",
+  "partnersFormContactSection": "İletişim",
+  "partnersFormRemoveRowTooltip": "{label} satırını kaldır",
+  "@partnersFormRemoveRowTooltip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersFormRemoveBlockTooltip": "{label} bloğunu kaldır",
+  "@partnersFormRemoveBlockTooltip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersFormAddContact": "İletişim ekle",
+  "partnersFormCity": "Şehir",
+  "partnersFormCityHint": "İzmir",
+  "partnersFormDistrict": "İlçe",
+  "partnersFormDistrictHint": "Bornova",
+  "partnersFormAddress": "Açık adres",
+  "partnersFormAddressHint": "Mahalle, cadde, sokak, kapı no",
+  "partnersFormTaxNumber": "Vergi / TC kimlik no",
+  "partnersFormTaxNumberHint": "1234567890",
+  "partnersFormTaxOffice": "Vergi dairesi",
+  "partnersFormTaxOfficeHint": "Bornova V.D.",
+  "partnersFormCreditLimit": "Kredi limiti",
+  "partnersFormPaymentTerm": "Vade (gün)",
+  "partnersFormType": "Tip",
+  "partnersFormTypeIndividual": "Bireysel",
+  "partnersFormTypeCorporate": "Kurumsal",
+  "partnersFormNoteHint": "Bu partnerle ilgili notlar",
+  "partnersFormPickDate": "Tarih seç",
+  "partnersFormPickOnMap": "Haritadan seç",
+  "partnersFormChangePinHint": "Pini değiştirmek için haritadan yeniden seç.",
+  "partnersFormChangePin": "Değiştir",
+  "partnersFormMoreFields": "Daha fazla alan ekle",
+  "partnersContactPhoneHint": "0532 000 00 00",
+  "@partnersContactPhoneHint": {
+    "description": "Kisi telefonu ornek degeri"
+  },
+  "partnersContactEmailHint": "ad@firma.com",
+  "@partnersContactEmailHint": {
+    "description": "Kisi e-postasi ornek degeri"
+  },
+  "partnersContactNameHint": "Örn. Merve Yılmaz",
+  "partnersContactRoleLabel": "Görevi",
+  "@partnersContactRoleLabel": {
+    "description": "Kisinin firmadaki gorevi"
+  },
+  "partnersContactRoleHint": "Örn. Satın Alma",
+  "partnersContactEditTitle": "Kişiyi Düzenle",
+  "partnersContactDialogSubtitle": "Firmada iletişim kurulacak kişi",
+  "partnersOverdueTitle": "Vadesi Geçen Ödemeler",
+  "partnersOverdueDue": "Vade {date}",
+  "@partnersOverdueDue": {
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "28.10.2026"
+      }
+    }
+  },
+  "partnersOverdueInstallment": "{seq}. taksit",
+  "@partnersOverdueInstallment": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersOverdueRequest": "Ödeme iste",
+  "@partnersOverdueRequest": {
+    "description": "Musteriye odeme hatirlatmasi gonderme dugmesi"
+  },
+  "partnersRequestTagSale": "Satıştaki yetkili",
+  "@partnersRequestTagSale": {
+    "description": "Siparisteki yetkili kisinin alici etiketi"
+  },
+  "partnersRequestTagCompany": "Firma",
+  "@partnersRequestTagCompany": {
+    "description": "Firmanin kendi iletisim bilgisi alici etiketi"
+  },
+  "partnersRequestSomeoneElse": "Başka biri",
+  "@partnersRequestSomeoneElse": {
+    "description": "Elle alici girme secenegi"
+  },
+  "partnersRequestInvalidEmail": "Geçerli bir e-posta adresi gir",
+  "partnersRequestInvalidPhone": "Geçerli bir telefon numarası gir",
+  "partnersRequestNoMailApp": "Cihazda e-posta uygulaması bulunamadı",
+  "partnersRequestWhatsappFailed": "WhatsApp açılamadı",
+  "partnersRequestOpenFailed": "Mesaj uygulaması açılamadı",
+  "partnersRequestSummary": "{order} · {count} gecikmiş taksit · {amount}",
+  "@partnersRequestSummary": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersRequestChannel": "KANAL",
+  "@partnersRequestChannel": {
+    "description": "Bolum etiketi (buyuk harf)"
+  },
+  "partnersRequestRecipient": "KİME",
+  "@partnersRequestRecipient": {
+    "description": "Bolum etiketi (buyuk harf)"
+  },
+  "partnersRequestEmailLabel": "E-posta adresi",
+  "partnersRequestPhoneLabel": "Telefon (ör. 0532 123 45 67)",
+  "partnersRequestSubject": "Konu",
+  "partnersRequestMessage": "Mesaj",
+  "partnersRequestMailHelper": "E-posta uygulamanızda alıcı ve mesaj dolu açılır.",
+  "partnersRequestWhatsappHelper": "WhatsApp bu kişinin sohbetinde mesaj dolu açılır.",
+  "partnersRequestResetTemplate": "Şablona dön",
+  "partnersRequestOpenMail": "E-posta uygulamasında aç",
+  "partnersRequestOpenWhatsapp": "WhatsApp'ta aç",
+  "partnersRequestTypeEmail": "E-posta adresi yaz",
+  "partnersRequestTypeNumber": "Numara yaz",
+  "partnersRequestNoEmail": "E-posta adresi kayıtlı değil",
+  "partnersRequestNoPhone": "Telefon kayıtlı değil"
+}

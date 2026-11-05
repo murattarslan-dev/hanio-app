@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/form_values.dart';
 import '../../../../core/utils/format.dart';
 import '../../logic/product_list_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Ürün katalog filtresi. Uygulanırsa yeni ProductFilter döner, iptalde null.
 Future<ProductFilter?> showProductFilter(
@@ -99,23 +100,26 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              Text('Filtrele', style: Theme.of(context).textTheme.titleLarge),
+              Text(context.l10n.productsFilterButton,
+                  style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
               TextButton(
                 // Arama metni korunur; yalniz filtreler temizlenir.
                 onPressed: () =>
                     Navigator.pop(context, ProductFilter(q: widget.current.q)),
-                child: const Text('Temizle'),
+                child: Text(context.l10n.productsFilterClear),
               ),
             ]),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(
-                  labelText: 'Kategori', border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: context.l10n.productsFieldCategory,
+                  border: const OutlineInputBorder()),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Tümü')),
+                DropdownMenuItem(
+                    value: null, child: Text(context.l10n.productsFilterAll)),
                 for (final c in widget.categories)
                   DropdownMenuItem(value: c, child: Text(c)),
               ],
@@ -125,10 +129,12 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
             DropdownButtonFormField<String>(
               initialValue: _brand,
               isExpanded: true,
-              decoration: const InputDecoration(
-                  labelText: 'Marka', border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: context.l10n.productsFieldBrand,
+                  border: const OutlineInputBorder()),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Tümü')),
+                DropdownMenuItem(
+                    value: null, child: Text(context.l10n.productsFilterAll)),
                 for (final b in widget.brands)
                   DropdownMenuItem(value: b, child: Text(b)),
               ],
@@ -146,7 +152,7 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
                     if (_rangeError != null) setState(() => _rangeError = null);
                   },
                   decoration: InputDecoration(
-                      labelText: 'En az satış fiyatı',
+                      labelText: context.l10n.productsFilterMinPrice,
                       errorText: _rangeError,
                       border: const OutlineInputBorder()),
                 ),
@@ -163,20 +169,19 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
                     if (_rangeError != null) setState(() => _rangeError = null);
                   },
                   decoration: InputDecoration(
-                      labelText: 'En çok satış fiyatı',
+                      labelText: context.l10n.productsFilterMaxPrice,
                       errorText: _rangeError == null ? null : '',
                       border: const OutlineInputBorder()),
                 ),
               ),
             ]),
             const SizedBox(height: 6),
-            Text(
-                'Fiyat, her ürünün kendi para biriminde (TRY, USD, EUR) karşılaştırılır.',
+            Text(context.l10n.productsFilterPriceNote,
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _apply,
-              child: const Text('Uygula'),
+              child: Text(context.l10n.productsFilterApply),
             ),
           ]),
     );

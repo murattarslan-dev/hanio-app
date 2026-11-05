@@ -15,6 +15,7 @@ import '../logic/product_detail_cubit.dart';
 import '../logic/product_margin.dart';
 import '../products_module.dart';
 import 'widgets/product_stocks_table.dart';
+import '../../../l10n/l10n.dart';
 
 class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key, required this.id});
@@ -53,22 +54,25 @@ class _View extends StatelessWidget {
     final passive = product['is_active'] == false;
     final ok = await confirmAction(
       context,
-      title: passive ? 'Ürün aktifleştirilsin mi?' : 'Ürün pasife alınsın mı?',
+      title: passive
+          ? context.l10n.productsActivateConfirmTitle
+          : context.l10n.productsPassivateConfirmTitle,
       message: passive
-          ? 'Ürün yeniden teklif ve sipariş oluştururken listelenir.'
-          : 'Pasif ürün yeni teklif, sipariş ve paket oluştururken listelenmez. '
-              'Bu ürünü içeren paketler de pasife alınır (ürün paketten '
-              'çıkarılana kadar aktifleştirilemez). Geçmiş siparişler, stok ve '
-              'seri kayıtları korunur; "Aktifleştir" ile yeniden açabilirsin.',
-      confirmLabel: passive ? 'Aktifleştir' : 'Pasife al',
+          ? context.l10n.productsActivateConfirmMessage
+          : context.l10n.productsPassivateConfirmMessage,
+      confirmLabel: passive
+          ? context.l10n.productsActivateAction
+          : context.l10n.productsPassivateAction,
       destructive: !passive,
     );
     if (!ok || !context.mounted) return;
     final err = await cubit.setActive(passive);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            err ?? (passive ? 'Ürün aktifleştirildi' : 'Ürün pasife alındı'))));
+        content: Text(err ??
+            (passive
+                ? context.l10n.productsActivatedSnack
+                : context.l10n.productsPassivatedSnack))));
   }
 
   @override
@@ -88,13 +92,13 @@ class _View extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2)),
                   ),
                 IconButton(
-                    tooltip: 'Düzenle',
+                    tooltip: context.l10n.productsEditButton,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => context.goEditProduct(id)),
                 IconButton(
                   tooltip: state.product['is_active'] == false
-                      ? 'Aktifleştir'
-                      : 'Pasife al',
+                      ? context.l10n.productsActivateAction
+                      : context.l10n.productsPassivateAction,
                   icon: Icon(state.product['is_active'] == false
                       ? Icons.check_circle_outline
                       : Icons.block),
@@ -122,12 +126,15 @@ class _View extends StatelessWidget {
                   border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
                 IconButton(
-                    tooltip: 'Ürünler',
+                    tooltip: context.l10n.productsListTitle,
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.goProducts()),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(name.isEmpty ? 'Ürün' : name,
+                  child: Text(
+                      name.isEmpty
+                          ? context.l10n.productsDetailFallbackTitle
+                          : name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge),
@@ -209,11 +216,11 @@ class _View extends StatelessWidget {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('%${qty(p['discount_rate'])} indirim',
+              Text(context.l10n.productsDiscountBanner(qty(p['discount_rate'])),
                   style: context.type.body.copyWith(
                       fontWeight: FontWeight.w800, color: pal.accentInk)),
               const SizedBox(height: 2),
-              Text('İndirimli satış fiyatı',
+              Text(context.l10n.productsDiscountedPrice,
                   style: context.type.caption.copyWith(color: pal.ink2)),
             ]),
           ),
@@ -241,26 +248,26 @@ class _View extends StatelessWidget {
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
-              child:
-                  _kpiTile(pal, 'Satış Fiyatı', money(price, currency: cur))),
+              child: _kpiTile(pal, context.l10n.productsKpiSalePrice,
+                  money(price, currency: cur))),
           const SizedBox(width: 10),
           Expanded(
-              child:
-                  _kpiTile(pal, 'Alış Fiyatı', money(cost, currency: costCur))),
+              child: _kpiTile(pal, context.l10n.productsKpiCostPrice,
+                  money(cost, currency: costCur))),
         ]),
       ),
       const SizedBox(height: 10),
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
-              child: _kpiTile(pal, 'KDV Oranı',
+              child: _kpiTile(pal, context.l10n.productsKpiVatRate,
                   p['tax_rate'] == null ? '—' : '%${qty(p['tax_rate'])}')),
           const SizedBox(width: 10),
           Expanded(
-              child: _kpiTile(pal, 'Kâr Marjı',
+              child: _kpiTile(pal, context.l10n.productsKpiMargin,
                   margin == null ? '—' : '%${margin.toStringAsFixed(0)}',
                   note: margin == null && price > 0
-                      ? 'Alış ve satış para birimi farklı'
+                      ? context.l10n.productsKpiMarginCurrencyNote
                       : null)),
         ]),
       ),
@@ -268,22 +275,22 @@ class _View extends StatelessWidget {
 
     // Ürün Bilgileri
     final info = <(String, String)>[
-      ('SKU', (p['sku'] ?? '').toString()),
-      ('Barkod', (p['barcode'] ?? '').toString()),
-      ('Marka', (p['brand'] ?? '').toString()),
-      ('Kategori', (p['category'] ?? '').toString()),
-      ('Birim', (p['unit'] ?? '').toString()),
+      (context.l10n.productsInfoSku, (p['sku'] ?? '').toString()),
+      (context.l10n.productsInfoBarcode, (p['barcode'] ?? '').toString()),
+      (context.l10n.productsFieldBrand, (p['brand'] ?? '').toString()),
+      (context.l10n.productsFieldCategory, (p['category'] ?? '').toString()),
+      (context.l10n.productsInfoUnit, (p['unit'] ?? '').toString()),
       (
-        'Seri / lot takibi',
+        context.l10n.productsInfoTracking,
         switch (p['tracking']) {
-          'serial' => 'Seri no (ÜTS)',
-          'lot' => 'Lot no (ÜTS)',
+          'serial' => context.l10n.productsInfoTrackingSerial,
+          'lot' => context.l10n.productsInfoTrackingLot,
           _ => '',
         }
       ),
     ].where((e) => e.$2.isNotEmpty).toList();
     final infoCard = _card(pal,
-        label: 'Ürün Bilgileri',
+        label: context.l10n.productsInfoTitle,
         child: info.isEmpty
             ? Text('—', style: TextStyle(color: pal.ink3))
             : Column(children: [
@@ -294,18 +301,21 @@ class _View extends StatelessWidget {
 
     // Fiyatlandırma
     final pricing = <(String, String)>[
-      ('Alış fiyatı', money(cost, currency: costCur)),
-      ('Satış fiyatı', money(price, currency: cur)),
-      ('KDV oranı', p['tax_rate'] == null ? '' : '%${qty(p['tax_rate'])}'),
+      (context.l10n.productsPriceCost, money(cost, currency: costCur)),
+      (context.l10n.productsPriceSale, money(price, currency: cur)),
       (
-        'İskonto',
+        context.l10n.productsPriceVat,
+        p['tax_rate'] == null ? '' : '%${qty(p['tax_rate'])}'
+      ),
+      (
+        context.l10n.productsPriceDiscount,
         (p['discount_rate'] == null || p['discount_rate'] == 0)
             ? ''
             : '%${qty(p['discount_rate'])}'
       ),
     ].where((e) => e.$2.isNotEmpty).toList();
     final pricingCard = _card(pal,
-        label: 'Fiyatlandırma',
+        label: context.l10n.productsPricingTitle,
         child: Column(children: [
           for (var i = 0; i < pricing.length; i++)
             _infoRow(pal, pricing[i].$1, pricing[i].$2,
@@ -314,7 +324,7 @@ class _View extends StatelessWidget {
 
     // Depo stokları
     final stocksCard = _card(pal,
-        label: 'Depo Stokları',
+        label: context.l10n.productsStocksTitle,
         child: ProductStocksTable(
           stocks: state.stocks,
           error: state.stocksError,
@@ -328,7 +338,7 @@ class _View extends StatelessWidget {
     final descCard = descText.isEmpty
         ? null
         : _card(pal,
-            label: 'Açıklama',
+            label: context.l10n.productsDescriptionTitle,
             child: Text(descText,
                 style: context.type.bodySm.copyWith(height: 1.55)));
 
@@ -415,10 +425,12 @@ class _View extends StatelessWidget {
 
     final tagChips = <Widget>[
       if (pr['is_active'] == true)
-        _chip(p, 'Aktif', p.primaryTint, p.primaryInk),
-      if (pr['is_active'] == false) _chip(p, 'Pasif', p.surfaceAlt, p.ink3),
+        _chip(
+            p, context.l10n.productsStatusActive, p.primaryTint, p.primaryInk),
+      if (pr['is_active'] == false)
+        _chip(p, context.l10n.productsStatusPassive, p.surfaceAlt, p.ink3),
       if (pr['is_featured'] == true)
-        _chip(p, 'Öne çıkan', p.accentBg, p.accentInk),
+        _chip(p, context.l10n.productsFeatured, p.accentBg, p.accentInk),
       if ((pr['category'] ?? '').toString().isNotEmpty)
         _chip(p, pr['category'].toString(), p.surfaceAlt, p.ink2),
     ];
@@ -426,10 +438,10 @@ class _View extends StatelessWidget {
     return _card(p,
         child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Tooltip(
-            message: 'Görseli değiştir',
+            message: context.l10n.productsImageChange,
             child: Semantics(
               button: true,
-              label: 'Görseli değiştir',
+              label: context.l10n.productsImageChange,
               child: InkWell(
                 borderRadius: BorderRadius.circular(19),
                 onTap: busy ? null : () => _changeImage(context),
@@ -491,7 +503,7 @@ class _View extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () => context.goEditProduct(id),
               icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('Düzenle'),
+              label: Text(context.l10n.productsEditButton),
             ),
           ),
         ]));

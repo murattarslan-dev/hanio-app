@@ -26,6 +26,7 @@ import 'widgets/partner_contact_dialog.dart';
 import 'widgets/partner_overdue_card.dart';
 import 'widgets/partner_visuals.dart';
 import 'widgets/payment_request_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Partner detayi — tasarim prototipindeki kart duzeni.
 /// Mobil: tek sutun. Web: geri baglantisi + 4'lu KPI + iki sutun.
@@ -58,14 +59,14 @@ class _View extends StatelessWidget {
     final ok = await confirmAction(
       context,
       title: passive
-          ? 'Partner aktifleştirilsin mi?'
-          : 'Partner pasife alınsın mı?',
+          ? context.l10n.partnersActivateConfirmTitle
+          : context.l10n.partnersPassivateConfirmTitle,
       message: passive
-          ? 'Partner yeniden teklif ve sipariş oluştururken listelenir.'
-          : 'Pasif partner yeni teklif ve sipariş oluştururken listelenmez. '
-              'Geçmiş siparişleri, cari hesabı ve teslimatları korunur; '
-              'menüden "Aktifleştir" ile yeniden açabilirsin.',
-      confirmLabel: passive ? 'Aktifleştir' : 'Pasife al',
+          ? context.l10n.partnersActivateConfirmMessage
+          : context.l10n.partnersPassivateConfirmMessage,
+      confirmLabel: passive
+          ? context.l10n.partnersActivateAction
+          : context.l10n.partnersPassivateAction,
       destructive: !passive,
     );
     if (!ok || !context.mounted) return;
@@ -73,7 +74,9 @@ class _View extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(err ??
-            (passive ? 'Partner aktifleştirildi' : 'Partner pasife alındı'))));
+            (passive
+                ? context.l10n.partnersActivatedSnack
+                : context.l10n.partnersPassivatedSnack))));
   }
 
   /// Kisi ekle/duzenle: kayit diyalog icinde yapilir (hata diyalogda kalir).
@@ -101,10 +104,11 @@ class _View extends StatelessWidget {
     final cubit = context.read<PartnerDetailCubit>();
     final ok = await confirmAction(
       context,
-      title: 'Kişi silinsin mi?',
-      message:
-          '${contact['name'] ?? 'Bu kişi'} bu firmadan kaldırılacak. Bu işlem geri alınamaz.',
-      confirmLabel: 'Sil',
+      title: context.l10n.partnersContactDeleteConfirmTitle,
+      message: context.l10n.partnersContactDeleteConfirmMessage(
+          (contact['name'] ?? context.l10n.partnersContactDeleteThisPerson)
+              .toString()),
+      confirmLabel: context.l10n.partnersContactDeleteAction,
     );
     if (!ok || !context.mounted) return;
     try {
@@ -198,7 +202,7 @@ class _View extends StatelessWidget {
       _LocationCard(partner: s.partner),
       _ContactsCard(
         contacts: s.contacts,
-        addLabel: 'Ekle',
+        addLabel: context.l10n.partnersContactAddShort,
         onAdd: () => _editContact(context),
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
@@ -234,7 +238,9 @@ class _View extends StatelessWidget {
             if (ok == true) cubit.load(silent: true);
           },
           icon: const Icon(Icons.payments_outlined, size: 18),
-          label: Text(supplierOnly ? 'Ödeme yap' : 'Tahsilat al'),
+          label: Text(supplierOnly
+              ? context.l10n.partnersMakePayment
+              : context.l10n.partnersTakeCollection),
         ),
       ),
       const SizedBox(width: 10),
@@ -242,7 +248,7 @@ class _View extends StatelessWidget {
         child: OutlinedButton.icon(
           onPressed: () => context.goCollections(),
           icon: const Icon(Icons.event_note_outlined, size: 18),
-          label: const Text('Tahsilat takibi'),
+          label: Text(context.l10n.partnersCollectionsLink),
         ),
       ),
     ]);
@@ -268,7 +274,7 @@ class _View extends StatelessWidget {
         ),
       _ContactsCard(
         contacts: s.contacts,
-        addLabel: 'Kişi Ekle',
+        addLabel: context.l10n.partnersContactAddWide,
         onAdd: () => _editContact(context),
         onEdit: (c) => _editContact(context, contact: c),
         onDelete: (c) => _deleteContact(context, c),
@@ -322,19 +328,23 @@ class _View extends StatelessWidget {
     return HanioKpiGrid(columns: columns, tiles: [
       HanioKpiTile(
           label: net.kind == NetKind.settled
-              ? 'Net Bakiye'
-              : 'Net Bakiye · ${net.label}',
+              ? context.l10n.partnersKpiNetBalance
+              : context.l10n
+                  .partnersKpiNetBalanceWithDir(net.label(context.l10n)),
           value: net.text,
           valueColor: net.color(p)),
-      HanioKpiTile(label: '12 Ay Ciro', value: tlCompact(i.revenue12m)),
-      HanioKpiTile(label: 'Sipariş Adedi', value: '${i.orderCount}'),
       HanioKpiTile(
-          label: 'Ort. Tahsilat',
+          label: context.l10n.partnersKpiRevenue12m,
+          value: tlCompact(i.revenue12m)),
+      HanioKpiTile(
+          label: context.l10n.partnersKpiOrderCount, value: '${i.orderCount}'),
+      HanioKpiTile(
+          label: context.l10n.partnersKpiAvgCollection,
           value: i.avgCollectionError != null
-              ? 'Yüklenemedi'
+              ? context.l10n.partnersKpiLoadFailed
               : i.avgCollectionDays == null
                   ? '—'
-                  : '${i.avgCollectionDays} gün',
+                  : context.l10n.partnersKpiDays(i.avgCollectionDays!),
           valueColor: i.avgCollectionError != null ? p.danger : null),
     ]);
   }
@@ -361,7 +371,7 @@ class _BackLink extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.arrow_back, size: 17, color: p.ink2),
             const SizedBox(width: 7),
-            Text('Partnerler',
+            Text(context.l10n.partnersListTitle,
                 style: context.type.body
                     .copyWith(fontWeight: FontWeight.w700, color: p.ink2)),
           ]),
@@ -393,11 +403,11 @@ class _HeaderCard extends StatelessWidget {
     final name = (partner['name'] ?? '').toString();
     final sub = _subtitle(partner);
     final chips = <Widget>[
-      ...partnerRoleChips(partner),
+      ...partnerRoleChips(context.l10n, partner),
       if (overdue) const PartnerDebtorChip(),
     ];
 
-    final edit = HanioButton('Düzenle',
+    final edit = HanioButton(context.l10n.partnersEditButton,
         icon: Icons.edit_outlined,
         expand: !wide,
         onPressed: () => context.goEditPartner(id));
@@ -489,7 +499,7 @@ class _MoreMenu extends StatelessWidget {
       color: p.surfaceAlt,
       borderRadius: BorderRadius.circular(11),
       child: PopupMenuButton<String>(
-        tooltip: 'Diğer işlemler',
+        tooltip: context.l10n.partnersMoreActions,
         position: PopupMenuPosition.under,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onSelected: (v) {
@@ -502,7 +512,10 @@ class _MoreMenu extends StatelessWidget {
               Icon(passive ? Icons.check_circle_outline : Icons.block,
                   size: 18, color: passive ? p.primary : p.danger),
               const SizedBox(width: 10),
-              Text(passive ? 'Aktifleştir' : 'Pasife al',
+              Text(
+                  passive
+                      ? context.l10n.partnersActivateAction
+                      : context.l10n.partnersPassivateAction,
                   style: TextStyle(
                       color: passive ? p.primary : p.danger,
                       fontWeight: FontWeight.w700)),
@@ -546,7 +559,7 @@ class _ContactsCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PartnerSectionHeader(
-          label: 'Bağlantılar',
+          label: context.l10n.partnersContactsTitle,
           count: contacts.length,
           trailing: PartnerTintButton(
               label: addLabel,
@@ -563,7 +576,7 @@ class _ContactsCard extends StatelessWidget {
               border: Border.all(color: p.line2, style: BorderStyle.solid),
             ),
             child: Text(
-              'Bu firmada kayıtlı kişi yok. “$addLabel” ile iletişim kurulacak kişileri ekleyin.',
+              context.l10n.partnersContactsEmpty(addLabel),
               textAlign: TextAlign.center,
               style: context.type.bodySm.copyWith(color: p.ink3),
             ),
@@ -603,7 +616,7 @@ class _ContactsCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
-            Text(role.isEmpty ? 'İlgili kişi' : role,
+            Text(role.isEmpty ? context.l10n.partnersContactDefaultRole : role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.caption),
@@ -611,14 +624,14 @@ class _ContactsCard extends StatelessWidget {
               const SizedBox(height: 2),
               _LinkText(
                   text: phone,
-                  tooltip: 'Ara',
+                  tooltip: context.l10n.partnersCallTooltip,
                   onTap: () => _callPhone(context, phone)),
             ],
             if (email.isNotEmpty) ...[
               const SizedBox(height: 1),
               _LinkText(
                   text: email,
-                  tooltip: 'E-posta gönder',
+                  tooltip: context.l10n.partnersEmailTooltip,
                   onTap: () => _openOrWarn(context, openMailto(email))),
             ],
           ]),
@@ -626,12 +639,12 @@ class _ContactsCard extends StatelessWidget {
         const SizedBox(width: 8),
         PartnerIconButton(
             icon: Icons.edit_outlined,
-            tooltip: 'Kişiyi düzenle',
+            tooltip: context.l10n.partnersContactEditTooltip,
             onPressed: () => onEdit(c)),
         const SizedBox(width: 6),
         PartnerIconButton(
             icon: Icons.delete_outline,
-            tooltip: 'Kişiyi sil',
+            tooltip: context.l10n.partnersContactDeleteTooltip,
             danger: true,
             onPressed: () => onDelete(c)),
       ]),
@@ -654,9 +667,9 @@ class _PaymentsCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const HanioSectionLabel('Bize Ödemeler'),
+          HanioSectionLabel(context.l10n.partnersPaymentsTitle),
           const Spacer(),
-          Text('Son ${payments.months.length} ay',
+          Text(context.l10n.partnersPaymentsLastMonths(payments.months.length),
               style: context.type.bodySm.copyWith(color: p.ink3)),
         ]),
         const SizedBox(height: 10),
@@ -677,11 +690,11 @@ class _PaymentsCard extends StatelessWidget {
         const SizedBox(height: 18),
         PartnerBarChart(bars: payments.months),
         const SizedBox(height: 16),
-        const HanioSectionLabel('Son ödemeler'),
+        HanioSectionLabel(context.l10n.partnersPaymentsRecent),
         if (entries.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Tahsilat kaydı yok.',
+            child: Text(context.l10n.partnersPaymentsEmpty,
                 style: context.type.bodySm.copyWith(color: p.ink3)),
           )
         else
@@ -732,21 +745,21 @@ class _TopProductsCard extends StatelessWidget {
     final p = context.palette;
     if (error != null) {
       return HanioSectionCard(
-        label: 'En Çok Aldığı Ürünler',
+        label: context.l10n.partnersTopProductsTitle,
         child: HanioError(message: error, onRetry: onRetry),
       );
     }
     if (products.isEmpty) {
       return HanioSectionCard(
-        label: 'En Çok Aldığı Ürünler',
-        child: Text('Henüz teslim edilmiş ürün yok.',
+        label: context.l10n.partnersTopProductsTitle,
+        child: Text(context.l10n.partnersTopProductsEmpty,
             style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
     final maxQ =
         products.map((e) => e.quantity).reduce((a, b) => a > b ? a : b);
     return HanioSectionCard(
-      label: 'En Çok Aldığı Ürünler',
+      label: context.l10n.partnersTopProductsTitle,
       child: Column(children: [
         for (var i = 0; i < products.length; i++) ...[
           PartnerProductBar(
@@ -775,14 +788,14 @@ class _RecentOrdersCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const HanioSectionLabel('Son Siparişler'),
+          HanioSectionLabel(context.l10n.partnersRecentOrdersTitle),
           const Spacer(),
           InkWell(
             onTap: () => context.goOrders(customerId: customerId),
             borderRadius: BorderRadius.circular(6),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Text('Tümü',
+              child: Text(context.l10n.partnersRecentOrdersAll,
                   style: context.type.bodySm
                       .copyWith(fontWeight: FontWeight.w700, color: p.primary)),
             ),
@@ -791,7 +804,7 @@ class _RecentOrdersCard extends StatelessWidget {
         if (orders.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('Sipariş kaydı yok.',
+            child: Text(context.l10n.partnersRecentOrdersEmpty,
                 style: context.type.bodySm.copyWith(color: p.ink3)),
           )
         else
@@ -871,45 +884,60 @@ class _InfoCard extends StatelessWidget {
     final rows = <(IconData, String, String, VoidCallback?)>[
       (
         Icons.phone_outlined,
-        'Telefon',
+        context.l10n.partnersInfoPhone,
         phone,
         () => _callPhone(context, phone)
       ),
       (
         Icons.chat_bubble_outline,
-        'WhatsApp',
+        context.l10n.partnersInfoWhatsapp,
         wa,
         () => _openOrWarn(context, openWhatsAppChat(wa, ''))
       ),
       (
         Icons.mail_outline,
-        'E-posta',
+        context.l10n.partnersInfoEmail,
         mail,
         () => _openOrWarn(context, openMailto(mail))
       ),
       (
         Icons.language,
-        'Web',
+        context.l10n.partnersInfoWeb,
         web,
         () => _openOrWarn(context,
             openExternalUrl(web.contains('://') ? web : 'https://$web'))
       ),
-      (Icons.map_outlined, 'Şehir / İlçe', cityDistrict, null),
+      (
+        Icons.map_outlined,
+        context.l10n.partnersInfoCityDistrict,
+        cityDistrict,
+        null
+      ),
       (
         Icons.calendar_today_outlined,
-        'Kuruluş',
+        context.l10n.partnersInfoFounded,
         f('birth_date').isEmpty ? '' : dayText(m['birth_date']),
         null
       ),
-      (Icons.receipt_long_outlined, 'Vergi No', f('tax_number'), null),
-      (Icons.business_outlined, 'Vergi Dairesi', f('tax_office'), null),
+      (
+        Icons.receipt_long_outlined,
+        context.l10n.partnersInfoTaxNumber,
+        f('tax_number'),
+        null
+      ),
+      (
+        Icons.business_outlined,
+        context.l10n.partnersInfoTaxOffice,
+        f('tax_office'),
+        null
+      ),
     ].where((r) => r.$3.isNotEmpty).toList();
 
     final p = context.palette;
     return HanioSectionCard(
-      label: 'İletişim & Bilgiler',
+      label: context.l10n.partnersInfoTitle,
       child: rows.isEmpty
-          ? Text('İletişim bilgisi girilmemiş.',
+          ? Text(context.l10n.partnersInfoEmpty,
               style: context.type.bodySm.copyWith(color: p.ink3))
           : Column(children: [
               for (var i = 0; i < rows.length; i++)
@@ -992,7 +1020,7 @@ Future<void> _openOrWarn(BuildContext context, Future<bool> open) async {
   }
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bağlantı bu cihazda açılamadı')));
+        SnackBar(content: Text(context.l10n.partnersLinkOpenFailed)));
   }
 }
 
@@ -1012,15 +1040,15 @@ class _LocationCard extends StatelessWidget {
 
     if (lat == null || lng == null) {
       return HanioSectionCard(
-        label: 'Konum',
-        child: Text(addr.isEmpty ? 'Konum işaretlenmemiş.' : addr,
+        label: context.l10n.partnersLocationTitle,
+        child: Text(addr.isEmpty ? context.l10n.partnersLocationEmpty : addr,
             style: context.type.bodySm
                 .copyWith(color: addr.isEmpty ? p.ink3 : p.ink2)),
       );
     }
 
     return HanioSectionCard(
-      label: 'Konum',
+      label: context.l10n.partnersLocationTitle,
       child: Stack(children: [
         LocationPreview(lat: lat, lng: lng, height: 150),
         if (addr.isNotEmpty)

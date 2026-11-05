@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/features/products/data/product_repository.dart';
 import 'package:hanio_app/features/products/presentation/product_form_page.dart';
+import '../../support/l10n_app.dart';
 
 /// Duzenleme formu: yukleme hatasi ve bos alanin temizlenmesi.
 class _MockProductRepository implements ProductRepository {
@@ -61,8 +62,12 @@ Future<void> _pump(WidgetTester tester, _MockProductRepository repo) async {
       ],
     ),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      localizationsDelegates: testLocalizationsDelegates,
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

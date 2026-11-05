@@ -5,6 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/form_values.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Prototipteki "Kişi Ekle" diyalogu (pplOpen).
 ///
@@ -106,18 +107,19 @@ class _ContactDialogState extends State<_ContactDialog> {
     final p = context.palette;
     final width = MediaQuery.sizeOf(context).width;
     final phone = HanioField(
-      label: 'Telefon',
+      label: context.l10n.partnersInfoPhone,
       child: TextFormField(
         controller: _phone,
         keyboardType: TextInputType.phone,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.telephoneNumber],
         validator: phoneText,
-        decoration: const InputDecoration(hintText: '0532 000 00 00'),
+        decoration:
+            InputDecoration(hintText: context.l10n.partnersContactPhoneHint),
       ),
     );
     final email = HanioField(
-      label: 'E-posta',
+      label: context.l10n.partnersInfoEmail,
       child: TextFormField(
         controller: _email,
         keyboardType: TextInputType.emailAddress,
@@ -125,7 +127,8 @@ class _ContactDialogState extends State<_ContactDialog> {
         autofillHints: const [AutofillHints.email],
         validator: emailText,
         onFieldSubmitted: (_) => _save(),
-        decoration: const InputDecoration(hintText: 'ad@firma.com'),
+        decoration:
+            InputDecoration(hintText: context.l10n.partnersContactEmailHint),
       ),
     );
     return PopScope(
@@ -156,25 +159,25 @@ class _ContactDialogState extends State<_ContactDialog> {
                   padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
                   child: Column(children: [
                     HanioField(
-                      label: 'Ad Soyad',
+                      label: context.l10n.partnersFormContactPersonHint,
                       child: TextFormField(
                         controller: _name,
                         autofocus: true,
                         textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.name],
                         validator: (v) => requiredText(v),
-                        decoration: const InputDecoration(
-                            hintText: 'Örn. Merve Yılmaz'),
+                        decoration: InputDecoration(
+                            hintText: context.l10n.partnersContactNameHint),
                       ),
                     ),
                     const SizedBox(height: 14),
                     HanioField(
-                      label: 'Görevi',
+                      label: context.l10n.partnersContactRoleLabel,
                       child: TextFormField(
                         controller: _role,
                         textInputAction: TextInputAction.next,
-                        decoration:
-                            const InputDecoration(hintText: 'Örn. Satın Alma'),
+                        decoration: InputDecoration(
+                            hintText: context.l10n.partnersContactRoleHint),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -213,7 +216,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                     Row(children: [
                       Expanded(
                         flex: 10,
-                        child: HanioButton('Vazgeç',
+                        child: HanioButton(context.l10n.commonCancelForm,
                             tone: HanioTone.neutral,
                             expand: true,
                             onPressed: _saving ? null : _cancel),
@@ -221,7 +224,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                       const SizedBox(width: 10),
                       Expanded(
                           flex: 14,
-                          child: HanioButton('Kaydet',
+                          child: HanioButton(context.l10n.commonSave,
                               expand: true,
                               loading: _saving,
                               onPressed: _save)),
@@ -255,16 +258,19 @@ class _ContactDialogState extends State<_ContactDialog> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.contact == null ? 'Kişi Ekle' : 'Kişiyi Düzenle',
+            Text(
+                widget.contact == null
+                    ? context.l10n.partnersContactAddWide
+                    : context.l10n.partnersContactEditTitle,
                 style: context.type.title),
-            Text('Firmada iletişim kurulacak kişi',
+            Text(context.l10n.partnersContactDialogSubtitle,
                 style: context.type.label
                     .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           ]),
         ),
         const SizedBox(width: 8),
         IconButton(
-          tooltip: 'Kapat',
+          tooltip: context.l10n.commonClose,
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           onPressed: _saving ? null : _cancel,
           icon: Icon(Icons.close, size: 20, color: p.ink2),

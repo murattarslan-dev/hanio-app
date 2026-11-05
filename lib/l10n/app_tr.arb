@@ -1,5 +1,387 @@
 {
   "@@locale": "tr",
+  "bundlesActivateAction": "Aktifleştir",
+  "bundlesActivateBlockedMessage": "Pakette pasif ürün var: {products}.\n\nPaketi aktifleştirmek için önce bu ürünü paketten çıkarın ya da ürünü yeniden aktifleştirin.",
+  "@bundlesActivateBlockedMessage": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesActivateBlockedTitle": "Paket aktifleştirilemez",
+  "bundlesActivateConfirmMessage": "Paket yeniden teklif oluştururken listelenir.",
+  "bundlesActivateConfirmTitle": "Paket aktifleştirilsin mi?",
+  "bundlesActivatedSnack": "Paket aktifleştirildi",
+  "bundlesCategoryBadge": "Kategori",
+  "@bundlesCategoryBadge": {
+    "description": "Kalemin belirli urun degil kategori hakki oldugunu gosteren rozet"
+  },
+  "bundlesCategoryLineHint": "Ort. {price} / {unit} · ürün teslimatta seçilir",
+  "@bundlesCategoryLineHint": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesCategoryPickerAdd": "{count} kategori ekle",
+  "@bundlesCategoryPickerAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesCategoryPickerEmpty": "Henüz kategorili ürün yok. Ürün kartında \"Kategori\" alanını doldurun.",
+  "bundlesCategoryPickerHint": "Müşteri bu miktarı kategorideki ürünlerden teslimatta seçerek alır (ör. 50 Abutment: 10 tane 3102, 40 tane 3101).",
+  "bundlesCategoryPickerRow": "{count} ürün · ort. {price} / {unit}",
+  "@bundlesCategoryPickerRow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesCategoryPickerSelect": "Kategori seç",
+  "bundlesCategoryPickerTaken": "Pakette zaten var",
+  "bundlesCategoryPickerTitle": "Kategori ekle",
+  "bundlesColBundle": "PAKET",
+  "@bundlesColBundle": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesColContents": "İÇERİK",
+  "@bundlesColContents": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesColListTotal": "LİSTE TOPLAMI",
+  "@bundlesColListTotal": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesColPrice": "PAKET FİYATI",
+  "@bundlesColPrice": {
+    "description": "Tablo sutun basligi"
+  },
+  "bundlesContents": "Paket içeriği",
+  "bundlesCountLabel": "{products} ürün  ·  {pieces} parça",
+  "@bundlesCountLabel": {
+    "placeholders": {
+      "products": {
+        "type": "int"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesDescription": "Açıklama",
+  "bundlesDetailFallbackTitle": "Paket",
+  "@bundlesDetailFallbackTitle": {
+    "description": "Paket adi yokken baslik"
+  },
+  "bundlesDiscount": "Paket indirimi",
+  "bundlesEditBundle": "Paketi düzenle",
+  "bundlesEditButton": "Düzenle",
+  "bundlesEmptyAction": "İlk paketi oluştur",
+  "bundlesEmptySubtitle": "Sık birlikte satılan ürünleri paketle, tekliflere tek dokunuşla ekle.",
+  "bundlesEmptyTitle": "Henüz paket yok",
+  "bundlesErrorFallback": "Hata",
+  "@bundlesErrorFallback": {
+    "description": "Hata metni gelmezse gosterilir"
+  },
+  "bundlesFormActiveHint": "Pasif paketler teklife eklenirken listelenmez",
+  "bundlesFormAddCategory": "Kategori ekle (ör. 50 Abutment, ürün teslimatta seçilir)",
+  "bundlesFormAddProductShort": "Ürün",
+  "@bundlesFormAddProductShort": {
+    "description": "Pakete urun ekleme dugmesi"
+  },
+  "bundlesFormBack": "Geri",
+  "bundlesFormCategoryLine": "Ort. {price} / {unit} · {count} ürün",
+  "@bundlesFormCategoryLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormCode": "Paket kodu",
+  "bundlesFormCodeHint": "İsteğe bağlı, örn. SET-01",
+  "bundlesFormContentsCount": "Paket içeriği · {count}",
+  "@bundlesFormContentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesFormCreatedSnack": "Paket oluşturuldu",
+  "bundlesFormDecrease": "Azalt",
+  "bundlesFormDescriptionHint": "Ekip içi not (teklifte görünmez)",
+  "bundlesFormEmptyLinesHint": "Ara, barkod okut ya da listeden birden fazla ürün seç",
+  "bundlesFormEmptyPriceNote": "Tutar boş: paket liste toplamından satılır.",
+  "bundlesFormFooterPrice": "Paket fiyatı (KDV hariç)",
+  "bundlesFormFxFailed": "Kurlar yüklenemedi ({error}); {currencies} fiyatları çevrilmeden toplandı.",
+  "@bundlesFormFxFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "currencies": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormFxMissing": "{currencies} kuru bulunamadı; bu ürünlerin fiyatı çevrilmeden toplandı.",
+  "@bundlesFormFxMissing": {
+    "placeholders": {
+      "currencies": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormIncrease": "Artır",
+  "bundlesFormInfoSection": "Paket bilgileri",
+  "bundlesFormLineRemoved": "{name} paketten çıkarıldı",
+  "@bundlesFormLineRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormLinesRequired": "Pakete en az bir ürün ya da kategori ekle",
+  "bundlesFormListPrice": "Liste fiyatı",
+  "bundlesFormModeAmount": "Tutar gir",
+  "bundlesFormModePercent": "İndirim %",
+  "bundlesFormName": "Paket adı",
+  "bundlesFormNameHint": "Örn. Başlangıç Seti",
+  "bundlesFormNegativePrice": "Paket fiyatı negatif olamaz",
+  "bundlesFormPassiveProducts": "Pakette pasif ürün var ({products}); çıkarılana kadar paket pasif kalır",
+  "@bundlesFormPassiveProducts": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormPriceHint": "0,00 {currency}",
+  "@bundlesFormPriceHint": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFormQty": "Miktar",
+  "bundlesFormQtyOk": "Tamam",
+  "@bundlesFormQtyOk": {
+    "description": "Miktar diyalogunu onaylar"
+  },
+  "bundlesFormQtyPositive": "Miktar sıfırdan büyük olmalı",
+  "bundlesFormRemoveLine": "Paketten çıkar",
+  "bundlesFormUpdatedSnack": "Paket güncellendi",
+  "bundlesFormVatIncluded": "KDV dahil ({rate})",
+  "@bundlesFormVatIncluded": {
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "example": "%20"
+      }
+    }
+  },
+  "bundlesFormVatRateAvg": "ort. %{rate}",
+  "@bundlesFormVatRateAvg": {
+    "description": "Bilesenlerin KDV oranlari farkliysa ortalama oran",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesFxFailedDetail": "Kurlar yüklenemedi ({error}); liste toplamı çevrilmeden hesaplandı.",
+  "@bundlesFxFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesListCount": "· {count} paket",
+  "@bundlesListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesListTitle": "Paketler",
+  "bundlesListTotal": "Liste toplamı",
+  "bundlesNewButton": "Yeni paket",
+  "bundlesNoComponents": "Bileşen yok",
+  "bundlesNoResultsSubtitle": "Aramaya uyan paket bulunamadı.",
+  "bundlesOverListBadge": "%{pct} üzeri",
+  "@bundlesOverListBadge": {
+    "description": "Paket fiyati liste toplaminin ustunde",
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesOverListDiff": "Liste üzeri fark",
+  "bundlesPagerNoun": "paket",
+  "@bundlesPagerNoun": {
+    "description": "Sayfalayici sayisinin arkasindaki isim"
+  },
+  "bundlesPassivateAction": "Pasife al",
+  "bundlesPassivateConfirmMessage": "Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği teklifler etkilenmez; \"Aktifleştir\" ile yeniden açabilirsin.",
+  "bundlesPassivateConfirmTitle": "Paket pasife alınsın mı?",
+  "bundlesPassivatedSnack": "Paket pasife alındı",
+  "bundlesPassiveProductsWarning": "Pakette pasif ürün var: {products}. Paket bu ürün çıkarılana kadar pasif kalır.",
+  "@bundlesPassiveProductsWarning": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerAddButton": "Ekle",
+  "bundlesPickerAddCount": "{count} ürünü ekle",
+  "@bundlesPickerAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerAdded": "Eklendi",
+  "@bundlesPickerAdded": {
+    "description": "Urun zaten listede rozeti"
+  },
+  "bundlesPickerAlreadyListed": "{name} zaten listede",
+  "@bundlesPickerAlreadyListed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerBarcodeNoMatch": "Barkod eşleşmedi: {code}",
+  "@bundlesPickerBarcodeNoMatch": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerBundleSearchHint": "Paket adı veya kodu",
+  "bundlesPickerBundleTitle": "Paket ekle",
+  "bundlesPickerClearSelection": "Seçimi temizle",
+  "bundlesPickerCustomerBought": "{count} kez aldı",
+  "@bundlesPickerCustomerBought": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerDiscardCancel": "Seçime dön",
+  "bundlesPickerDiscardConfirm": "Eklemeden kapat",
+  "bundlesPickerDiscardMessage": "{count} ürün seçtin. Eklemeden kapatırsan seçim kaybolur.",
+  "@bundlesPickerDiscardMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerDiscardTitle": "Seçim kaydedilmedi",
+  "bundlesPickerFooterHint": "Eklemek istediğin ürünlere dokun",
+  "bundlesPickerFooterSelected": "{count} ürün seçildi",
+  "@bundlesPickerFooterSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerLoadMoreFailed": "Devamı yüklenemedi: {error}",
+  "@bundlesPickerLoadMoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerNoActiveBundles": "Aktif paket yok. Paketler ekranından oluşturabilirsin.",
+  "bundlesPickerNoProducts": "Henüz ürün yok",
+  "bundlesPickerNoResults": "Sonuç bulunamadı",
+  "bundlesPickerScanTooltip": "Barkod okut",
+  "bundlesPickerSearchHint": "Ürün adı, stok kodu veya barkod",
+  "bundlesPickerSelected": "{name} seçildi",
+  "@bundlesPickerSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bundlesPickerShowMore": "Daha fazla göster ({remaining})",
+  "@bundlesPickerShowMore": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "bundlesPickerTitle": "Ürün ekle",
+  "@bundlesPickerTitle": {
+    "description": "Urun secici varsayilan basligi"
+  },
+  "bundlesPickerTopPurchased": "En çok alınanlar",
+  "bundlesPickerTopPurchasedFromSupplier": "Bu tedarikçiden en çok alınanlar",
+  "bundlesPickerTopSold": "En çok satılanlar",
+  "bundlesPickerTopSoldToCustomer": "Bu müşteriye en çok satılanlar",
+  "bundlesPrice": "Paket fiyatı",
+  "bundlesPriceTitle": "Fiyat",
+  "bundlesSavingBadge": "%{pct} avantaj",
+  "@bundlesSavingBadge": {
+    "placeholders": {
+      "pct": {
+        "type": "String",
+        "example": "12,5"
+      }
+    }
+  },
+  "bundlesSearchHint": "Paket ara",
+  "bundlesStatusActive": "Aktif",
+  "@bundlesStatusActive": {
+    "description": "Aktif paket etiketi"
+  },
+  "bundlesStatusPassive": "Pasif",
+  "@bundlesStatusPassive": {
+    "description": "Pasife alinmis paket/urun etiketi"
+  },
+  "bundlesUnitFallback": "adet",
+  "@bundlesUnitFallback": {
+    "description": "Birim bilinmiyorsa"
+  },
+  "bundlesVatExcluded": "KDV hariç",
   "commonCancelForm": "Vazgeç",
   "@commonCancelForm": {
     "description": "Formdan kaydetmeden cikmak (docs/terimler.md)"
@@ -34,5 +416,644 @@
     "description": "Hata sonrasi yeniden deneme dugmesi"
   },
   "commonSave": "Kaydet",
-  "commonUndo": "Geri al"
+  "commonUndo": "Geri al",
+  "partnersActivateAction": "Aktifleştir",
+  "partnersActivateConfirmMessage": "Partner yeniden teklif ve sipariş oluştururken listelenir.",
+  "partnersActivateConfirmTitle": "Partner aktifleştirilsin mi?",
+  "partnersActivatedSnack": "Partner aktifleştirildi",
+  "partnersCallTooltip": "Ara",
+  "@partnersCallTooltip": {
+    "description": "Telefonu arama ipucu"
+  },
+  "partnersCollectionsLink": "Tahsilat takibi",
+  "partnersContactAddShort": "Ekle",
+  "@partnersContactAddShort": {
+    "description": "Mobilde kisi ekleme dugmesi"
+  },
+  "partnersContactAddWide": "Kişi Ekle",
+  "@partnersContactAddWide": {
+    "description": "Webde kisi ekleme dugmesi"
+  },
+  "partnersContactDefaultRole": "İlgili kişi",
+  "partnersContactDeleteAction": "Sil",
+  "partnersContactDeleteConfirmMessage": "{name} bu firmadan kaldırılacak. Bu işlem geri alınamaz.",
+  "@partnersContactDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersContactDeleteConfirmTitle": "Kişi silinsin mi?",
+  "partnersContactDeleteThisPerson": "Bu kişi",
+  "@partnersContactDeleteThisPerson": {
+    "description": "Kisinin adi yoksa silme onayinda kullanilir"
+  },
+  "partnersContactDeleteTooltip": "Kişiyi sil",
+  "partnersContactDialogSubtitle": "Firmada iletişim kurulacak kişi",
+  "partnersContactEditTitle": "Kişiyi Düzenle",
+  "partnersContactEditTooltip": "Kişiyi düzenle",
+  "partnersContactEmailHint": "ad@firma.com",
+  "@partnersContactEmailHint": {
+    "description": "Kisi e-postasi ornek degeri"
+  },
+  "partnersContactNameHint": "Örn. Merve Yılmaz",
+  "partnersContactPhoneHint": "0532 000 00 00",
+  "@partnersContactPhoneHint": {
+    "description": "Kisi telefonu ornek degeri"
+  },
+  "partnersContactRoleHint": "Örn. Satın Alma",
+  "partnersContactRoleLabel": "Görevi",
+  "@partnersContactRoleLabel": {
+    "description": "Kisinin firmadaki gorevi"
+  },
+  "partnersContactsEmpty": "Bu firmada kayıtlı kişi yok. “{addLabel}” ile iletişim kurulacak kişileri ekleyin.",
+  "@partnersContactsEmpty": {
+    "placeholders": {
+      "addLabel": {
+        "type": "String",
+        "example": "Kişi Ekle"
+      }
+    }
+  },
+  "partnersContactsTitle": "Bağlantılar",
+  "@partnersContactsTitle": {
+    "description": "Partnerin iletisim kisileri karti"
+  },
+  "partnersDebtorChip": "Borçlu",
+  "@partnersDebtorChip": {
+    "description": "Vadesi gecmis odemesi olan partner rozeti"
+  },
+  "partnersDebtorChipAmount": "Borçlu · {amount}",
+  "@partnersDebtorChipAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12 B TRY"
+      }
+    }
+  },
+  "partnersEditButton": "Düzenle",
+  "partnersEmailTooltip": "E-posta gönder",
+  "partnersEmptySubtitle": "İlk partneri ekleyerek başla.",
+  "partnersEmptyTitle": "Kayıt yok",
+  "partnersFilterAll": "Tümü",
+  "@partnersFilterAll": {
+    "description": "Partner listesi filtre cipi: hepsi"
+  },
+  "partnersFilterCustomer": "Müşteri",
+  "@partnersFilterCustomer": {
+    "description": "Partner listesi filtre cipi"
+  },
+  "partnersFilterDebtor": "Borçlu",
+  "@partnersFilterDebtor": {
+    "description": "Vadesi gecmis odemesi olan partnerler filtresi"
+  },
+  "partnersFilterSupplier": "Tedarikçi",
+  "@partnersFilterSupplier": {
+    "description": "Partner listesi filtre cipi"
+  },
+  "partnersFormAddContact": "İletişim ekle",
+  "partnersFormAddress": "Açık adres",
+  "partnersFormAddressHint": "Mahalle, cadde, sokak, kapı no",
+  "partnersFormChangePin": "Değiştir",
+  "partnersFormChangePinHint": "Pini değiştirmek için haritadan yeniden seç.",
+  "partnersFormCity": "Şehir",
+  "partnersFormCityHint": "İzmir",
+  "partnersFormContactPersonHint": "Ad Soyad",
+  "partnersFormContactPersonLabel": "Yetkili",
+  "partnersFormContactSection": "İletişim",
+  "partnersFormCreatedSnack": "Partner eklendi",
+  "partnersFormCreditLimit": "Kredi limiti",
+  "partnersFormDistrict": "İlçe",
+  "partnersFormDistrictHint": "Bornova",
+  "partnersFormEditTitle": "Partneri Düzenle",
+  "partnersFormEmailHint": "ornek@firma.com",
+  "@partnersFormEmailHint": {
+    "description": "E-posta alani ornek degeri"
+  },
+  "partnersFormLogo": "Logo",
+  "partnersFormLogoAdd": "Logo ekle",
+  "partnersFormLogoChange": "Logoyu değiştir",
+  "partnersFormMoreFields": "Daha fazla alan ekle",
+  "partnersFormNameHint": "Örn. Yılmaz Gıda San. Tic. Ltd. Şti.",
+  "partnersFormNameLabel": "Firma adı / ünvan",
+  "partnersFormNameRequired": "Firma adı zorunlu",
+  "partnersFormNoteHint": "Bu partnerle ilgili notlar",
+  "partnersFormPaymentTerm": "Vade (gün)",
+  "partnersFormPhoneHint": "0232 000 00 00",
+  "@partnersFormPhoneHint": {
+    "description": "Telefon alani ornek degeri"
+  },
+  "partnersFormPickDate": "Tarih seç",
+  "partnersFormPickOnMap": "Haritadan seç",
+  "partnersFormRemoveAction": "Kaldır",
+  "@partnersFormRemoveAction": {
+    "description": "Formdan opsiyonel blogu/satiri kaldirma onayi"
+  },
+  "partnersFormRemoveBlockTooltip": "{label} bloğunu kaldır",
+  "@partnersFormRemoveBlockTooltip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersFormRemoveConfirmEdit": "Bu alandaki bilgiler kaydettiğinde partnerden silinir.",
+  "partnersFormRemoveConfirmNew": "Bu alana girdiğin bilgiler kaydedilmez.",
+  "partnersFormRemoveConfirmTitle": "\"{title}\" kaldırılsın mı?",
+  "@partnersFormRemoveConfirmTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Adres"
+      }
+    }
+  },
+  "partnersFormRemoveRowTooltip": "{label} satırını kaldır",
+  "@partnersFormRemoveRowTooltip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersFormRoleCustomerHint": "Bizden alım yapıyor",
+  "partnersFormRoleRequired": "En az bir rol seç: Müşteri ya da Tedarikçi",
+  "partnersFormRoleSupplierHint": "Bize tedarik sağlıyor",
+  "partnersFormSectionAddress": "Adres",
+  "partnersFormSectionDate": "Kuruluş tarihi",
+  "partnersFormSectionDateTitle": "Kuruluş / doğum tarihi",
+  "partnersFormSectionFinance": "Finans",
+  "partnersFormSectionNote": "Not",
+  "partnersFormSectionTax": "Vergi bilgileri",
+  "partnersFormTaxNumber": "Vergi / TC kimlik no",
+  "partnersFormTaxNumberHint": "1234567890",
+  "partnersFormTaxOffice": "Vergi dairesi",
+  "partnersFormTaxOfficeHint": "Bornova V.D.",
+  "partnersFormType": "Tip",
+  "partnersFormTypeCorporate": "Kurumsal",
+  "partnersFormTypeIndividual": "Bireysel",
+  "partnersFormUpdatedSnack": "Güncellendi",
+  "partnersFormWebsite": "Web sitesi",
+  "partnersFormWebsiteHint": "www.firma.com",
+  "@partnersFormWebsiteHint": {
+    "description": "Web sitesi ornek degeri"
+  },
+  "partnersFormWhatsappHint": "05__ ___ __ __",
+  "@partnersFormWhatsappHint": {
+    "description": "WhatsApp numarasi ornek bicimi"
+  },
+  "partnersInfoCityDistrict": "Şehir / İlçe",
+  "partnersInfoEmail": "E-posta",
+  "partnersInfoEmpty": "İletişim bilgisi girilmemiş.",
+  "partnersInfoFounded": "Kuruluş",
+  "@partnersInfoFounded": {
+    "description": "Firmanin kurulus tarihi"
+  },
+  "partnersInfoPhone": "Telefon",
+  "partnersInfoTaxNumber": "Vergi No",
+  "partnersInfoTaxOffice": "Vergi Dairesi",
+  "partnersInfoTitle": "İletişim & Bilgiler",
+  "partnersInfoWeb": "Web",
+  "partnersInfoWhatsapp": "WhatsApp",
+  "partnersKpiAvgCollection": "Ort. Tahsilat",
+  "@partnersKpiAvgCollection": {
+    "description": "Ortalama tahsilat suresi KPI basligi"
+  },
+  "partnersKpiDays": "{days} gün",
+  "@partnersKpiDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersKpiLoadFailed": "Yüklenemedi",
+  "partnersKpiNetBalance": "Net Bakiye",
+  "partnersKpiNetBalanceWithDir": "Net Bakiye · {direction}",
+  "@partnersKpiNetBalanceWithDir": {
+    "placeholders": {
+      "direction": {
+        "type": "String",
+        "example": "Alacak"
+      }
+    }
+  },
+  "partnersKpiOrderCount": "Sipariş Adedi",
+  "partnersKpiRevenue12m": "12 Ay Ciro",
+  "partnersLinkOpenFailed": "Bağlantı bu cihazda açılamadı",
+  "partnersListCount": "{count} kayıt",
+  "@partnersListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersListTitle": "Partnerler",
+  "partnersLocationEmpty": "Konum işaretlenmemiş.",
+  "partnersLocationTitle": "Konum",
+  "partnersMakePayment": "Ödeme yap",
+  "partnersMoreActions": "Diğer işlemler",
+  "partnersNetPayable": "Borç",
+  "@partnersNetPayable": {
+    "description": "Cari bakiye yonu: biz partnere borcluyuz"
+  },
+  "partnersNetReceivable": "Alacak",
+  "@partnersNetReceivable": {
+    "description": "Cari bakiye yonu: partner bize borclu"
+  },
+  "partnersNetSettled": "Kapalı",
+  "@partnersNetSettled": {
+    "description": "Cari bakiye sifir"
+  },
+  "partnersNewButton": "Yeni partner",
+  "partnersNewButtonWide": "Yeni Partner",
+  "@partnersNewButtonWide": {
+    "description": "Web liste basligindaki dugme"
+  },
+  "partnersNewShort": "Yeni",
+  "@partnersNewShort": {
+    "description": "Mobil listede yeni partner dugmesi"
+  },
+  "partnersOverdueDue": "Vade {date}",
+  "@partnersOverdueDue": {
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "28.10.2026"
+      }
+    }
+  },
+  "partnersOverdueInstallment": "{seq}. taksit",
+  "@partnersOverdueInstallment": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersOverdueRequest": "Ödeme iste",
+  "@partnersOverdueRequest": {
+    "description": "Musteriye odeme hatirlatmasi gonderme dugmesi"
+  },
+  "partnersOverdueTitle": "Vadesi Geçen Ödemeler",
+  "partnersPagerNoun": "partner",
+  "@partnersPagerNoun": {
+    "description": "Sayfalayici sayisinin arkasindaki isim (1-20 / 54 partner)"
+  },
+  "partnersPassivateAction": "Pasife al",
+  "partnersPassivateConfirmMessage": "Pasif partner yeni teklif ve sipariş oluştururken listelenmez. Geçmiş siparişleri, cari hesabı ve teslimatları korunur; menüden \"Aktifleştir\" ile yeniden açabilirsin.",
+  "partnersPassivateConfirmTitle": "Partner pasife alınsın mı?",
+  "partnersPassivatedSnack": "Partner pasife alındı",
+  "partnersPaymentsEmpty": "Tahsilat kaydı yok.",
+  "partnersPaymentsLastMonths": "Son {months} ay",
+  "@partnersPaymentsLastMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersPaymentsRecent": "Son ödemeler",
+  "partnersPaymentsTitle": "Bize Ödemeler",
+  "partnersProductQty": "{quantity} adet",
+  "@partnersProductQty": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersRecentOrdersAll": "Tümü",
+  "@partnersRecentOrdersAll": {
+    "description": "Musterinin tum siparislerini acan baglanti"
+  },
+  "partnersRecentOrdersEmpty": "Sipariş kaydı yok.",
+  "partnersRecentOrdersTitle": "Son Siparişler",
+  "partnersRequestChannel": "KANAL",
+  "@partnersRequestChannel": {
+    "description": "Bolum etiketi (buyuk harf)"
+  },
+  "partnersRequestEmailLabel": "E-posta adresi",
+  "partnersRequestInvalidEmail": "Geçerli bir e-posta adresi gir",
+  "partnersRequestInvalidPhone": "Geçerli bir telefon numarası gir",
+  "partnersRequestMailHelper": "E-posta uygulamanızda alıcı ve mesaj dolu açılır.",
+  "partnersRequestMessage": "Mesaj",
+  "partnersRequestNoEmail": "E-posta adresi kayıtlı değil",
+  "partnersRequestNoMailApp": "Cihazda e-posta uygulaması bulunamadı",
+  "partnersRequestNoPhone": "Telefon kayıtlı değil",
+  "partnersRequestOpenFailed": "Mesaj uygulaması açılamadı",
+  "partnersRequestOpenMail": "E-posta uygulamasında aç",
+  "partnersRequestOpenWhatsapp": "WhatsApp'ta aç",
+  "partnersRequestPhoneLabel": "Telefon (ör. 0532 123 45 67)",
+  "partnersRequestRecipient": "KİME",
+  "@partnersRequestRecipient": {
+    "description": "Bolum etiketi (buyuk harf)"
+  },
+  "partnersRequestResetTemplate": "Şablona dön",
+  "partnersRequestSomeoneElse": "Başka biri",
+  "@partnersRequestSomeoneElse": {
+    "description": "Elle alici girme secenegi"
+  },
+  "partnersRequestSubject": "Konu",
+  "partnersRequestSummary": "{order} · {count} gecikmiş taksit · {amount}",
+  "@partnersRequestSummary": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersRequestTagCompany": "Firma",
+  "@partnersRequestTagCompany": {
+    "description": "Firmanin kendi iletisim bilgisi alici etiketi"
+  },
+  "partnersRequestTagSale": "Satıştaki yetkili",
+  "@partnersRequestTagSale": {
+    "description": "Siparisteki yetkili kisinin alici etiketi"
+  },
+  "partnersRequestTypeEmail": "E-posta adresi yaz",
+  "partnersRequestTypeNumber": "Numara yaz",
+  "partnersRequestWhatsappFailed": "WhatsApp açılamadı",
+  "partnersRequestWhatsappHelper": "WhatsApp bu kişinin sohbetinde mesaj dolu açılır.",
+  "partnersRoleCustomer": "Müşteri",
+  "@partnersRoleCustomer": {
+    "description": "Partner rol cipi"
+  },
+  "partnersRoleSupplier": "Tedarikçi",
+  "@partnersRoleSupplier": {
+    "description": "Partner rol cipi"
+  },
+  "partnersSearchHint": "Ara…",
+  "partnersStatusPassive": "Pasif",
+  "@partnersStatusPassive": {
+    "description": "Pasife alinmis partner cipi"
+  },
+  "partnersTakeCollection": "Tahsilat al",
+  "partnersTopProductsEmpty": "Henüz teslim edilmiş ürün yok.",
+  "partnersTopProductsTitle": "En Çok Aldığı Ürünler",
+  "productsActivateAction": "Aktifleştir",
+  "productsActivateConfirmMessage": "Ürün yeniden teklif ve sipariş oluştururken listelenir.",
+  "productsActivateConfirmTitle": "Ürün aktifleştirilsin mi?",
+  "productsActivatedSnack": "Ürün aktifleştirildi",
+  "productsAddButton": "Ekle",
+  "productsBundlesLink": "Paketler",
+  "productsCardCost": "Alış {amount}",
+  "@productsCardCost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productsColBrand": "MARKA",
+  "@productsColBrand": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsColCategory": "KATEGORİ",
+  "@productsColCategory": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsColCost": "ALIŞ",
+  "@productsColCost": {
+    "description": "Tablo sutun basligi: alis fiyati"
+  },
+  "productsColProduct": "ÜRÜN",
+  "@productsColProduct": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsColSale": "SATIŞ",
+  "@productsColSale": {
+    "description": "Tablo sutun basligi: satis fiyati"
+  },
+  "productsDescriptionTitle": "Açıklama",
+  "productsDetailFallbackTitle": "Ürün",
+  "@productsDetailFallbackTitle": {
+    "description": "Urun adi yokken baslik"
+  },
+  "productsDiscountBanner": "%{rate} indirim",
+  "@productsDiscountBanner": {
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "example": "10"
+      }
+    }
+  },
+  "productsDiscountedPrice": "İndirimli satış fiyatı",
+  "productsEditButton": "Düzenle",
+  "productsEmptySubtitle": "İlk ürünü ekle.",
+  "productsEmptyTitle": "Henüz ürün yok",
+  "productsErrorFallback": "Hata",
+  "@productsErrorFallback": {
+    "description": "Hata metni gelmezse gosterilir"
+  },
+  "productsFacetsLoadFailed": "Kategori ve marka listesi yüklenemedi: {error}",
+  "@productsFacetsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFeatured": "Öne çıkan",
+  "productsFieldBrand": "Marka",
+  "productsFieldCategory": "Kategori",
+  "productsFilterAll": "Tümü",
+  "@productsFilterAll": {
+    "description": "Filtre secicide 'hepsi' secenegi"
+  },
+  "productsFilterApply": "Uygula",
+  "productsFilterButton": "Filtrele",
+  "productsFilterClear": "Temizle",
+  "@productsFilterClear": {
+    "description": "Aktif filtre ciplerini temizler"
+  },
+  "productsFilterMaxPrice": "En çok satış fiyatı",
+  "productsFilterMinPrice": "En az satış fiyatı",
+  "productsFilterPriceMax": "Satış fiyatı ≤ {value}",
+  "@productsFilterPriceMax": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFilterPriceMin": "Satış fiyatı ≥ {value}",
+  "@productsFilterPriceMin": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFilterPriceNote": "Fiyat, her ürünün kendi para biriminde (TRY, USD, EUR) karşılaştırılır.",
+  "productsFormAmountHint": "0,00",
+  "@productsFormAmountHint": {
+    "description": "Tutar alani ornek degeri"
+  },
+  "productsFormBack": "Geri",
+  "productsFormBarcode": "Barkod numarası",
+  "productsFormBarcodeHint": "Örn. 8690000000000",
+  "productsFormCategoryHint": "Örn. Abutment (paket haklarında kullanılır)",
+  "productsFormCode": "Kod",
+  "productsFormCreatedSnack": "Ürün eklendi",
+  "productsFormDescriptionHint": "Ürün hakkında kısa açıklama…",
+  "productsFormDiscount": "İskonto (%)",
+  "productsFormDiscountHint": "0",
+  "@productsFormDiscountHint": {
+    "description": "Iskonto ornek degeri"
+  },
+  "productsFormEditTitle": "Ürünü düzenle",
+  "productsFormExpiryRequired": "Girişte SKT zorunlu",
+  "productsFormExpiryRequiredHint": "Depoya giren her parti için son kullanma tarihi",
+  "productsFormImage": "Görsel",
+  "productsFormImageAdd": "Görsel ekle",
+  "productsFormName": "Ürün adı",
+  "productsFormNameHint": "Örn. Ayçiçek Yağı 5L",
+  "productsFormPrefillLot": " Kodda parti no okunduğu için lot takibi seçildi.",
+  "@productsFormPrefillLot": {
+    "description": "Basta bosluk var; productsFormPrefillNote icine eklenir"
+  },
+  "productsFormPrefillNote": "Barkod okutulan koddan dolduruldu.{tracking} Ürün adını ve fiyatı girip kaydedin.",
+  "@productsFormPrefillNote": {
+    "placeholders": {
+      "tracking": {
+        "type": "String"
+      }
+    }
+  },
+  "productsFormPrefillSerial": " Kodda seri no okunduğu için seri takibi seçildi.",
+  "@productsFormPrefillSerial": {
+    "description": "Basta bosluk var; productsFormPrefillNote icine eklenir"
+  },
+  "productsFormScanTooltip": "Kamerayla okut",
+  "productsFormShelfLifeHint": "Raf ömrü (gün, isteğe bağlı)",
+  "productsFormSku": "Stok kodu",
+  "productsFormSkuHintEdit": "AYC-5L",
+  "@productsFormSkuHintEdit": {
+    "description": "Stok kodu ornek degeri"
+  },
+  "productsFormSkuHintNew": "Boşsa otomatik (STK-00001)",
+  "productsFormTracking": "Seri / lot takibi (ÜTS)",
+  "productsFormTrackingLot": "Lot / parti no + miktar",
+  "productsFormTrackingNone": "Takip yok",
+  "productsFormTrackingSerial": "Seri no — her adet tekil (ör. implant)",
+  "productsFormUnitHint": "adet",
+  "@productsFormUnitHint": {
+    "description": "Birim alani ornek degeri"
+  },
+  "productsFormUpdatedSnack": "Güncellendi",
+  "productsFormVatRate": "KDV oranı (%)",
+  "productsFormVatRateHint": "20",
+  "@productsFormVatRateHint": {
+    "description": "KDV orani ornek degeri"
+  },
+  "productsImageChange": "Görseli değiştir",
+  "productsInfoBarcode": "Barkod",
+  "productsInfoSku": "SKU",
+  "@productsInfoSku": {
+    "description": "Stok kodu etiketi"
+  },
+  "productsInfoTitle": "Ürün Bilgileri",
+  "productsInfoTracking": "Seri / lot takibi",
+  "productsInfoTrackingLot": "Lot no (ÜTS)",
+  "productsInfoTrackingSerial": "Seri no (ÜTS)",
+  "productsInfoUnit": "Birim",
+  "productsKpiCostPrice": "Alış Fiyatı",
+  "productsKpiMargin": "Kâr Marjı",
+  "productsKpiMarginCurrencyNote": "Alış ve satış para birimi farklı",
+  "productsKpiSalePrice": "Satış Fiyatı",
+  "productsKpiVatRate": "KDV Oranı",
+  "productsListCount": "· {count} ürün",
+  "@productsListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsListTitle": "Ürünler",
+  "productsLowStockChip": "Kritik stok",
+  "productsLowStockTooltip": "Kritik stoktaki ürünler",
+  "productsNewButton": "Yeni ürün",
+  "productsPagerNoun": "ürün",
+  "@productsPagerNoun": {
+    "description": "Sayfalayici sayisinin arkasindaki isim"
+  },
+  "productsPassivateAction": "Pasife al",
+  "productsPassivateConfirmMessage": "Pasif ürün yeni teklif, sipariş ve paket oluştururken listelenmez. Bu ürünü içeren paketler de pasife alınır (ürün paketten çıkarılana kadar aktifleştirilemez). Geçmiş siparişler, stok ve seri kayıtları korunur; \"Aktifleştir\" ile yeniden açabilirsin.",
+  "productsPassivateConfirmTitle": "Ürün pasife alınsın mı?",
+  "productsPassivatedSnack": "Ürün pasife alındı",
+  "productsPriceCost": "Alış fiyatı",
+  "productsPriceDiscount": "İskonto",
+  "productsPriceSale": "Satış fiyatı",
+  "productsPriceVat": "KDV oranı",
+  "productsPricingTitle": "Fiyatlandırma",
+  "productsRemoveFilter": "{label} filtresini kaldır",
+  "@productsRemoveFilter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "productsSearchHint": "Ara",
+  "productsStatusActive": "Aktif",
+  "@productsStatusActive": {
+    "description": "Aktif urun etiketi"
+  },
+  "productsStatusPassive": "Pasif",
+  "@productsStatusPassive": {
+    "description": "Pasife alinmis urun etiketi"
+  },
+  "productsStocksBelowMin": "Min. seviyenin altında",
+  "productsStocksColAvailable": "KULLANILABİLİR",
+  "@productsStocksColAvailable": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksColQty": "MİKTAR",
+  "@productsStocksColQty": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksColQtyUnit": "MİKTAR ({unit})",
+  "@productsStocksColQtyUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String",
+        "example": "ADET"
+      }
+    }
+  },
+  "productsStocksColReserved": "REZERVE",
+  "@productsStocksColReserved": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksColWarehouse": "DEPO",
+  "@productsStocksColWarehouse": {
+    "description": "Tablo sutun basligi"
+  },
+  "productsStocksEmpty": "Bu ürün henüz hiçbir depoda yok.",
+  "productsStocksLoadFailed": "Depo stokları yüklenemedi. {error}",
+  "@productsStocksLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "productsStocksTitle": "Depo Stokları",
+  "productsStocksTotal": "Toplam",
+  "productsStocksWarehouseFallback": "Depo",
+  "@productsStocksWarehouseFallback": {
+    "description": "Depo adi gelmezse"
+  }
 }

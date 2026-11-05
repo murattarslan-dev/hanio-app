@@ -7,6 +7,7 @@ import '../../../orders/orders_module.dart';
 import '../../data/partner_overdue.dart';
 import '../../logic/payment_reminder.dart';
 import 'partner_visuals.dart';
+import '../../../../l10n/l10n.dart';
 
 /// "Vadesi Geçen Ödemeler" karti — GET /customers/:id/overdue.
 /// Her satir bir gecikmis taksit: siparis kodu (dokununca siparis detayi),
@@ -29,7 +30,7 @@ class PartnerOverdueCard extends StatelessWidget {
     return HanioCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PartnerSectionHeader(
-          label: 'Vadesi Geçen Ödemeler',
+          label: context.l10n.partnersOverdueTitle,
           count: items.length,
           trailing: Text(tl(overdue.totalTry),
               style: context.type.title.copyWith(color: p.danger)),
@@ -43,8 +44,10 @@ class PartnerOverdueCard extends StatelessWidget {
 
   Widget _row(BuildContext context, PartnerOverdueInstallment t, bool divider) {
     final p = context.palette;
-    final due = t.dueDate == null ? '' : 'Vade ${formatDay(t.dueDate!)}';
-    final seq = '${t.seq}. taksit';
+    final due = t.dueDate == null
+        ? ''
+        : context.l10n.partnersOverdueDue(formatDay(t.dueDate!));
+    final seq = context.l10n.partnersOverdueInstallment(t.seq);
     return Container(
       decoration: divider
           ? BoxDecoration(border: Border(bottom: BorderSide(color: p.line)))
@@ -100,7 +103,7 @@ class PartnerOverdueCard extends StatelessWidget {
             HanioChip(overdueLabel(t.daysOverdue),
                 tone: HanioTone.danger, icon: Icons.schedule),
             PartnerTintButton(
-                label: 'Ödeme iste',
+                label: context.l10n.partnersOverdueRequest,
                 icon: Icons.notifications_active_outlined,
                 onPressed: () => onRequest(t)),
           ],

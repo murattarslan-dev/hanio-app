@@ -9,6 +9,7 @@ import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/bundle_pricing.dart';
 import '../../data/bundle_repository.dart';
 import 'bundle_ui.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Teklife eklenecek paketi secer (yalniz aktif paketler). Donus: secilen
 /// paket (items[].product dahil API yaniti) ya da null.
@@ -93,7 +94,8 @@ class _BundlePickerState extends State<_BundlePicker> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Text('Paket ekle', style: context.type.subtitle),
+          child: Text(context.l10n.bundlesPickerBundleTitle,
+              style: context.type.subtitle),
         ),
       ),
       Padding(
@@ -105,10 +107,10 @@ class _BundlePickerState extends State<_BundlePicker> {
             _debounce = Timer(
                 const Duration(milliseconds: 300), () => _search(v.trim()));
           },
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
               isDense: true,
-              hintText: 'Paket adı veya kodu',
-              prefixIcon: Icon(Icons.search)),
+              hintText: context.l10n.bundlesPickerBundleSearchHint,
+              prefixIcon: const Icon(Icons.search)),
         ),
       ),
       if (_loading)
@@ -130,8 +132,8 @@ class _BundlePickerState extends State<_BundlePicker> {
           padding: const EdgeInsets.all(24),
           child: Text(
             _q.text.isEmpty
-                ? 'Aktif paket yok. Paketler ekranından oluşturabilirsin.'
-                : 'Sonuç bulunamadı',
+                ? context.l10n.bundlesPickerNoActiveBundles
+                : context.l10n.bundlesPickerNoResults,
             textAlign: TextAlign.center,
             style: TextStyle(color: p.ink3),
           ),

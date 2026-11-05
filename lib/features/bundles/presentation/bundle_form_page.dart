@@ -14,6 +14,7 @@ import '../bundles_module.dart';
 import '../data/bundle_pricing.dart';
 import '../data/bundle_repository.dart';
 import 'widgets/bundle_ui.dart';
+import '../../../l10n/l10n.dart';
 
 enum _PriceMode { amount, percent }
 
@@ -176,7 +177,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
     final rates = {for (final l in _lines) l.taxRate};
     return rates.length <= 1
         ? '%${qty(_vatRate)}'
-        : 'ort. %${pctLabel(_vatRate)}';
+        : context.l10n.bundlesFormVatRateAvg(pctLabel(_vatRate));
   }
 
   void _setMode(_PriceMode m) {
@@ -270,9 +271,9 @@ class _BundleFormPageState extends State<BundleFormPage> {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
     m.showSnackBar(SnackBar(
-      content: Text('${l.name} paketten çıkarıldı'),
+      content: Text(context.l10n.bundlesFormLineRemoved(l.name)),
       action: SnackBarAction(
-        label: 'Geri al',
+        label: context.l10n.commonUndo,
         onPressed: () {
           if (!mounted || _lines.contains(l)) return;
           _change(() => _lines.insert(i.clamp(0, _lines.length), l));
@@ -293,7 +294,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         void submit() {
           final n = parseNum(c.text);
           if (n == null || n <= 0) {
-            setD(() => error = 'Miktar sıfırdan büyük olmalı');
+            setD(() => error = context.l10n.bundlesFormQtyPositive);
             return;
           }
           Navigator.pop(ctx, n);
@@ -313,14 +314,17 @@ class _BundleFormPageState extends State<BundleFormPage> {
               if (error != null) setD(() => error = null);
             },
             decoration: InputDecoration(
-                labelText: 'Miktar', suffixText: l.unit, errorText: error),
+                labelText: context.l10n.bundlesFormQty,
+                suffixText: l.unit,
+                errorText: error),
             onSubmitted: (_) => submit(),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Vazgeç')),
-            FilledButton(onPressed: submit, child: const Text('Tamam')),
+                child: Text(context.l10n.commonCancelForm)),
+            FilledButton(
+                onPressed: submit, child: Text(context.l10n.bundlesFormQtyOk)),
           ],
         );
       }),
@@ -369,7 +373,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
     }
     final price = _round2(_price);
     if (price < 0) {
-      _snack('Paket fiyatı negatif olamaz');
+      _snack(context.l10n.bundlesFormNegativePrice);
       return;
     }
     final body = <String, dynamic>{
@@ -392,13 +396,13 @@ class _BundleFormPageState extends State<BundleFormPage> {
       if (_isEdit) {
         await _repo.update(widget.id!, body);
         if (!mounted) return;
-        _snack('Paket güncellendi');
+        _snack(context.l10n.bundlesFormUpdatedSnack);
         setState(() => _dirty = false);
         context.goBundleDetail(widget.id!);
       } else {
         final created = await _repo.create(body);
         if (!mounted) return;
-        _snack('Paket oluşturuldu');
+        _snack(context.l10n.bundlesFormCreatedSnack);
         setState(() => _dirty = false);
         context.goBundleDetail('${created['id']}');
       }
@@ -442,7 +446,9 @@ class _BundleFormPageState extends State<BundleFormPage> {
       : AutovalidateMode.disabled;
 
   Widget _page(AppPalette p) {
-    final title = _isEdit ? 'Paketi düzenle' : 'Yeni paket';
+    final title = _isEdit
+        ? context.l10n.bundlesEditBundle
+        : context.l10n.bundlesNewButton;
     if (isWide(context)) {
       return Column(children: [
         Container(
@@ -452,7 +458,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
               border: Border(bottom: BorderSide(color: p.line))),
           child: Row(children: [
             IconButton(
-                tooltip: 'Geri',
+                tooltip: context.l10n.bundlesFormBack,
                 icon: Icon(Icons.arrow_back, color: p.onSurface),
                 onPressed: _close),
             const SizedBox(width: 4),
@@ -577,19 +583,21 @@ class _BundleFormPageState extends State<BundleFormPage> {
 
   Widget _infoSection() => _section(
         icon: Icons.inventory_2_outlined,
-        title: 'Paket bilgileri',
+        title: context.l10n.bundlesFormInfoSection,
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _labeled('Paket adı',
-              _input(_name, hint: 'Örn. Başlangıç Seti', required: true)),
+          _labeled(
+              context.l10n.bundlesFormName,
+              _input(_name,
+                  hint: context.l10n.bundlesFormNameHint, required: true)),
+          const SizedBox(height: 12),
+          _labeled(context.l10n.bundlesFormCode,
+              _input(_code, hint: context.l10n.bundlesFormCodeHint)),
           const SizedBox(height: 12),
           _labeled(
-              'Paket kodu', _input(_code, hint: 'İsteğe bağlı, örn. SET-01')),
-          const SizedBox(height: 12),
-          _labeled(
-              'Açıklama',
+              context.l10n.bundlesDescription,
               _input(_desc,
-                  hint: 'Ekip içi not (teklifte görünmez)', lines: 2)),
+                  hint: context.l10n.bundlesFormDescriptionHint, lines: 2)),
         ]),
       );
 
@@ -599,8 +607,9 @@ class _BundleFormPageState extends State<BundleFormPage> {
     return _section(
       key: _linesKey,
       icon: Icons.list_alt_outlined,
-      title:
-          _lines.isEmpty ? 'Paket içeriği' : 'Paket içeriği · ${_lines.length}',
+      title: _lines.isEmpty
+          ? context.l10n.bundlesContents
+          : context.l10n.bundlesFormContentsCount(_lines.length),
       wrapTrailing: true,
       trailing: _lines.isEmpty
           ? null
@@ -608,11 +617,11 @@ class _BundleFormPageState extends State<BundleFormPage> {
               TextButton.icon(
                   onPressed: _addCategories,
                   icon: const Icon(Icons.category_outlined, size: 18),
-                  label: const Text('Kategori')),
+                  label: Text(context.l10n.bundlesCategoryBadge)),
               TextButton.icon(
                   onPressed: _addProducts,
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Ürün')),
+                  label: Text(context.l10n.bundlesFormAddProductShort)),
             ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_lines.isEmpty) ...[
@@ -621,15 +630,14 @@ class _BundleFormPageState extends State<BundleFormPage> {
           OutlinedButton.icon(
             onPressed: _addCategories,
             icon: const Icon(Icons.category_outlined, size: 18),
-            label: const Text(
-                'Kategori ekle (ör. 50 Abutment, ürün teslimatta seçilir)'),
+            label: Text(context.l10n.bundlesFormAddCategory),
           ),
         ] else
           for (var i = 0; i < _lines.length; i++)
             _lineRow(p, _lines[i], last: i == _lines.length - 1),
         if (_showLineError) ...[
           const SizedBox(height: 8),
-          Text('Pakete en az bir ürün ya da kategori ekle',
+          Text(context.l10n.bundlesFormLinesRequired,
               style: context.type.label
                   .copyWith(fontWeight: FontWeight.w600, color: p.danger)),
         ],
@@ -637,15 +645,17 @@ class _BundleFormPageState extends State<BundleFormPage> {
           const SizedBox(height: 10),
           Text(
             _fx.error != null
-                ? 'Kurlar yüklenemedi (${_fx.error}); ${missing.join(', ')} fiyatları çevrilmeden toplandı.'
-                : '${missing.join(', ')} kuru bulunamadı; bu ürünlerin fiyatı çevrilmeden toplandı.',
+                ? context.l10n
+                    .bundlesFormFxFailed('${_fx.error}', missing.join(', '))
+                : context.l10n.bundlesFormFxMissing(missing.join(', ')),
             style: context.type.caption.copyWith(color: p.danger),
           ),
           if (_fx.error != null)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                  onPressed: _reloadRates, child: const Text('Tekrar dene')),
+                  onPressed: _reloadRates,
+                  child: Text(context.l10n.commonRetry)),
             ),
         ],
       ]),
@@ -667,10 +677,10 @@ class _BundleFormPageState extends State<BundleFormPage> {
             Icon(Icons.add_shopping_cart_outlined,
                 size: 28, color: _showLineError ? p.danger : p.primary),
             const SizedBox(height: 8),
-            Text('Ürün ekle',
+            Text(context.l10n.bundlesPickerTitle,
                 style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 3),
-            Text('Ara, barkod okut ya da listeden birden fazla ürün seç',
+            Text(context.l10n.bundlesFormEmptyLinesHint,
                 textAlign: TextAlign.center, style: context.type.caption),
           ]),
         ),
@@ -693,7 +703,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                 const SizedBox(width: 6)
               ],
               if (l.isPassive) ...[
-                const CategoryBadge(label: 'Pasif', muted: true),
+                CategoryBadge(
+                    label: context.l10n.bundlesStatusPassive, muted: true),
                 const SizedBox(width: 6)
               ],
               Flexible(
@@ -707,7 +718,10 @@ class _BundleFormPageState extends State<BundleFormPage> {
             const SizedBox(height: 2),
             Text(
               l.category != null
-                  ? 'Ort. ${money(unit, currency: _currency)} / ${l.unit} · ${l.product['product_count'] ?? 0} ürün'
+                  ? context.l10n.bundlesFormCategoryLine(
+                      money(unit, currency: _currency),
+                      l.unit,
+                      '${l.product['product_count'] ?? 0}')
                   : '${money(unit, currency: _currency)} / ${l.unit}',
               style: context.type.caption,
             ),
@@ -716,7 +730,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         const SizedBox(width: 8),
         _stepper(p, l),
         IconButton(
-          tooltip: 'Paketten çıkar',
+          tooltip: context.l10n.bundlesFormRemoveLine,
           icon: Icon(Icons.close, size: 18, color: p.ink3),
           onPressed: () => _remove(l),
         ),
@@ -744,7 +758,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        btn(Icons.remove, 'Azalt',
+        btn(Icons.remove, context.l10n.bundlesFormDecrease,
             l.quantity > 1 ? () => _setQty(l, l.quantity - 1) : null),
         InkWell(
           onTap: () => _editQty(l),
@@ -758,7 +772,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
                     .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           ),
         ),
-        btn(Icons.add, 'Artır', () => _setQty(l, l.quantity + 1)),
+        btn(Icons.add, context.l10n.bundlesFormIncrease,
+            () => _setQty(l, l.quantity + 1)),
       ]),
     );
   }
@@ -771,15 +786,19 @@ class _BundleFormPageState extends State<BundleFormPage> {
     final usingList = _mode == _PriceMode.amount && _priceC.text.trim().isEmpty;
     return _section(
       icon: Icons.local_offer_outlined,
-      title: 'Paket fiyatı',
-      trailing: Text('KDV hariç',
+      title: context.l10n.bundlesPrice,
+      trailing: Text(context.l10n.bundlesVatExcluded,
           style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SegmentedButton<_PriceMode>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: _PriceMode.amount, label: Text('Tutar gir')),
-            ButtonSegment(value: _PriceMode.percent, label: Text('İndirim %')),
+          segments: [
+            ButtonSegment(
+                value: _PriceMode.amount,
+                label: Text(context.l10n.bundlesFormModeAmount)),
+            ButtonSegment(
+                value: _PriceMode.percent,
+                label: Text(context.l10n.bundlesFormModePercent)),
           ],
           selected: {_mode},
           onSelectionChanged: (s) => _setMode(s.first),
@@ -798,7 +817,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
                         .copyWith(fontWeight: FontWeight.w700),
                     decoration: _dec(list > 0
                         ? money(list, currency: _currency)
-                        : '0,00 $_currency'),
+                        : context.l10n.bundlesFormPriceHint(_currency)),
                   )
                 : TextFormField(
                     controller: _pctC,
@@ -838,7 +857,8 @@ class _BundleFormPageState extends State<BundleFormPage> {
           for (final v in const [5.0, 10.0, 15.0, 20.0])
             _quickChip(p, '%${qty(v)}', () => _quickPct(v),
                 selected: _mode == _PriceMode.percent && _num(_pctC) == v),
-          _quickChip(p, 'Liste fiyatı', _useListPrice, selected: usingList),
+          _quickChip(p, context.l10n.bundlesFormListPrice, _useListPrice,
+              selected: usingList),
         ]),
         const SizedBox(height: 14),
         Container(
@@ -846,11 +866,14 @@ class _BundleFormPageState extends State<BundleFormPage> {
           decoration: BoxDecoration(
               color: p.surfaceAlt, borderRadius: BorderRadius.circular(13)),
           child: Column(children: [
-            _sumRow(p, 'Liste toplamı', money(list, currency: _currency)),
+            _sumRow(p, context.l10n.bundlesListTotal,
+                money(list, currency: _currency)),
             const SizedBox(height: 6),
             _sumRow(
               p,
-              diff >= 0 ? 'Paket indirimi' : 'Liste üzeri fark',
+              diff >= 0
+                  ? context.l10n.bundlesDiscount
+                  : context.l10n.bundlesOverListDiff,
               diff.abs() < 0.005
                   ? '—'
                   : '${diff > 0 ? '−' : '+'}${money(diff.abs(), currency: _currency)}',
@@ -861,7 +884,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
             Divider(height: 18, color: p.line2),
             Row(children: [
               Expanded(
-                  child: Text('Paket fiyatı',
+                  child: Text(context.l10n.bundlesPrice,
                       style: context.type.body
                           .copyWith(fontWeight: FontWeight.w800))),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -872,11 +895,11 @@ class _BundleFormPageState extends State<BundleFormPage> {
               ]),
             ]),
             const SizedBox(height: 6),
-            _sumRow(p, 'KDV dahil ($_vatRateLabel)',
+            _sumRow(p, context.l10n.bundlesFormVatIncluded(_vatRateLabel),
                 money(vatInclusive(price, _vatRate), currency: _currency)),
             if (usingList && _lines.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Tutar boş: paket liste toplamından satılır.',
+              Text(context.l10n.bundlesFormEmptyPriceNote,
                   style: context.type.caption),
             ],
           ]),
@@ -924,12 +947,13 @@ class _BundleFormPageState extends State<BundleFormPage> {
         contentPadding: EdgeInsets.zero,
         dense: true,
         activeThumbColor: p.primary,
-        title: Text('Aktif',
+        title: Text(context.l10n.bundlesStatusActive,
             style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
         subtitle: Text(
           _passiveNames.isEmpty
-              ? 'Pasif paketler teklife eklenirken listelenmez'
-              : 'Pakette pasif ürün var (${_passiveNames.join(', ')}); çıkarılana kadar paket pasif kalır',
+              ? context.l10n.bundlesFormActiveHint
+              : context.l10n
+                  .bundlesFormPassiveProducts(_passiveNames.join(', ')),
           style: context.type.caption
               .copyWith(color: _passiveNames.isEmpty ? p.ink3 : p.danger),
         ),
@@ -1008,11 +1032,11 @@ class _BundleFormPageState extends State<BundleFormPage> {
   /// Kaydet/Vazgec seridi (mobilde paket fiyatiyla).
   Widget _footer() {
     final wide = isWide(context);
-    final cancel = HanioButton('Vazgeç',
+    final cancel = HanioButton(context.l10n.commonCancelForm,
         tone: HanioTone.neutral,
         expand: !wide,
         onPressed: _saving ? null : _close);
-    final save = HanioButton('Kaydet',
+    final save = HanioButton(context.l10n.commonSave,
         expand: !wide, loading: _saving, onPressed: _save);
     if (wide) {
       return HanioBottomBar(
@@ -1022,7 +1046,7 @@ class _BundleFormPageState extends State<BundleFormPage> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (_lines.isNotEmpty) ...[
           Row(children: [
-            Text('Paket fiyatı (KDV hariç)',
+            Text(context.l10n.bundlesFormFooterPrice,
                 style:
                     context.type.label.copyWith(fontWeight: FontWeight.w400)),
             const Spacer(),

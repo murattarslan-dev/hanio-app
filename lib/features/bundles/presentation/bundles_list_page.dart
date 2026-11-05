@@ -12,6 +12,7 @@ import '../bundles_module.dart';
 import '../data/bundle_repository.dart';
 import '../logic/bundle_list_cubit.dart';
 import 'widgets/bundle_ui.dart';
+import '../../../l10n/l10n.dart';
 
 class BundlesListPage extends StatelessWidget {
   const BundlesListPage({super.key});
@@ -39,8 +40,10 @@ class _Search extends StatelessWidget {
       initialValue: q,
       textInputAction: TextInputAction.search,
       onFieldSubmitted: (v) => context.read<BundleListCubit>().load(v.trim()),
-      decoration: const InputDecoration(
-          isDense: true, hintText: 'Paket ara', prefixIcon: Icon(Icons.search)),
+      decoration: InputDecoration(
+          isDense: true,
+          hintText: context.l10n.bundlesSearchHint,
+          prefixIcon: const Icon(Icons.search)),
     );
   }
 }
@@ -54,7 +57,7 @@ double _listBottom(BuildContext context) {
 /// Bos liste: arama aktifse "Sonuç yok" + temizle; degilse ilk paket CTA.
 Widget _empty(BuildContext context, BundleListState state) => state.q.isNotEmpty
     ? HanioNoResults(
-        subtitle: 'Aramaya uyan paket bulunamadı.',
+        subtitle: context.l10n.bundlesNoResultsSubtitle,
         onClear: () => context.read<BundleListCubit>().load(''))
     : _emptyBox(context);
 
@@ -72,18 +75,19 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Paketler', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.bundlesListTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<BundleListCubit, BundleListState>(
-              builder: (_, s) =>
-                  Text('· ${s.total} paket', style: context.type.caption)),
+              builder: (_, s) => Text(context.l10n.bundlesListCount(s.total),
+                  style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 240, child: _Search()),
           const SizedBox(width: 8),
           FilledButton.icon(
               onPressed: () => context.goNewBundle(),
               icon: const Icon(Icons.add),
-              label: const Text('Yeni paket')),
+              label: Text(context.l10n.bundlesNewButton)),
         ]),
       ),
       const Expanded(child: _Table()),
@@ -131,10 +135,10 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('PAKET', 4),
-                  head('İÇERİK', 3),
-                  head('LİSTE TOPLAMI', 2, r: true),
-                  head('PAKET FİYATI', 2, r: true),
+                  head(context.l10n.bundlesColBundle, 4),
+                  head(context.l10n.bundlesColContents, 3),
+                  head(context.l10n.bundlesColListTotal, 2, r: true),
+                  head(context.l10n.bundlesColPrice, 2, r: true),
                   const SizedBox(width: 34),
                 ]),
               ),
@@ -183,7 +187,10 @@ class _Table extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                   color: active ? p.onSurface : p.ink3)),
                         ),
-                        if (!active) ...[const SizedBox(width: 6), _passive(p)],
+                        if (!active) ...[
+                          const SizedBox(width: 6),
+                          _passive(context, p)
+                        ],
                       ]),
                       if ((m['code'] ?? '').toString().isNotEmpty)
                         Text(m['code'].toString(), style: context.type.caption),
@@ -328,11 +335,11 @@ class _Cards extends StatelessWidget {
                                 ),
                                 if (!active) ...[
                                   const SizedBox(width: 6),
-                                  _passive(p)
+                                  _passive(context, p)
                                 ],
                               ]),
                               const SizedBox(height: 3),
-                              Text(bundleCountLabel(s),
+                              Text(bundleCountLabel(context.l10n, s),
                                   style: context.type.caption),
                             ]),
                       ),
@@ -380,11 +387,11 @@ class _Cards extends StatelessWidget {
 
 // ------------------------------------------------------------- shared
 
-Widget _passive(AppPalette p) => Container(
+Widget _passive(BuildContext context, AppPalette p) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
           color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-      child: Text('Pasif',
+      child: Text(context.l10n.bundlesStatusPassive,
           style: HanioType(p).micro.copyWith(fontWeight: FontWeight.w800)),
     );
 
@@ -400,10 +407,10 @@ Widget _emptyBox(BuildContext context) {
     child: Column(children: [
       const BundleAvatar(size: 52),
       const SizedBox(height: 12),
-      Text('Henüz paket yok', style: context.type.title),
+      Text(context.l10n.bundlesEmptyTitle, style: context.type.title),
       const SizedBox(height: 5),
       Text(
-        'Sık birlikte satılan ürünleri paketle, tekliflere tek dokunuşla ekle.',
+        context.l10n.bundlesEmptySubtitle,
         textAlign: TextAlign.center,
         style: context.type.bodySm.copyWith(color: p.ink3, height: 1.4),
       ),
@@ -411,7 +418,7 @@ Widget _emptyBox(BuildContext context) {
       FilledButton.icon(
         onPressed: () => context.goNewBundle(),
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('İlk paketi oluştur'),
+        label: Text(context.l10n.bundlesEmptyAction),
       ),
     ]),
   );
@@ -423,11 +430,12 @@ Widget _errBox(BuildContext context, String? err) {
     child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.error_outline, color: p.danger, size: 34),
       const SizedBox(height: 10),
-      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
+      Text(err ?? context.l10n.bundlesErrorFallback,
+          style: TextStyle(color: p.onSurface)),
       const SizedBox(height: 12),
       FilledButton(
           onPressed: () => context.read<BundleListCubit>().load(),
-          child: const Text('Tekrar dene')),
+          child: Text(context.l10n.commonRetry)),
     ]),
   );
 }
@@ -444,7 +452,7 @@ class _Pager extends StatelessWidget {
           page: s.page,
           pageSize: s.pageSize,
           total: s.total,
-          noun: compact ? '' : 'paket',
+          noun: compact ? '' : context.l10n.bundlesPagerNoun,
           onPage: context.read<BundleListCubit>().setPage,
         );
       },

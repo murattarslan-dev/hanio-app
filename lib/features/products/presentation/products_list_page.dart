@@ -14,6 +14,7 @@ import '../data/product_repository.dart';
 import '../logic/product_list_cubit.dart';
 import '../products_module.dart';
 import 'widgets/product_filter_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 class ProductsListPage extends StatelessWidget {
   const ProductsListPage({super.key, this.lowStock = false});
@@ -40,8 +41,8 @@ Future<void> _openFilter(BuildContext context) async {
     await cubit.loadFacets();
     final err = cubit.state.facetsError;
     if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Kategori ve marka listesi yüklenemedi: $err')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.productsFacetsLoadFailed(err))));
     }
   }
   if (!context.mounted) return;
@@ -63,8 +64,10 @@ class _Search extends StatelessWidget {
       initialValue: q,
       textInputAction: TextInputAction.search,
       onFieldSubmitted: (v) => context.read<ProductListCubit>().search(v),
-      decoration: const InputDecoration(
-          isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
+      decoration: InputDecoration(
+          isDense: true,
+          hintText: context.l10n.productsSearchHint,
+          prefixIcon: const Icon(Icons.search)),
     );
   }
 }
@@ -140,7 +143,7 @@ class _FilterBar extends StatelessWidget {
           padding: const EdgeInsets.only(right: 8),
           child: Semantics(
             button: true,
-            label: '$label filtresini kaldır',
+            label: context.l10n.productsRemoveFilter(label),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
@@ -173,11 +176,11 @@ class _FilterBar extends StatelessWidget {
     }
     // Fiyat filtresi urunun kendi para biriminde karsilastirilir (API).
     if (f.priceMin != null) {
-      chip('Satış fiyatı ≥ ${qty(f.priceMin)}',
+      chip(context.l10n.productsFilterPriceMin(qty(f.priceMin)),
           () => cubit.applyFilter(f.copyWith(priceMin: null)));
     }
     if (f.priceMax != null) {
-      chip('Satış fiyatı ≤ ${qty(f.priceMax)}',
+      chip(context.l10n.productsFilterPriceMax(qty(f.priceMax)),
           () => cubit.applyFilter(f.copyWith(priceMax: null)));
     }
 
@@ -203,7 +206,7 @@ class _FilterBar extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.tune, size: 16, color: p.ink2),
                   const SizedBox(width: 6),
-                  Text('Filtrele',
+                  Text(context.l10n.productsFilterButton,
                       style: context.type.label
                           .copyWith(fontWeight: FontWeight.w800)),
                   if (f.activeCount > 0) ...[
@@ -230,7 +233,7 @@ class _FilterBar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilterChip(
-                label: const Text('Kritik stok'),
+                label: Text(context.l10n.productsLowStockChip),
                 avatar: Icon(Icons.warning_amber_rounded,
                     size: 16, color: f.lowStock ? p.onPrimary : p.ink2),
                 showCheckmark: false,
@@ -241,14 +244,15 @@ class _FilterBar extends StatelessWidget {
                 labelStyle: context.type.label.copyWith(
                     fontWeight: FontWeight.w800,
                     color: f.lowStock ? p.onPrimary : p.ink2),
-                tooltip: 'Kritik stoktaki ürünler',
+                tooltip: context.l10n.productsLowStockTooltip,
                 onSelected: (_) => cubit.toggleLowStock(),
               ),
             ),
             ...chips,
             if (chips.isNotEmpty)
               TextButton(
-                  onPressed: cubit.clearFilters, child: const Text('Temizle')),
+                  onPressed: cubit.clearFilters,
+                  child: Text(context.l10n.productsFilterClear)),
             const SizedBox(width: 8),
           ]),
         ),
@@ -325,11 +329,12 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Ürünler', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.productsListTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<ProductListCubit, ProductListState>(
-              builder: (_, s) =>
-                  Text('· ${s.total} ürün', style: context.type.caption)),
+              builder: (_, s) => Text(context.l10n.productsListCount(s.total),
+                  style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 240, child: _Search()),
           const SizedBox(width: 8),
@@ -342,12 +347,12 @@ class _WebView extends StatelessWidget {
           OutlinedButton.icon(
               onPressed: () => context.goBundles(),
               icon: const Icon(Icons.widgets_outlined, size: 18),
-              label: const Text('Paketler')),
+              label: Text(context.l10n.productsBundlesLink)),
           const SizedBox(width: 8),
           FilledButton.icon(
               onPressed: () => context.goNewProduct(),
               icon: const Icon(Icons.add),
-              label: const Text('Ekle')),
+              label: Text(context.l10n.productsAddButton)),
         ]),
       ),
       const _FilterBar(),
@@ -390,11 +395,11 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('ÜRÜN', 4),
-                  head('MARKA', 2),
-                  head('KATEGORİ', 2),
-                  head('SATIŞ', 2, r: true),
-                  head('ALIŞ', 2, r: true),
+                  head(context.l10n.productsColProduct, 4),
+                  head(context.l10n.productsColBrand, 2),
+                  head(context.l10n.productsColCategory, 2),
+                  head(context.l10n.productsColSale, 2, r: true),
+                  head(context.l10n.productsColCost, 2, r: true),
                   const SizedBox(width: 34)
                 ]),
               ),
@@ -446,7 +451,7 @@ class _Table extends StatelessWidget {
                                     color: p.onSurface))),
                         if (m['is_active'] == false) ...[
                           const SizedBox(width: 6),
-                          _passiveTag(p)
+                          _passiveTag(context, p)
                         ],
                       ]),
                       if ((m['sku'] ?? '').toString().isNotEmpty)
@@ -501,7 +506,7 @@ class _MobileView extends StatelessWidget {
               const Expanded(child: _Search()),
               const SizedBox(width: 4),
               IconButton(
-                  tooltip: 'Paketler',
+                  tooltip: context.l10n.productsBundlesLink,
                   onPressed: () => context.goBundles(),
                   icon: const Icon(Icons.widgets_outlined)),
               ImportExportMenu(
@@ -606,7 +611,7 @@ class _Cards extends StatelessWidget {
                                 style: context.type.button)),
                         if (m['is_active'] == false) ...[
                           const SizedBox(width: 6),
-                          _passiveTag(p)
+                          _passiveTag(context, p)
                         ],
                       ]),
                       if (sub.isNotEmpty) ...[
@@ -630,7 +635,8 @@ class _Cards extends StatelessWidget {
                         color: p.surfaceAlt,
                         borderRadius: BorderRadius.circular(999)),
                     child: Text(
-                        'Alış ${money(m['cost'], currency: (m['cost_currency'] ?? '').toString())}',
+                        context.l10n.productsCardCost(money(m['cost'],
+                            currency: (m['cost_currency'] ?? '').toString())),
                         style: context.type.caption.copyWith(
                             fontWeight: FontWeight.w800, color: p.ink2)),
                   ),
@@ -652,11 +658,12 @@ Widget _errBox(BuildContext context, String? err) {
     child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.error_outline, color: p.danger, size: 34),
       const SizedBox(height: 10),
-      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
+      Text(err ?? context.l10n.productsErrorFallback,
+          style: TextStyle(color: p.onSurface)),
       const SizedBox(height: 12),
       FilledButton(
           onPressed: () => context.read<ProductListCubit>().load(),
-          child: const Text('Tekrar dene')),
+          child: Text(context.l10n.commonRetry)),
     ]),
   );
 }
@@ -667,9 +674,9 @@ Widget _empty(BuildContext context, ProductListState state) {
   if (state.filter.any) return HanioNoResults(onClear: cubit.clearAll);
   return HanioEmptyState(
     icon: Icons.inventory_2_outlined,
-    title: 'Henüz ürün yok',
-    subtitle: 'İlk ürünü ekle.',
-    action: HanioButton('Yeni ürün',
+    title: context.l10n.productsEmptyTitle,
+    subtitle: context.l10n.productsEmptySubtitle,
+    action: HanioButton(context.l10n.productsNewButton,
         icon: Icons.add, onPressed: () => context.goNewProduct()),
   );
 }
@@ -685,7 +692,7 @@ class _Pager extends StatelessWidget {
         pageSize: s.pageSize,
         total: s.total,
         inline: compact,
-        noun: compact ? '' : 'ürün',
+        noun: compact ? '' : context.l10n.productsPagerNoun,
         onPage: context.read<ProductListCubit>().setPage,
       ),
     );
@@ -693,10 +700,10 @@ class _Pager extends StatelessWidget {
 }
 
 /// Pasif urun etiketi (urun silinmez; pasif urun teklif secicilerinde yok).
-Widget _passiveTag(AppPalette p) => Container(
+Widget _passiveTag(BuildContext context, AppPalette p) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
           color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-      child: Text('Pasif',
+      child: Text(context.l10n.productsStatusPassive,
           style: HanioType(p).micro.copyWith(fontWeight: FontWeight.w800)),
     );

@@ -15,6 +15,7 @@ import '../data/bundle_pricing.dart';
 import '../data/bundle_repository.dart';
 import '../logic/bundle_detail_cubit.dart';
 import 'widgets/bundle_ui.dart';
+import '../../../l10n/l10n.dart';
 
 class BundleDetailPage extends StatelessWidget {
   const BundleDetailPage({super.key, required this.id});
@@ -47,16 +48,16 @@ class _View extends StatelessWidget {
       final edit = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Paket aktifleştirilemez'),
-          content: Text('Pakette pasif ürün var: ${blocked.join(', ')}.\n\n'
-              'Paketi aktifleştirmek için önce bu ürünü paketten çıkarın ya da ürünü yeniden aktifleştirin.'),
+          title: Text(context.l10n.bundlesActivateBlockedTitle),
+          content: Text(
+              context.l10n.bundlesActivateBlockedMessage(blocked.join(', '))),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Kapat')),
+                child: Text(context.l10n.commonClose)),
             FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Paketi düzenle')),
+                child: Text(context.l10n.bundlesEditBundle)),
           ],
         ),
       );
@@ -65,13 +66,15 @@ class _View extends StatelessWidget {
     }
     final ok = await confirmAction(
       context,
-      title:
-          passive ? 'Paket aktifleştirilsin mi?' : 'Paket pasife alınsın mı?',
+      title: passive
+          ? context.l10n.bundlesActivateConfirmTitle
+          : context.l10n.bundlesPassivateConfirmTitle,
       message: passive
-          ? 'Paket yeniden teklif oluştururken listelenir.'
-          : 'Pasif paket teklif oluştururken listelenmez. Bu paketin eklendiği '
-              'teklifler etkilenmez; "Aktifleştir" ile yeniden açabilirsin.',
-      confirmLabel: passive ? 'Aktifleştir' : 'Pasife al',
+          ? context.l10n.bundlesActivateConfirmMessage
+          : context.l10n.bundlesPassivateConfirmMessage,
+      confirmLabel: passive
+          ? context.l10n.bundlesActivateAction
+          : context.l10n.bundlesPassivateAction,
       destructive: !passive,
     );
     if (!ok || !context.mounted) return;
@@ -79,7 +82,9 @@ class _View extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(err ??
-            (passive ? 'Paket aktifleştirildi' : 'Paket pasife alındı'))));
+            (passive
+                ? context.l10n.bundlesActivatedSnack
+                : context.l10n.bundlesPassivatedSnack))));
   }
 
   @override
@@ -92,13 +97,13 @@ class _View extends StatelessWidget {
         final actions = loaded
             ? [
                 IconButton(
-                    tooltip: 'Düzenle',
+                    tooltip: context.l10n.bundlesEditButton,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => context.goEditBundle(id)),
                 IconButton(
                   tooltip: state.bundle['is_active'] == false
-                      ? 'Aktifleştir'
-                      : 'Pasife al',
+                      ? context.l10n.bundlesActivateAction
+                      : context.l10n.bundlesPassivateAction,
                   icon: Icon(state.bundle['is_active'] == false
                       ? Icons.check_circle_outline
                       : Icons.block),
@@ -123,12 +128,15 @@ class _View extends StatelessWidget {
                   border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
                 IconButton(
-                    tooltip: 'Paketler',
+                    tooltip: context.l10n.bundlesListTitle,
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.goBundles()),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(name.isEmpty ? 'Paket' : name,
+                  child: Text(
+                      name.isEmpty
+                          ? context.l10n.bundlesDetailFallbackTitle
+                          : name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge),
@@ -182,9 +190,12 @@ class _View extends StatelessWidget {
               alignment: WrapAlignment.center,
               children: [
                 b['is_active'] != false
-                    ? _chip(p, 'Aktif', p.primaryTint, p.primaryInk)
-                    : _chip(p, 'Pasif', p.surfaceAlt, p.ink3),
-                _chip(p, bundleCountLabel(s), p.surfaceAlt, p.ink2),
+                    ? _chip(p, context.l10n.bundlesStatusActive, p.primaryTint,
+                        p.primaryInk)
+                    : _chip(p, context.l10n.bundlesStatusPassive, p.surfaceAlt,
+                        p.ink3),
+                _chip(
+                    p, bundleCountLabel(context.l10n, s), p.surfaceAlt, p.ink2),
               ]),
           if (blocked.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -199,7 +210,8 @@ class _View extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Pakette pasif ürün var: ${blocked.join(', ')}. Paket bu ürün çıkarılana kadar pasif kalır.',
+                    context.l10n
+                        .bundlesPassiveProductsWarning(blocked.join(', ')),
                     style: context.type.label.copyWith(
                         height: 1.35,
                         color: p.danger,
@@ -215,7 +227,7 @@ class _View extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () => context.goEditBundle(id),
               icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('Düzenle'),
+              label: Text(context.l10n.bundlesEditButton),
             ),
           ),
         ]));
@@ -225,25 +237,24 @@ class _View extends StatelessWidget {
         s.lines
             .any((l) => l.currency.toUpperCase() != s.currency.toUpperCase());
     final pricing = !fxFailed
-        ? _priceCard(p, s)
+        ? _priceCard(context, p, s)
         : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _priceCard(p, s),
+            _priceCard(context, p, s),
             const SizedBox(height: 8),
-            Text(
-                'Kurlar yüklenemedi (${state.fx.error}); liste toplamı çevrilmeden hesaplandı.',
+            Text(context.l10n.bundlesFxFailedDetail('${state.fx.error}'),
                 style: context.type.caption.copyWith(color: p.danger)),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
                   onPressed: () => context.read<BundleDetailCubit>().load(),
-                  child: const Text('Tekrar dene')),
+                  child: Text(context.l10n.commonRetry)),
             ),
           ]);
     final components = _componentsCard(context, p, s, state.fx);
     final descCard = desc.isEmpty
         ? null
         : _card(p,
-            label: 'Açıklama',
+            label: context.l10n.bundlesDescription,
             child:
                 Text(desc, style: context.type.bodySm.copyWith(height: 1.55)));
 
@@ -288,15 +299,19 @@ class _View extends StatelessWidget {
     ]);
   }
 
-  Widget _priceCard(AppPalette p, BundleSummary s) {
+  Widget _priceCard(BuildContext context, AppPalette p, BundleSummary s) {
     final diff = s.listTotal - s.price;
     return _card(p,
-        label: 'Fiyat',
+        label: context.l10n.bundlesPriceTitle,
         child: Column(children: [
-          _infoRow(
-              p, 'Liste toplamı', money(s.listTotal, currency: s.currency)),
+          _infoRow(p, context.l10n.bundlesListTotal,
+              money(s.listTotal, currency: s.currency)),
           if (diff.abs() >= 0.005)
-            _infoRow(p, diff > 0 ? 'Paket indirimi' : 'Liste üzeri fark',
+            _infoRow(
+                p,
+                diff > 0
+                    ? context.l10n.bundlesDiscount
+                    : context.l10n.bundlesOverListDiff,
                 '${diff > 0 ? '−' : '+'}${money(diff.abs(), currency: s.currency)}',
                 valueColor: diff > 0 ? p.primaryInk : p.danger),
           Padding(
@@ -306,9 +321,9 @@ class _View extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Paket fiyatı',
+                      Text(context.l10n.bundlesPrice,
                           style: HanioType(p).bodySm.copyWith(color: p.ink3)),
-                      Text('KDV hariç',
+                      Text(context.l10n.bundlesVatExcluded,
                           style: HanioType(p)
                               .micro
                               .copyWith(fontWeight: FontWeight.w400)),
@@ -328,13 +343,14 @@ class _View extends StatelessWidget {
   Widget _componentsCard(
       BuildContext context, AppPalette p, BundleSummary s, FxTable fx) {
     return _card(p,
-        label: 'Paket içeriği',
+        label: context.l10n.bundlesContents,
         child: Column(children: [
           for (var i = 0; i < s.lines.length; i++)
             _componentRow(context, p, s.lines[i], s.currency, fx,
                 last: i == s.lines.length - 1),
           if (s.lines.isEmpty)
-            Text('Bileşen yok', style: TextStyle(color: p.ink3)),
+            Text(context.l10n.bundlesNoComponents,
+                style: TextStyle(color: p.ink3)),
         ]));
   }
 
@@ -374,7 +390,8 @@ class _View extends StatelessWidget {
                   const SizedBox(width: 6)
                 ],
                 if (l.isPassive) ...[
-                  const CategoryBadge(label: 'Pasif', muted: true),
+                  CategoryBadge(
+                      label: context.l10n.bundlesStatusPassive, muted: true),
                   const SizedBox(width: 6)
                 ],
                 Flexible(
@@ -388,7 +405,8 @@ class _View extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 l.category != null
-                    ? 'Ort. ${money(unit, currency: cur)} / ${l.unit} · ürün teslimatta seçilir'
+                    ? context.l10n.bundlesCategoryLineHint(
+                        money(unit, currency: cur), l.unit)
                     : foreign
                         ? '${money(unit, currency: cur)} / ${l.unit}  ·  ${money(l.listPrice, currency: l.currency)}'
                         : '${money(unit, currency: cur)} / ${l.unit}',

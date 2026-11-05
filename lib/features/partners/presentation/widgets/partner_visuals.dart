@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/partner_insights.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Partner ekranlarinin tasarim prototipiyle birebir ortusen kucuk parcalari.
 /// Renkler DAIMA `context.palette`'ten gelir; burada hex yok.
@@ -47,14 +48,15 @@ class PartnerNet {
 
   /// Yon etiketi: renge ek olarak yaziyla. Pozitif bakiye (borc kaydi fazla)
   /// partnerin bize borcudur = bizim alacagimiz.
-  String get label => switch (kind) {
-        NetKind.receivable => 'Alacak',
-        NetKind.payable => 'Borç',
-        NetKind.settled => 'Kapalı',
+  String label(AppLocalizations l) => switch (kind) {
+        NetKind.receivable => l.partnersNetReceivable,
+        NetKind.payable => l.partnersNetPayable,
+        NetKind.settled => l.partnersNetSettled,
       };
 
   /// "1.500,00 TRY · Alacak" — kapali bakiyede yalniz tutar.
-  String get labeledText => kind == NetKind.settled ? text : '$text · $label';
+  String labeledText(AppLocalizations l) =>
+      kind == NetKind.settled ? text : '$text · ${label(l)}';
 
   Color color(AppPalette p) => switch (kind) {
         NetKind.receivable => p.primaryInk,
@@ -64,12 +66,12 @@ class PartnerNet {
 }
 
 /// Rol cipleri: Musteri (teal) / Tedarikci (amber).
-List<Widget> partnerRoleChips(Map<String, dynamic> m) => [
-      if (m['is_customer'] == true) const HanioChip('Müşteri'),
+List<Widget> partnerRoleChips(AppLocalizations l, Map<String, dynamic> m) => [
+      if (m['is_customer'] == true) HanioChip(l.partnersRoleCustomer),
       if (m['is_supplier'] == true)
-        const HanioChip('Tedarikçi', tone: HanioTone.amber),
+        HanioChip(l.partnersRoleSupplier, tone: HanioTone.amber),
       if (isPassivePartner(m))
-        const HanioChip('Pasif', tone: HanioTone.neutral),
+        HanioChip(l.partnersStatusPassive, tone: HanioTone.neutral),
     ];
 
 /// Pasif partner: silinmez; teklif/siparis secicilerinde listelenmez.
@@ -85,8 +87,8 @@ class PartnerDebtorChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HanioChip(
       amount == null || amount! <= 0
-          ? 'Borçlu'
-          : 'Borçlu · ${tlCompact(amount)}',
+          ? context.l10n.partnersDebtorChip
+          : context.l10n.partnersDebtorChipAmount(tlCompact(amount)),
       tone: HanioTone.danger);
 }
 
@@ -305,7 +307,7 @@ class PartnerProductBar extends StatelessWidget {
               style: context.type.body.copyWith(fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 10),
-        Text('${qty(quantity)} adet',
+        Text(context.l10n.partnersProductQty(qty(quantity)),
             style: context.type.bodySm.copyWith(color: p.ink3)),
       ]),
       const SizedBox(height: 7),
