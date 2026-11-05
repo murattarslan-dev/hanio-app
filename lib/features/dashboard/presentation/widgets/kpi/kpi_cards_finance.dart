@@ -224,7 +224,7 @@ List<KpiDef> financeKpis() => [
         icon: Icons.report_gmailerrorred_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
-        onTap: (c) => c.goChecks(),
+        onTap: (c) => c.goChecks(status: PaymentRoutes.bouncedChecks),
         builder: (c, s, d) => kBigBody(c,
             value: moneyShort(d.d('amount')),
             color: d.i('count') > 0 ? c.palette.danger : null,

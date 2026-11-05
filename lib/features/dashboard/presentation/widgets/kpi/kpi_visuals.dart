@@ -830,7 +830,11 @@ class KpiListRow extends StatelessWidget {
     this.badge,
     this.avatar = true,
     this.divider = true,
+    this.onTap,
   });
+
+  /// Doluysa satir kayda gider (kartin kendi dokunusundan ayri).
+  final VoidCallback? onTap;
 
   final String title;
   final String? subtitle;
@@ -853,8 +857,18 @@ class KpiListRow extends StatelessWidget {
             .join()
             .toUpperCase();
     final ac = p.chartSeries[title.hashCode.abs() % p.chartSeries.length];
-    return LayoutBuilder(
+    final row = LayoutBuilder(
         builder: (context, c) => _row(context, p, initials, ac, c.maxWidth));
+    final tap = onTap;
+    if (tap == null) return row;
+    return Semantics(
+      button: true,
+      label: title,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(onTap: tap, child: row),
+      ),
+    );
   }
 
   Widget _row(BuildContext context, AppPalette p, String initials, Color ac,

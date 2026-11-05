@@ -1,15 +1,18 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/contact_links.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/signature_pad.dart';
 import 'privacy_notice_view.dart';
 import '../../documents/documents_module.dart';
 import '../data/sign_document.dart';
 import '../data/signing_repository.dart';
+import '../logic/sign_error_contact.dart';
 import '../logic/sign_token.dart';
 import '../logic/brand_colors.dart';
 import '../logic/offer_view.dart';
@@ -33,6 +36,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
   final _scroll = ScrollController();
   Map<String, dynamic>? _req;
   String? _error;
+
+  /// Iptal/suresi dolmus linkte gonderen firma bilgisi (API error.details).
+  SignErrorContact? _contact;
   bool _loading = true;
   bool _busy = false;
   bool _acceptTerms = false;
@@ -84,6 +90,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     if (_error != null) {
       setState(() {
         _error = null;
+        _contact = null;
         _loading = true;
       });
     }
@@ -105,7 +112,14 @@ class _PublicSignPageState extends State<PublicSignPage> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = _friendly(e));
+      if (mounted) {
+        setState(() {
+          _error = _friendly(e);
+          _contact = e is DioException
+              ? SignErrorContact.fromErrorBody(e.response?.data)
+              : null;
+        });
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -269,10 +283,14 @@ class _PublicSignPageState extends State<PublicSignPage> {
           textAlign: TextAlign.center,
           style: TextStyle(color: p.ink2, height: 1.5)),
       const SizedBox(height: 10),
-      Text(
-          'Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.45)),
+      if (_contact != null) ...[
+        const SizedBox(height: 8),
+        _contactCard(_contact!),
+      ] else
+        Text(
+            'Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.45)),
       if (retry) ...[
         const SizedBox(height: 18),
         Center(
@@ -284,6 +302,77 @@ class _PublicSignPageState extends State<PublicSignPage> {
         ),
       ],
     ]);
+  }
+
+  /// Gonderen firma karti: ad, temsilci, dokunulabilir e-posta ve telefon.
+  Widget _contactCard(SignErrorContact c) {
+    final p = context.palette;
+    Widget action(IconData icon, String label, String tooltip,
+            Future<bool> Function() open) =>
+        Semantics(
+          button: true,
+          label: tooltip,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () async {
+                var ok = false;
+                try {
+                  ok = await open();
+                } catch (_) {
+                  ok = false;
+                }
+                if (!ok && mounted) _snack('Uygulama açılamadı: $label');
+              },
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(children: [
+                  Icon(icon, size: 18, color: _brand.ink),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(label,
+                        style: TextStyle(
+                            color: _brand.ink,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Yeni bağlantı için iletişime geçin',
+            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+        const SizedBox(height: 6),
+        if (c.companyName.isNotEmpty)
+          Text(c.companyName,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSurface)),
+        if (c.senderLine.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(c.senderLine, style: TextStyle(color: p.ink2)),
+          ),
+        const SizedBox(height: 6),
+        if (c.email.isNotEmpty)
+          action(Icons.mail_outline, c.email, 'E-posta yaz',
+              () => openMailto(c.email)),
+        if (c.dialNumber.isNotEmpty)
+          action(Icons.phone_outlined, c.companyPhone, 'Ara',
+              () => launchUrl(Uri(scheme: 'tel', path: c.dialNumber))),
+      ]),
+    );
   }
 
   Widget _brandBar(String company, {String? logo}) {

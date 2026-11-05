@@ -8,8 +8,16 @@ enum ProductListStatus { loading, loaded, error }
 
 class ProductFilter extends Equatable {
   const ProductFilter(
-      {this.q = '', this.category, this.brand, this.priceMin, this.priceMax});
+      {this.q = '',
+      this.category,
+      this.brand,
+      this.priceMin,
+      this.priceMax,
+      this.lowStock = false});
   final String q;
+
+  /// Kritik stok: en az bir depoda kritik seviyedeki urunler (API `low_stock=1`).
+  final bool lowStock;
   final String? category;
   final String? brand;
   final double? priceMin;
@@ -22,7 +30,8 @@ class ProductFilter extends Equatable {
       (category != null ? 1 : 0) +
       (brand != null ? 1 : 0) +
       (priceMin != null ? 1 : 0) +
-      (priceMax != null ? 1 : 0);
+      (priceMax != null ? 1 : 0) +
+      (lowStock ? 1 : 0);
 
   ProductFilter copyWith({
     String? q,
@@ -30,6 +39,7 @@ class ProductFilter extends Equatable {
     Object? brand = _keep,
     Object? priceMin = _keep,
     Object? priceMax = _keep,
+    bool? lowStock,
   }) =>
       ProductFilter(
         q: q ?? this.q,
@@ -37,10 +47,11 @@ class ProductFilter extends Equatable {
         brand: brand == _keep ? this.brand : brand as String?,
         priceMin: priceMin == _keep ? this.priceMin : priceMin as double?,
         priceMax: priceMax == _keep ? this.priceMax : priceMax as double?,
+        lowStock: lowStock ?? this.lowStock,
       );
 
   @override
-  List<Object?> get props => [q, category, brand, priceMin, priceMax];
+  List<Object?> get props => [q, category, brand, priceMin, priceMax, lowStock];
 }
 
 const _keep = Object();
@@ -98,7 +109,8 @@ class ProductListState extends Equatable {
 }
 
 class ProductListCubit extends Cubit<ProductListState> {
-  ProductListCubit(this._repo) : super(const ProductListState()) {
+  ProductListCubit(this._repo, {ProductFilter filter = const ProductFilter()})
+      : super(ProductListState(filter: filter)) {
     _loadFacets();
     load();
   }
@@ -133,6 +145,7 @@ class ProductListCubit extends Cubit<ProductListState> {
         brand: f.brand,
         priceMin: f.priceMin,
         priceMax: f.priceMax,
+        lowStock: f.lowStock,
         page: state.page,
         limit: state.pageSize,
       );
@@ -162,6 +175,10 @@ class ProductListCubit extends Cubit<ProductListState> {
     emit(state.copyWith(filter: f, page: 1));
     load();
   }
+
+  /// "Kritik stok" hizli filtresini acar/kapatir.
+  void toggleLowStock() =>
+      applyFilter(state.filter.copyWith(lowStock: !state.filter.lowStock));
 
   void clearFilters() {
     emit(state.copyWith(filter: ProductFilter(q: state.filter.q), page: 1));

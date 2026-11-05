@@ -16,12 +16,16 @@ import '../products_module.dart';
 import 'widgets/product_filter_sheet.dart';
 
 class ProductsListPage extends StatelessWidget {
-  const ProductsListPage({super.key});
+  const ProductsListPage({super.key, this.lowStock = false});
+
+  /// true: liste "Kritik stok" filtresiyle acilir (dashboard KPI).
+  final bool lowStock;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProductListCubit(ProductRepository()),
+      create: (_) => ProductListCubit(ProductRepository(),
+          filter: ProductFilter(lowStock: lowStock)),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<ProductListCubit>().load(silent: true),
         child: isWide(context) ? const _WebView() : const _MobileView(),
@@ -222,6 +226,25 @@ class _FilterBar extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: ListView(scrollDirection: Axis.horizontal, children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                label: const Text('Kritik stok'),
+                avatar: Icon(Icons.warning_amber_rounded,
+                    size: 16, color: f.lowStock ? p.onPrimary : p.ink2),
+                showCheckmark: false,
+                selected: f.lowStock,
+                selectedColor: p.primary,
+                backgroundColor: p.surface,
+                side: BorderSide(color: f.lowStock ? p.primary : p.line2),
+                labelStyle: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: f.lowStock ? p.onPrimary : p.ink2),
+                tooltip: 'Kritik stoktaki ürünler',
+                onSelected: (_) => cubit.toggleLowStock(),
+              ),
+            ),
             ...chips,
             if (chips.isNotEmpty)
               TextButton(

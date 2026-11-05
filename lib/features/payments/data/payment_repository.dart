@@ -7,6 +7,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
 import '../logic/card_terms.dart';
 import '../logic/payment_filter.dart';
+import '../logic/payment_rules.dart';
 
 List<Map<String, dynamic>> _maps(dynamic data) => ((data as List?) ?? const [])
     .map((e) => Map<String, dynamic>.from(e as Map))
@@ -338,6 +339,22 @@ class PaymentRepository {
     final resp = await _dio
         .get('/payments/categories', queryParameters: {'direction': direction});
     return [for (final c in (resp.data['data'] as List?) ?? const []) '$c'];
+  }
+
+  /// Kategoriler kayit sayisiyla (cok kullanilan once); kategori yonetimi
+  /// birlestirme onayinda etkilenecek kayit sayisini gosterir.
+  Future<List<CategoryCount>> paymentCategoryCounts(
+      {required String direction}) async {
+    final resp = await _dio.get('/payments/categories',
+        queryParameters: {'direction': direction, 'with_counts': 1});
+    return [
+      for (final r in (resp.data['data'] as List?) ?? const [])
+        if (r is Map)
+          (
+            category: '${r['category'] ?? ''}',
+            count: (r['count'] as num?)?.toInt() ?? 0
+          )
+    ];
   }
 
   /// Ceyreklik tahmini kar/vergi (owner; tahmindir).

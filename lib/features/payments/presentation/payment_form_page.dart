@@ -24,6 +24,7 @@ import '../logic/checks_cubit.dart' show checkDate, dueText;
 import 'cash_accounts_page.dart' show showNewCashAccountDialog;
 import 'widgets/check_attachments.dart';
 import 'widgets/info_tip.dart';
+import 'widgets/inline_retry.dart';
 
 class PaymentFormPage extends StatefulWidget {
   /// [endorseCheckId]: portfoydeki bu cek/senedi tedarikciye vermek icin
@@ -162,6 +163,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   /// Sirketin kullandigi kategoriler (yon basina; otomatik tamamlama).
   List<String> _usedCategories = const [];
+
+  /// Yan veri hatalari (sessiz gizlenmez; ilgili bolumde "Tekrar dene").
+  String? _categoriesError;
+  String? _posRatesError;
+  String? _vatDraftsError;
   String? _categoriesFor;
 
   // portfoyden ciro (odeme)
@@ -241,9 +247,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     _categoriesFor = dir;
     try {
       final list = await _repo.paymentCategories(direction: dir);
-      if (mounted && _direction == dir) setState(() => _usedCategories = list);
-    } catch (_) {
+      if (mounted && _direction == dir) {
+        setState(() {
+          _usedCategories = list;
+          _categoriesError = null;
+        });
+      }
+    } catch (e) {
       _categoriesFor = null;
+      // Oneriler olmadan da yazilabilir: alan altinda ipucu + tekrar dene.
+      if (mounted && _direction == dir) {
+        setState(() => _categoriesError = apiErrorMessage(e));
+      }
     }
   }
 
@@ -315,12 +330,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!mounted || _accountId != id) return;
       setState(() {
         _posRates = rates;
+        _posRatesError = null;
         if (!cardInstallmentOptions(rates).contains(_installments)) {
           _installments = 1;
         }
       });
-    } catch (_) {
+    } catch (e) {
       _posRatesFor = null;
+      if (mounted && _accountId == id) {
+        setState(() => _posRatesError = apiErrorMessage(e));
+      }
     }
   }
 
@@ -587,8 +606,21 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           out['${e['period']}'] = Map<String, dynamic>.from(e);
         }
       }
-      if (mounted) setState(() => _vatDrafts = out);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _vatDrafts = out;
+          _vatDraftsError = null;
+        });
+      }
+    } catch (e) {
+      // Taslak denetlenemedi: cift odeme riski var, kullaniciya soylenir.
+      if (mounted) {
+        setState(() {
+          _vatDrafts = null;
+          _vatDraftsError = apiErrorMessage(e);
+        });
+      }
+    }
   }
 
   Map<String, dynamic>? get _vatDraft {
@@ -1608,14 +1640,27 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   /// kullandigi kategoriler (GET /payments/categories), sonra varsayilanlar.
   Widget _categoryField(List<String> defaults, String label) => _labeled(
         label,
-        CategoryField(
-          key: ValueKey('expense-category-$_direction'),
-          controller: _categoryC,
-          categories: [..._usedCategories, ...defaults],
-          decoration:
-              _dec(hint: 'Örn. ${defaults.first}', error: _errors['category']),
-          textInputAction: TextInputAction.next,
-        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CategoryField(
+            key: ValueKey('expense-category-$_direction'),
+            controller: _categoryC,
+            categories: [..._usedCategories, ...defaults],
+            decoration: _dec(
+                hint: 'Örn. ${defaults.first}', error: _errors['category']),
+            textInputAction: TextInputAction.next,
+          ),
+          if (_categoriesError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: InlineRetry(
+                key: const ValueKey('categories-error'),
+                dense: true,
+                message:
+                    'Kullanılan kategoriler yüklenemedi; yine de yazabilirsin.',
+                onRetry: _loadCategories,
+              ),
+            ),
+        ]),
         field: 'category',
       );
 
@@ -1821,6 +1866,17 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   List<Widget> _vatNotice() {
     final p = context.palette;
     final d = _vatDraft;
+    if (d == null && _vatDraftsError != null) {
+      return [
+        InlineRetry(
+          key: const ValueKey('vat-drafts-error'),
+          message:
+              'Otomatik KDV taslakları denetlenemedi. Bu dönemin taslağı varsa ayrıca kayıt girme. $_vatDraftsError',
+          onRetry: _loadVatDrafts,
+        ),
+        const SizedBox(height: 12),
+      ];
+    }
     if (d == null) {
       return [
         _hintBox(
@@ -2090,7 +2146,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               style: TextStyle(fontSize: 13, color: p.ink2, height: 1.4),
             ),
           ),
-        if (_posRates.isEmpty)
+        if (_posRatesError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: InlineRetry(
+              key: const ValueKey('pos-rates-error'),
+              message: 'Taksit tablosu yüklenemedi. $_posRatesError',
+              onRetry: _loadPosRates,
+            ),
+          )
+        else if (_posRates.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(

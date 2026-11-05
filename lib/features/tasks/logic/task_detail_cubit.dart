@@ -86,6 +86,17 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
     }
   }
 
+  /// Gorev ekini siler; basarida liste sessizce yenilenir. Hata metni ya da null.
+  Future<String?> removeAttachment(String attachmentId) async {
+    try {
+      await _repo.deleteAttachment(id, attachmentId);
+      await load(silent: true);
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
+
   Future<String?> remove() async {
     try {
       await _repo.delete(id);
@@ -94,4 +105,13 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
       return apiErrorMessage(e);
     }
   }
+}
+
+/// Ek silinebilir mi (API kurali): owner her eki, digerleri yalniz kendi
+/// yukledigini. Yukleyeni bilinmeyen (eski) ekleri yalniz owner siler.
+bool canDeleteTaskAttachment(Map<String, dynamic> attachment,
+    {required String userId, required String role}) {
+  if (role == 'owner') return true;
+  final by = (attachment['uploaded_by'] ?? '').toString();
+  return by.isNotEmpty && userId.isNotEmpty && by == userId;
 }

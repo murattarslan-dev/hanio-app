@@ -13,6 +13,7 @@ class PaymentListState extends Equatable {
     this.items = const [],
     this.filter = const PaymentFilter(),
     this.summary,
+    this.summaryError,
     this.page = 1,
     this.pageSize = 20,
     this.total = 0,
@@ -25,6 +26,9 @@ class PaymentListState extends Equatable {
 
   /// Gun sonu / donem ozeti (GET /payments/summary). Yuklenemezse null.
   final Map<String, dynamic>? summary;
+
+  /// Ozet yuklenemediyse hata metni (kartta "Tekrar dene" ile gosterilir).
+  final String? summaryError;
   final int page;
   final int pageSize;
   final int total;
@@ -37,6 +41,7 @@ class PaymentListState extends Equatable {
     List<Map<String, dynamic>>? items,
     PaymentFilter? filter,
     Map<String, dynamic>? Function()? summary,
+    String? Function()? summaryError,
     int? page,
     int? total,
     String? error,
@@ -46,6 +51,7 @@ class PaymentListState extends Equatable {
         items: items ?? this.items,
         filter: filter ?? this.filter,
         summary: summary != null ? summary() : this.summary,
+        summaryError: summaryError != null ? summaryError() : this.summaryError,
         page: page ?? this.page,
         pageSize: pageSize,
         total: total ?? this.total,
@@ -53,8 +59,17 @@ class PaymentListState extends Equatable {
       );
 
   @override
-  List<Object?> get props =>
-      [status, items, filter, summary, page, pageSize, total, error];
+  List<Object?> get props => [
+        status,
+        items,
+        filter,
+        summary,
+        summaryError,
+        page,
+        pageSize,
+        total,
+        error
+      ];
 }
 
 class PaymentListCubit extends Cubit<PaymentListState> {
@@ -87,19 +102,36 @@ class PaymentListCubit extends Cubit<PaymentListState> {
       final r = await _repo.list(
           filter: state.filter, page: state.page, limit: state.pageSize);
       Map<String, dynamic>? sum;
+      String? sumErr;
       try {
         sum = await _repo.summary(filter: summaryFilter);
-      } catch (_) {}
+      } catch (e) {
+        // Ozet yan veridir: liste yine gosterilir, kartta hata + "Tekrar dene".
+        sumErr = apiErrorMessage(e);
+      }
       if (isClosed) return;
       emit(state.copyWith(
           status: PaymentListStatus.loaded,
           items: r.items,
           total: r.total,
-          summary: () => sum));
+          summary: () => sum,
+          summaryError: () => sumErr));
     } catch (e) {
       if (isClosed) return;
       emit(state.copyWith(
           status: PaymentListStatus.error, error: apiErrorMessage(e)));
+    }
+  }
+
+  /// Yalniz ozeti yeniden dener (liste yerinde kalir).
+  Future<void> retrySummary() async {
+    try {
+      final sum = await _repo.summary(filter: summaryFilter);
+      if (isClosed) return;
+      emit(state.copyWith(summary: () => sum, summaryError: () => null));
+    } catch (e) {
+      if (isClosed) return;
+      emit(state.copyWith(summaryError: () => apiErrorMessage(e)));
     }
   }
 

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
-import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/collection_rules.dart';
@@ -65,6 +64,9 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
 
   /// Durumu degistirilen kayit (dugmeleri kilitler).
   String? _busyId;
+
+  /// Panelin kendi SnackBar alani: sayfanin SnackBar'i panelin arkasinda kalir.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   String _kind = 'promise';
   DateTime? _date;
@@ -150,39 +152,51 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
     }
   }
 
-  /// Soz/not kapatma geri alinamaz (API acik kayda donusu kabul etmez):
-  /// once sorulur, istek surerken satir kilitlenir.
+  /// Soz/not kapatma: onay sorulmaz, hemen islenir; SnackBar'daki "Geri al"
+  /// kaydi yeniden acar (PATCH status=open). Istek surerken satir kilitli.
   Future<void> _setStatus(Map<String, dynamic> n, String status) async {
     if (_busyId != null) return;
     final id = '${n['id']}';
-    final promise = n['kind'] == 'promise';
-    final (title, label) = switch (status) {
-      'kept' => ('Söz tutuldu olarak işaretlensin mi?', 'Tutuldu'),
-      'broken' => ('Söz tutulmadı olarak işaretlensin mi?', 'Tutulmadı'),
-      _ => (
-          promise ? 'Söz geri çekilsin mi?' : 'Not geri çekilsin mi?',
-          'Geri çek'
-        ),
-    };
-    final ok = await confirmAction(context,
-        title: title,
-        message: 'Kayıt kapanır ve geçmişte bu durumla kalır. '
-            'Bu işlem geri alınamaz.',
-        confirmLabel: label,
-        destructive: status != 'kept');
-    if (!ok || !mounted) return;
     setState(() => _busyId = id);
     try {
       await widget.repo.updateCollectionNote(id, status);
       _changed = true;
       await _load();
-    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      _messenger.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(noteClosedMessage('${n['kind']}', status)),
+          action:
+              SnackBarAction(label: 'Geri al', onPressed: () => _reopen(id)),
+        ));
+    } catch (e) {
+      _showError(e);
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
+  }
+
+  /// "Geri al": kapatilan kaydi yeniden acar.
+  Future<void> _reopen(String id) async {
+    if (!mounted || _busyId != null) return;
+    setState(() => _busyId = id);
+    try {
+      await widget.repo.updateCollectionNote(id, 'open');
+      _changed = true;
+      await _load();
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  void _showError(Object e) {
+    if (!mounted) return;
+    _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
   }
 
   Future<void> _pickDate() async {
@@ -204,34 +218,43 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-            16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
-        children: [
-          Text(widget.customerName,
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
-          const SizedBox(height: 2),
-          Text('Tahsilat takibi', style: TextStyle(color: p.ink3)),
-          const SizedBox(height: 14),
-          _form(p),
-          const SizedBox(height: 18),
-          const HanioSectionLabel('Geçmiş'),
-          const SizedBox(height: 8),
-          if (_loading)
-            const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()))
-          else if (_error != null)
-            HanioError(message: _error, onRetry: _load)
-          else if (_notes.isEmpty)
-            Text('Henüz takip kaydı yok.', style: TextStyle(color: p.ink3))
-          else
-            for (final n in _notes) _noteTile(p, n),
-        ],
+      child: ScaffoldMessenger(
+        key: _messenger,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: false,
+          body: _list(p),
+        ),
       ),
+    );
+  }
+
+  Widget _list(AppPalette p) {
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      children: [
+        Text(widget.customerName,
+            style: TextStyle(
+                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        const SizedBox(height: 2),
+        Text('Tahsilat takibi', style: TextStyle(color: p.ink3)),
+        const SizedBox(height: 14),
+        _form(p),
+        const SizedBox(height: 18),
+        const HanioSectionLabel('Geçmiş'),
+        const SizedBox(height: 8),
+        if (_loading)
+          const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()))
+        else if (_error != null)
+          HanioError(message: _error, onRetry: _load)
+        else if (_notes.isEmpty)
+          Text('Henüz takip kaydı yok.', style: TextStyle(color: p.ink3))
+        else
+          for (final n in _notes) _noteTile(p, n),
+      ],
     );
   }
 
@@ -348,7 +371,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
             Text(note, style: TextStyle(color: p.ink2)),
           ],
           const SizedBox(height: 4),
-          Text([_trDate(at), if (user.isNotEmpty) user].join(' · '),
+          Text([at, if (user.isNotEmpty) user].join(' · '),
               style: TextStyle(fontSize: 12, color: p.ink3)),
           if (open) ...[
             const SizedBox(height: 6),
@@ -381,10 +404,5 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
         ]),
       ),
     );
-  }
-
-  String _trDate(String iso) {
-    final s = iso.split('-');
-    return s.length == 3 ? '${s[2]}.${s[1]}.${s[0]}' : iso;
   }
 }

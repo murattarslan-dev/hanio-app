@@ -32,8 +32,10 @@ class AuthCubit extends Cubit<AuthState> {
   void onAuthenticated(User user) =>
       emit(AuthState(status: AuthStatus.authenticated, user: user));
 
-  Future<void> logout() async {
-    await _repo.logout();
+  /// Varsayilan yalniz bu cihazdan cikar; [allDevices] tum oturumlari kapatir.
+  /// Durum unauthenticated olunca main.dart PushService.onLoggedOut'u cagirir.
+  Future<void> logout({bool allDevices = false}) async {
+    await _repo.logout(allDevices: allDevices);
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 

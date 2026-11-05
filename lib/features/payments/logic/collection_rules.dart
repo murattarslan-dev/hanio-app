@@ -60,3 +60,13 @@ String? validatePromise(DateTime? date, double? amount, DateTime today) {
   if (amount == null || amount <= 0) return 'Tutar gir';
   return null;
 }
+
+/// Soz/not kapatildiginda SnackBar metni ("Geri al" ile birlikte gosterilir).
+String noteClosedMessage(String kind, String status) {
+  final promise = kind == 'promise';
+  return switch (status) {
+    'kept' => 'Söz tutuldu olarak işaretlendi',
+    'broken' => 'Söz tutulmadı olarak işaretlendi',
+    _ => promise ? 'Söz geri çekildi' : 'Not geri çekildi',
+  };
+}

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
@@ -15,6 +16,7 @@ import '../logic/collection_rules.dart';
 import '../logic/collections_cubit.dart';
 import '../payments_module.dart';
 import 'widgets/forecast_sheet.dart';
+import 'widgets/inline_retry.dart';
 import 'widgets/collection_card.dart';
 import 'widgets/collection_notes_sheet.dart';
 
@@ -54,6 +56,10 @@ class _ViewState extends State<_View> {
   /// Duzenli tahsilat tahmini (kayit degil; toplamlara ve filtrelere girmez).
   List<ForecastEntry> _forecast = const [];
 
+  /// Tahmin yuklenemediyse hata (bolum gizlenmez; "Tekrar dene").
+  String? _forecastError;
+  bool _forecastLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -61,11 +67,21 @@ class _ViewState extends State<_View> {
   }
 
   Future<void> _loadForecast() async {
+    if (mounted) setState(() => _forecastLoading = true);
     try {
       final f = ForecastEntry.listOf(
           await widget.repo.forecast(days: 30, direction: 'in'));
-      if (mounted) setState(() => _forecast = f);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _forecast = f;
+          _forecastError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _forecastError = apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _forecastLoading = false);
+    }
   }
 
   @override
@@ -171,7 +187,15 @@ class _ViewState extends State<_View> {
               ...header,
               // Gercek alacaklar once; tahmin (kayit degil) en altta ayri kartta.
               body,
-              if (_forecast.isNotEmpty)
+              if (_forecastError != null)
+                InlineRetry(
+                  key: const ValueKey('collections-forecast-error'),
+                  message:
+                      'Beklenen düzenli tahsilatlar yüklenemedi. $_forecastError',
+                  busy: _forecastLoading,
+                  onRetry: _loadForecast,
+                )
+              else if (_forecast.isNotEmpty)
                 _ForecastIncoming(
                   items: _forecast,
                   onOpen: (f) async {

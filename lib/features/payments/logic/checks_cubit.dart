@@ -95,7 +95,11 @@ class ChecksState extends Equatable {
 }
 
 class ChecksCubit extends Cubit<ChecksState> {
-  ChecksCubit(this._repo) : super(const ChecksState()) {
+  /// [status]: ilk durum filtresi (rota `?status=`); null = portfoy.
+  ChecksCubit(this._repo, {String? status})
+      : super(status == null
+            ? const ChecksState()
+            : ChecksState(filter: status)) {
     load();
   }
 

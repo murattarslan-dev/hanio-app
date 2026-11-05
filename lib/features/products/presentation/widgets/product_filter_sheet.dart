@@ -78,6 +78,7 @@ class _ProductFilterSheetState extends State<_ProductFilterSheet> {
         brand: _brand,
         priceMin: _d(_min.text),
         priceMax: _d(_max.text),
+        lowStock: widget.current.lowStock,
       ),
     );
   }

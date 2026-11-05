@@ -17,6 +17,7 @@ import '../logic/payment_list_cubit.dart';
 import '../logic/payment_rules.dart';
 import '../payments_module.dart';
 import 'widgets/info_tip.dart';
+import 'widgets/inline_retry.dart';
 import 'widgets/payment_filter_sheet.dart';
 import 'widgets/payment_summary_card.dart';
 
@@ -388,12 +389,16 @@ class _WebView extends StatelessWidget {
               _ActiveFilterBar(),
             ]);
             final summary = BlocBuilder<PaymentListCubit, PaymentListState>(
-              buildWhen: (a, b) => a.summary != b.summary,
-              builder: (context, s) => s.summary == null
-                  ? const SizedBox.shrink()
-                  : PaymentSummaryCard(
-                      summary: s.summary!,
-                      title: _summaryTitle(context.read<PaymentListCubit>())),
+              buildWhen: (a, b) =>
+                  a.summary != b.summary || a.summaryError != b.summaryError,
+              builder: (context, s) => s.summaryError != null
+                  ? _summaryError(context, s.summaryError!)
+                  : s.summary == null
+                      ? const SizedBox.shrink()
+                      : PaymentSummaryCard(
+                          summary: s.summary!,
+                          title:
+                              _summaryTitle(context.read<PaymentListCubit>())),
             );
             // Ozet karti ~360px'ten dar olunca tutarlar okunmuyor: alt alta.
             if (c.maxWidth < 900) {
@@ -660,7 +665,12 @@ class _Cards extends StatelessWidget {
         }
         final summary = state.summary;
         final head = <Widget>[
-          if (summary != null)
+          if (state.summaryError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _summaryError(context, state.summaryError!),
+            )
+          else if (summary != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: PaymentSummaryCard(
@@ -830,3 +840,10 @@ class _Pager extends StatelessWidget {
     );
   }
 }
+
+/// Ozet karti yuklenemedi: liste calisir, kartin yerinde hata + "Tekrar dene".
+Widget _summaryError(BuildContext context, String error) => InlineRetry(
+      key: const ValueKey('payment-summary-error'),
+      message: 'Özet yüklenemedi. $error',
+      onRetry: () => context.read<PaymentListCubit>().retrySummary(),
+    );

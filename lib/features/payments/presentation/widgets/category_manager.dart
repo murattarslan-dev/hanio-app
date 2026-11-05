@@ -6,6 +6,7 @@ import '../../../../core/widgets/category_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
+import '../../logic/payment_rules.dart';
 
 /// Gider/gelir kategorilerini yonetme (owner): yeniden adlandirma ya da yazim
 /// farkli iki kategoriyi birlestirme (POST /payments/categories/rename).
@@ -35,7 +36,8 @@ class _CategoryManager extends StatefulWidget {
 }
 
 class _CategoryManagerState extends State<_CategoryManager> {
-  List<String> _items = const [];
+  List<CategoryCount> _rows = const [];
+  List<String> get _items => [for (final r in _rows) r.category];
   bool _loading = true;
   bool _changed = false;
   String? _error;
@@ -48,11 +50,11 @@ class _CategoryManagerState extends State<_CategoryManager> {
 
   Future<void> _load() async {
     try {
-      final list =
-          await widget.repo.paymentCategories(direction: widget.direction);
+      final rows =
+          await widget.repo.paymentCategoryCounts(direction: widget.direction);
       if (mounted) {
         setState(() {
-          _items = list;
+          _rows = rows;
           _loading = false;
           _error = null;
         });
@@ -81,13 +83,17 @@ class _CategoryManagerState extends State<_CategoryManager> {
     final target = to.trim();
     final merge =
         _items.any((c) => c != from && c.toLowerCase() == target.toLowerCase());
+    final impact = categoryImpactText(categoryRenameImpact(_rows, from));
     final ok = await confirmAction(context,
         title: merge
             ? '"$from" → "$target" ile birleştirilsin mi?'
             : 'Kategori yeniden adlandırılsın mı?',
-        message: merge
-            ? '"$from" kategorisindeki tüm geçmiş kayıtlar "$target" kategorisine taşınır; iki kategori tek olur. Raporlar ve filtreler de değişir. Bu işlem geri alınamaz.'
-            : '"$from" kategorisindeki tüm geçmiş kayıtlar "$target" adıyla güncellenir. Raporlar ve filtreler de değişir.',
+        message: [
+          if (impact.isNotEmpty) impact,
+          merge
+              ? '"$from" kategorisindeki tüm geçmiş kayıtlar "$target" kategorisine taşınır; iki kategori tek olur. Raporlar ve filtreler de değişir. Bu işlem geri alınamaz.'
+              : '"$from" kategorisindeki tüm geçmiş kayıtlar "$target" adıyla güncellenir. Raporlar ve filtreler de değişir.',
+        ].join('\n\n'),
         confirmLabel: merge ? 'Birleştir' : 'Yeniden adlandır',
         destructive: merge);
     if (!ok || !mounted) return;
@@ -151,14 +157,16 @@ class _CategoryManagerState extends State<_CategoryManager> {
               else
                 Flexible(
                   child: ListView(shrinkWrap: true, children: [
-                    for (final c in _items)
+                    for (final r in _rows)
                       ListTile(
-                        key: ValueKey('category-$c'),
+                        key: ValueKey('category-${r.category}'),
                         contentPadding: EdgeInsets.zero,
-                        title: Text(c,
+                        title: Text(r.category,
                             maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text('${r.count} kayıt',
+                            style: TextStyle(fontSize: 12, color: p.ink3)),
                         trailing: const Icon(Icons.edit_outlined, size: 20),
-                        onTap: () => _rename(c),
+                        onTap: () => _rename(r.category),
                       ),
                   ]),
                 ),

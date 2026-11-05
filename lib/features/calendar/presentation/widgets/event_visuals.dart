@@ -45,8 +45,14 @@ void openEvent(BuildContext context, CalendarEvent e) {
     try {
       cubit = context.read<CalendarCubit>();
     } catch (_) {}
-    context.openForecast(fc).then((changed) {
-      if (changed) cubit?.load();
+    void reload() {
+      final c = cubit;
+      if (c != null && !c.isClosed) c.load();
+    }
+
+    // "Geri al" (gizleme geri alindi) da takvimi yeniler.
+    context.openForecast(fc, onRestored: reload).then((changed) {
+      if (changed) reload();
     });
     return;
   }

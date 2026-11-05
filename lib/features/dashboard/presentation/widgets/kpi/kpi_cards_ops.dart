@@ -5,6 +5,7 @@ import '../../../../../core/utils/format.dart';
 import '../../../../bundles/bundles_module.dart';
 import '../../../../leads/leads_module.dart';
 import '../../../../partners/partners_module.dart';
+import '../../../../products/products_module.dart';
 import '../../../../stock/stock_module.dart';
 import '../../../../survey/survey_module.dart';
 import '../../../../tasks/tasks_module.dart';
@@ -35,7 +36,7 @@ List<KpiDef> opsKpis() => [
         icon: Icons.warning_amber_rounded,
         snapshot: true,
         sizes: const [KpiSize.s, KpiSize.w, KpiSize.l],
-        onTap: (c) => c.goWarehouses(),
+        onTap: (c) => c.goProductsLowStock(),
         builder: (c, s, d) {
           final p = c.palette;
           if (s == KpiSize.s) {
@@ -57,6 +58,10 @@ List<KpiDef> opsKpis() => [
                     subtitle: '${e['warehouse'] ?? ''}',
                     trailing: '${qty(e['quantity'])} / ${qty(e['min'])}',
                     trailingColor: p.danger,
+                    // Satir urun detayini acar (API product_id veriyorsa).
+                    onTap: '${e['product_id'] ?? ''}'.isEmpty
+                        ? null
+                        : () => c.goProductDetail('${e['product_id']}'),
                   ),
               ]);
         },

@@ -118,7 +118,8 @@ void main() {
       ..summaryData = _summary(out: 100, spending: [
         {'key': 'cat:yakit', 'label': 'Yakit', 'amount': 100, 'share': 100}
       ])
-      ..categories = ['Yakit', 'Yakıt'];
+      ..categories = ['Yakit', 'Yakıt']
+      ..categoryCounts = {'Yakit': 7};
     await _pump(tester,
         PaymentInsightsPage(repository: repo, today: DateTime(2026, 11, 20)));
     await _tap(tester, find.byKey(const ValueKey('manage-categories')));
@@ -133,6 +134,7 @@ void main() {
     // Birlestirme gecmisi yeniden yazar: onay sorulur.
     expect(repo.calls['renameCategory'], isNull);
     expect(find.textContaining('tüm geçmiş kayıtlar'), findsOneWidget);
+    expect(find.textContaining('7 kayıt etkilenecek.'), findsOneWidget);
     await _tap(tester, find.widgetWithText(FilledButton, 'Birleştir'));
     expect(repo.calls['renameCategory'], ['Yakit', 'Yakıt', 'out']);
   });

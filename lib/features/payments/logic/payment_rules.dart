@@ -119,3 +119,21 @@ String cardTermsText(Map<String, dynamic> p) {
   ];
   return parts.join(' · ');
 }
+
+/// Kategori adi + kayit sayisi (`GET /payments/categories?with_counts=1`).
+typedef CategoryCount = ({String category, int count});
+
+/// Yeniden adlandirma/birlestirmede etkilenecek kayit sayisi. API eslemeyi
+/// buyuk/kucuk harf ve bosluk duyarsiz yapar: ayni yazimin tum varyantlari
+/// sayilir.
+int categoryRenameImpact(List<CategoryCount> rows, String from) {
+  final key = from.trim().toLowerCase();
+  var n = 0;
+  for (final r in rows) {
+    if (r.category.trim().toLowerCase() == key) n += r.count;
+  }
+  return n;
+}
+
+/// Onay metnindeki etki satiri: "12 kayıt etkilenecek."
+String categoryImpactText(int n) => n <= 0 ? '' : '$n kayıt etkilenecek.';

@@ -72,6 +72,11 @@ class TaskRepository {
         data: {'url': url, 'file_name': file.name, 'kind': 'gallery'});
   }
 
+  /// DELETE /tasks/:id/attachments/:aid (owner ya da yukleyen).
+  Future<void> deleteAttachment(String id, String attachmentId) async {
+    await _dio.delete('/tasks/$id/attachments/$attachmentId');
+  }
+
   Future<String> _upload(XFile file) async {
     final MultipartFile mf = kIsWeb
         ? MultipartFile.fromBytes(await file.readAsBytes(), filename: file.name)

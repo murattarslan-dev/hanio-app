@@ -12,13 +12,17 @@ import '../payments_module.dart';
 
 /// Cek/Senet Portfoyu: durum ve ture gore liste, vadesi yaklasanlar.
 class ChecksPage extends StatelessWidget {
-  const ChecksPage({super.key, this.repository});
+  const ChecksPage({super.key, this.repository, this.status});
   final PaymentRepository? repository;
+
+  /// Acilista secili durum filtresi (`checkFilterChips` degeri; '' = tumu).
+  final String? status;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ChecksCubit(repository ?? PaymentRepository()),
+      create: (_) =>
+          ChecksCubit(repository ?? PaymentRepository(), status: status),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<ChecksCubit>().load(),
         child: const _ChecksView(),

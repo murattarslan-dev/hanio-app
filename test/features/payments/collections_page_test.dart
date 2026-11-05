@@ -122,7 +122,8 @@ void main() {
     });
   });
 
-  testWidgets('acik soz tutuldu olarak isaretlenir, not geri cekilir',
+  testWidgets(
+      'acik soz tutuldu olarak isaretlenir (geri alinir), not geri cekilir',
       (tester) async {
     final repo = MockPaymentRepository()
       ..collectionItems = [_item('c1', 'Yildiz Yapi', overdue: 100, days: 3)]
@@ -158,18 +159,19 @@ void main() {
     await tester.ensureVisible(find.text('Tutuldu'));
     await tester.tap(find.text('Tutuldu'));
     await tester.pumpAndSettle();
-    // Geri alinamaz: once onay sorulur.
-    expect(find.text('Söz tutuldu olarak işaretlensin mi?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Tutuldu'));
-    await tester.pumpAndSettle();
+    // Onay sorulmaz: hemen islenir, "Geri al" ile geri alinabilir.
+    expect(find.text('Söz tutuldu olarak işaretlensin mi?'), findsNothing);
     expect(repo.calls['updateCollectionNote'], ['n1', 'kept']);
+    expect(find.text('Söz tutuldu olarak işaretlendi'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await tester.pumpAndSettle();
+    expect(repo.calls['updateCollectionNote'], ['n1', 'open']);
 
     await tester.ensureVisible(find.text('Geri çek').last);
     await tester.tap(find.text('Geri çek').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Geri çek'));
-    await tester.pumpAndSettle();
     expect(repo.calls['updateCollectionNote'], ['n2', 'cancelled']);
+    expect(find.text('Not geri çekildi'), findsOneWidget);
   });
 
   testWidgets(

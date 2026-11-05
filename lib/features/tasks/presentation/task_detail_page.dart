@@ -14,6 +14,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../../core/widgets/private_image.dart';
+import '../../auth/logic/auth_cubit.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/task.dart';
 import '../data/task_repository.dart';
@@ -48,6 +49,7 @@ class _DetailViewState extends State<_DetailView> {
   bool _statusBusy = false;
   bool _uploading = false;
   bool _sending = false;
+  final Set<String> _deletingAttachments = {};
 
   @override
   void dispose() {
@@ -87,6 +89,24 @@ class _DetailViewState extends State<_DetailView> {
     _snack(err ?? 'Fotoğraf eklendi');
   }
 
+  Future<void> _deleteAttachment(Map<String, dynamic> a) async {
+    final aid = (a['id'] ?? '').toString();
+    if (aid.isEmpty || _deletingAttachments.contains(aid)) return;
+    if (!await confirmAction(context,
+        title: 'Ek silinsin mi?',
+        message:
+            'Fotoğraf görevden ve depolamadan kaldırılır. Bu işlem geri alınamaz.',
+        confirmLabel: 'Eki sil')) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _deletingAttachments.add(aid));
+    final err = await context.read<TaskDetailCubit>().removeAttachment(aid);
+    if (!mounted) return;
+    setState(() => _deletingAttachments.remove(aid));
+    _snack(err ?? 'Ek silindi');
+  }
+
   Future<void> _sendComment() async {
     final text = _comment.text.trim();
     if (text.isEmpty || _sending) return;
@@ -106,6 +126,37 @@ class _DetailViewState extends State<_DetailView> {
         (c['user_name'] ?? '').toString().trim(),
         dateTimeText(c['created_at']),
       ].where((e) => e.isNotEmpty).join(' · ');
+
+  bool _canDeleteAttachment(BuildContext context, Map<String, dynamic> a) {
+    final user = context.read<AuthCubit>().state.user;
+    if (user == null) return false;
+    return canDeleteTaskAttachment(a, userId: user.id, role: user.role);
+  }
+
+  /// Kucuk gorselin kosesinde 44 dp silme dugmesi (istek surerken kilitli).
+  Widget _attachmentDeleteButton(AppPalette p, Map<String, dynamic> a) {
+    final busy = _deletingAttachments.contains((a['id'] ?? '').toString());
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: IconButton(
+        tooltip: 'Eki sil',
+        padding: EdgeInsets.zero,
+        onPressed: busy ? null : () => _deleteAttachment(a),
+        style: IconButton.styleFrom(
+          backgroundColor: p.surface.withValues(alpha: 0.85),
+          disabledBackgroundColor: p.surface.withValues(alpha: 0.85),
+          minimumSize: const Size(44, 44),
+        ),
+        icon: busy
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2))
+            : Icon(Icons.delete_outline, size: 18, color: p.danger),
+      ),
+    );
+  }
 
   Future<void> _openAttachment(String url) async {
     if (url.isEmpty) return;
@@ -356,27 +407,36 @@ class _DetailViewState extends State<_DetailView> {
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final a in state.attachments)
-              Tooltip(
-                  message: (a['file_name'] ?? 'Fotoğrafı aç').toString(),
-                  child: InkWell(
-                      borderRadius: BorderRadius.circular(11),
-                      onTap: () => _openAttachment((a['url'] ?? '').toString()),
-                      child: ClipRRect(
+              Stack(children: [
+                Tooltip(
+                    message: (a['file_name'] ?? 'Fotoğrafı aç').toString(),
+                    child: InkWell(
                         borderRadius: BorderRadius.circular(11),
-                        child: PrivateImage(
-                          (a['url'] ?? '').toString(),
-                          width: 88,
-                          height: 88,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
+                        onTap: () =>
+                            _openAttachment((a['url'] ?? '').toString()),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: PrivateImage(
+                            (a['url'] ?? '').toString(),
                             width: 88,
                             height: 88,
-                            color: p.surfaceAlt,
-                            child: Icon(Icons.broken_image_outlined,
-                                color: p.ink3),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 88,
+                              height: 88,
+                              color: p.surfaceAlt,
+                              child: Icon(Icons.broken_image_outlined,
+                                  color: p.ink3),
+                            ),
                           ),
-                        ),
-                      ))),
+                        ))),
+                if (_canDeleteAttachment(context, a))
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: _attachmentDeleteButton(p, a),
+                  ),
+              ]),
           ]),
         ],
       ]),

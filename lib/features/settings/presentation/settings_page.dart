@@ -965,28 +965,63 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   // ---- alt aksiyon butonları ----
+  /// "Cikis Yap": yalniz bu cihazin oturumu kapanir, diger cihazlar acik kalir.
   Future<void> _logout() async {
     if (_loggingOut) return;
     if (!await confirmAction(context,
-        title: 'Çıkış yapılsın mı?',
-        message:
-            'Hesabının tüm cihazlardaki oturumları kapanır ve bildirimler durur. '
-            'Yeniden girişte e-postana kod gönderilir.',
-        confirmLabel: 'Çıkış yap')) {
+        title: 'Bu cihazdan çıkılsın mı?',
+        message: 'Bu cihazdaki oturum kapanır ve bu cihaza bildirim gelmez. '
+            'Diğer cihazlardaki oturumların açık kalır.',
+        confirmLabel: 'Çıkış yap',
+        destructive: false)) {
       return;
     }
+    await _doLogout(allDevices: false);
+  }
+
+  /// Tum cihazlardaki oturumlari kapatir (yikici; tehlike renkli onay).
+  Future<void> _logoutAll() async {
+    if (_loggingOut) return;
+    if (!await confirmAction(context,
+        title: 'Tüm cihazlardan çıkılsın mı?',
+        message:
+            'Bu cihaz dahil açık olan tüm oturumlar kapanır ve bildirimler durur. '
+            'Her cihazda yeniden giriş yapman gerekir.',
+        confirmLabel: 'Tüm cihazlardan çık')) {
+      return;
+    }
+    await _doLogout(allDevices: true);
+  }
+
+  Future<void> _doLogout({required bool allDevices}) async {
     if (!mounted) return;
     setState(() => _loggingOut = true);
-    await context.read<AuthCubit>().logout();
+    await context.read<AuthCubit>().logout(allDevices: allDevices);
     if (mounted) setState(() => _loggingOut = false);
   }
 
-  Widget _logoutButton() => HanioButton('Çıkış Yap',
-      icon: Icons.logout,
-      tone: HanioTone.neutral,
-      expand: true,
-      loading: _loggingOut,
-      onPressed: _logout);
+  Widget _logoutButton() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HanioButton('Çıkış Yap',
+              icon: Icons.logout,
+              tone: HanioTone.neutral,
+              expand: true,
+              loading: _loggingOut,
+              onPressed: _logout),
+          const SizedBox(height: 6),
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  foregroundColor: context.palette.danger),
+              onPressed: _loggingOut ? null : _logoutAll,
+              icon: const Icon(Icons.devices_other, size: 18),
+              label: const Text('Tüm cihazlardan çık'),
+            ),
+          ),
+        ],
+      );
 
   Widget _deleteButton() {
     final p = context.palette;

@@ -11,8 +11,8 @@ import '../../data/auth_repository.dart';
 import '../../logic/auth_cubit.dart';
 
 /// Acik oturumlar (cihazlar). Baska bir cihazin oturumu tek tek kapatilir.
-/// Bu cihazdan cikis API'de tum oturumlari kapatir (`/auth/logout`), bu
-/// yuzden tek dugme "Tum cihazlardan cik" olarak sunulur.
+/// "Bu cihazdan cik" yalniz bu oturumu kapatir (`/auth/logout` scope=current
+/// + bu cihazin FID'i); "Tum cihazlardan cik" (onayli) hepsini kapatir.
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key});
 
@@ -25,6 +25,7 @@ class _SessionsPageState extends State<SessionsPage> {
   String? _error;
   bool _loading = true;
   bool _loggingOut = false;
+  bool _loggingOutAll = false;
   final Set<String> _revoking = {};
 
   @override
@@ -86,13 +87,30 @@ class _SessionsPageState extends State<SessionsPage> {
   }
 
   Future<void> _logoutAll() async {
-    if (_loggingOut) return;
+    if (_loggingOut || _loggingOutAll) return;
     if (!await confirmAction(context,
         title: 'Tüm cihazlardan çıkılsın mı?',
         message:
             'Bu cihaz dahil açık olan tüm oturumlar kapanır ve bildirimler durur. '
             'Her cihazda yeniden giriş yapman gerekir.',
         confirmLabel: 'Tüm cihazlardan çık')) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _loggingOutAll = true);
+    await context.read<AuthCubit>().logout(allDevices: true);
+    if (mounted) setState(() => _loggingOutAll = false);
+  }
+
+  /// Yalniz bu cihazin oturumu; diger cihazlar acik kalir.
+  Future<void> _logoutCurrent() async {
+    if (_loggingOut || _loggingOutAll) return;
+    if (!await confirmAction(context,
+        title: 'Bu cihazdan çıkılsın mı?',
+        message: 'Bu cihazdaki oturum kapanır ve bu cihaza bildirim gelmez. '
+            'Diğer cihazlardaki oturumların açık kalır.',
+        confirmLabel: 'Çıkış yap',
+        destructive: false)) {
       return;
     }
     if (!mounted) return;
@@ -141,11 +159,25 @@ class _SessionsPageState extends State<SessionsPage> {
             Expanded(child: body),
             if (_list != null)
               HanioBottomBar(
-                child: HanioButton('Tüm cihazlardan çık',
-                    icon: Icons.logout,
-                    expand: true,
-                    loading: _loggingOut,
-                    onPressed: _logoutAll),
+                child: Row(children: [
+                  Expanded(
+                    child: HanioButton('Bu cihazdan çık',
+                        icon: Icons.logout,
+                        tone: HanioTone.neutral,
+                        expand: true,
+                        loading: _loggingOut,
+                        onPressed: _loggingOutAll ? null : _logoutCurrent),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: HanioButton('Tüm cihazlardan çık',
+                        icon: Icons.devices_other,
+                        tone: HanioTone.neutral,
+                        expand: true,
+                        loading: _loggingOutAll,
+                        onPressed: _loggingOut ? null : _logoutAll),
+                  ),
+                ]),
               ),
           ]),
         ),
@@ -181,8 +213,7 @@ class _SessionsPageState extends State<SessionsPage> {
         ],
       ),
       subtitle: sub.isEmpty ? null : Text(sub),
-      // Bu cihazin oturumu ayri kapatilamaz (API tum oturumlari kapatir):
-      // alttaki "Tum cihazlardan cik" kullanilir.
+      // Bu cihazin oturumu alttaki "Bu cihazdan cik" ile kapatilir.
       trailing: current
           ? null
           : busy
