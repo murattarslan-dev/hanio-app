@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../auth/presentation/widgets/brand_mark.dart';
+import '../../../../core/widgets/brand_mark.dart';
 import 'device_frames.dart';
 import 'onboarding_slides.dart';
 

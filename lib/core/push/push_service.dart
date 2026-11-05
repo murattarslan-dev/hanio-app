@@ -92,6 +92,44 @@ class PushService {
     }
   }
 
+  /// Cihazin bildirim izni: true (izinli / gecici), false (reddedilmis),
+  /// null (push kapali ya da durum okunamadi). Tercihler ekrani uyari icin.
+  Future<bool?> notificationsAllowed() async {
+    if (!_ready) return null;
+    try {
+      final s = await FirebaseMessaging.instance.getNotificationSettings();
+      switch (s.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+        case AuthorizationStatus.provisional:
+          return true;
+        case AuthorizationStatus.denied:
+        case AuthorizationStatus.deniedPermanently:
+          return false;
+        case AuthorizationStatus.notDetermined:
+          return null;
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Izni yeniden ister ve verildiyse cihazi kaydeder. Sonucu dondurur.
+  /// Android 13+ / tarayici izni bir kez reddedilince sistem penceresi
+  /// yeniden acilmaz; o durumda kullanici cihaz ayarlarindan izin vermeli.
+  Future<bool?> requestNotificationPermission() async {
+    final uid = _userId;
+    if (!_ready) return null;
+    if (uid != null) {
+      _registered = null;
+      await onLoggedIn(uid);
+    } else {
+      try {
+        await FirebaseMessaging.instance.requestPermission();
+      } catch (_) {}
+    }
+    return notificationsAllowed();
+  }
+
   /// Oturum kapandiginda: sonraki giriste token yeniden kaydedilsin.
   void onLoggedOut() {
     _userId = null;

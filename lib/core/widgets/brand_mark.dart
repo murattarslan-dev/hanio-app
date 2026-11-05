@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/hanio_logo.dart';
+import '../theme/app_theme.dart';
+import 'hanio_logo.dart';
 
 /// Teal marka zemini uzerindeki logo kutusu + "Hanio" yazisi. Giris ekraninin
 /// marka paneli ve onboarding marka slayti ayni parcayi kullanir; renkler

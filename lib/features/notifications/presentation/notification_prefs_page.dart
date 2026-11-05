@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/di/locator.dart';
+import '../../../core/push/push_service.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/shell/hub_inset.dart';
 import '../../../core/theme/app_theme.dart';
@@ -48,6 +50,7 @@ class _Body extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.fromLTRB(16, 16, 16, bottom),
           children: [
+            const _PermissionBanner(),
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
@@ -107,6 +110,80 @@ class _Body extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Cihazin bildirim izni kapaliysa: anahtarlar acik gorunse de bildirim
+/// gelmez. Uyari + "İzin ver" (sistem penceresi acilmazsa ayarlara yonlendirir).
+class _PermissionBanner extends StatefulWidget {
+  const _PermissionBanner();
+
+  @override
+  State<_PermissionBanner> createState() => _PermissionBannerState();
+}
+
+class _PermissionBannerState extends State<_PermissionBanner> {
+  bool? _allowed;
+  bool _busy = false;
+
+  PushService? get _push =>
+      sl.isRegistered<PushService>() ? sl<PushService>() : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final a = await _push?.notificationsAllowed();
+    if (mounted) setState(() => _allowed = a);
+  }
+
+  Future<void> _ask() async {
+    setState(() => _busy = true);
+    final a = await _push?.requestNotificationPermission();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _allowed = a;
+    });
+    if (a != true) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'İzin verilmedi. Cihaz ya da tarayıcı ayarlarından Hanio için bildirimlere izin ver.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_allowed != false) return const SizedBox.shrink();
+    final p = context.palette;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: p.accentBg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(children: [
+            Icon(Icons.notifications_off_outlined, color: p.accentInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                  'Bu cihazda bildirim izni kapalı. Aşağıdaki tercihler açık olsa da telefona/tarayıcıya bildirim gelmez.',
+                  style: TextStyle(color: p.accentInk, height: 1.35)),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+                onPressed: _busy ? null : _ask, child: const Text('İzin ver')),
+          ]),
+        ),
+      ),
     );
   }
 }

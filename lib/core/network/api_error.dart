@@ -26,11 +26,16 @@ String apiErrorMessage(Object e) {
     }
     if (e.type == DioExceptionType.connectionError ||
         e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
-      return 'Baglanti kurulamadi. Tekrar dene.';
+      return 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.';
+    }
+    final status = e.response?.statusCode ?? 0;
+    if (status >= 500) {
+      return 'Sunucuya şu an ulaşılamıyor. Biraz sonra tekrar dene.';
     }
   }
-  return 'Bir seyler ters gitti. Tekrar dene.';
+  return 'Bir şeyler ters gitti. Tekrar dene.';
 }
 
 /// API `400 expired_lot` hatasi mi (SKT'si gecmis parti onaysiz cikamaz).

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import 'brand_mark.dart';
+import '../../../../core/widgets/brand_mark.dart';
 
 /// Web'de (geniş ekran) auth ekranlarında sol marka paneli — teal band.
 class AuthBrandPanel extends StatelessWidget {
