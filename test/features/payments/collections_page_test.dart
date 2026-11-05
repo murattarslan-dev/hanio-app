@@ -158,10 +158,16 @@ void main() {
     await tester.ensureVisible(find.text('Tutuldu'));
     await tester.tap(find.text('Tutuldu'));
     await tester.pumpAndSettle();
+    // Geri alinamaz: once onay sorulur.
+    expect(find.text('Söz tutuldu olarak işaretlensin mi?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Tutuldu'));
+    await tester.pumpAndSettle();
     expect(repo.calls['updateCollectionNote'], ['n1', 'kept']);
 
     await tester.ensureVisible(find.text('Geri çek').last);
     await tester.tap(find.text('Geri çek').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Geri çek'));
     await tester.pumpAndSettle();
     expect(repo.calls['updateCollectionNote'], ['n2', 'cancelled']);
   });

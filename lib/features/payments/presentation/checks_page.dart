@@ -36,43 +36,47 @@ class _ChecksView extends StatelessWidget {
       final cubit = context.read<ChecksCubit>();
       final p = context.palette;
       final totals = s.portfolioTotals;
+      // Asagi cekip yenileme (liste korunur).
       return Scaffold(
-        body: HanioBody(children: [
-          if (s.filter == 'in_portfolio' && s.status == ChecksStatus.loaded)
-            HanioKpiGrid(tiles: [
-              HanioKpiTile(
-                label: 'Portföyde',
-                value: totals.isEmpty
-                    ? '0'
-                    : totals.entries
-                        .map((e) => money(e.value, currency: e.key))
-                        .join(' + '),
-              ),
-              HanioKpiTile(
-                label: '7 gün içinde vade',
-                value: '${s.dueSoon}',
-                valueColor: s.dueSoon > 0 ? p.accentInk : null,
-              ),
-            ]),
-          HanioFilterChips(
-            filters: [
-              for (final f in checkFilterChips) HanioFilter(f.$2, f.$1),
-              const HanioFilter('', 'Tümü'),
-            ],
-            selected: s.filter,
-            onSelect: cubit.setFilter,
-          ),
-          HanioFilterChips(
-            filters: const [
-              HanioFilter('', 'Çek + Senet'),
-              HanioFilter('promissory_note', 'Senet'),
-              HanioFilter('check', 'Çek')
-            ],
-            selected: s.kind,
-            onSelect: cubit.setKind,
-          ),
-          ..._body(context, s),
-        ]),
+        body: RefreshIndicator(
+          onRefresh: cubit.load,
+          child: HanioBody(children: [
+            if (s.filter == 'in_portfolio' && s.status == ChecksStatus.loaded)
+              HanioKpiGrid(tiles: [
+                HanioKpiTile(
+                  label: 'Portföyde',
+                  value: totals.isEmpty
+                      ? '0'
+                      : totals.entries
+                          .map((e) => money(e.value, currency: e.key))
+                          .join(' + '),
+                ),
+                HanioKpiTile(
+                  label: '7 gün içinde vade',
+                  value: '${s.dueSoon}',
+                  valueColor: s.dueSoon > 0 ? p.accentInk : null,
+                ),
+              ]),
+            HanioFilterChips(
+              filters: [
+                for (final f in checkFilterChips) HanioFilter(f.$2, f.$1),
+                const HanioFilter('', 'Tümü'),
+              ],
+              selected: s.filter,
+              onSelect: cubit.setFilter,
+            ),
+            HanioFilterChips(
+              filters: const [
+                HanioFilter('', 'Çek + Senet'),
+                HanioFilter('promissory_note', 'Senet'),
+                HanioFilter('check', 'Çek')
+              ],
+              selected: s.kind,
+              onSelect: cubit.setKind,
+            ),
+            ..._body(context, s),
+          ]),
+        ),
       );
     });
   }

@@ -97,9 +97,9 @@ void main() {
   testWidgets('dagitim cozulur (onayla)', (tester) async {
     final repo = MockPaymentRepository(details: {'p1': _pay()});
     await _pump(tester, PaymentDetailPage(id: 'p1', repository: repo));
-    await _tap(tester, 'Çöz');
-    expect(find.text('Dağıtım çözülsün mü?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Çöz'));
+    await _tap(tester, 'Bağlantıyı kaldır');
+    expect(find.text('Taksit bağlantısı kaldırılsın mı?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Bağlantıyı kaldır'));
     await tester.pumpAndSettle();
     expect(repo.calls['releaseAllocation'], ['p1', 'a1']);
   });

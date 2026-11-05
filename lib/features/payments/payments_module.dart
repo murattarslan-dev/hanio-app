@@ -237,8 +237,10 @@ extension PaymentNav on BuildContext {
   /// Tahmin satiri (GET /payments/forecast item ya da takvim olayinin
   /// `forecast` nesnesi): "Gerceklesti, kaydet" / "Duzenli degil, gizle".
   /// Kayit girildi ya da tahmin gizlendiyse true (cagiran yeniler).
-  Future<bool> openForecast(Map<String, dynamic> json) =>
-      showForecastSheet(this, json);
+  /// [onRestored]: gizleme "Geri al" ile geri alininca (listeyi yenile).
+  Future<bool> openForecast(Map<String, dynamic> json,
+          {VoidCallback? onRestored}) =>
+      showForecastSheet(this, json, onRestored: onRestored);
   void goPaymentInsights({String? accountId}) => go(accountId == null
       ? PaymentRoutes.insights
       : PaymentRoutes.insightsFor(accountId));

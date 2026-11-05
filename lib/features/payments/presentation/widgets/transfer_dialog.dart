@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/cash_account_cubit.dart';
 import '../../logic/transfer_math.dart';
@@ -74,6 +75,9 @@ class _TransferDialogState extends State<_TransferDialog> {
   bool _loading = true;
   bool _submitting = false;
   String? _error;
+
+  /// Kayit hatasi: diyalog icinde (SnackBar diyalogun arkasinda kalir).
+  String? _submitError;
   _ComMode _mode = _ComMode.rate;
   DateTime _date = DateTime.now();
 
@@ -106,6 +110,12 @@ class _TransferDialogState extends State<_TransferDialog> {
       a['is_liquid'] == true ? (a['type'] == 'bank' ? 0 : 1) : 2;
 
   Future<void> _loadTargets() async {
+    if (_error != null) {
+      setState(() {
+        _error = null;
+        _loading = true;
+      });
+    }
     try {
       final all = await widget.repo.cashAccounts();
       // Ayni para birimindeki diger aktif hesaplar; likit (vadesiz) olanlar once.
@@ -192,9 +202,10 @@ class _TransferDialogState extends State<_TransferDialog> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _submitting = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+      setState(() {
+        _submitting = false;
+        _submitError = apiErrorMessage(e);
+      });
     }
   }
 
@@ -209,18 +220,27 @@ class _TransferDialogState extends State<_TransferDialog> {
             ? const SizedBox(
                 height: 120, child: Center(child: CircularProgressIndicator()))
             : _error != null
-                ? Text(_error!, style: TextStyle(color: p.danger))
+                ? HanioError(message: _error, onRetry: _loadTargets)
                 : _targets.isEmpty
                     ? Text(widget.handover
                         ? 'Teslim edilecek merkez kasa/banka yok. Önce temsilciye ait olmayan bir kasa ekleyin.'
                         : 'Aktarım için aynı para biriminde ($_currency) başka bir hesap yok. '
                             'Önce bir vadesiz hesap ekleyin.')
-                    : _form(p),
+                    : Column(mainAxisSize: MainAxisSize.min, children: [
+                        Flexible(child: _form(p)),
+                        if (_submitError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(_submitError!,
+                                style:
+                                    TextStyle(color: p.danger, fontSize: 13)),
+                          ),
+                      ]),
       ),
       actions: [
         TextButton(
             onPressed: _submitting ? null : () => Navigator.pop(context),
-            child: const Text('İptal')),
+            child: const Text('Vazgeç')),
         if (!_loading && _targets.isNotEmpty)
           FilledButton(
             onPressed: _submitting ? null : _submit,
@@ -331,8 +351,8 @@ class _TransferDialogState extends State<_TransferDialog> {
             const SizedBox(height: 12),
             TextField(
                 controller: _note,
-                decoration:
-                    const InputDecoration(labelText: 'Açıklama (opsiyonel)')),
+                decoration: const InputDecoration(
+                    labelText: 'Açıklama (isteğe bağlı)')),
             const SizedBox(height: 16),
             if (widget.handover)
               Text(
@@ -357,11 +377,19 @@ class _TransferDialogState extends State<_TransferDialog> {
             Expanded(
                 child:
                     Text(label, style: TextStyle(fontSize: 13, color: p.ink2))),
-            Text(value,
-                style: TextStyle(
-                    fontSize: bold ? 15 : 13.5,
-                    fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
-                    color: color ?? p.onSurface)),
+            const SizedBox(width: 8),
+            // Uzun tutar dar diyalogda tasmasin: kuculur.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(value,
+                    style: TextStyle(
+                        fontSize: bold ? 15 : 13.5,
+                        fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+                        color: color ?? p.onSurface)),
+              ),
+            ),
           ]),
         );
     return Container(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/collection_rules.dart';
@@ -61,6 +62,9 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
   String? _error;
   bool _changed = false;
   bool _saving = false;
+
+  /// Durumu degistirilen kayit (dugmeleri kilitler).
+  String? _busyId;
 
   String _kind = 'promise';
   DateTime? _date;
@@ -146,7 +150,28 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
     }
   }
 
-  Future<void> _setStatus(String id, String status) async {
+  /// Soz/not kapatma geri alinamaz (API acik kayda donusu kabul etmez):
+  /// once sorulur, istek surerken satir kilitlenir.
+  Future<void> _setStatus(Map<String, dynamic> n, String status) async {
+    if (_busyId != null) return;
+    final id = '${n['id']}';
+    final promise = n['kind'] == 'promise';
+    final (title, label) = switch (status) {
+      'kept' => ('Söz tutuldu olarak işaretlensin mi?', 'Tutuldu'),
+      'broken' => ('Söz tutulmadı olarak işaretlensin mi?', 'Tutulmadı'),
+      _ => (
+          promise ? 'Söz geri çekilsin mi?' : 'Not geri çekilsin mi?',
+          'Geri çek'
+        ),
+    };
+    final ok = await confirmAction(context,
+        title: title,
+        message: 'Kayıt kapanır ve geçmişte bu durumla kalır. '
+            'Bu işlem geri alınamaz.',
+        confirmLabel: label,
+        destructive: status != 'kept');
+    if (!ok || !mounted) return;
+    setState(() => _busyId = id);
     try {
       await widget.repo.updateCollectionNote(id, status);
       _changed = true;
@@ -155,6 +180,8 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _busyId = null);
     }
   }
 
@@ -232,9 +259,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
                   key: const ValueKey('promise-date'),
                   onPressed: _pickDate,
                   icon: const Icon(Icons.event, size: 18),
-                  label: Text(_date == null
-                      ? 'Tarih seç'
-                      : '${_date!.day.toString().padLeft(2, '0')}.${_date!.month.toString().padLeft(2, '0')}.${_date!.year}'),
+                  label: Text(_date == null ? 'Tarih seç' : dayText(_date)),
                 ),
               ),
             ),
@@ -247,6 +272,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
                   controller: _amountC,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(isDense: true),
                 ),
               ),
@@ -255,7 +281,7 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
           const SizedBox(height: 10),
         ],
         HanioField(
-          label: _kind == 'promise' ? 'Not (opsiyonel)' : 'Not',
+          label: _kind == 'promise' ? 'Not (isteğe bağlı)' : 'Not',
           child: TextField(
             key: const ValueKey('collection-note'),
             controller: _noteC,
@@ -274,7 +300,12 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
           alignment: Alignment.centerRight,
           child: FilledButton.icon(
             onPressed: _saving ? null : _save,
-            icon: const Icon(Icons.check, size: 18),
+            icon: _saving
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.check, size: 18),
             label: Text(_kind == 'promise' ? 'Sözü kaydet' : 'Notu kaydet'),
           ),
         ),
@@ -321,19 +352,31 @@ class _CollectionNotesSheetState extends State<CollectionNotesSheet> {
               style: TextStyle(fontSize: 12, color: p.ink3)),
           if (open) ...[
             const SizedBox(height: 6),
-            Wrap(spacing: 8, children: [
-              if (promise) ...[
+            if (_busyId == '${n['id']}')
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: LinearProgressIndicator(minHeight: 2),
+              )
+            else
+              Wrap(spacing: 8, children: [
+                if (promise) ...[
+                  TextButton(
+                      onPressed:
+                          _busyId != null ? null : () => _setStatus(n, 'kept'),
+                      child: const Text('Tutuldu')),
+                  TextButton(
+                      onPressed: _busyId != null
+                          ? null
+                          : () => _setStatus(n, 'broken'),
+                      child: const Text('Tutulmadı')),
+                ],
                 TextButton(
-                    onPressed: () => _setStatus('${n['id']}', 'kept'),
-                    child: const Text('Tutuldu')),
-                TextButton(
-                    onPressed: () => _setStatus('${n['id']}', 'broken'),
-                    child: const Text('Tutulmadı')),
-              ],
-              TextButton(
-                  onPressed: () => _setStatus('${n['id']}', 'cancelled'),
-                  child: const Text('Geri çek')),
-            ]),
+                    style: TextButton.styleFrom(foregroundColor: p.danger),
+                    onPressed: _busyId != null
+                        ? null
+                        : () => _setStatus(n, 'cancelled'),
+                    child: const Text('Geri çek')),
+              ]),
           ],
         ]),
       ),

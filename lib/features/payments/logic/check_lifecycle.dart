@@ -11,11 +11,11 @@ const checkStatusLabels = {
   'cancelled': 'İptal',
 };
 
-/// Aksiyon dugmeleri (sirasiyla).
+/// Aksiyon dugmeleri (sirasiyla). Dugme bir eylemdir; durum adi degil.
 const checkActionLabels = {
   'deposit': 'Bankaya tahsile ver',
-  'collect': 'Tahsil edildi',
-  'bounce': 'Karşılıksız',
+  'collect': 'Tahsil edildi olarak işaretle',
+  'bounce': 'Karşılıksız olarak işaretle',
   'return': 'Kişiye iade et',
 };
 
@@ -43,7 +43,7 @@ String checkActionConfirm(String action, {bool endorsed = false}) =>
       'collect' =>
         'Tutar portföyden çıkar ve seçilen hesaba girer. Bu işlem geri alınamaz.',
       'bounce' => endorsed
-          ? 'Tedarikçiden geri dönen çek/senet karşılıksız işlenecek: tedarikçiye borcunuz ve keşidecinin borcu geri yazılır, ilgili taksitler yeniden açılır.'
+          ? 'Tedarikçiden geri dönen çek/senet karşılıksız işlenecek: tedarikçiye borcunuz ve keşidecinin borcu geri yazılır, ilgili taksitler yeniden açılır. Bu işlem geri alınamaz.'
           : 'Karşılıksız işlenecek: portföyden çıkar, müşteri yeniden borçlanır ve ilgili taksitler yeniden açılır. Bu işlem geri alınamaz.',
       'return' => 'Karşılıksız çek/senet kişiye fiziksel olarak iade edildi.',
       _ => '',

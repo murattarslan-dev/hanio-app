@@ -164,6 +164,7 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
             right: 4,
             top: 4,
             child: IconButton.filledTonal(
+                tooltip: 'Kapat',
                 onPressed: () => Navigator.pop(ctx),
                 icon: const Icon(Icons.close)),
           ),
@@ -261,19 +262,34 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
                 ),
         ),
       ),
+      // Kaldir: 44 dp dokunma alani (kosede kucuk daire gorunur); onay /
+      // geri alma ust widget'in [onRemove]'undadir.
       if (!widget.readOnly)
         Positioned(
-          right: -6,
-          top: -6,
-          child: Material(
-            color: p.onSurface,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => widget.onRemove(f),
-              child: Padding(
-                padding: const EdgeInsets.all(3),
-                child: Icon(Icons.close, size: 14, color: p.surface),
+          right: 0,
+          top: 0,
+          child: Tooltip(
+            message: 'Belgeyi kaldır',
+            child: Semantics(
+              button: true,
+              label: 'Belgeyi kaldır',
+              child: InkResponse(
+                radius: 22,
+                onTap: () => widget.onRemove(f),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Container(
+                      margin: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                          color: p.onSurface, shape: BoxShape.circle),
+                      padding: const EdgeInsets.all(3),
+                      child: Icon(Icons.close, size: 15, color: p.surface),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

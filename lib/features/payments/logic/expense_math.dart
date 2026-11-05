@@ -312,7 +312,7 @@ enum VatTone { open, due, overdue, paid, none }
   final carry = _n(v['carry_out']);
   if (carry > 0.005) {
     return (
-      label: 'Sonraki aya devreden ${money(carry)}',
+      label: 'Sonraki aya devreden ${money(carry, currency: 'TRY')}',
       tone: VatTone.none,
       amount: 0,
       remaining: 0

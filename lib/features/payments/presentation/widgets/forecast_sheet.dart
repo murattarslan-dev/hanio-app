@@ -10,9 +10,10 @@ import '../../payments_module.dart';
 
 /// Tahmin satirinin eylemleri: "Gerceklesti, kaydet" formu dolu acar, "Duzenli
 /// degil" kalibi gizler (geri alinabilir). Kayit girildi ya da gizlendiyse true.
-/// [repository] testte mock.
+/// [repository] testte mock. [onRestored]: gizleme "Geri al" ile geri
+/// alininca cagrilir (cagiran listeyi yeniden yukler).
 Future<bool> showForecastSheet(BuildContext context, Map<String, dynamic> json,
-    {PaymentRepository? repository}) async {
+    {PaymentRepository? repository, VoidCallback? onRestored}) async {
   final f = ForecastEntry.fromJson(json);
   if (f == null) return false;
   final repo = repository ?? PaymentRepository();
@@ -53,7 +54,11 @@ Future<bool> showForecastSheet(BuildContext context, Map<String, dynamic> json,
           onPressed: () async {
             try {
               await repo.restoreForecast(f.key);
-            } catch (_) {}
+              onRestored?.call();
+            } catch (e) {
+              messenger
+                  .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
+            }
           }),
     ));
     return true;

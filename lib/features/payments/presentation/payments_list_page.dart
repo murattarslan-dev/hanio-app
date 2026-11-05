@@ -9,7 +9,6 @@ import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/widgets/page_action_bar.dart';
 import '../data/payment_repository.dart';
 import '../logic/expense_math.dart' show paymentPartyLabel;
 import '../logic/payment_filter_labels.dart';
@@ -17,6 +16,7 @@ import '../logic/payment_filter.dart';
 import '../logic/payment_list_cubit.dart';
 import '../logic/payment_rules.dart';
 import '../payments_module.dart';
+import 'widgets/info_tip.dart';
 import 'widgets/payment_filter_sheet.dart';
 import 'widgets/payment_summary_card.dart';
 
@@ -111,45 +111,57 @@ class _SearchBoxState extends State<_SearchBox> {
     _debounce = Timer(const Duration(milliseconds: 350), () => _apply(v));
   }
 
+  /// Filtre disaridan temizlenince (bos durum, "Temizle") kutu da bosalsin.
+  void _sync(BuildContext context, PaymentListState s) {
+    if (_debounce?.isActive ?? false) return;
+    if (_c.text.trim() == s.filter.q.trim()) return;
+    _c.text = s.filter.q;
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Material(
-      type: MaterialType.transparency,
-      child: TextField(
-        key: const ValueKey('payment-search'),
-        controller: _c,
-        textInputAction: TextInputAction.search,
-        onChanged: _onChanged,
-        onSubmitted: (v) {
-          _debounce?.cancel();
-          _apply(v);
-        },
-        decoration: InputDecoration(
-          hintText: 'Kod, cari adı veya referans ara',
-          prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
-          suffixIcon: _c.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Temizle',
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: () {
-                    _debounce?.cancel();
-                    _c.clear();
-                    setState(() {});
-                    _apply('');
-                  }),
-          isDense: true,
-          filled: true,
-          fillColor: p.surface,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: p.line)),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: p.line)),
+    return BlocListener<PaymentListCubit, PaymentListState>(
+      listenWhen: (a, b) => a.filter.q != b.filter.q,
+      listener: _sync,
+      child: Material(
+        type: MaterialType.transparency,
+        child: TextField(
+          key: const ValueKey('payment-search'),
+          controller: _c,
+          textInputAction: TextInputAction.search,
+          onChanged: _onChanged,
+          onSubmitted: (v) {
+            _debounce?.cancel();
+            _apply(v);
+          },
+          decoration: InputDecoration(
+            hintText: 'Kod, cari adı veya referans ara',
+            prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
+            suffixIcon: _c.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Temizle',
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () {
+                      _debounce?.cancel();
+                      _c.clear();
+                      setState(() {});
+                      _apply('');
+                    }),
+            isDense: true,
+            filled: true,
+            fillColor: p.surface,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: p.line)),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: p.line)),
+          ),
         ),
       ),
     );
@@ -196,14 +208,18 @@ class _QuickChips extends StatelessWidget {
     final p = context.palette;
     final f = context.select((PaymentListCubit c) => c.state.filter);
     final cubit = context.read<PaymentListCubit>();
-    Widget chip(String label, bool on, PaymentFilter Function() next) =>
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(
-              label: Text(label),
-              selected: on,
-              onSelected: (_) => cubit.setFilter(next())),
-        );
+    Widget chip(String label, bool on, PaymentFilter Function() next,
+        {String? tooltip}) {
+      final c = ChoiceChip(
+          label: Text(label),
+          selected: on,
+          onSelected: (_) => cubit.setFilter(next()));
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: tooltip == null ? c : Tooltip(message: tooltip, child: c),
+      );
+    }
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
@@ -245,7 +261,8 @@ class _QuickChips extends StatelessWidget {
             () => f.copyWith(
                 expenseKind: () => f.expenseKind == 'any' ? null : 'any')),
         chip('Açıkta kalan', f.unallocated,
-            () => f.copyWith(unallocated: !f.unallocated)),
+            () => f.copyWith(unallocated: !f.unallocated),
+            tooltip: PaymentTerms.unallocated),
         chip(
             'İptal edilen',
             f.status == 'cancelled',
@@ -261,9 +278,12 @@ class _QuickChips extends StatelessWidget {
 /// Satir rozetleri: acikta kalan tutar, iptal/karsiliksiz.
 List<Widget> _badges(Map<String, dynamic> m) => [
       if (hasUnallocated(m))
-        HanioChip(
-            'Açıkta ${money(m['unallocated_amount'], currency: (m['currency'] ?? '').toString())}',
-            tone: HanioTone.amber),
+        Tooltip(
+          message: PaymentTerms.unallocated,
+          child: HanioChip(
+              'Açıkta ${money(m['unallocated_amount'], currency: (m['currency'] ?? 'TRY').toString())}',
+              tone: HanioTone.amber),
+        ),
       if (isDraft(m))
         const HanioChip('Taslak · onay bekliyor', tone: HanioTone.amber),
       if (((m['attachment_count'] as num?) ?? 0) > 0)
@@ -345,13 +365,13 @@ class _WebView extends StatelessWidget {
                         () => context.goCashAccounts()),
                     compact
                         ? IconButton.filled(
-                            tooltip: 'Yeni tahsilat',
+                            tooltip: 'Yeni kayıt',
                             onPressed: () => _openCreate(context),
                             icon: const Icon(Icons.add))
                         : FilledButton.icon(
                             onPressed: () => _openCreate(context),
                             icon: const Icon(Icons.add),
-                            label: const Text('Yeni tahsilat')),
+                            label: const Text('Yeni kayıt')),
                   ],
                 ),
               ),
@@ -562,24 +582,43 @@ class _MobileView extends StatelessWidget {
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
         child: Column(children: [
-          PageActionBar(actions: [
-            IconButton(
-                tooltip: 'Gelir / Gider',
-                icon: const Icon(Icons.insights_outlined),
-                onPressed: () => context.goPaymentInsights()),
-            IconButton(
-                tooltip: 'Tahsilat takibi',
-                icon: const Icon(Icons.event_note_outlined),
-                onPressed: () => context.goCollections()),
-            IconButton(
-                tooltip: 'Çek/Senet Portföyü',
-                icon: const Icon(Icons.description_outlined),
-                onPressed: () => context.goChecks()),
-            IconButton(
-                tooltip: 'Kasalar',
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                onPressed: () => context.goCashAccounts()),
-          ]),
+          // Kisayollar etiketli (yalniz ikon anlasilmiyordu); sigmazsa kayar.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Row(children: [
+              for (final (label, icon, go) in [
+                (
+                  'Gelir / Gider',
+                  Icons.insights_outlined,
+                  () => context.goPaymentInsights()
+                ),
+                (
+                  'Takip',
+                  Icons.event_note_outlined,
+                  () => context.goCollections()
+                ),
+                (
+                  'Çek/Senet',
+                  Icons.description_outlined,
+                  () => context.goChecks()
+                ),
+                (
+                  'Kasalar',
+                  Icons.account_balance_wallet_outlined,
+                  () => context.goCashAccounts()
+                ),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    avatar: Icon(icon, size: 18),
+                    label: Text(label),
+                    onPressed: go,
+                  ),
+                ),
+            ]),
+          ),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: _SearchBox(),
@@ -603,13 +642,21 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<PaymentListCubit>();
     return BlocBuilder<PaymentListCubit, PaymentListState>(
       builder: (context, state) {
         if (state.status == PaymentListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        // Asagi cekip yenileme: bos/hata durumunda da kaydirilabilir.
+        Widget refresh(Widget child) =>
+            RefreshIndicator(onRefresh: cubit.load, child: child);
         if (state.status == PaymentListStatus.error) {
-          return _errBox(context, state.error);
+          return refresh(ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 40, 16, 116),
+            children: [_errBox(context, state.error)],
+          ));
         }
         final summary = state.summary;
         final head = <Widget>[
@@ -622,12 +669,14 @@ class _Cards extends StatelessWidget {
             ),
         ];
         if (state.items.isEmpty) {
-          return ListView(
+          return refresh(ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
             children: [...head, _empty(context, state.filter)],
-          );
+          ));
         }
-        return ListView.builder(
+        return refresh(ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
           itemCount: head.length + state.items.length + 1,
           // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
@@ -638,7 +687,7 @@ class _Cards extends StatelessWidget {
                 ? const _Pager(compact: true)
                 : _card(context, state.items[j]);
           },
-        );
+        ));
       },
     );
   }
@@ -738,23 +787,26 @@ class _Cards extends StatelessWidget {
 
 // ------------------------------------------------------------- shared
 
-/// Bos liste: filtre varsa "Filtreleri temizle".
+/// Bos liste: filtre/arama varsa "Filtreleri temizle", yoksa ilk kayit CTA'si.
+/// Liste tahsilat ve odemeleri birlikte gosterir: metin yone gore.
 Widget _empty(BuildContext context, PaymentFilter f) {
   final filtered = f.activeCount > 0 || f.q.trim().isNotEmpty;
   return Padding(
     padding: const EdgeInsets.only(top: 12),
-    child: HanioEmptyState(
-      icon: filtered ? Icons.search_off : Icons.payments_outlined,
-      title: filtered ? 'Bu filtrelere uyan kayıt yok' : 'Tahsilat yok',
-      subtitle: filtered ? null : 'Henüz tahsilat kaydı bulunmuyor',
-      action: filtered
-          ? OutlinedButton(
-              onPressed: () => context
-                  .read<PaymentListCubit>()
-                  .setFilter(const PaymentFilter()),
-              child: const Text('Filtreleri temizle'))
-          : null,
-    ),
+    child: filtered
+        ? HanioNoResults(
+            onClear: () => context
+                .read<PaymentListCubit>()
+                .setFilter(const PaymentFilter()))
+        : HanioEmptyState(
+            icon: Icons.payments_outlined,
+            title: 'Henüz kayıt yok',
+            subtitle: 'Tahsilat ve ödemeler burada listelenir.',
+            action: FilledButton.icon(
+                onPressed: () => _openCreate(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Yeni kayıt')),
+          ),
   );
 }
 

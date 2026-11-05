@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -47,6 +49,7 @@ class _View extends StatefulWidget {
 
 class _ViewState extends State<_View> {
   final _search = TextEditingController();
+  Timer? _debounce;
 
   /// Duzenli tahsilat tahmini (kayit degil; toplamlara ve filtrelere girmez).
   List<ForecastEntry> _forecast = const [];
@@ -67,8 +70,25 @@ class _ViewState extends State<_View> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  /// Yazarken ara (liste ekranindaki gibi gecikmeli); Enter hemen arar.
+  void _onSearch(String v) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350),
+        () => context.read<CollectionsCubit>().setQuery(v.trim()));
+  }
+
+  void _clearFilters(CollectionsCubit cubit) {
+    _debounce?.cancel();
+    _search.clear();
+    setState(() {});
+    cubit.setQuery('');
+    if (cubit.state.mine) cubit.setMine(false);
   }
 
   Future<void> _collect(Map<String, dynamic> it) async {
@@ -107,11 +127,14 @@ class _ViewState extends State<_View> {
           } else if (s.status == CollectionsStatus.error) {
             body = HanioError(message: s.error, onRetry: cubit.load);
           } else if (s.items.isEmpty) {
-            body = const HanioEmptyState(
-                icon: Icons.task_alt,
-                title: 'Takip edilecek alacak yok',
-                subtitle:
-                    'Bu filtrede vadesi gelen ya da geçen ödeme bulunmuyor.');
+            // Arama / "yalniz benim" aktifse temizleme onerilir.
+            body = s.q.isNotEmpty || s.mine
+                ? HanioNoResults(onClear: () => _clearFilters(cubit))
+                : const HanioEmptyState(
+                    icon: Icons.task_alt,
+                    title: 'Takip edilecek alacak yok',
+                    subtitle:
+                        'Bu görünümde vadesi gelen ya da geçen ödeme bulunmuyor.');
           } else {
             final cards = [
               for (final it in s.items)
@@ -141,20 +164,26 @@ class _ViewState extends State<_View> {
                           padding: const EdgeInsets.only(bottom: 12), child: c)
                   ]);
           }
-          return HanioBody(children: [
-            ...header,
-            // Tahmin: acik alacaklardan once, ayri kartta (toplamlara girmez).
-            if (_forecast.isNotEmpty)
-              _ForecastIncoming(
-                items: _forecast,
-                onOpen: (f) async {
-                  final changed = await showForecastSheet(context, f.toJson(),
-                      repository: widget.repo);
-                  if (changed && mounted) _loadForecast();
-                },
-              ),
-            body,
-          ]);
+          // Asagi cekip yenileme: alacaklar ve tahmin birlikte.
+          return RefreshIndicator(
+            onRefresh: () => Future.wait([cubit.load(), _loadForecast()]),
+            child: HanioBody(children: [
+              ...header,
+              // Gercek alacaklar once; tahmin (kayit degil) en altta ayri kartta.
+              body,
+              if (_forecast.isNotEmpty)
+                _ForecastIncoming(
+                  items: _forecast,
+                  onOpen: (f) async {
+                    final changed = await showForecastSheet(context, f.toJson(),
+                        repository: widget.repo, onRestored: () {
+                      if (mounted) _loadForecast();
+                    });
+                    if (changed && mounted) _loadForecast();
+                  },
+                ),
+            ]),
+          );
         },
       ),
     );
@@ -168,17 +197,24 @@ class _ViewState extends State<_View> {
       TextField(
         controller: _search,
         textInputAction: TextInputAction.search,
-        onSubmitted: cubit.setQuery,
+        onChanged: _onSearch,
+        onSubmitted: (v) {
+          _debounce?.cancel();
+          cubit.setQuery(v.trim());
+        },
         decoration: InputDecoration(
           isDense: true,
           hintText: 'Müşteri ara…',
           prefixIcon: const Icon(Icons.search),
-          suffixIcon: s.q.isEmpty
+          suffixIcon: s.q.isEmpty && _search.text.isEmpty
               ? null
               : IconButton(
+                  tooltip: 'Aramayı temizle',
                   icon: const Icon(Icons.close),
                   onPressed: () {
+                    _debounce?.cancel();
                     _search.clear();
+                    setState(() {});
                     cubit.setQuery('');
                   }),
         ),
@@ -257,7 +293,7 @@ class _ForecastIncoming extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
             'Geçmiş düzenli girişlerden tahmin edildi; açık alacak değildir ve toplamlara girmez.',
-            style: TextStyle(fontSize: 12, color: p.ink3)),
+            style: TextStyle(fontSize: 12.5, color: p.ink2)),
         const SizedBox(height: 6),
         for (final f in items)
           InkWell(
@@ -277,12 +313,19 @@ class _ForecastIncoming extends StatelessWidget {
                       style: TextStyle(fontSize: 13.5, color: p.onSurface)),
                 ),
                 const SizedBox(width: 8),
-                Text('≈ ${money(f.amount, currency: 'TRY')}',
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontStyle: FontStyle.italic,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink2)),
+                // Uzun tutar dar ekranda tasmasin: kuculur.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text('≈ ${money(f.amount, currency: 'TRY')}',
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w700,
+                            color: p.ink2)),
+                  ),
+                ),
               ]),
             ),
           ),

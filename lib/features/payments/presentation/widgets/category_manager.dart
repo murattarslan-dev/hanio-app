@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/category_field.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 
 /// Gider/gelir kategorilerini yonetme (owner): yeniden adlandirma ya da yazim
@@ -74,6 +76,21 @@ class _CategoryManagerState extends State<_CategoryManager> {
     if (to == null || to.trim().isEmpty || to.trim() == from || !mounted) {
       return;
     }
+    // Gecmis kayitlarin hepsi yeniden yazilir: once onay. Var olan bir
+    // kategori secildiyse (buyuk/kucuk harf duyarsiz, API ile ayni) birlesir.
+    final target = to.trim();
+    final merge =
+        _items.any((c) => c != from && c.toLowerCase() == target.toLowerCase());
+    final ok = await confirmAction(context,
+        title: merge
+            ? '"$from" → "$target" ile birleştirilsin mi?'
+            : 'Kategori yeniden adlandırılsın mı?',
+        message: merge
+            ? '"$from" kategorisindeki tüm geçmiş kayıtlar "$target" kategorisine taşınır; iki kategori tek olur. Raporlar ve filtreler de değişir. Bu işlem geri alınamaz.'
+            : '"$from" kategorisindeki tüm geçmiş kayıtlar "$target" adıyla güncellenir. Raporlar ve filtreler de değişir.',
+        confirmLabel: merge ? 'Birleştir' : 'Yeniden adlandır',
+        destructive: merge);
+    if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       final n = await widget.repo.renameCategory(
@@ -119,7 +136,15 @@ class _CategoryManagerState extends State<_CategoryManager> {
                     padding: EdgeInsets.all(24),
                     child: Center(child: CircularProgressIndicator()))
               else if (_error != null)
-                Text(_error!, style: TextStyle(color: p.danger))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: HanioError(
+                      message: _error,
+                      onRetry: () {
+                        setState(() => _loading = true);
+                        _load();
+                      }),
+                )
               else if (_items.isEmpty)
                 Text('Henüz kategori yok.',
                     style: TextStyle(fontSize: 13.5, color: p.ink3))

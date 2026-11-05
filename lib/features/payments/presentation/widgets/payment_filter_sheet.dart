@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/format.dart';
 import '../../logic/expense_math.dart' show taxTypeLabels, periodText;
 import '../../logic/payment_filter.dart';
 import '../../logic/payment_rules.dart';
@@ -64,7 +65,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 8),
-      child: Text(t.toUpperCase(),
+      child: Text(trUpper(t),
           style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,

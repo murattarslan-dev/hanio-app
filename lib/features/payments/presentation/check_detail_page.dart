@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
 import '../logic/check_lifecycle.dart';
@@ -43,15 +45,29 @@ class _View extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CheckDetailCubit, CheckDetailState>(
         builder: (context, s) {
-      return Scaffold(
-        body: switch (s.status) {
-          CheckDetailStatus.loading =>
-            const Center(child: CircularProgressIndicator()),
-          CheckDetailStatus.error => HanioError(
-              message: s.error,
-              onRetry: () => context.read<CheckDetailCubit>().load()),
-          CheckDetailStatus.loaded => _content(context, s),
-        },
+      final cubit = context.read<CheckDetailCubit>();
+      final loaded = s.status == CheckDetailStatus.loaded;
+      final no = (s.check['check_no'] ?? '').toString();
+      final noun = s.check['kind'] == 'promissory_note' ? 'Senet' : 'Çek';
+      // Kabuk basligi: "Çek 12345" / "Senet S-1001".
+      return ShellTitle(
+        title: !loaded ? null : (no.isEmpty ? noun : '$noun $no'),
+        child: Scaffold(
+          body: switch (s.status) {
+            CheckDetailStatus.loading =>
+              const Center(child: CircularProgressIndicator()),
+            CheckDetailStatus.error => RefreshIndicator(
+                onRefresh: cubit.load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 80, 16, 116),
+                  children: [HanioError(message: s.error, onRetry: cubit.load)],
+                ),
+              ),
+            CheckDetailStatus.loaded => RefreshIndicator(
+                onRefresh: cubit.load, child: _content(context, s)),
+          },
+        ),
       );
     });
   }
@@ -167,14 +183,20 @@ class _View extends StatelessWidget {
           if (s.actions.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
+              // Islem surerken tum aksiyonlar kilitli (cift kayit olmasin).
               for (final a in s.actions)
                 OutlinedButton.icon(
                   key: ValueKey('check-action-$a'),
                   style: a == 'bounce'
                       ? OutlinedButton.styleFrom(foregroundColor: p.danger)
                       : null,
-                  onPressed: () => _act(context, s, a),
-                  icon: Icon(_actionIcons[a] ?? Icons.check, size: 18),
+                  onPressed: s.busy ? null : () => _act(context, s, a),
+                  icon: s.busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Icon(_actionIcons[a] ?? Icons.check, size: 18),
                   label: Text(checkActionLabels[a] ?? a),
                 ),
             ]),
@@ -231,25 +253,17 @@ class _View extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content:
-            Text(err ?? '${checkActionLabels[action] ?? action}: kaydedildi')));
+            Text(err ?? '${checkEventLabels[action] ?? action}: kaydedildi')));
   }
 
   Future<void> _remove(BuildContext context, Map<String, dynamic> f) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Belge silinsin mi?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
+    final name = (f['file_name'] ?? '').toString();
+    final ok = await confirmAction(context,
+        title: 'Belge silinsin mi?',
+        message:
+            '${name.isEmpty ? 'Bu belge' : name} kayıttan kaldırılır. Bu işlem geri alınamaz.',
+        confirmLabel: 'Sil');
+    if (!ok || !context.mounted) return;
     final err = await context.read<CheckDetailCubit>().removeAttachment(f);
     if (err != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));

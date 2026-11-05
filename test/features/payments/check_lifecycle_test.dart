@@ -107,7 +107,7 @@ void main() {
       await _pump(tester, CheckDetailPage(id: '1', repository: repo));
 
       expect(find.text('Bankaya tahsile ver'), findsOneWidget);
-      expect(find.text('Tahsil edildi'), findsWidgets);
+      expect(find.text('Tahsil edildi olarak işaretle'), findsOneWidget);
       expect(find.byKey(const ValueKey('check-action-return')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('check-action-deposit')));
@@ -115,7 +115,7 @@ void main() {
       expect(find.text('Tahsile verilen banka'), findsOneWidget);
       expect(find.text('Portföy'), findsNothing);
       await tester.enterText(
-          find.widgetWithText(TextField, 'Not (opsiyonel)'), 'Ziraat şube');
+          find.widgetWithText(TextField, 'Not (isteğe bağlı)'), 'Ziraat şube');
       await tester
           .tap(find.widgetWithText(FilledButton, 'Bankaya tahsile ver'));
       await tester.pumpAndSettle();
@@ -144,7 +144,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('check-action-bounce')));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Karşılıksız'));
+      await tester.tap(
+          find.widgetWithText(FilledButton, 'Karşılıksız olarak işaretle'));
       await tester.pumpAndSettle();
       expect(repo.calls['checkAction']![1], 'bounce');
       expect(repo.calls['checkAction']![2], isNull);

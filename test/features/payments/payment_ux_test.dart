@@ -130,6 +130,10 @@ void main() {
         'Yakıt');
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('category-rename-save')));
+    // Birlestirme gecmisi yeniden yazar: onay sorulur.
+    expect(repo.calls['renameCategory'], isNull);
+    expect(find.textContaining('tüm geçmiş kayıtlar'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Birleştir'));
     expect(repo.calls['renameCategory'], ['Yakit', 'Yakıt', 'out']);
   });
 
@@ -298,5 +302,39 @@ void main() {
     expect(find.textContaining('Son ödeme günü: 28.09.2026'), findsOneWidget);
     expect(find.textContaining('gün gecikti'), findsOneWidget);
     expect(find.text('Banka'), findsNothing);
+  });
+
+  testWidgets('form: kasalar yuklenemezse "kasa yok" degil hata + tekrar dene',
+      (tester) async {
+    final repo = MockPaymentRepository()..failOn.add('cashAccounts');
+    await _pump(tester, PaymentFormPage(repository: repo));
+    expect(find.byKey(const ValueKey('form-add-account')), findsNothing);
+    expect(find.text('Kaydet'), findsNothing);
+    repo.failOn.clear();
+    await _tap(tester, find.text('Tekrar dene'));
+    expect(find.text('Kaydet'), findsOneWidget);
+  });
+
+  testWidgets('form: eksik alan alan altinda yazar, istek gitmez',
+      (tester) async {
+    final repo = MockPaymentRepository();
+    await _pump(tester, PaymentFormPage(repository: repo));
+    await _tap(tester, find.text('Kaydet'));
+    expect(find.text('Müşteri seç'), findsWidgets);
+    expect(find.text('Tutar gir'), findsOneWidget);
+    expect(repo.calls['create'], isNull);
+  });
+
+  testWidgets('form: degisiklik varken "Vazgeç" onay sorar', (tester) async {
+    await _pump(tester, PaymentFormPage(repository: MockPaymentRepository()));
+    await tester.enterText(find.byType(TextField).first, '500');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('form-cancel')));
+    expect(find.text('Değişiklikler kaydedilmedi'), findsOneWidget);
+    await _tap(tester, find.text('Düzenlemeye dön'));
+    expect(find.text('TAHSILATLAR'), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('form-cancel')));
+    await _tap(tester, find.text('Çık'));
+    expect(find.text('TAHSILATLAR'), findsOneWidget);
   });
 }

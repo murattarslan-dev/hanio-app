@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
@@ -15,6 +16,7 @@ import '../payments_module.dart';
 import 'cash_accounts_page.dart' show showNewCashAccountDialog;
 import 'widgets/category_manager.dart';
 import 'widgets/forecast_sheet.dart';
+import 'widgets/info_tip.dart';
 
 /// Gelir / gider KPI'lari (GET /payments/summary, TRY, nakit esasli): nereye
 /// harcandi, nereden geldi, gider KDV'si ve stopaj. Sirket sahibine ayrica
@@ -184,7 +186,9 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
 
   Future<void> _openForecast(ForecastEntry f) async {
     final changed = await showForecastSheet(context, f.toJson(),
-        repository: widget.repository);
+        repository: widget.repository, onRestored: () {
+      if (mounted) _load();
+    });
     if (changed && mounted) _load();
   }
 
@@ -212,27 +216,31 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
         onReappear: (_) => _load(),
         // Genis ekranda kartlar ekrana yayilmasin: ortada en fazla 1100px.
         // Bolum gezintisi icin tum kartlar kurulur (eager).
-        child: Center(
-            child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: HanioBody(eager: true, children: [
-            HanioFilterChips(
-              filters: [for (final r in _ranges) HanioFilter(r.key, r.label)],
-              selected: _range,
-              onSelect: _setRange,
-            ),
-            if (_loading && d == null)
-              const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()))
-            else if (_error != null && d == null)
-              HanioError(message: _error, onRetry: _load)
-            else if (d != null) ...[
-              if (_loading) const LinearProgressIndicator(minHeight: 2),
-              ..._content(d),
-            ],
-          ]),
-        )),
+        // Asagi cekip yenileme: veri korunur (ust seritte ince gosterge).
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: Center(
+              child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: HanioBody(eager: true, children: [
+              HanioFilterChips(
+                filters: [for (final r in _ranges) HanioFilter(r.key, r.label)],
+                selected: _range,
+                onSelect: _setRange,
+              ),
+              if (_loading && d == null)
+                const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()))
+              else if (_error != null && d == null)
+                HanioError(message: _error, onRetry: _load)
+              else if (d != null) ...[
+                if (_loading) const LinearProgressIndicator(minHeight: 2),
+                ..._content(d),
+              ],
+            ]),
+          )),
+        ),
       ),
     );
   }
@@ -307,8 +315,9 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
       anchor(
         'summary',
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _note(
-              '${rangeCaption(_current, _today)}: giriş, çıkış ve kırılımlar bu döneme aittir. KDV, vergi/SGK ve tahmin kartları dönemden bağımsızdır.'),
+          _note(rangeCaption(_current, _today),
+              info:
+                  'Giriş, çıkış ve kırılımlar seçilen döneme aittir. KDV, vergi / SGK ve tahmin kartları dönemden bağımsızdır (tüm zamanlar).'),
           const SizedBox(height: 10),
           if (empty)
             _EmptyInsights(
@@ -341,11 +350,6 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
                 HanioKpiTile(
                     label: 'Personel maliyeti',
                     value: money(payroll['employer_cost'], currency: 'TRY')),
-              if (taxes != null)
-                HanioKpiTile(
-                    label: 'Ödenecek vergi / SGK (tümü)',
-                    value: money(taxes['due'], currency: 'TRY'),
-                    valueColor: n(taxes['due']) > 0.005 ? p.accentInk : null),
             ]),
             const SizedBox(height: 12),
             _pairIfWide(
@@ -389,7 +393,8 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
             if (n(ex['withholding']) > 0.005) ...[
               const SizedBox(height: 10),
               _note(
-                  'Bu dönemde ödenen stopaj: ${money(ex['withholding'], currency: 'TRY')} (gelir vergisi tahakkuku; muhtasarla ödenir).'),
+                  'Bu dönemde ödenen stopaj: ${money(ex['withholding'], currency: 'TRY')}',
+                  info: PaymentTerms.withholding),
             ],
           ],
         ]),
@@ -512,13 +517,17 @@ class _PaymentInsightsPageState extends State<PaymentInsightsPage> {
             : Column(children: [a, const SizedBox(height: 12), b]),
       );
 
-  Widget _note(String text) {
+  /// Tek satir aciklama; ayrinti (i) ile.
+  Widget _note(String text, {String? info}) {
     final p = context.palette;
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(Icons.info_outline, size: 16, color: p.ink3),
-      const SizedBox(width: 6),
-      Expanded(
-          child: Text(text, style: TextStyle(fontSize: 12.5, color: p.ink3))),
+    return Row(children: [
+      if (info == null) ...[
+        Icon(Icons.info_outline, size: 16, color: p.ink3),
+        const SizedBox(width: 6),
+      ],
+      Flexible(
+          child: Text(text, style: TextStyle(fontSize: 12.5, color: p.ink2))),
+      if (info != null) InfoTip(info),
     ]);
   }
 }
@@ -658,6 +667,11 @@ class _BreakdownCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                          // Dokunulabilir satir: kayitlari acar.
+                          if (_tappable(l))
+                            Icon(Icons.chevron_right, size: 18, color: p.ink3)
+                          else
+                            const SizedBox(width: 18),
                         ]),
                         const SizedBox(height: 5),
                         ClipRRect(
@@ -831,13 +845,27 @@ class _TaxCard extends StatelessWidget {
       for (final e in (taxes['lines'] as List?) ?? const [])
         if (e is Map) Map<String, dynamic>.from(e),
     ];
+    final due = n(taxes['due']);
     return HanioSectionCard(
       key: const ValueKey('insight-taxes'),
-      label: 'Vergi / SGK durumu · tümü',
+      label: 'Vergi / SGK durumu · tüm zamanlar',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-            'Maaşlardan tahakkuk eden gelir vergisi, damga ve SGK (işçi + işveren) ile gider stopajı; "Vergi / SGK" ödemeleri düşülür. Dönem seçiminden bağımsızdır.',
-            style: TextStyle(fontSize: 12, color: p.ink3)),
+        _caption(
+            context,
+            'Tahakkuk eden vergi ve SGK; dönem seçiminden bağımsız.',
+            'Maaşlardan tahakkuk eden gelir vergisi, damga ve SGK (işçi + işveren) ile gider stopajı; "Vergi / SGK" ödemeleri düşülür. ${PaymentTerms.accrual}'),
+        const SizedBox(height: 6),
+        // Donemden bagimsiz toplam: donem KPI'lari arasinda degil burada.
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Ödenecek (tüm zamanlar)',
+              style: TextStyle(fontSize: 11.5, color: p.ink3)),
+          Text(money(due, currency: 'TRY'),
+              key: const ValueKey('taxes-due'),
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: due > 0.005 ? p.accentInk : p.onSurface)),
+        ]),
         const SizedBox(height: 8),
         if (lines.isEmpty)
           Text(
@@ -873,7 +901,7 @@ class _TaxCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: p.onSurface)),
               Text(
-                  'Tahakkuk ${money(l['accrued'])} · ödenen ${money(l['paid'])}',
+                  'Tahakkuk ${money(l['accrued'], currency: 'TRY')} · ödenen ${money(l['paid'], currency: 'TRY')}',
                   style: TextStyle(fontSize: 12, color: p.ink3)),
             ]),
           ),
@@ -884,7 +912,7 @@ class _TaxCard extends StatelessWidget {
                 bal > 0.005
                     ? money(bal, currency: 'TRY')
                     : bal < -0.005
-                        ? 'Fazla ${money(-bal)}'
+                        ? 'Fazla ${money(-bal, currency: 'TRY')}'
                         : 'Ödendi',
                 style: TextStyle(
                     fontSize: 13.5,
@@ -951,15 +979,16 @@ class _VatCard extends StatelessWidget {
     final any = vatHasData(vat);
     return HanioSectionCard(
       key: const ValueKey('insight-vat'),
-      label: 'KDV · tümü',
+      label: 'KDV · tüm zamanlar',
       action: TextButton(
           key: const ValueKey('vat-settings'),
           onPressed: onSettings,
           child: const Text('Ayarlar')),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-            'Onaylı satışların KDV\'sinden alış ve gider KDV\'si düşülür. Ay kapanınca ödenecek tutar taslak ödeme olarak eklenir; ödeyince onaylayın. Takip ${periodText(vat['from'])} ayından başlar.',
-            style: TextStyle(fontSize: 12, color: p.ink3)),
+        _caption(
+            context,
+            'Takip ${periodText(vat['from'])} ayından başlar; ay kapanınca taslak ödeme açılır.',
+            'Onaylı satışların KDV\'sinden alış ve gider KDV\'si düşülür. Ay kapanınca ödenecek tutar taslak ödeme olarak eklenir; ödeyince onaylayın. ${PaymentTerms.carry}'),
         const SizedBox(height: 10),
         if (!any)
           Text(
@@ -1018,7 +1047,7 @@ class _VatCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: color)),
               Text(
-                  'Hesaplanan ${money(v['output'])} · indirilecek ${money(v['input'])}${(v['carry_in'] as num? ?? 0) > 0.005 ? ' · devreden ${money(v['carry_in'])}' : ''}',
+                  'Hesaplanan ${money(v['output'], currency: 'TRY')} · indirilecek ${money(v['input'], currency: 'TRY')}${(v['carry_in'] as num? ?? 0) > 0.005 ? ' · devreden ${money(v['carry_in'], currency: 'TRY')}' : ''}',
                   style: TextStyle(fontSize: 12, color: p.ink3)),
             ]),
           ),
@@ -1064,6 +1093,7 @@ class _VatSettingsDialogState extends State<_VatSettingsDialog> {
   late DateTime _from = _parse(widget.from) ??
       DateTime(widget.today.year, widget.today.month - 1);
   late final _carryC = TextEditingController(text: numToInput(widget.carry));
+  String? _carryError;
 
   static DateTime? _parse(String s) {
     if (s.length < 7) return null;
@@ -1090,7 +1120,8 @@ class _VatSettingsDialogState extends State<_VatSettingsDialog> {
       title: const Text('KDV takibi'),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<DateTime>(
             key: const ValueKey('vat-from'),
             initialValue: _from,
@@ -1109,13 +1140,19 @@ class _VatSettingsDialogState extends State<_VatSettingsDialog> {
             key: const ValueKey('vat-carry'),
             controller: _carryC,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
             inputFormatters: [ThousandsInputFormatter()],
-            decoration: const InputDecoration(
+            onChanged: (_) {
+              if (_carryError != null) setState(() => _carryError = null);
+            },
+            decoration: InputDecoration(
                 labelText: 'Önceki aydan devreden KDV',
                 suffixText: 'TRY',
+                errorText: _carryError,
+                helperMaxLines: 2,
                 helperText: 'Beyannamedeki "sonraki döneme devreden KDV"'),
           ),
-        ]),
+        ])),
       ),
       actions: [
         TextButton(
@@ -1123,14 +1160,31 @@ class _VatSettingsDialogState extends State<_VatSettingsDialog> {
             child: const Text('Vazgeç')),
         FilledButton(
             key: const ValueKey('vat-settings-save'),
-            onPressed: () => Navigator.pop(context, (
-                  from: periodParam(_from),
-                  carry: double.tryParse(unformatInput(_carryC.text)) ?? 0,
-                )),
+            onPressed: () {
+              final err = amountText(_carryC.text);
+              if (err != null) return setState(() => _carryError = err);
+              Navigator.pop(context, (
+                from: periodParam(_from),
+                carry: double.tryParse(unformatInput(_carryC.text)) ?? 0,
+              ));
+            },
             child: const Text('Kaydet')),
       ],
     );
   }
+}
+
+/// Kart aciklamasi: tek satir ozet + (i) ile ayrinti (uzun paragraf yerine).
+Widget _caption(BuildContext context, String short, String info) {
+  final p = context.palette;
+  return Row(children: [
+    Flexible(
+        child: Text(short,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5, color: p.ink2))),
+    InfoTip(info),
+  ]);
 }
 
 /// Satir sonundaki tutar blogu: kalan alani alir ama saga yaslanir.
@@ -1170,9 +1224,8 @@ class _TaxEstimateCard extends StatelessWidget {
           _estimateChip,
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-                'Satış (KDV hariç) ve diğer gelirlerden satılan malın maliyeti, hizmet alımları, giderler ve personel düşülür. Geçici vergi birikimli kârdan hesaplanır. Kesin tutar muhasebecinizin beyanıdır; hiçbir hesaba eklenmez.',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+            child: _caption(context, 'Kayıt değil; hiçbir hesaba eklenmez.',
+                'Satış (KDV hariç) ve diğer gelirlerden satılan malın maliyeti, hizmet alımları, giderler ve personel düşülür. Geçici vergi birikimli kârdan hesaplanır. Kesin tutar muhasebecinizin beyanıdır; hiçbir hesaba eklenmez.'),
           ),
         ]),
         const SizedBox(height: 10),
@@ -1198,7 +1251,7 @@ class _TaxEstimateCard extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: p.onSurface)),
                       Text(
-                          'Gelir ${money(q['income'])} · gider ${money(q['cost'])} · kâr ${money(q['profit'])}',
+                          'Gelir ${money(q['income'], currency: 'TRY')} · gider ${money(q['cost'], currency: 'TRY')} · kâr ${money(q['profit'], currency: 'TRY')}',
                           style: TextStyle(fontSize: 12, color: p.ink3)),
                     ]),
               ),
@@ -1252,9 +1305,10 @@ class _ForecastCard extends StatelessWidget {
           _estimateChip,
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-                'Son 6 ayda düzenli tekrarlanan ödemeler ve tahsilatlardan tahmin edildi. Kayıt değildir; kasaya ve toplamlara girmez. Dokunun: gerçekleşince girin ya da "düzenli değil" deyip gizleyin.',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+            child: _caption(
+                context,
+                'Dokunun: gerçekleşince girin ya da gizleyin.',
+                'Son 6 ayda düzenli tekrarlanan ödemeler ve tahsilatlardan tahmin edildi. Kayıt değildir; kasaya ve toplamlara girmez. Dokunun: gerçekleşince girin ya da "düzenli değil" deyip gizleyin.'),
           ),
         ]),
         const SizedBox(height: 6),
@@ -1320,15 +1374,32 @@ class _RateDialogState extends State<_RateDialog> {
     super.dispose();
   }
 
+  String? _error;
+
+  void _save() {
+    // 0-100 arasi, bos olamaz (alan altinda hata).
+    final err = percentText(_c.text, required: true);
+    if (err != null) return setState(() => _error = err);
+    Navigator.pop(context, parseNum(_c.text));
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('Tahmini vergi oranı'),
         content: TextField(
           key: const ValueKey('estimate-rate'),
           controller: _c,
+          autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _save(),
+          decoration: InputDecoration(
               suffixText: '%',
+              errorText: _error,
+              helperMaxLines: 2,
               helperText:
                   'Kurumlar vergisi %25. Şahıs şirketinde ortalama oranı girin.'),
         ),
@@ -1338,8 +1409,7 @@ class _RateDialogState extends State<_RateDialog> {
               child: const Text('Vazgeç')),
           FilledButton(
               key: const ValueKey('estimate-rate-save'),
-              onPressed: () => Navigator.pop(
-                  context, double.tryParse(unformatInput(_c.text))),
+              onPressed: _save,
               child: const Text('Kaydet')),
         ],
       );

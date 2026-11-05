@@ -140,9 +140,13 @@ class CheckDetailState extends Equatable {
     this.payment,
     this.endorsedPayment,
     this.error,
+    this.busy = false,
   });
 
   final CheckDetailStatus status;
+
+  /// Yasam dongusu aksiyonu suruyor (dugmeler kilitli).
+  final bool busy;
   final Map<String, dynamic> check;
   final List<Map<String, dynamic>> attachments;
 
@@ -166,10 +170,12 @@ class CheckDetailState extends Equatable {
         actions,
         payment,
         endorsedPayment,
-        error
+        error,
+        busy,
       ];
 
-  CheckDetailState copyWith({List<Map<String, dynamic>>? attachments}) =>
+  CheckDetailState copyWith(
+          {List<Map<String, dynamic>>? attachments, bool? busy}) =>
       CheckDetailState(
         status: status,
         check: check,
@@ -178,6 +184,7 @@ class CheckDetailState extends Equatable {
         actions: actions,
         payment: payment,
         endorsedPayment: endorsedPayment,
+        busy: busy ?? this.busy,
       );
 }
 
@@ -230,6 +237,9 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
   /// Basarida guncel detay yansir; hata mesaji ya da null doner.
   Future<String?> act(String action,
       {String? accountId, DateTime? date, String? note}) async {
+    // Cift gonderim olmasin: islem surerken ikinci aksiyon yok sayilir.
+    if (state.busy) return null;
+    emit(state.copyWith(busy: true));
     try {
       final d = await _repo.checkAction(id, action,
           accountId: accountId, date: date, note: note);
@@ -237,6 +247,7 @@ class CheckDetailCubit extends Cubit<CheckDetailState> {
       emit(_fromDetail(d));
       return null;
     } catch (e) {
+      if (!isClosed) emit(state.copyWith(busy: false));
       return apiErrorMessage(e);
     }
   }

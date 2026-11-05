@@ -201,9 +201,11 @@ void main() {
 
       expect(find.text('Senet no'), findsOneWidget);
       expect(find.text('Borçlu'), findsOneWidget);
-      expect(find.text('Kefil (opsiyonel)'), findsOneWidget);
+      expect(find.text('Kefil (isteğe bağlı)'), findsOneWidget);
       expect(find.text('Banka'), findsNothing);
       expect(find.text('Belgeler (fotoğraf / PDF)'), findsOneWidget);
+      // Fatura / belge katlanir "Ek bilgiler" bolumunde.
+      await _tapText(tester, 'EK BİLGİLER');
       // Senet belgeleri + her kayittaki fatura/belge alani.
       expect(find.byType(CheckAttachmentsField), findsNWidgets(2));
       expect(find.text('Fatura / belge (isteğe bağlı)'), findsOneWidget);
@@ -239,7 +241,7 @@ void main() {
           );
       await tester.enterText(field('Senet no'), 'S-1001');
       await tester.enterText(field('Borçlu'), 'Ali Veli');
-      await tester.enterText(field('Kefil (opsiyonel)'), 'Ayse Kaya');
+      await tester.enterText(field('Kefil (isteğe bağlı)'), 'Ayse Kaya');
       await _tapText(tester, 'Seçilmedi');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();

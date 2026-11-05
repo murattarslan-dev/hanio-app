@@ -98,6 +98,15 @@ void main() {
       expect(checkActionConfirm('bounce'), contains('yeniden borçlanır'));
       expect(checkActionConfirm('bounce', endorsed: true),
           contains('tedarikçiye borcunuz'));
+      // Geri donussuz aksiyonlar bunu acikca soyler.
+      for (final a in ['collect', 'bounce']) {
+        expect(checkActionConfirm(a), contains('geri alınamaz'));
+      }
+      expect(checkActionConfirm('bounce', endorsed: true),
+          contains('geri alınamaz'));
+      // Dugmeler durum degil eylem adidir.
+      expect(checkActionLabels['collect'], 'Tahsil edildi olarak işaretle');
+      expect(checkActionLabels['bounce'], 'Karşılıksız olarak işaretle');
       for (final a in checkActionLabels.keys) {
         expect(checkActionConfirm(a), isNotEmpty);
       }

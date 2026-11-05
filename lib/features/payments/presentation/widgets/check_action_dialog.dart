@@ -180,8 +180,9 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
                 TextField(
                   controller: _note,
                   maxLines: 2,
+                  textInputAction: TextInputAction.done,
                   decoration:
-                      const InputDecoration(labelText: 'Not (opsiyonel)'),
+                      const InputDecoration(labelText: 'Not (isteğe bağlı)'),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 10),
@@ -195,8 +196,10 @@ class _CheckActionDialogState extends State<_CheckActionDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Vazgeç')),
         FilledButton(
-          style:
-              danger ? FilledButton.styleFrom(backgroundColor: p.danger) : null,
+          style: danger
+              ? FilledButton.styleFrom(
+                  backgroundColor: p.danger, foregroundColor: p.onPrimary)
+              : null,
           onPressed: _loading ? null : _submit,
           child: Text(checkActionLabels[action] ?? 'Onayla'),
         ),

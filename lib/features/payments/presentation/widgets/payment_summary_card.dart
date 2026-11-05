@@ -79,7 +79,7 @@ class PaymentSummaryCard extends StatelessWidget {
                     color: p.surfaceAlt,
                     borderRadius: BorderRadius.circular(999)),
                 child: Text(
-                    '${m['direction'] == 'out' ? '↑' : '↓'} ${paymentMethodNames[m['method']] ?? m['method']}: ${money(m['amount'])}',
+                    '${m['direction'] == 'out' ? '↑' : '↓'} ${paymentMethodNames[m['method']] ?? m['method']}: ${money(m['amount'], currency: 'TRY')}',
                     style: TextStyle(fontSize: 11.5, color: p.ink2)),
               ),
           ]),

@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../auth/data/models/user.dart';
 import '../../auth/logic/auth_cubit.dart';
@@ -14,6 +17,7 @@ import '../logic/cash_account_cubit.dart';
 import '../logic/checks_cubit.dart' show checkDate;
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
+import 'widgets/info_tip.dart';
 import 'widgets/pos_rates_card.dart';
 import 'widgets/transfer_dialog.dart';
 
@@ -66,15 +70,29 @@ class _View extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CashAccountCubit, CashAccountState>(
         builder: (context, s) {
-      return Scaffold(
-        body: switch (s.status) {
-          CashAccountStatus.loading =>
-            const Center(child: CircularProgressIndicator()),
-          CashAccountStatus.error => HanioError(
-              message: s.error,
-              onRetry: () => context.read<CashAccountCubit>().load()),
-          CashAccountStatus.loaded => _content(context, s),
-        },
+      final cubit = context.read<CashAccountCubit>();
+      final loaded = s.status == CashAccountStatus.loaded;
+      final name = loaded ? (s.account['name'] ?? '').toString() : '';
+      // Kabuk basligi kasanin adi (yuklenince).
+      return ShellTitle(
+        title: name.isEmpty ? null : name,
+        child: Scaffold(
+          body: switch (s.status) {
+            CashAccountStatus.loading =>
+              const Center(child: CircularProgressIndicator()),
+            CashAccountStatus.error => RefreshIndicator(
+                onRefresh: cubit.load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 80, 16, 116),
+                  children: [HanioError(message: s.error, onRetry: cubit.load)],
+                ),
+              ),
+            // Asagi cekip yenileme (veri korunur).
+            CashAccountStatus.loaded => RefreshIndicator(
+                onRefresh: cubit.load, child: _content(context, s)),
+          },
+        ),
       );
     });
   }
@@ -141,36 +159,27 @@ class _View extends StatelessWidget {
 
   Future<void> _edit(BuildContext context, CashAccountState s) async {
     final cubit = context.read<CashAccountCubit>();
-    final body = await showDialog<Map<String, dynamic>>(
+    // Kayit diyalog icinde yapilir; hata diyalogda gorunur.
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => _EditAccountDialog(account: s.account),
+      barrierDismissible: false,
+      builder: (_) =>
+          _EditAccountDialog(account: s.account, onSave: cubit.update),
     );
-    if (body == null) return;
-    final err = await cubit.update(body);
-    if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    if (ok == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Hesap güncellendi')));
     }
   }
 
   Future<void> _undo(BuildContext context, Map<String, dynamic> tx) async {
     final cubit = context.read<CashAccountCubit>();
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Aktarımı geri al'),
-        content: const Text(
-            'Bu aktarım ve ona ait komisyon gideri silinecek; iki hesabın bakiyesi eski haline döner.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Geri al')),
-        ],
-      ),
-    );
-    if (yes != true) return;
+    final yes = await confirmAction(context,
+        title: 'Aktarım geri alınsın mı?',
+        message:
+            'Bu aktarım ve ona ait komisyon gideri silinir; iki hesabın bakiyesi eski haline döner. Bu işlem geri alınamaz.',
+        confirmLabel: 'Aktarımı geri al');
+    if (!yes) return;
     final err = await cubit.undoTransfer('${tx['ref_id']}');
     if (context.mounted) {
       ScaffoldMessenger.of(context)
@@ -220,7 +229,7 @@ class _View extends StatelessWidget {
                               : HanioTone.amber),
                       if (s.commissionRate > 0)
                         HanioChip('Komisyon %${rateText(s.commissionRate)}',
-                            tone: HanioTone.amber),
+                            tone: HanioTone.neutral),
                     ]),
                   ]),
             ),
@@ -249,12 +258,14 @@ class _View extends StatelessWidget {
             Text.rich(
                 TextSpan(children: [
                   TextSpan(
-                      text: 'Vadesi dolan ${money(s.maturedTotal)}',
+                      text:
+                          'Vadesi dolan ${money(s.maturedTotal, currency: cur)}',
                       style: TextStyle(
                           color: s.maturedTotal > 0 ? p.primaryInk : p.ink3,
                           fontWeight: FontWeight.w700)),
                   TextSpan(
-                      text: '  ·  Bekleyen ${money(s.upcomingTotal)}',
+                      text:
+                          '  ·  Bekleyen ${money(s.upcomingTotal, currency: cur)}',
                       style: TextStyle(color: p.ink3)),
                 ]),
                 style: const TextStyle(fontSize: 13)),
@@ -309,8 +320,13 @@ class _View extends StatelessWidget {
             accountId: '${a['id']}',
             repo: repo),
       if (s.isTerm) ...[
-        HanioSectionLabel(
-            'Vade takvimi${s.maturityDays > 0 ? ' · ${s.maturityDays} gün' : ''}'),
+        Row(children: [
+          Flexible(
+            child: HanioSectionLabel(
+                'Vade takvimi${s.maturityDays > 0 ? ' · ${s.maturityDays} gün' : ''}'),
+          ),
+          const InfoTip(PaymentTerms.blocked),
+        ]),
         if (s.maturities.isEmpty)
           HanioEmptyState(
             icon: Icons.event_available_outlined,
@@ -439,7 +455,7 @@ class _MaturityRow extends StatelessWidget {
         if (remaining < amount - 0.005)
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('/ ${money(amount)}',
+            child: Text('/ ${money(amount, currency: currency)}',
                 style: TextStyle(fontSize: 11, color: p.ink3)),
           ),
       ]),
@@ -458,7 +474,8 @@ class _MaturityRow extends StatelessWidget {
                         : (days <= 7 ? p.accentInk : p.ink3))),
             // Komisyon/net uzun: sag blokta tutari sikistirmasin, burada dursun.
             if (commission > 0.005)
-              Text('net ${money(m['net'])} · kom. ${money(commission)}',
+              Text(
+                  'net ${money(m['net'], currency: currency)} · kom. ${money(commission, currency: currency)}',
                   key: const ValueKey('maturity-commission'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -573,7 +590,8 @@ class _TxRow extends StatelessWidget {
             if (tx['balance_after'] != null)
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('bakiye ${money(tx['balance_after'])}',
+                child: Text(
+                    'bakiye ${money(tx['balance_after'], currency: currency)}',
                     style: TextStyle(fontSize: 11, color: p.ink3)),
               ),
           ]),
@@ -592,10 +610,12 @@ class _TxRow extends StatelessWidget {
   }
 }
 
-/// Ad, likitlik ve varsayilan komisyon orani.
+/// Ad, likitlik ve varsayilan komisyon orani. [onSave] hata mesaji ya da
+/// null doner; diyalog yalniz basarida kapanir.
 class _EditAccountDialog extends StatefulWidget {
-  const _EditAccountDialog({required this.account});
+  const _EditAccountDialog({required this.account, required this.onSave});
   final Map<String, dynamic> account;
+  final Future<String?> Function(Map<String, dynamic> body) onSave;
 
   @override
   State<_EditAccountDialog> createState() => _EditAccountDialogState();
@@ -609,6 +629,15 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
   late final _days = TextEditingController(
       text: '${(widget.account['maturity_days'] as num?)?.toInt() ?? 0}');
   late bool _liquid = widget.account['is_liquid'] == true;
+  late final _initial = (_name.text, _rate.text, _days.text, _liquid);
+
+  String? _nameError;
+  String? _rateError;
+  String? _daysError;
+  String? _error;
+  bool _saving = false;
+
+  bool get _dirty => (_name.text, _rate.text, _days.text, _liquid) != _initial;
 
   @override
   void dispose() {
@@ -618,74 +647,112 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _close() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _save() async {
     final rate = parseNum(_rate.text) ?? 0;
-    if (_name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Ad girin')));
-      return;
-    }
-    if (rate < 0 || rate >= 100) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Oran 0 ile 100 arasında olmalı')));
-      return;
-    }
     final days = int.tryParse(_days.text.trim()) ?? 0;
-    if (days < 0 || days > 365) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Vade 0 ile 365 gün arasında olmalı')));
-      return;
-    }
-    Navigator.pop(context, {
+    setState(() {
+      _error = null;
+      _nameError = requiredText(_name.text, message: 'Ad gir');
+      _rateError = percentText(_rate.text) ??
+          (rate >= 100 ? '100\'den küçük olmalı' : null);
+      _daysError = !_liquid && (days < 0 || days > 365)
+          ? '0 ile 365 gün arasında olmalı'
+          : null;
+    });
+    if (_nameError != null || _rateError != null || _daysError != null) return;
+    setState(() => _saving = true);
+    final err = await widget.onSave({
       'name': _name.text.trim(),
       'is_liquid': _liquid,
       'commission_rate': rate,
       if (!_liquid) 'maturity_days': days,
     });
+    if (!mounted) return;
+    if (err == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = err;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return AlertDialog(
       title: const Text('Hesabı düzenle'),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Ad')),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Vadesiz (harcanabilir)'),
-            value: _liquid,
-            onChanged: (v) => setState(() => _liquid = v),
-          ),
-          if (!_liquid) ...[
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
-              controller: _days,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Vade',
-                suffixText: 'gün',
-                helperText: 'Tahsilat kaç gün sonra çekilebilir',
-              ),
+                controller: _name,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() => _nameError = null),
+                decoration:
+                    InputDecoration(labelText: 'Ad', errorText: _nameError)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Vadesiz (harcanabilir)'),
+              value: _liquid,
+              onChanged: (v) => setState(() => _liquid = v),
             ),
-            const SizedBox(height: 12),
-          ],
-          TextField(
-            controller: _rate,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-                labelText: 'Komisyon oranı', suffixText: '%'),
-          ),
-        ]),
+            if (!_liquid) ...[
+              TextField(
+                controller: _days,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (_) => setState(() => _daysError = null),
+                decoration: InputDecoration(
+                  labelText: 'Vade (bloke)',
+                  suffixText: 'gün',
+                  errorText: _daysError,
+                  helperMaxLines: 2,
+                  helperText: 'Tahsilat kaç gün sonra hesaba geçer',
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _rate,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() => _rateError = null),
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                  labelText: 'Komisyon oranı',
+                  suffixText: '%',
+                  errorText: _rateError),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(_error!,
+                    style: TextStyle(color: p.danger, fontSize: 13)),
+              ),
+          ]),
+        ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('İptal')),
-        FilledButton(onPressed: _save, child: const Text('Kaydet')),
+            onPressed: _saving ? null : _close, child: const Text('Vazgeç')),
+        FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Kaydet')),
       ],
     );
   }

@@ -93,7 +93,7 @@ void main() {
     expect(repo.calls['paymentCategories'], ['out']);
     // Gider turunde cari secici ve acik taksitler yok.
     expect(find.text('Tedarikçi'), findsNothing);
-    expect(find.text('AÇIK TAKSITLER'), findsNothing);
+    expect(find.text('AÇIK TAKSİTLER'), findsNothing);
     // Kullanilan kategori once, varsayilanlar sonra onerilir.
     final field = find.descendant(
         of: find.byType(CategoryField), matching: find.byType(TextFormField));
@@ -138,6 +138,8 @@ void main() {
     expect(find.text('Eski'), findsNothing);
     await _tap(tester, find.text('Ali Usta'));
     await _enter(tester, find.byKey(const ValueKey('payroll-gross')), '30000');
+    // Kesinti / isveren kalemleri katlanir bolumde.
+    await _tap(tester, find.text('BORDRO KALEMLERİ'));
     await _enter(tester, _field('SGK primi (işçi)'), '4200');
     await _enter(tester, _field('İşsizlik (işçi)'), '300');
     await _enter(

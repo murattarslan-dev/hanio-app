@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
@@ -7,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/contact_links.dart';
 import '../../../core/utils/external_url.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
 import '../logic/expense_math.dart';
@@ -16,6 +18,7 @@ import '../payments_module.dart';
 import 'checks_page.dart' show CheckListTile;
 import 'payments_list_page.dart' show paymentMethodLabels;
 import 'widgets/check_attachments.dart';
+import 'widgets/info_tip.dart';
 import 'widgets/payment_cancel_dialog.dart';
 import 'widgets/payment_confirm_dialog.dart';
 import '../../../core/shell/shell_actions.dart';
@@ -48,26 +51,33 @@ class _DetailView extends StatelessWidget {
     return BlocBuilder<PaymentDetailCubit, PaymentDetailState>(
       builder: (context, state) {
         final p = context.palette;
+        final cubit = context.read<PaymentDetailCubit>();
+        final wide = isWide(context);
         final body = switch (state.status) {
           PaymentDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
-          PaymentDetailStatus.error => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline, color: p.danger, size: 40),
-                  const SizedBox(height: 10),
-                  Text(state.error ?? 'Hata',
-                      style: TextStyle(
-                          color: p.ink2, fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ),
+          // Hata: "Tekrar dene"; mobilde asagi cekerek de yenilenir.
+          PaymentDetailStatus.error => wide
+              ? HanioError(message: state.error, onRetry: cubit.load)
+              : RefreshIndicator(
+                  onRefresh: cubit.load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 80, 16, 116),
+                    children: [
+                      HanioError(message: state.error, onRetry: cubit.load)
+                    ],
+                  ),
+                ),
           PaymentDetailStatus.loaded => _content(context, state),
         };
-        final out = state.status == PaymentDetailStatus.loaded &&
-            (state.payment['direction'] ?? '') == 'out';
-        final title = out ? 'Ödeme' : 'Tahsilat';
+        final loaded = state.status == PaymentDetailStatus.loaded;
+        // Baslik kayda ozgu: kod (THS-0012 / ODM-0003), taslakta "Taslak Ödeme".
+        final title = !loaded
+            ? null
+            : isDraft(state.payment)
+                ? 'Taslak Ödeme'
+                : paymentTitle(state.payment);
         if (isWide(context)) {
           // Kabuk disinda da (test/onizleme) dugmeler Material bulsun.
           return Material(
@@ -81,10 +91,14 @@ class _DetailView extends StatelessWidget {
                       border: Border(bottom: BorderSide(color: p.line))),
                   child: Row(children: [
                     IconButton(
+                        tooltip: 'Geri',
                         icon: Icon(Icons.arrow_back, color: p.onSurface),
-                        onPressed: () => context.goPayments()),
+                        // Geldigi sayfaya (siparis, partner, kasa) don.
+                        onPressed: () => context.canPop()
+                            ? context.pop()
+                            : context.goPayments()),
                     const SizedBox(width: 6),
-                    Text(title,
+                    Text(title ?? 'Tahsilat',
                         style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
@@ -95,13 +109,9 @@ class _DetailView extends StatelessWidget {
                 Expanded(child: body),
               ]));
         }
-        // Mobil kabuk basligi: para cikisi "Ödeme", taslak "Taslak ödeme".
+        // Mobil kabuk basligi: kayit kodu, taslak "Taslak Ödeme".
         return ShellTitle(
-          title: state.status != PaymentDetailStatus.loaded
-              ? null
-              : isDraft(state.payment)
-                  ? 'Taslak Ödeme'
-                  : title,
+          title: title,
           child: Scaffold(body: body),
         );
       },
@@ -197,7 +207,8 @@ class _DetailView extends StatelessWidget {
           ),
           if (cur != 'TRY' && fx > 0) ...[
             const SizedBox(height: 6),
-            Text('TRY karşılığı: ${money(amount * fx)}  (kur $fx)',
+            Text(
+                'TRY karşılığı: ${money(amount * fx, currency: 'TRY')}  (kur $fx)',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: p.ink3)),
           ],
@@ -251,19 +262,32 @@ class _DetailView extends StatelessWidget {
     final filesCard =
         _sectionCard(context, 'Fatura / belgeler (${files.length})', [
       const SizedBox(height: 6),
-      CheckAttachmentsField(
-        key: const ValueKey('payment-files'),
-        files: files,
-        upload: cubit.repository.uploadInvoice,
-        onAdded: (f) async {
-          final err = await cubit.addAttachment(f);
-          if (err != null && context.mounted) _snack(context, err);
-        },
-        onRemove: (f) async {
-          final err = await cubit.removeAttachment('${f['id']}');
-          if (err != null && context.mounted) _snack(context, err);
-        },
-      ),
+      if (voided && files.isEmpty)
+        Text('Belge yok.', style: TextStyle(fontSize: 13.5, color: p.ink3))
+      else
+        CheckAttachmentsField(
+          key: const ValueKey('payment-files'),
+          files: files,
+          // Iptal edilen kayda belge eklenmez / silinmez.
+          readOnly: voided,
+          upload: cubit.repository.uploadInvoice,
+          onAdded: (f) async {
+            final err = await cubit.addAttachment(f);
+            if (err != null && context.mounted) _snack(context, err);
+          },
+          onRemove: (f) async {
+            final name = (f['file_name'] ?? '').toString();
+            if (!await confirmAction(context,
+                title: 'Belge silinsin mi?',
+                message:
+                    '${name.isEmpty ? 'Bu belge' : name} kayıttan kaldırılır. Bu işlem geri alınamaz.',
+                confirmLabel: 'Sil')) {
+              return;
+            }
+            final err = await cubit.removeAttachment('${f['id']}');
+            if (err != null && context.mounted) _snack(context, err);
+          },
+        ),
     ]);
 
     final canRelease = status == 'cleared' && pay['source'] == null;
@@ -301,12 +325,17 @@ class _DetailView extends StatelessWidget {
                 color: p.accentBg, borderRadius: BorderRadius.circular(16)),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                  'Açıkta kalan: ${money(pay['unallocated_amount'], currency: cur)}',
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: p.accentInk)),
+              Row(children: [
+                Flexible(
+                  child: Text(
+                      'Açıkta kalan: ${money(pay['unallocated_amount'], currency: cur)}',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: p.accentInk)),
+                ),
+                InfoTip(PaymentTerms.unallocated, color: p.accentInk),
+              ]),
               const SizedBox(height: 4),
               Text(
                   'Bu tutar henüz bir siparişe bağlanmadı (avans). Yeni sipariş onaylanınca da otomatik bağlanır.',
@@ -471,7 +500,8 @@ class _DetailView extends StatelessWidget {
       ));
     }
 
-    return ListView(
+    final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
       children: [
         Center(
@@ -482,6 +512,8 @@ class _DetailView extends StatelessWidget {
         ),
       ],
     );
+    // Mobilde asagi cekip yenileme (veri korunur, spinner'a donmez).
+    return wide ? list : RefreshIndicator(onRefresh: cubit.load, child: list);
   }
 
   /// Gider / maas / vergi kalemleri (API'nin kaydettigi degerler).
@@ -501,7 +533,7 @@ class _DetailView extends StatelessWidget {
               'KDV (%${(n('vat_rate')).toStringAsFixed(n('vat_rate') % 1 == 0 ? 0 : 2)})',
               m(vat)
             ),
-            if (wh > 0) ('Stopaj', '${m(wh)} (gelir vergisi tahakkuku)'),
+            if (wh > 0) ('Stopaj', '${m(wh)} (vergi borcu olarak kaydedildi)'),
             ('Ödenen', m(n('amount'))),
           ]),
         ]);
@@ -553,7 +585,7 @@ class _DetailView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title.toUpperCase(),
+            trUpper(title),
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
@@ -661,7 +693,7 @@ class _DetailView extends StatelessWidget {
                         ]),
                   ),
                   const SizedBox(width: 8),
-                  // Tutar + "Coz" sag blokta, en fazla %45; taksit adini sikistirmaz.
+                  // Tutar + "Baglantiyi kaldir" sag blokta, en fazla %45.
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: c.maxWidth * 0.45),
                     child: Column(
@@ -677,14 +709,17 @@ class _DetailView extends StatelessWidget {
                                     color: p.onSurface)),
                           ),
                           if (onRelease != null)
-                            TextButton(
-                                onPressed: onRelease,
-                                style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    minimumSize: const Size(0, 32),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8)),
-                                child: const Text('Çöz')),
+                            Tooltip(
+                              message: PaymentTerms.unlink,
+                              child: TextButton(
+                                  onPressed: onRelease,
+                                  style: TextButton.styleFrom(
+                                      foregroundColor: p.danger,
+                                      minimumSize: const Size(0, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8)),
+                                  child: const Text('Bağlantıyı kaldır')),
+                            ),
                         ]),
                   ),
                 ],
@@ -722,24 +757,14 @@ class _DetailView extends StatelessWidget {
 
   Future<void> _release(BuildContext context, Map<String, dynamic> a) async {
     final cubit = context.read<PaymentDetailCubit>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Dağıtım çözülsün mü?'),
-        content: Text(
-            '${a['order_code'] ?? 'Sipariş'} · ${a['seq'] ?? ''}. taksitten düşülen tutar geri alınır; tahsilatta açıkta kalır. Kasa ve cari değişmez.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Çöz')),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    await _done(context, cubit.release('${a['id']}'), 'Dağıtım çözüldü');
+    final ok = await confirmAction(context,
+        title: 'Taksit bağlantısı kaldırılsın mı?',
+        message:
+            '${a['order_code'] ?? 'Sipariş'} · ${a['seq'] ?? ''}. taksitten düşülen tutar geri alınır; taksit yeniden açık borç olur, tutar bu kayıtta açıkta (avans) kalır. Kasa ve cari değişmez.',
+        confirmLabel: 'Bağlantıyı kaldır');
+    if (!ok || !context.mounted) return;
+    await _done(
+        context, cubit.release('${a['id']}'), 'Taksit bağlantısı kaldırıldı');
   }
 
   Future<void> _receipt(BuildContext context) async {
