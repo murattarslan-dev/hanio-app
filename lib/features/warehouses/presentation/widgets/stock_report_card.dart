@@ -31,11 +31,7 @@ class StockReportCard extends StatelessWidget {
                 ),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Zamana göre stok miktarı',
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: context.palette.onSurface)),
+            Text('Zamana göre stok miktarı', style: context.type.button),
             const SizedBox(height: 12),
             HanioFilterChips(
               filters: [
@@ -106,7 +102,7 @@ class StockReportCard extends StatelessWidget {
           Text(
               'En yüksek stoklu ${visible.length} ${s.group.label.toLowerCase()} gösteriliyor · '
               'toplam ${s.history.series.length}',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ],
       ]),
     );
@@ -123,7 +119,7 @@ class StockReportCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(text,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: p.ink3)),
+              style: context.type.bodySm.copyWith(color: p.ink3)),
           if (retry != null)
             TextButton(onPressed: retry, child: const Text('Tekrar dene')),
         ]),
@@ -166,17 +162,20 @@ class _FilterButton extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.tune, size: 16, color: p.primaryInk),
-          const SizedBox(width: 5),
-          Text(count == null ? 'Filtrele' : 'Filtrele ($count)',
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: p.primaryInk)),
-        ]),
+      child: Container(
+        // Dokunma hedefi >= 44 dp; Align icerigi ortalar, genislige yayilmaz.
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.tune, size: 16, color: p.primaryInk),
+              const SizedBox(width: 5),
+              Text(count == null ? 'Filtrele' : 'Filtrele ($count)',
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w800, color: p.primaryInk)),
+            ])),
       ),
     );
   }
@@ -204,12 +203,12 @@ class _LegendItem extends StatelessWidget {
         child: Text(label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: p.ink2)),
+            style: context.type.label.copyWith(fontWeight: FontWeight.w400)),
       ),
       const SizedBox(width: 5),
       Text(qty(value),
-          style: TextStyle(
-              fontSize: 12.5, fontWeight: FontWeight.w800, color: p.onSurface)),
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
     ]);
   }
 }
@@ -246,7 +245,7 @@ class StockLineChart extends StatelessWidget {
     final minY = (lo / step).floor() * step;
     final maxY = (hi / step).ceil() * step;
     final labelEvery = math.max(1, (n / 4).ceil());
-    final axisStyle = TextStyle(fontSize: 11, color: p.ink3);
+    final axisStyle = context.type.micro.copyWith(fontWeight: FontWeight.w400);
 
     return LineChart(
       LineChartData(
@@ -331,29 +330,25 @@ class StockLineChart extends StatelessWidget {
                     order[sp] == 0
                         ? '${stockDateLabel(dates[sp.x.round()], interval)}\n'
                         : '',
-                    TextStyle(
-                        fontSize: 11, color: p.surface.withValues(alpha: 0.75)),
+                    context.type.micro.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: p.surface.withValues(alpha: 0.75)),
                     textAlign: TextAlign.left,
                     children: [
                       TextSpan(
                         text: '— ',
-                        style: TextStyle(
-                            color: sp.bar.color,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12),
+                        style: context.type.caption.copyWith(
+                            color: sp.bar.color, fontWeight: FontWeight.w900),
                       ),
                       TextSpan(
                         text: qty(sp.y),
-                        style: TextStyle(
-                            color: p.surface,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5),
+                        style: context.type.label.copyWith(
+                            color: p.surface, fontWeight: FontWeight.w800),
                       ),
                       TextSpan(
                         text: '  ${series[sp.barIndex].label}',
-                        style: TextStyle(
-                            color: p.surface.withValues(alpha: 0.8),
-                            fontSize: 12),
+                        style: context.type.caption
+                            .copyWith(color: p.surface.withValues(alpha: 0.8)),
                       ),
                     ],
                   ),
@@ -444,16 +439,11 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
             child: Row(children: [
               Expanded(
                 child: Text('${widget.group.label} seç',
-                    style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                    style: context.type.subtitle),
               ),
               Text('${_sel.length}/$kMaxReportSeries',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink3)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700, color: p.ink3)),
             ]),
           ),
           Padding(
@@ -502,7 +492,7 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                   'Grafikte en fazla $kMaxReportSeries seri gösterilir.',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),

@@ -284,17 +284,15 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
                   product,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface),
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w800, color: p.onSurface),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   sub,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: p.ink3),
+                  style: context.type.caption,
                 ),
               ],
             ),
@@ -305,13 +303,13 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
             children: [
               Text(
                 '$sign${qty(m['quantity'])}',
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: tone.ink),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w800, color: tone.ink),
               ),
               const SizedBox(height: 2),
               Text(
                 _dt(m['occurred_at'] ?? m['created_at']),
-                style: TextStyle(fontSize: 11, color: p.ink3),
+                style: context.type.micro.copyWith(fontWeight: FontWeight.w400),
               ),
             ],
           ),

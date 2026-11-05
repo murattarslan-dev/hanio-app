@@ -93,17 +93,14 @@ class ReturnDetailPage extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${r['code'] ?? ''}',
-                          style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface)),
+                      Text('${r['code'] ?? ''}', style: context.type.subtitle),
                       const SizedBox(height: 2),
                       Text(
                         [s.customerName, dayText(r['return_date'])]
                             .where((e) => e.isNotEmpty)
                             .join(' · '),
-                        style: TextStyle(fontSize: 12.5, color: p.ink3),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w400, color: p.ink3),
                       ),
                     ]),
               ),
@@ -124,10 +121,7 @@ class ReturnDetailPage extends StatelessWidget {
                 'Bu kayıt ${dayText(r['cancelled_at'])} tarihinde iptal edildi. '
                 'Stok, cari, sipariş ve kasa etkileri ters kayıtla geri alındı.'
                 '${'${r['cancel_reason'] ?? ''}'.isNotEmpty ? ' Neden: ${r['cancel_reason']}' : ''}',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    color: p.danger,
-                    fontWeight: FontWeight.w700),
+                style: context.type.label.copyWith(color: p.danger),
               ),
             ),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -279,11 +273,11 @@ class ReturnDetailPage extends StatelessWidget {
                     TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
             Text(
               '${qty(it['quantity'])} × ${money(it['unit_price'], currency: cur)} + %${qty(it['tax_rate'])} KDV',
-              style: TextStyle(fontSize: 12, color: p.ink3),
+              style: context.type.caption,
             ),
             if (serials.isNotEmpty)
               Text(serials.join(', '),
-                  style: TextStyle(fontSize: 12, color: p.ink2)),
+                  style: context.type.caption.copyWith(color: p.ink2)),
           ]),
         ),
         Text(money(it['line_total'], currency: cur),

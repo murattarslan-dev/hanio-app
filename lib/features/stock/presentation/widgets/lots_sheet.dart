@@ -93,7 +93,8 @@ class _LotsSheetState extends State<_LotsSheet> {
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           children: [
             Text('Çıkışta önce SKT\'si en yakın parti kullanılır (FEFO).',
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
             const SizedBox(height: 10),
             for (var i = 0; i < lots.length; i++)
               _tile(
@@ -114,11 +115,8 @@ class _LotsSheetState extends State<_LotsSheet> {
             if (serials.isNotEmpty) ...[
               const SizedBox(height: 14),
               Text('STOKTAKİ SERİLER · ${serials.length}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .5,
-                      color: p.ink3)),
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w800, letterSpacing: .5)),
               const SizedBox(height: 6),
               for (final s in serials)
                 _tile(p,
@@ -142,9 +140,7 @@ class _LotsSheetState extends State<_LotsSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-        child: Text(widget.productName,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+        child: Text(widget.productName, style: context.type.subtitle),
       ),
       Expanded(child: body),
     ]);
@@ -168,30 +164,22 @@ class _LotsSheetState extends State<_LotsSheet> {
             radius: 14,
             backgroundColor: p.primaryTint,
             child: Text(leading,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk))),
+                style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w800, color: p.primaryInk))),
         const SizedBox(width: 12),
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
-            if (sub.isNotEmpty)
-              Text(sub, style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
+            if (sub.isNotEmpty) Text(sub, style: context.type.caption),
             if (expiry != null) ...[
               const SizedBox(height: 4),
               ExpiryChip(expiry),
             ],
           ]),
         ),
-        Text('$qtyText ${widget.unit}',
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text('$qtyText ${widget.unit}', style: context.type.title),
       ]),
     );
   }

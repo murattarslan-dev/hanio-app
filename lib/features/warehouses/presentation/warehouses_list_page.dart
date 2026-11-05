@@ -113,8 +113,8 @@ class _WebView extends StatelessWidget {
           Text('Depolar', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<WarehouseListCubit, WarehouseListState>(
-              builder: (_, s) => Text('· ${s.total}',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total}', style: context.type.caption)),
           const Spacer(),
           OutlinedButton.icon(
               onPressed: () => context.goStockMovements(),
@@ -151,11 +151,8 @@ class _Table extends StatelessWidget {
         Widget head(String t, int flex) => Expanded(
             flex: flex,
             child: Text(t,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -231,16 +228,17 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 2,
               child: m['is_active'] == false
-                  ? _tag('Pasif', p.dangerBg, p.danger)
-                  : _tag(warehouseTypeLabels[type] ?? type, st.bg, st.fg)),
+                  ? _tag(context, 'Pasif', p.dangerBg, p.danger)
+                  : _tag(context, warehouseTypeLabels[type] ?? type, st.bg,
+                      st.fg)),
           Expanded(
               flex: 3,
               child: Text((m['city'] ?? '—').toString(),
-                  style: TextStyle(fontSize: 13, color: p.ink3))),
+                  style: context.type.bodySm.copyWith(color: p.ink3))),
           Expanded(
               flex: 2,
               child: Text((m['vehicle_plate'] ?? '—').toString(),
-                  style: TextStyle(fontSize: 13, color: p.ink3))),
+                  style: context.type.bodySm.copyWith(color: p.ink3))),
           SizedBox(
               width: 34,
               child: Icon(Icons.chevron_right, size: 18, color: p.ink3)),
@@ -341,16 +339,14 @@ class _Cards extends StatelessWidget {
                               Text((m['name'] ?? '').toString(),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                      color: p.onSurface)),
+                                  style: context.type.title),
                               const SizedBox(height: 1),
                               Text(city.isEmpty ? '—' : city,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style:
-                                      TextStyle(fontSize: 12.5, color: p.ink3)),
+                                  style: context.type.label.copyWith(
+                                      fontWeight: FontWeight.w400,
+                                      color: p.ink3)),
                             ]),
                       ),
                       const SizedBox(width: 12),
@@ -377,15 +373,14 @@ class _Cards extends StatelessWidget {
                               : Text(plate,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: context.type.bodySm.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13,
                                       color: p.onSurface)),
                         ),
                         m['is_active'] == false
-                            ? _tag('Pasif', p.dangerBg, p.danger)
-                            : _tag(warehouseTypeLabels[type] ?? type, st.bg,
-                                st.fg),
+                            ? _tag(context, 'Pasif', p.dangerBg, p.danger)
+                            : _tag(context, warehouseTypeLabels[type] ?? type,
+                                st.bg, st.fg),
                       ]),
                     ),
                   ]),
@@ -397,13 +392,13 @@ class _Cards extends StatelessWidget {
   }
 }
 
-Widget _tag(String t, Color bg, Color fg) => Container(
+Widget _tag(BuildContext context, String t, Color bg, Color fg) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(t,
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, color: fg)),
     );
 
 Widget _errBox(BuildContext context, String? err) => HanioError(

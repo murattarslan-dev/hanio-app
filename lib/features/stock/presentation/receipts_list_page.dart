@@ -64,10 +64,8 @@ class _Body extends StatelessWidget {
             Expanded(
               child: Text(
                   'Depo: ${s.items.isEmpty ? 'seçili depo' : (s.items.first['warehouse_name'] ?? 'seçili depo')}',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: context.palette.ink2)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700)),
             ),
             TextButton.icon(
                 onPressed: () => context.goStockReceipts(),
@@ -138,12 +136,12 @@ Widget receiptCard(BuildContext context, Map<String, dynamic> m) {
       Expanded(
         child: Text(
             '${m['line_count'] ?? 0} kalem · ${qty(m['total_quantity'])} adet',
-            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            style: context.type.label
+                .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       ),
       if (cost > 0)
-        Text(money(cost),
-            style: TextStyle(
-                fontSize: 14,
+        Text(money(cost, currency: 'TRY'),
+            style: context.type.body.copyWith(
                 fontWeight: FontWeight.w800,
                 color: cancelled ? p.ink3 : p.onSurface)),
     ]),

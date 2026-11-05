@@ -101,7 +101,7 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
         padding: const EdgeInsets.symmetric(vertical: 18),
         child: Text(t,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.5, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
 }
 
@@ -170,16 +170,14 @@ class _StockRow extends StatelessWidget {
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w800, color: p.onSurface)),
               if (sub.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                    style: context.type.caption),
               ],
               if (low ||
                   reserved != 0 ||
@@ -205,12 +203,10 @@ class _StockRow extends StatelessWidget {
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(qty(quantity),
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: quantity < 0 ? p.danger : p.onSurface)),
+                style: context.type.title
+                    .copyWith(color: quantity < 0 ? p.danger : p.onSurface)),
             Text(reserved != 0 ? 'Kullanılabilir ${qty(available)}' : unit,
-                style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                style: context.type.caption),
           ]),
         ]),
       ),

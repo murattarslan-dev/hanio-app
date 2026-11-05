@@ -107,10 +107,8 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
               child: Align(
                 widthFactor: 1,
                 child: Text('Seri takip',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: p.primary)),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w700, color: p.primary)),
               ),
             ),
           ),
@@ -132,7 +130,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
         const SizedBox(width: 8),
         Expanded(
           child: Text('Haklar yüklenemedi. $_error',
-              style: TextStyle(fontSize: 13, color: p.danger)),
+              style: context.type.bodySm.copyWith(color: p.danger)),
         ),
         TextButton(onPressed: _load, child: const Text('Tekrar dene')),
       ]);
@@ -144,15 +142,14 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (open.isEmpty)
         Text('Teslim edilmemiş ürün ya da paket hakkı yok.',
-            style: TextStyle(fontSize: 13, color: p.ink3))
+            style: context.type.bodySm.copyWith(color: p.ink3))
       else
         for (var i = 0; i < open.length; i++)
           _row(p, open[i], divider: i != open.length - 1),
       if (_showCompleted && done.isNotEmpty) ...[
         const SizedBox(height: 10),
         Text('Tamamlananlar',
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3)),
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w800)),
         for (var i = 0; i < done.length; i++)
           _row(p, done[i], divider: i != done.length - 1),
       ],
@@ -171,8 +168,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
       if (_deliveries.isNotEmpty) ...[
         Divider(height: 18, color: p.line),
         Text('Son teslimatlar',
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: p.ink3)),
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         for (final d in _deliveries) _deliveryRow(p, d),
       ],
@@ -230,10 +226,8 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text('${qty(rem)} $unit ${e['name']}',
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: p.onSurface)),
+                                    style: context.type.body
+                                        .copyWith(fontWeight: FontWeight.w800)),
                                 HanioChip(isCat ? 'Kategori' : 'Ürün',
                                     tone: isCat
                                         ? HanioTone.amber
@@ -250,7 +244,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
                           const SizedBox(height: 3),
                           Text(
                               'Toplam ${qty(total)} · teslim ${qty(delivered)} · kalan ${qty(rem)}',
-                              style: TextStyle(fontSize: 12, color: p.ink3)),
+                              style: context.type.caption),
                         ]),
                   ),
                 ]),
@@ -299,14 +293,12 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
                       if ((l['group_name'] ?? '').toString().isNotEmpty)
                         'Paket: ${l['group_name']}',
                     ].join(' · '),
-                    style: TextStyle(fontSize: 12, color: p.ink2),
+                    style: context.type.caption.copyWith(color: p.ink2),
                   ),
                 ),
                 Text('${qty(l['remaining'])} / ${qty(l['quantity'])}',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink2)),
+                    style: context.type.caption
+                        .copyWith(fontWeight: FontWeight.w700, color: p.ink2)),
               ]),
             ),
         ],
@@ -335,10 +327,8 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 '${qty(d['quantity'])} × ${d['product_name'] ?? d['item_name'] ?? 'Ürün'}',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
             Text(
               [
                 trDate(d['delivered_at']),
@@ -346,7 +336,7 @@ class _CustomerEntitlementsCardState extends State<CustomerEntitlementsCard> {
                   '${d['contact_name']}',
                 if (nos.isNotEmpty) nos.join(', '),
               ].join(' · '),
-              style: TextStyle(fontSize: 12, color: p.ink3),
+              style: context.type.caption,
             ),
           ]),
         ),

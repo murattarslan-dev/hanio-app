@@ -223,15 +223,10 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text('${widget.ent['name']}',
-                                style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                    color: p.onSurface)),
+                                style: context.type.title),
                             Text('Kalan hak: ${qty(_remaining)} $unit',
-                                style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.primaryInk)),
+                                style: context.type.label
+                                    .copyWith(color: p.primaryInk)),
                             const SizedBox(height: 12),
                             if (_isCategory)
                               DropdownButtonFormField<String>(
@@ -259,8 +254,8 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                               ),
                             if (_isCategory && _products.isEmpty)
                               Text('Bu kategoride aktif ürün yok.',
-                                  style:
-                                      TextStyle(fontSize: 12, color: p.danger)),
+                                  style: context.type.caption
+                                      .copyWith(color: p.danger)),
                             const SizedBox(height: 10),
                             Row(children: [
                               SizedBox(

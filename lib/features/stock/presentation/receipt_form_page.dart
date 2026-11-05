@@ -153,7 +153,7 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
                         '${f['name'] ?? 'Ürün'}',
                         if ('${f['sku'] ?? ''}'.isNotEmpty) '${f['sku']}',
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 14)),
+                      style: context.type.body),
                 ),
               ),
           ],
@@ -366,16 +366,16 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('${_lines.length} kalem · ${qty(totalQty)} adet',
-                      style: TextStyle(color: p.ink3, fontSize: 12)),
+                      style: context.type.caption),
                   const SizedBox(height: 2),
                   Text(
                       totalCost > 0
                           ? money(totalCost, currency: 'TRY')
                           : 'Maliyet girilmedi',
-                      style: TextStyle(
-                          fontSize: totalCost > 0 ? 18 : 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: totalCost > 0 ? p.primaryInk : p.ink3)),
+                      style: totalCost > 0
+                          ? context.type.subtitle.copyWith(color: p.primaryInk)
+                          : context.type.bodySm.copyWith(
+                              fontWeight: FontWeight.w800, color: p.ink3)),
                 ]),
           ),
           // leave() guard'i bulsun diye guard'in altindaki context.
@@ -459,15 +459,12 @@ class _LineCardState extends State<_LineCard> {
               Text(name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.button),
               if (sub.isNotEmpty)
                 Text(sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: p.ink3)),
+                    style: context.type.caption),
             ]),
           ),
           IconButton(
@@ -518,10 +515,8 @@ class _LineCardState extends State<_LineCard> {
                           l.tracking == 'serial'
                               ? 'Seri numaraları · ${l.lots.length}/${qty(l.quantity)}'
                               : 'Partiler · ${qty(l.lotTotal)}/${qty(l.quantity)}',
-                          style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface)),
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w800, color: p.onSurface)),
                     ),
                     TextButton.icon(
                       onPressed: () => setState(() {
@@ -545,14 +540,14 @@ class _LineCardState extends State<_LineCard> {
                       padding: const EdgeInsets.only(top: 2, bottom: 4),
                       child: Text(
                           'İsteğe bağlı. Girilmeyen miktar lotsuz stoğa yazılır.',
-                          style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                          style: context.type.caption),
                     ),
                 ]),
           ),
         ],
         if (err != null && l.quantity > 0) ...[
           const SizedBox(height: 6),
-          Text(err, style: TextStyle(fontSize: 12, color: p.danger)),
+          Text(err, style: context.type.caption.copyWith(color: p.danger)),
         ],
       ]),
     );
@@ -656,7 +651,8 @@ class _LineCardState extends State<_LineCard> {
             label: Text(exp == null ? 'SKT' : dayText(exp),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: expTone)),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: expTone)),
           ),
         ),
         IconButton(

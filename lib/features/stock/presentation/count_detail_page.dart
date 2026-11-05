@@ -241,10 +241,10 @@ class _BodyState extends State<_Body> {
                       '• ${l['product_name'] ?? 'Ürün'}'
                       '${'${l['lot_no'] ?? ''}'.isEmpty ? '' : ' · Lot ${l['lot_no']}'}'
                       ' (${(countDiff(l) ?? 0) > 0 ? '+' : ''}${qty(countDiff(l))})',
-                      style: TextStyle(fontSize: 13, color: p.ink2)),
+                      style: context.type.bodySm),
                 if (missing.length > 8)
                   Text('ve ${missing.length - 8} satır daha',
-                      style: TextStyle(fontSize: 13, color: p.ink3)),
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
               ],
             ]),
       ),
@@ -310,12 +310,10 @@ class _BodyState extends State<_Body> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('${c['warehouse_name'] ?? ''}',
-                          style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface)),
+                          style: context.type.subtitle),
                       Text('${c['code'] ?? ''} · ${dayText(c['created_at'])}',
-                          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w400, color: p.ink3)),
                     ]),
               ),
               HanioChip(countStatusLabels[st] ?? st,
@@ -364,7 +362,7 @@ class _BodyState extends State<_Body> {
                 Padding(
                   padding: const EdgeInsets.all(18),
                   child: Text('Satır yok',
-                      style: TextStyle(fontSize: 13.5, color: p.ink3)),
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
                 ),
               for (var i = 0; i < shown.length; i++)
                 _CountRow(
@@ -480,15 +478,12 @@ class _CountRowState extends State<_CountRow> {
               Text('${l['product_name'] ?? ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w800, color: p.onSurface)),
               const SizedBox(height: 3),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 if ('${l['product_sku'] ?? ''}'.isNotEmpty)
-                  Text('${l['product_sku']}',
-                      style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                  Text('${l['product_sku']}', style: context.type.caption),
                 if (lot.isNotEmpty)
                   LotChip(label: 'Lot $lot', expiry: exp)
                 else if (tracked)
@@ -498,10 +493,12 @@ class _CountRowState extends State<_CountRow> {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('Beklenen', style: TextStyle(fontSize: 11, color: p.ink3)),
+            Text('Beklenen',
+                style:
+                    context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             Text(qty(l['expected']),
-                style: TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: p.ink2)),
+                style: context.type.body
+                    .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
           ]),
           const SizedBox(width: 10),
           SizedBox(
@@ -543,7 +540,8 @@ class _CountRowState extends State<_CountRow> {
               )
             else if (reason != null)
               Text(stockReasonLabels[reason] ?? reason,
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           ]),
         ],
       ]),

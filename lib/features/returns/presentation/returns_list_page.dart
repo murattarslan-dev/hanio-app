@@ -144,17 +144,16 @@ class _Body extends StatelessWidget {
                 : (purchase
                     ? '$inQty kalem tedarikçiye iade'
                     : '$inQty kalem geri alındı'),
-            style: TextStyle(fontSize: 12.5, color: p.ink3),
+            style: context.type.label
+                .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
           ),
         ),
         Text(
           amount,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: color,
-            decoration: cancelled ? TextDecoration.lineThrough : null,
-          ),
+          style: context.type.body.copyWith(
+              fontWeight: FontWeight.w800,
+              color: color,
+              decoration: cancelled ? TextDecoration.lineThrough : null),
         ),
       ]),
     );

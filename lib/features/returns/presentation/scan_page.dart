@@ -36,6 +36,7 @@ class _ScanPageState extends State<ScanPage> {
   /// Aktif urun yoksa ayni barkodlu pasif urun (yeni kayit yerine aktif edilir).
   Map<String, dynamic>? _inactive;
   double? _stock;
+  String? _stockError;
   String? _error;
 
   /// Teslimat icin siparisler aranirken cift dokunmayi engeller.
@@ -69,6 +70,7 @@ class _ScanPageState extends State<ScanPage> {
       _product = null;
       _inactive = null;
       _stock = null;
+      _stockError = null;
       _error = null;
     });
     try {
@@ -76,12 +78,16 @@ class _ScanPageState extends State<ScanPage> {
       final inactive =
           p == null ? await _repo.productByBarcode(code, active: false) : null;
       double? stock;
+      String? stockError;
       if (p != null) {
         try {
           final rows = await _repo.productStocks('${p['id']}');
           stock = rows.fold<double>(
               0, (a, r) => a + ((r['quantity'] as num?)?.toDouble() ?? 0));
-        } catch (_) {}
+        } catch (e) {
+          // Stok ek bilgi; urun yine gosterilir, stok satiri hatayi soyler.
+          stockError = apiErrorMessage(e);
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -89,6 +95,7 @@ class _ScanPageState extends State<ScanPage> {
         _product = p;
         _inactive = inactive;
         _stock = stock;
+        _stockError = stockError;
       });
     } catch (e) {
       if (mounted) {
@@ -137,11 +144,7 @@ class _ScanPageState extends State<ScanPage> {
               shrinkWrap: true,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                Text('Teslimat bekleyen siparişler',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: ctx.palette.onSurface)),
+                Text('Teslimat bekleyen siparişler', style: context.type.title),
                 const SizedBox(height: 10),
                 for (final o in orders)
                   ListTile(
@@ -252,11 +255,7 @@ class _ScanPageState extends State<ScanPage> {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${prod['name']}',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+              Text('${prod['name']}', style: context.type.title),
               const SizedBox(height: 2),
               Text(
                 [
@@ -264,9 +263,11 @@ class _ScanPageState extends State<ScanPage> {
                     'SKU ${prod['sku']}',
                   if (_stock != null)
                     'Stok ${qty(_stock)} ${prod['unit'] ?? ''}'.trim(),
+                  if (_stockError != null) 'Stok bilgisi alınamadı',
                   money(prod['price'], currency: '${prod['currency'] ?? ''}'),
                 ].join(' · '),
-                style: TextStyle(fontSize: 12.5, color: p.ink3),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: p.ink3),
               ),
             ]),
           ),
@@ -350,7 +351,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget _hint(BuildContext context) => Text(
         'Ürünün barkodunu okutun; teslimat, iade ya da değişim için seçenekler gelecek.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13, color: context.palette.ink3),
+        style: context.type.bodySm.copyWith(color: context.palette.ink3),
       );
 
   Widget _action(BuildContext context, IconData icon, String title,

@@ -32,8 +32,8 @@ class ExpiryChip extends StatelessWidget {
             compact
                 ? dayLabel(expiry)
                 : '${dayLabel(expiry)} · ${expiryLabel(d)}',
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       ]),
     );
   }
@@ -58,8 +58,8 @@ class LotChip extends StatelessWidget {
         Icon(Icons.qr_code_2, size: 13, color: p.ink2),
         const SizedBox(width: 4),
         Text(label,
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w800, color: p.ink2)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
         if (expiry != null) ...[
           const SizedBox(width: 6),
           ExpiryChip(expiry!, compact: true),

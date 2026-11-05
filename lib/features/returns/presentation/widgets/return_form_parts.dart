@@ -201,23 +201,22 @@ class OrderItemLineCard extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(line.name,
-                  style: TextStyle(
-                      fontSize: 14,
+                  style: context.type.body.copyWith(
                       fontWeight: FontWeight.w800,
                       color: none ? p.ink3 : p.onSurface)),
               const SizedBox(height: 3),
               Text(
                 'Teslim ${qty(it['delivered'])} · İade ${qty(it['returned'])} · '
                 'Birim ${money(it['unit_gross'], currency: currency)}',
-                style: TextStyle(fontSize: 12, color: p.ink3),
+                style: context.type.caption,
               ),
             ]),
           ),
           const SizedBox(width: 10),
           if (none)
             Text('İade edilemez',
-                style: TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w700, color: p.ink3))
+                style:
+                    context.type.caption.copyWith(fontWeight: FontWeight.w700))
           else
             SizedBox(
               width: 96,
@@ -230,8 +229,8 @@ class OrderItemLineCard extends StatelessWidget {
         if (err != null) ...[
           const SizedBox(height: 6),
           Text(err,
-              style: TextStyle(
-                  fontSize: 12, color: p.danger, fontWeight: FontWeight.w700)),
+              style: context.type.caption
+                  .copyWith(color: p.danger, fontWeight: FontWeight.w700)),
         ],
         if (!none && line.qty > 0) ...[
           if (line.isCategory) ...[
@@ -241,8 +240,7 @@ class OrderItemLineCard extends StatelessWidget {
               child: DropdownButtonFormField<String>(
                 initialValue: line.productId,
                 isExpanded: true,
-                style:
-                    TextStyle(fontSize: 14, color: context.palette.onSurface),
+                style: context.type.body,
                 icon: Icon(Icons.expand_more,
                     size: 20, color: context.palette.ink3),
                 decoration:
@@ -270,10 +268,8 @@ class OrderItemLineCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: Text(money(line.total, currency: currency),
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.primaryInk)),
+                style: context.type.bodySm.copyWith(
+                    fontWeight: FontWeight.w800, color: p.primaryInk)),
           ),
         ],
       ]),
@@ -313,13 +309,10 @@ class FreeLineCard extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
               child: Text(line.name,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface))),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w800))),
           IconButton(
             tooltip: 'Kaldır',
-            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close, size: 18, color: p.ink3),
             onPressed: onRemove,
           ),
@@ -355,8 +348,7 @@ class FreeLineCard extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: Text(money(line.total, currency: currency),
-              style: TextStyle(
-                  fontSize: 13.5,
+              style: context.type.bodySm.copyWith(
                   fontWeight: FontWeight.w800,
                   color: line.out ? p.accentInk : p.primaryInk)),
         ),
@@ -374,15 +366,13 @@ Widget summaryRow(BuildContext context, String label, String value,
     child: Row(children: [
       Expanded(
           child: Text(label,
-              style: TextStyle(
-                  fontSize: strong ? 14 : 13,
-                  fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
-                  color: p.ink2))),
+              style: (strong ? context.type.body : context.type.bodySm)
+                  .copyWith(
+                      fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                      color: p.ink2))),
       Text(value,
-          style: TextStyle(
-              fontSize: strong ? 15 : 13.5,
-              fontWeight: FontWeight.w800,
-              color: color ?? p.onSurface)),
+          style: (strong ? context.type.title : context.type.bodySm).copyWith(
+              fontWeight: FontWeight.w800, color: color ?? p.onSurface)),
     ]),
   );
 }
@@ -401,7 +391,8 @@ Widget infoBox(BuildContext context, String text,
       const SizedBox(width: 8),
       Expanded(
           child: Text(text,
-              style: TextStyle(fontSize: 12.5, color: p.primaryInk))),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w400, color: p.primaryInk))),
     ]),
   );
 }
@@ -435,8 +426,7 @@ Widget choiceSegment(BuildContext context, IconData icon, String label,
               child: Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
+                  style: context.type.bodySm.copyWith(
                       fontWeight: FontWeight.w800,
                       color: selected ? p.onPrimary : p.ink2)),
             ),
@@ -460,17 +450,21 @@ Widget choicePill(
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
+          // Dokunma hedefi >= 44 dp; Align icerigi ortalar, genislige yayilmaz.
+          constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           decoration: BoxDecoration(
             color: selected ? p.primary : p.surface,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: selected ? p.primary : p.line2),
           ),
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? p.onPrimary : p.ink2)),
+          child: Align(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(label,
+                  style: context.type.label.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: selected ? p.onPrimary : p.ink2))),
         ),
       ),
     ),
@@ -526,14 +520,13 @@ class SettleSection extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         value: state.enabled,
         title: Text(title,
-            style: TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
         subtitle: Text(
           subtitle ??
               (incoming
                   ? 'Kapatılmazsa fark müşterinin carisine borç yazılır.'
                   : 'Kapatılırsa tutar müşterinin carisinde alacak olarak kalır.'),
-          style: TextStyle(fontSize: 12, color: p.ink3),
+          style: context.type.caption,
         ),
         onChanged: (v) {
           state.enabled = v;
@@ -556,8 +549,8 @@ class SettleSection extends StatelessWidget {
         if (over) ...[
           const SizedBox(height: 4),
           Text('En fazla ${money(max, currency: currency)}',
-              style: TextStyle(
-                  fontSize: 12, color: p.danger, fontWeight: FontWeight.w700)),
+              style: context.type.caption
+                  .copyWith(color: p.danger, fontWeight: FontWeight.w700)),
         ],
         const SizedBox(height: 10),
         HanioField(
@@ -567,8 +560,7 @@ class SettleSection extends StatelessWidget {
               : DropdownButtonFormField<String>(
                   initialValue: state.accountId,
                   isExpanded: true,
-                  style:
-                      TextStyle(fontSize: 14, color: context.palette.onSurface),
+                  style: context.type.body,
                   icon: Icon(Icons.expand_more,
                       size: 20, color: context.palette.ink3),
                   decoration: const InputDecoration(isDense: true),
@@ -625,9 +617,7 @@ class DateField extends StatelessWidget {
       child: InputDecorator(
         decoration: const InputDecoration(isDense: true),
         child: Row(children: [
-          Expanded(
-              child: Text(dayText(value),
-                  style: TextStyle(fontSize: 14, color: p.onSurface))),
+          Expanded(child: Text(dayText(value), style: context.type.body)),
           Icon(Icons.calendar_today_outlined, size: 18, color: p.ink3),
         ]),
       ),

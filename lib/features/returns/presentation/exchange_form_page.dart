@@ -200,9 +200,14 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
       final res = await Future.wait(
           [_repo.warehouseNames(activeOnly: true), _repo.cashAccounts()]);
       Map<String, double> rates = const {};
+      String? warn;
       try {
         rates = await _repo.latestRates();
-      } catch (_) {}
+      } catch (e) {
+        // Kur yoksa dovizli urunun fiyati 0 gelir; kullanici uyarilir.
+        warn = 'Döviz kurları alınamadı, döviz fiyatlı ürünlerde birim '
+            'fiyatı kontrol edin (${apiErrorMessage(e)})';
+      }
       Map<String, dynamic>? product;
       if (widget.productId != null) {
         product = await _repo.product(widget.productId!);
@@ -212,7 +217,11 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
       if (cid != null) {
         try {
           name = '${(await _repo.partner(cid))['name'] ?? ''}';
-        } catch (_) {}
+        } catch (e) {
+          // Secim id ile yapilir; ad alinamadiysa kullanici bilgilendirilir.
+          name = 'Müşteri';
+          warn ??= 'Müşteri bilgisi alınamadı: ${apiErrorMessage(e)}';
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -224,6 +233,10 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
         _initialLines = _inLines.length + _outLines.length;
         _loading = false;
       });
+      if (warn != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warn)));
+      }
       if (cid != null) await _onCustomer(cid, name: name);
     } catch (e) {
       if (mounted) {
@@ -478,8 +491,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                     key: ValueKey('order-$_customerId-$_orderId'),
                     initialValue: _orderId,
                     isExpanded: true,
-                    style: TextStyle(
-                        fontSize: 14, color: context.palette.onSurface),
+                    style: context.type.body,
                     icon: Icon(Icons.expand_more,
                         size: 20, color: context.palette.ink3),
                     decoration: const InputDecoration(isDense: true),
@@ -533,7 +545,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
               if (_orderLines.isEmpty && _inLines.isEmpty)
                 Text(
                     'Geri alınan ürünü ekleyin${_orders.isNotEmpty ? ' ya da sipariş seçin' : ''}.',
-                    style: TextStyle(fontSize: 13, color: p.ink3)),
+                    style: context.type.bodySm.copyWith(color: p.ink3)),
             ]),
           ),
           const SizedBox(height: 12),
@@ -564,7 +576,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                 ),
               if (_outLines.isEmpty)
                 Text('Yerine verilen ürünü ekleyin.',
-                    style: TextStyle(fontSize: 13, color: p.ink3)),
+                    style: context.type.bodySm.copyWith(color: p.ink3)),
             ]),
           ),
           const SizedBox(height: 12),
@@ -578,8 +590,7 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _warehouseId,
                       isExpanded: true,
-                      style: TextStyle(
-                          fontSize: 14, color: context.palette.onSurface),
+                      style: context.type.body,
                       icon: Icon(Icons.expand_more,
                           size: 20, color: context.palette.ink3),
                       decoration: const InputDecoration(isDense: true),
@@ -665,13 +676,11 @@ class _ExchangeFormPageState extends State<ExchangeFormPage> {
                     net > 0
                         ? 'Müşteri öder'
                         : (net < 0 ? 'Müşteriye iade' : 'Fiyat farkı'),
-                    style: TextStyle(color: p.ink3, fontSize: 12)),
+                    style: context.type.caption),
                 const SizedBox(height: 2),
                 Text(money(net.abs(), currency: _currency),
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: net > 0 ? p.accentInk : p.primaryInk)),
+                    style: context.type.kpi
+                        .copyWith(color: net > 0 ? p.accentInk : p.primaryInk)),
               ]),
         ),
         // leave() guard'i bulsun diye guard'in altindaki context.

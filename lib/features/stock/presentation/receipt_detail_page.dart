@@ -90,18 +90,15 @@ class ReceiptDetailPage extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${r['code'] ?? ''}',
-                          style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface)),
+                      Text('${r['code'] ?? ''}', style: context.type.subtitle),
                       const SizedBox(height: 2),
                       Text(
                           [
                             '${r['warehouse_name'] ?? ''}',
                             dayLabel(parseDay(r['received_at'])),
                           ].join(' · '),
-                          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w400, color: p.ink3)),
                     ]),
               ),
               cancelled
@@ -117,10 +114,7 @@ class ReceiptDetailPage extends StatelessWidget {
               child: Text(
                   'Bu belge ${dayText(r['cancelled_at'])} tarihinde iptal edildi; '
                   'satırlar aynı partilerle depodan geri çıkarıldı.',
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      color: p.danger,
-                      fontWeight: FontWeight.w700)),
+                  style: context.type.label.copyWith(color: p.danger)),
             ),
           Wrap(spacing: 8, runSpacing: 8, children: [
             HanioButton('Depo',
@@ -138,14 +132,17 @@ class ReceiptDetailPage extends StatelessWidget {
           HanioSectionCard(
             label: 'Belge',
             child: Column(children: [
-              _row(p, 'Tedarikçi', supplier.isEmpty ? '—' : supplier),
-              _row(p, 'İrsaliye / fatura no', '${r['document_no'] ?? '—'}'),
-              _row(p, 'Giriş tarihi', dayLabel(parseDay(r['received_at']))),
-              _row(p, 'Toplam miktar', qty(r['total_quantity'])),
+              _row(context, p, 'Tedarikçi', supplier.isEmpty ? '—' : supplier),
+              _row(context, p, 'İrsaliye / fatura no',
+                  '${r['document_no'] ?? '—'}'),
+              _row(context, p, 'Giriş tarihi',
+                  dayLabel(parseDay(r['received_at']))),
+              _row(context, p, 'Toplam miktar', qty(r['total_quantity'])),
               if (cost > 0)
-                _row(p, 'Toplam maliyet', money(cost, currency: 'TRY')),
+                _row(
+                    context, p, 'Toplam maliyet', money(cost, currency: 'TRY')),
               if ('${r['note'] ?? ''}'.isNotEmpty)
-                _row(p, 'Not', '${r['note']}'),
+                _row(context, p, 'Not', '${r['note']}'),
             ]),
           ),
           HanioSectionCard(
@@ -177,18 +174,16 @@ class ReceiptDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _row(AppPalette p, String k, String v) => Padding(
+  Widget _row(BuildContext context, AppPalette p, String k, String v) =>
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          Text(k, style: TextStyle(fontSize: 13.5, color: p.ink3)),
+          Text(k, style: context.type.bodySm.copyWith(color: p.ink3)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(v,
                 textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
           ),
         ]),
       );
@@ -212,24 +207,19 @@ class ReceiptDetailPage extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${l['product_name'] ?? ''}',
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w800)),
               Text(
                   [
                     '${l['product_sku'] ?? ''}',
                     if (cost != null)
                       '${money(cost, currency: '${l['currency']}')} / ${l['unit']}',
                   ].where((e) => e.isNotEmpty).join(' · '),
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           ),
           Text('${qty(l['quantity'])} ${l['unit'] ?? ''}',
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.button),
         ]),
         if (lots.isNotEmpty) ...[
           const SizedBox(height: 6),

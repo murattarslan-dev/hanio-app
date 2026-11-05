@@ -208,9 +208,12 @@ class _DetailViewState extends State<_DetailView> {
           valueColor: low > 0 ? context.palette.danger : null),
       HanioKpiTile(
           label: 'SKT ≤ 30 gün',
-          value: state.expired > 0
-              ? '${state.expiring} (${state.expired} geçmiş)'
-              : '${state.expiring}',
+          // SKT sayisi alinamadiysa "0" gosterme.
+          value: state.expiringError != null
+              ? '—'
+              : state.expired > 0
+                  ? '${state.expiring} (${state.expired} geçmiş)'
+                  : '${state.expiring}',
           valueColor: state.expiring > 0 ? context.palette.danger : null),
       HanioKpiTile(
           label: 'Stok Değeri',
@@ -223,6 +226,8 @@ class _DetailViewState extends State<_DetailView> {
     final moves = WarehouseMovementsCard(
       warehouseId: id,
       movements: state.movements,
+      error: state.movementsError,
+      onRetry: () => context.read<WarehouseDetailCubit>().load(silent: true),
       names: state.names,
       onSeeAll: () => context.goStockMovements(warehouseId: id),
     );
@@ -345,14 +350,12 @@ class _DetailViewState extends State<_DetailView> {
                   (w['name'] ?? '').toString(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface),
+                  style: context.type.subtitle,
                 ),
                 if (city.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(city, style: TextStyle(fontSize: 13, color: p.ink3)),
+                  Text(city,
+                      style: context.type.bodySm.copyWith(color: p.ink3)),
                 ],
               ]),
         ),
@@ -373,8 +376,8 @@ class _DetailViewState extends State<_DetailView> {
       decoration: BoxDecoration(
           color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
       child: Text(label,
-          style: TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, color: p.primaryInk)),
     );
   }
 
@@ -389,7 +392,7 @@ class _DetailViewState extends State<_DetailView> {
           const SizedBox(width: 10),
           Expanded(
             child: Text('Depo pasif: stok işlemi yapılamaz.',
-                style: TextStyle(fontSize: 13.5, color: p.ink2)),
+                style: context.type.bodySm),
           ),
           TextButton(
               onPressed: _busy ? null : () => _toggleActive(context, false),
@@ -401,11 +404,7 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(context),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Stok İşlemleri',
-            style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w800,
-                color: p.onSurface)),
+        Text('Stok İşlemleri', style: context.type.button),
         const SizedBox(height: 11),
         Row(children: [
           Expanded(
@@ -501,8 +500,7 @@ class _DetailViewState extends State<_DetailView> {
               Icon(icon, size: 16, color: primary ? p.onPrimary : p.accentInk),
             const SizedBox(width: 8),
             Text(label,
-                style: TextStyle(
-                    fontSize: 14,
+                style: context.type.body.copyWith(
                     fontWeight: FontWeight.w800,
                     color: primary ? p.onPrimary : p.accentInk)),
           ]),
@@ -527,11 +525,8 @@ class _DetailViewState extends State<_DetailView> {
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('DEPO BİLGİLERİ',
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
-                color: p.ink3)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6)),
         const SizedBox(height: 12),
         for (int i = 0; i < rows.length; i++)
           Container(
@@ -541,16 +536,15 @@ class _DetailViewState extends State<_DetailView> {
                 : BoxDecoration(
                     border: Border(bottom: BorderSide(color: p.line))),
             child: Row(children: [
-              Text(rows[i].$1, style: TextStyle(fontSize: 13.5, color: p.ink3)),
+              Text(rows[i].$1,
+                  style: context.type.bodySm.copyWith(color: p.ink3)),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   rows[i].$2,
                   textAlign: TextAlign.right,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ]),

@@ -247,14 +247,11 @@ class _StockOpDialogState extends State<StockOpDialog> {
                             Text(name ?? 'Ara ya da barkod okut…',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 14,
+                                style: context.type.body.copyWith(
                                     color:
                                         name == null ? p.ink3 : p.onSurface)),
                             if (sub.isNotEmpty)
-                              Text(sub,
-                                  style:
-                                      TextStyle(fontSize: 11.5, color: p.ink3)),
+                              Text(sub, style: context.type.caption),
                           ]),
                     ),
                     Icon(Icons.search, size: 20, color: p.ink3),
@@ -293,10 +290,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
                         ? 'Bu depoda stok yok'
                         : 'Depoda ${qty(balance.quantity)} · kullanılabilir ${qty(balance.available)}'
                             '${_product?['unit'] == null ? '' : ' ${_product!['unit']}'}',
-                    style: TextStyle(fontSize: 12, color: p.ink3)),
+                    style: context.type.caption),
                 if (warn != null)
                   Text(warn,
-                      style: TextStyle(fontSize: 12, color: p.accentInk)),
+                      style: context.type.caption.copyWith(color: p.accentInk)),
               ],
               if (_type == 'in') ...[
                 const SizedBox(height: 12),
@@ -333,7 +330,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 Row(children: [
                   Expanded(
                     child: Text('Depolar yüklenemedi: $_whError',
-                        style: TextStyle(fontSize: 12.5, color: p.danger)),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w400, color: p.danger)),
                   ),
                   TextButton(
                       onPressed: _loadWarehouses,
@@ -343,7 +341,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 const SizedBox(height: 12),
                 Text(
                     'Transfer için başka aktif depo yok. Önce yeni bir depo ekleyin ya da pasif depoyu aktif edin.',
-                    style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400)),
               ] else if (_type == 'transfer') ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -367,12 +366,13 @@ class _StockOpDialogState extends State<StockOpDialog> {
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
                         'Parti girmezseniz önce lotsuz stok, sonra SKT\'si en yakın parti (FEFO) düşülür.',
-                        style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                        style: context.type.caption),
                   ),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: TextStyle(fontSize: 13, color: p.danger)),
+                Text(_error!,
+                    style: context.type.bodySm.copyWith(color: p.danger)),
               ],
             ],
           ),

@@ -165,15 +165,12 @@ class _SerialsPageState extends State<SerialsPage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
             children: [
-              Text('Seri / Lot Takibi',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+              Text('Seri / Lot Takibi', style: context.type.kpi),
               const SizedBox(height: 4),
               Text(
                   'Seri ya da lot numarasıyla hangi hekime, ne zaman verildiğini bulun; ÜTS bildirimlerini izleyin.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
               const SizedBox(height: 12),
               TextField(
                 controller: _q,
@@ -295,16 +292,13 @@ class _SerialsPageState extends State<SerialsPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(serial.isNotEmpty ? serial : 'Lot $lot',
-                        style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                        style: context.type.button),
                     if (serial.isNotEmpty && lot.isNotEmpty)
-                      Text('Lot $lot',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                      Text('Lot $lot', style: context.type.caption),
                     if (serial.isEmpty)
                       Text('×${qty(s['quantity'])}',
-                          style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                          style: context.type.label
+                              .copyWith(fontWeight: FontWeight.w400)),
                     HanioChip(utsLabel(uts), tone: tone),
                     if (purchase)
                       const HanioChip('Alış', tone: HanioTone.neutral),
@@ -316,8 +310,7 @@ class _SerialsPageState extends State<SerialsPage> {
                   if ((s['product_sku'] ?? '').toString().isNotEmpty)
                     s['product_sku']
                 ].join(' · '),
-                style: TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600, color: p.ink2),
+                style: context.type.label.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               InkWell(
@@ -328,10 +321,8 @@ class _SerialsPageState extends State<SerialsPage> {
                     if ((s['contact_name'] ?? '').toString().isNotEmpty)
                       '${s['contact_name']}',
                   ].join(' · '),
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.primary),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700, color: p.primary),
                 ),
               ),
               Text(
@@ -342,7 +333,7 @@ class _SerialsPageState extends State<SerialsPage> {
                   if ((s['uts_notified_at'] ?? '').toString().isNotEmpty)
                     'Bildirim ${trDate(s['uts_notified_at'])}',
                 ].join(' · '),
-                style: TextStyle(fontSize: 12, color: p.ink3),
+                style: context.type.caption,
               ),
             ]),
           ),

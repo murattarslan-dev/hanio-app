@@ -119,6 +119,8 @@ Future<void> _scanReceiptLine(WidgetTester tester, LayoutCase c) async {
   final btn = find.text('Barkod okut');
   await tester.scrollUntilVisible(btn, 200,
       scrollable: find.byType(Scrollable).first);
+  // Kaydirma sonrasi bir kare cizdir: dokunus guncel konuma gitsin.
+  await tester.pump();
   await tester.tap(btn);
   await settle(tester);
   expect(find.textContaining(kLongProduct), findsWidgets,

@@ -159,7 +159,8 @@ class _BodyState extends State<_Body> {
                 }),
             footer: Text(
                 '${m['counted_count'] ?? 0}/${m['line_count'] ?? 0} satır sayıldı · ${m['diff_count'] ?? 0} fark',
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           ));
         }
         children.add(HanioPager(

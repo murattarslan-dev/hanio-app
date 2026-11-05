@@ -94,10 +94,7 @@ class _Body extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             trailing: Text('${qty(m['quantity'])} ${m['unit'] ?? ''}',
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.button),
             footer: exp == null
                 ? null
                 : Align(

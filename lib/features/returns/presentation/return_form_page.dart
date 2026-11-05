@@ -115,10 +115,15 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
           [_repo.warehouseNames(activeOnly: true), _repo.cashAccounts()]);
       final cid = widget.customerId;
       String? name;
+      String? warn;
       if (cid != null) {
         try {
           name = '${(await _repo.partner(cid))['name'] ?? ''}';
-        } catch (_) {}
+        } catch (e) {
+          // Secim id ile yapilir; ad alinamadiysa kullanici bilgilendirilir.
+          name = 'Müşteri';
+          warn = 'Müşteri bilgisi alınamadı: ${apiErrorMessage(e)}';
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -126,6 +131,10 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
         _accounts = res[1] as List<Map<String, dynamic>>;
         _loading = false;
       });
+      if (warn != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warn)));
+      }
       if (cid != null) {
         await _onCustomer(cid, name: name, selectOrder: widget.orderId);
       }
@@ -402,8 +411,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                       key: ValueKey('order-$_customerId-$_orderId'),
                       initialValue: _orderId,
                       isExpanded: true,
-                      style: TextStyle(
-                          fontSize: 14, color: context.palette.onSurface),
+                      style: context.type.body,
                       icon: Icon(Icons.expand_more,
                           size: 20, color: context.palette.ink3),
                       decoration: const InputDecoration(
@@ -459,8 +467,7 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
                           child: DropdownButtonFormField<String>(
                             initialValue: _warehouseId,
                             isExpanded: true,
-                            style: TextStyle(
-                                fontSize: 14, color: context.palette.onSurface),
+                            style: context.type.body,
                             icon: Icon(Icons.expand_more,
                                 size: 20, color: context.palette.ink3),
                             decoration: const InputDecoration(isDense: true),
@@ -568,14 +575,10 @@ class _ReturnFormPageState extends State<ReturnFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('İade tutarı',
-                    style: TextStyle(color: p.ink3, fontSize: 12)),
+                Text('İade tutarı', style: context.type.caption),
                 const SizedBox(height: 2),
                 Text(money(_totals.returned, currency: _currency),
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: p.primaryInk)),
+                    style: context.type.kpi.copyWith(color: p.primaryInk)),
               ]),
         ),
         // leave() guard'i bulsun diye guard'in altindaki context.

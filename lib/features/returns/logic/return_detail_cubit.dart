@@ -48,7 +48,10 @@ class ReturnDetailCubit extends Cubit<ReturnDetailState> {
       Map<String, String> wh = const {};
       try {
         wh = await _repo.warehouseNames();
-      } catch (_) {}
+      } catch (_) {
+        // Depo adi yalniz etiket: alinamazsa "Depo" satiri gizlenir, kayit
+        // ve tutarlar etkilenmez.
+      }
       emit(ReturnDetailState(
         loading: false,
         item: r,

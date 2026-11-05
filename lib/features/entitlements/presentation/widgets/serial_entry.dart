@@ -247,8 +247,8 @@ class _SerialEntryState extends State<SerialEntry> {
     if (!c.active) return const SizedBox.shrink();
     final p = context.palette;
     final err = c.validate(widget.quantity, required: widget.required);
-    final hint =
-        TextStyle(fontSize: 11.5, color: err == null ? p.primaryInk : p.ink3);
+    final hint = context.type.caption
+        .copyWith(color: err == null ? p.primaryInk : p.ink3);
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -266,26 +266,23 @@ class _SerialEntryState extends State<SerialEntry> {
               c.tracking == 'serial'
                   ? 'Seri numaraları (ÜTS)'
                   : 'Lot / parti numarası (ÜTS)',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface),
+              style: context.type.label
+                  .copyWith(fontWeight: FontWeight.w800, color: p.onSurface),
             ),
           ),
           if (widget.onSuggest != null)
             TextButton.icon(
               style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 6)),
               onPressed: _suggest,
               icon:
                   Icon(Icons.auto_awesome_outlined, size: 16, color: p.primary),
               label: Text('FEFO',
-                  style: TextStyle(fontSize: 12.5, color: p.primary)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.primary)),
             ),
           IconButton(
             tooltip: 'Barkod okut',
-            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.qr_code_scanner, size: 18, color: p.primary),
             onPressed: _scan,
           ),
@@ -320,7 +317,7 @@ class _SerialEntryState extends State<SerialEntry> {
           ]),
         ],
         if (err != null && widget.required)
-          Text(err, style: TextStyle(fontSize: 11.5, color: p.danger)),
+          Text(err, style: context.type.caption.copyWith(color: p.danger)),
       ]),
     );
   }
@@ -368,15 +365,15 @@ class _SerialEntryState extends State<SerialEntry> {
             ),
             icon: const Icon(Icons.event_outlined, size: 16),
             label: Text(l.expiry == null ? 'SKT' : 'SKT ${dayText(l.expiry)}',
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: l.expiry == null ? p.ink3 : p.primaryInk)),
             onPressed: () => _pickExpiry(l),
           ),
         ),
         if (c._lots.length > 1)
           IconButton(
             tooltip: 'Kaldır',
-            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close, size: 16, color: p.ink3),
             onPressed: () => setState(() {
               c._lots.remove(l);
