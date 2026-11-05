@@ -8,10 +8,8 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../data/stock_repository.dart';
 import '../logic/stock_lots.dart';
 
-/// Ekranda bir sayfada gosterilen hareket sayisi (API en fazla 200 son
-/// hareketi dondurur; sayfalama istemcide yapilir).
+/// Sayfa basina hareket (sunucuda sayfalanir: GET /stock-movements?page=).
 const _pageSize = 50;
-const _apiLimit = 200;
 
 const _typeIcons = {
   'in': Icons.south_west,
@@ -44,6 +42,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   Map<String, String> _users = const {};
   String _filter = '';
   int _page = 1;
+  int _total = 0;
   bool _loading = true;
   String? _error;
 
@@ -54,7 +53,8 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   }
 
   /// [silent]: veri varken (asagi cekip yenileme) listeyi spinner'a cevirmez.
-  Future<void> _load({bool silent = false}) async {
+  Future<void> _load({bool silent = false, int? page}) async {
+    final pg = page ?? _page;
     if (!silent || _items.isEmpty) {
       setState(() {
         _loading = true;
@@ -63,23 +63,41 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     }
     try {
       final results = await Future.wait([
-        _repo.movements(warehouseId: widget.warehouseId),
-        _repo.warehouseNames(),
-        _repo.userNames(),
+        _repo.movementsPage(
+            warehouseId: widget.warehouseId,
+            type: _filter,
+            page: pg,
+            limit: _pageSize),
+        if (_warehouses.isEmpty) _repo.warehouseNames(),
+        if (_users.isEmpty) _repo.userNames(),
       ]);
-      final items = results[0] as List<Map<String, dynamic>>;
-      final products = await _repo.productNames(need: {
-        for (final m in items) (m['product_id'] ?? '').toString(),
-      });
+      final res = results[0] as ({List<Map<String, dynamic>> items, int total});
+      var i = 1;
+      final warehouses = _warehouses.isEmpty
+          ? results[i++] as Map<String, String>
+          : _warehouses;
+      final users =
+          _users.isEmpty ? results[i++] as Map<String, String> : _users;
+      // Urun adi yanitta (product_name) gelir; eski API icin eksikleri oku.
+      final missing = {
+        for (final m in res.items)
+          if ((m['product_name'] ?? '').toString().isEmpty &&
+              !_products.containsKey((m['product_id'] ?? '').toString()))
+            (m['product_id'] ?? '').toString(),
+      };
+      final products = missing.isEmpty
+          ? _products
+          : {..._products, ...await _repo.productNames(need: missing)};
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = res.items;
+        _total = res.total;
         _products = products;
-        _warehouses = results[1] as Map<String, String>;
-        _users = results[2] as Map<String, String>;
+        _warehouses = warehouses;
+        _users = users;
         _loading = false;
         _error = null;
-        _page = 1;
+        _page = pg;
       });
     } catch (e) {
       if (!mounted) return;
@@ -95,13 +113,10 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     }
   }
 
-  List<Map<String, dynamic>> get _filtered => _filter.isEmpty
-      ? _items
-      : _items.where((m) => m['type'] == _filter).toList();
-
-  int _countOf(String key) => key.isEmpty
-      ? _items.length
-      : _items.where((m) => m['type'] == key).length;
+  void _setFilter(String v) {
+    setState(() => _filter = v);
+    _load(page: 1);
+  }
 
   String _wh(dynamic id) => _warehouses[(id ?? '').toString()] ?? '-';
 
@@ -143,15 +158,12 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: HanioFilterChips(
         filters: [
-          HanioFilter('', 'Tümü', count: _countOf('')),
+          const HanioFilter('', 'Tümü'),
           for (final e in stockMoveTypeLabels.entries)
-            HanioFilter(e.key, e.value, count: _countOf(e.key)),
+            HanioFilter(e.key, e.value),
         ],
         selected: _filter,
-        onSelect: (v) => setState(() {
-          _filter = v;
-          _page = 1;
-        }),
+        onSelect: _setFilter,
       ),
     );
   }
@@ -168,8 +180,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
         ),
       );
     }
-    final all = _filtered;
-    if (all.isEmpty) {
+    if (_items.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => _load(silent: true),
         child: ListView(
@@ -180,10 +191,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
               HanioNoResults(
                   title: 'Hareket yok',
                   subtitle: 'Bu türde stok hareketi bulunmuyor.',
-                  onClear: () => setState(() {
-                        _filter = '';
-                        _page = 1;
-                      }))
+                  onClear: () => _setFilter(''))
             else
               const HanioEmptyState(
                 icon: Icons.inbox_outlined,
@@ -195,21 +203,13 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
         ),
       );
     }
-    final pages = (all.length + _pageSize - 1) ~/ _pageSize;
-    final page = _page.clamp(1, pages);
-    final items = all.skip((page - 1) * _pageSize).take(_pageSize).toList();
+    final items = _items;
     return RefreshIndicator(
       onRefresh: () => _load(silent: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
         children: [
-          if (_items.length >= _apiLimit)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
-              child: Text('Son $_apiLimit hareket gösteriliyor.',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
-            ),
           Container(
             decoration: BoxDecoration(
               color: p.surface,
@@ -226,11 +226,11 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
             ),
           ),
           HanioPager(
-            page: page,
+            page: _page,
             pageSize: _pageSize,
-            total: all.length,
+            total: _total,
             noun: 'hareket',
-            onPage: (v) => setState(() => _page = v),
+            onPage: (v) => _load(page: v, silent: true),
           ),
         ],
       ),
@@ -240,7 +240,10 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
   Widget _moveRow(AppPalette p, Map<String, dynamic> m, {required bool last}) {
     final type = (m['type'] ?? '').toString();
     final tone = _tone(type, p);
-    final product = _products[(m['product_id'] ?? '').toString()] ?? 'Ürün';
+    final pn = (m['product_name'] ?? '').toString();
+    final product = pn.isNotEmpty
+        ? pn
+        : _products[(m['product_id'] ?? '').toString()] ?? 'Ürün';
     final user = _users[(m['user_id'] ?? '').toString()] ?? '';
     final where = type == 'transfer'
         ? '${_wh(m['from_warehouse_id'])} → ${_wh(m['to_warehouse_id'])}'

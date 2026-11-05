@@ -94,6 +94,7 @@ class MockReturnRepository implements ReturnRepository {
           String status = '',
           String? customerId,
           String? orderId,
+          String q = '',
           int page = 1,
           int limit = 20}) =>
       _run('list', [kind, direction, status, page], () {

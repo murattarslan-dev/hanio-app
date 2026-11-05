@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -44,6 +46,7 @@ class _Body extends StatelessWidget {
               tone: HanioTone.neutral,
               onPressed: () => context.goScan()),
         ]),
+        const _SearchBox(),
         HanioFilterChips(
           filters: const [
             HanioFilter('', 'Tümü'),
@@ -62,8 +65,9 @@ class _Body extends StatelessWidget {
             child: Center(child: CircularProgressIndicator())));
       } else if (s.status == ReturnListStatus.error) {
         children.add(HanioError(message: s.error, onRetry: cubit.load));
-      } else if (s.items.isEmpty && s.filter.isNotEmpty) {
-        children.add(HanioNoResults(onClear: () => cubit.setFilter('')));
+      } else if (s.items.isEmpty &&
+          (s.filter.isNotEmpty || s.query.isNotEmpty)) {
+        children.add(HanioNoResults(onClear: cubit.clearAll));
       } else if (s.items.isEmpty) {
         children.add(HanioEmptyState(
           icon: Icons.assignment_return_outlined,
@@ -153,6 +157,67 @@ class _Body extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// Iade kodu ya da musteri adiyla arama (sunucuda `q`, 350 ms gecikmeli).
+class _SearchBox extends StatefulWidget {
+  const _SearchBox();
+
+  @override
+  State<_SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<_SearchBox> {
+  final _c = TextEditingController();
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350),
+        () => context.read<ReturnListCubit>().setQuery(v));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // "Filtreleri temizle" aramayi da sifirlarsa kutu da bosalsin.
+    final q = context.select((ReturnListCubit c) => c.state.query);
+    if (q.isEmpty && _c.text.isNotEmpty && _debounce?.isActive != true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(_c.clear);
+      });
+    }
+    return TextField(
+      controller: _c,
+      textInputAction: TextInputAction.search,
+      onChanged: _changed,
+      onSubmitted: (v) {
+        _debounce?.cancel();
+        context.read<ReturnListCubit>().setQuery(v);
+      },
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
+        hintText: 'İade kodu ya da müşteri ara',
+        suffixIcon: _c.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Aramayı temizle',
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _c.clear();
+                  _changed('');
+                },
+              ),
+      ),
     );
   }
 }

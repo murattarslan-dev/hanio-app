@@ -12,6 +12,7 @@ class ReturnListState extends Equatable {
     this.items = const [],
     this.names = const {},
     this.filter = '',
+    this.query = '',
     this.page = 1,
     this.pageSize = 20,
     this.total = 0,
@@ -23,6 +24,9 @@ class ReturnListState extends Equatable {
   final Map<String, String> names; // musteri id -> ad
   /// '' | return (satis iadesi) | exchange | purchase (alis iadesi) | cancelled
   final String filter;
+
+  /// Serbest arama: iade kodu ya da musteri adi (sunucuda, `q`).
+  final String query;
   final int page;
   final int pageSize;
   final int total;
@@ -33,6 +37,7 @@ class ReturnListState extends Equatable {
     List<Map<String, dynamic>>? items,
     Map<String, String>? names,
     String? filter,
+    String? query,
     int? page,
     int? total,
     String? error,
@@ -42,6 +47,7 @@ class ReturnListState extends Equatable {
         items: items ?? this.items,
         names: names ?? this.names,
         filter: filter ?? this.filter,
+        query: query ?? this.query,
         page: page ?? this.page,
         pageSize: pageSize,
         total: total ?? this.total,
@@ -49,7 +55,8 @@ class ReturnListState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [status, items, names, filter, page, total, error];
+  List<Object?> get props =>
+      [status, items, names, filter, query, page, total, error];
 }
 
 class ReturnListCubit extends Cubit<ReturnListState> {
@@ -74,6 +81,7 @@ class ReturnListCubit extends Cubit<ReturnListState> {
           _ => ''
         },
         status: f == 'cancelled' ? 'cancelled' : (f.isEmpty ? '' : 'active'),
+        q: state.query,
         page: p,
         limit: state.pageSize,
       );
@@ -88,6 +96,18 @@ class ReturnListCubit extends Cubit<ReturnListState> {
       emit(state.copyWith(
           status: ReturnListStatus.error, error: apiErrorMessage(e)));
     }
+  }
+
+  void setQuery(String q) {
+    if (q.trim() == state.query) return;
+    emit(state.copyWith(query: q.trim()));
+    load(page: 1);
+  }
+
+  /// Arama + filtreyi birlikte temizler ("Sonuç yok" eylemi).
+  void clearAll() {
+    emit(state.copyWith(query: '', filter: ''));
+    load(page: 1);
   }
 
   void setFilter(String filter) {
