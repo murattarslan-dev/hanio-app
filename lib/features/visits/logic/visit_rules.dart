@@ -3,6 +3,18 @@ import '../../../core/utils/format.dart';
 /// Ziyaret tipi (API `type`) -> Turkce etiket.
 const visitTypeLabels = {'planned': 'Planlı', 'unplanned': 'Plansız'};
 
+/// API satirlarindaki `customer_name` alanlarini [known]'a ekler (id -> ad).
+Map<String, String> visitNamesFromRows(
+    Iterable<Map<String, dynamic>> rows, Map<String, String> known) {
+  final out = {...known};
+  for (final m in rows) {
+    final id = (m['customer_id'] ?? '').toString();
+    final name = (m['customer_name'] ?? '').toString().trim();
+    if (id.isNotEmpty && name.isNotEmpty) out[id] = name;
+  }
+  return out;
+}
+
 /// Adi henuz bilinmeyen, bos olmayan, tekil musteri id'leri.
 List<String> visitNameIdsToFetch(
     Iterable<String> ids, Map<String, String> known) {

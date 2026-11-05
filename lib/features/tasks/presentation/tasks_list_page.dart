@@ -537,8 +537,6 @@ class _Pager extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<TaskListCubit, TaskListState>(
       builder: (context, s) {
-        // Gecikmis filtresi tek sayfadir.
-        if (s.filter == taskOverdueFilter) return const SizedBox.shrink();
         return HanioPager(
           page: s.page,
           pageSize: s.pageSize,

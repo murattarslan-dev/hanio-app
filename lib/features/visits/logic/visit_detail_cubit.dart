@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
 import '../data/visit_repository.dart';
+import 'visit_rules.dart';
 
 enum VisitDetailStatus { loading, loaded, error }
 
@@ -40,7 +41,7 @@ class VisitDetailCubit extends Cubit<VisitDetailState> {
       final visit = await _repo.detail(id);
       final names = await _repo.partnerNames(
           [(visit['customer_id'] ?? '').toString()],
-          known: state.names);
+          known: visitNamesFromRows([visit], state.names));
       if (isClosed) return;
       emit(VisitDetailState(
           status: VisitDetailStatus.loaded, visit: visit, names: names));

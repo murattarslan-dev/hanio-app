@@ -10,6 +10,7 @@ class VisitRepository {
   Future<({List<Map<String, dynamic>> items, int total})> list({
     String? customerId,
     String? type,
+    String? q,
     bool open = false,
     int page = 1,
     int limit = 20,
@@ -20,6 +21,8 @@ class VisitRepository {
       if (customerId != null && customerId.isNotEmpty)
         'customer_id': customerId,
       if (type != null && type.isNotEmpty) 'type': type,
+      // Musteri adi, amac ya da notta arar (API).
+      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
       if (open) 'open': 1,
     });
     final data = (resp.data['data'] as List?) ?? const [];
@@ -55,7 +58,7 @@ class VisitRepository {
     return [for (final e in data) Map<String, dynamic>.from(e as Map)];
   }
 
-  /// Ziyaret API'si musteri adini dondurmez; listede gorunen kayitlarin
+  /// Yedek: satirda `customer_name` yoksa (eski API) gorunen kayitlarin
   /// musterileri tek tek okunur ([known]'da olanlar atlanir).
   Future<Map<String, String>> partnerNames(Iterable<String> ids,
       {Map<String, String> known = const {}}) async {

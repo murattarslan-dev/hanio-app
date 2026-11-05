@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -88,9 +90,7 @@ Future<void> _openCreate(BuildContext context) async {
 /// Bos liste: filtre aktifse "sonuc yok", degilse "Ziyaret ekle" CTA'si.
 Widget _empty(BuildContext context) {
   final cubit = context.read<VisitListCubit>();
-  if (cubit.state.filter != 'all') {
-    return HanioNoResults(onClear: () => cubit.setFilter('all'));
-  }
+  if (cubit.hasFilter) return HanioNoResults(onClear: cubit.clearFilters);
   return HanioEmptyState(
     icon: Icons.location_on_outlined,
     title: 'Henüz ziyaret yok',
@@ -124,6 +124,67 @@ Widget _statusChip(BuildContext context, bool open) {
       ),
     ),
   );
+}
+
+/// Musteri adi, amac ya da notta sunucu aramasi (yazdikca, 400 ms gecikmeli).
+class _Search extends StatefulWidget {
+  const _Search();
+  @override
+  State<_Search> createState() => _SearchState();
+}
+
+class _SearchState extends State<_Search> {
+  final _ctrl = TextEditingController();
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400),
+        () => mounted ? context.read<VisitListCubit>().search(v) : null);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Filtreler disaridan temizlenince kutu da bosalsin.
+    final q = context.select((VisitListCubit c) => c.state.query);
+    if (q.isEmpty && _ctrl.text.isNotEmpty && _debounce?.isActive != true) {
+      _ctrl.clear();
+    }
+    return TextField(
+      controller: _ctrl,
+      textInputAction: TextInputAction.search,
+      onChanged: _changed,
+      onSubmitted: (v) {
+        _debounce?.cancel();
+        context.read<VisitListCubit>().search(v);
+      },
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: 'Müşteri, amaç ya da not ara',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _ctrl.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Aramayı temizle',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () {
+                  _debounce?.cancel();
+                  _ctrl.clear();
+                  context.read<VisitListCubit>().search('');
+                  setState(() {});
+                },
+              ),
+      ),
+    );
+  }
 }
 
 class _Filters extends StatelessWidget {
@@ -171,6 +232,8 @@ class _WebView extends StatelessWidget {
               builder: (_, s) => Text('· ${s.total}',
                   style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
+          const SizedBox(width: 280, child: _Search()),
+          const SizedBox(width: 8),
           if (_isOwner(context))
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -337,7 +400,8 @@ class _MobileView extends StatelessWidget {
                   icon: const Icon(Icons.quiz_outlined),
                   onPressed: () => context.goSurveyQuestions()),
           ]),
-          const SizedBox(height: 4),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 4), child: _Search()),
           const _Filters(),
           const SizedBox(height: 6),
           const Expanded(child: _Cards()),

@@ -101,6 +101,12 @@ class _DetailViewState extends State<_DetailView> {
     }
   }
 
+  /// "Ayse Kaya · 28.10.2026 14:05" (yazar adi API'den `user_name`).
+  String _commentMeta(Map<String, dynamic> c) => [
+        (c['user_name'] ?? '').toString().trim(),
+        dateTimeText(c['created_at']),
+      ].where((e) => e.isNotEmpty).join(' · ');
+
   Future<void> _openAttachment(String url) async {
     if (url.isEmpty) return;
     final ok = await openFileUrl(url);
@@ -412,8 +418,8 @@ class _DetailViewState extends State<_DetailView> {
                       Text((c['body'] ?? '').toString(),
                           style: TextStyle(
                               fontSize: 13, color: p.ink2, height: 1.5)),
-                      if (dateTimeText(c['created_at']).isNotEmpty)
-                        Text(dateTimeText(c['created_at']),
+                      if (_commentMeta(c).isNotEmpty)
+                        Text(_commentMeta(c),
                             style: TextStyle(fontSize: 12, color: p.ink3)),
                     ]),
               ),

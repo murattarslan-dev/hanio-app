@@ -7,18 +7,8 @@ import '../data/task_repository.dart';
 
 enum TaskListStatus { loading, loaded, error }
 
-/// Liste filtresi "gecikmis" (API'de karsiligi yok; acik gorevlerden suzulur).
+/// Liste filtresi "gecikmis" (API `overdue=1`).
 const taskOverdueFilter = 'overdue';
-
-/// Acik gorevlerden gecikmisleri secer, en eski bitis once.
-List<Task> filterOverdueTasks(Iterable<Task> tasks, {DateTime? now}) {
-  final out = [
-    for (final t in tasks)
-      if (isTaskOverdue(t.due, t.status, now: now)) t
-  ];
-  out.sort((a, b) => a.due!.compareTo(b.due!));
-  return out;
-}
 
 class TaskListState extends Equatable {
   const TaskListState({
@@ -84,23 +74,12 @@ class TaskListCubit extends Cubit<TaskListState> {
       emit(state.copyWith(status: TaskListStatus.loading));
     }
     try {
-      if (state.filter == taskOverdueFilter) {
-        // Acik gorevler bitis tarihine gore sirali gelir; gecikmisler basta.
-        final r = await Future.wait([
-          _repo.list(status: 'todo', limit: 100),
-          _repo.list(status: 'in_progress', limit: 100),
-        ]);
-        final items = filterOverdueTasks([...r[0].items, ...r[1].items]);
-        if (isClosed) return;
-        emit(state.copyWith(
-            status: TaskListStatus.loaded,
-            items: items,
-            total: items.length,
-            page: 1));
-        return;
-      }
+      final overdue = state.filter == taskOverdueFilter;
       final r = await _repo.list(
-          status: state.filter, page: state.page, limit: state.pageSize);
+          status: overdue ? null : state.filter,
+          overdue: overdue,
+          page: state.page,
+          limit: state.pageSize);
       if (isClosed) return;
       emit(state.copyWith(
           status: TaskListStatus.loaded, items: r.items, total: r.total));

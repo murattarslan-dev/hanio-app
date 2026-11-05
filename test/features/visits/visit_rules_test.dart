@@ -19,4 +19,17 @@ void main() {
     expect(visitIsOpen({}), isTrue);
     expect(visitIsOpen({'check_out_at': '2026-10-09T11:00:00Z'}), isFalse);
   });
+
+  test('visitNamesFromRows: satirdaki customer_name kullanilir', () {
+    final names = visitNamesFromRows([
+      {'customer_id': 'a', 'customer_name': 'Ayşe Dental'},
+      {'customer_id': 'b', 'customer_name': ''},
+      {'customer_id': '', 'customer_name': 'X'},
+    ], {
+      'c': 'C'
+    });
+    expect(names, {'c': 'C', 'a': 'Ayşe Dental'});
+    // Adi gelmeyen kayit icin yedek okuma yapilir.
+    expect(visitNameIdsToFetch(['a', 'b'], names), ['b']);
+  });
 }
