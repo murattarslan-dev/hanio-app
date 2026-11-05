@@ -1,0 +1,8 @@
+# Kullanici metinleri: lib/l10n/parts/<modul>.arb parcalari `dart run tool/l10n_merge.dart`
+# ile lib/l10n/app_tr.arb'de birlesir; `flutter pub get` / `flutter gen-l10n` AppLocalizations uretir.
+arb-dir: lib/l10n
+template-arb-file: app_tr.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+format: true

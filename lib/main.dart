@@ -22,6 +22,7 @@ import 'features/notifications/logic/notification_target.dart';
 import 'features/notifications/logic/unread_badge_cubit.dart';
 import 'features/onboarding/logic/onboarding_cubit.dart';
 import 'features/settings/logic/settings_cubit.dart';
+import 'l10n/l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -127,7 +128,10 @@ class HanioApp extends StatelessWidget {
             // haftanin pazartesiden baslamasi bu ayardan gelir.
             locale: const Locale('tr', 'TR'),
             supportedLocales: const [Locale('tr', 'TR')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             // Zemin + saman kagidi dokusu tum ekranlarin ARKASINDA
             // (scaffold'lar saydam; doku her ekranda gorunur). Koyu temada
             // doku yok, duz koyu gri zemin.

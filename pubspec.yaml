@@ -13,6 +13,9 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # gen-l10n ciktisi (lib/l10n) intl'i dogrudan kullanir; surum
+  # flutter_localizations'in sabitledigi surumdur.
+  intl: any
   cupertino_icons: ^1.0.8
   flutter_bloc: ^9.1.1
   bloc: ^9.2.1
@@ -63,6 +66,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Kullanici metinleri lib/l10n/app_tr.arb'de (l10n.yaml); pub get ile uretilir.
+  generate: true
   assets:
     - assets/hanio_logo.svg
     - assets/textures/hay.png

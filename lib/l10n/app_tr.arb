@@ -1,0 +1,38 @@
+{
+  "@@locale": "tr",
+  "commonCancelForm": "Vazgeç",
+  "@commonCancelForm": {
+    "description": "Formdan kaydetmeden cikmak (docs/terimler.md)"
+  },
+  "commonClearFilters": "Filtreleri temizle",
+  "commonClose": "Kapat",
+  "commonDiscardLeave": "Çık",
+  "commonDiscardMessage": "Girdiğin bilgiler kaybolacak. Çıkmak istiyor musun?",
+  "commonDiscardStay": "Düzenlemeye dön",
+  "commonDiscardTitle": "Değişiklikler kaydedilmedi",
+  "commonGenericError": "Bir hata oluştu",
+  "commonNextPage": "Sonraki sayfa",
+  "commonNoResults": "Sonuç yok",
+  "commonNoResultsHint": "Arama ya da filtrelere uyan kayıt bulunamadı.",
+  "commonPagerCount": "{from}–{to} / {total}",
+  "@commonPagerCount": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "commonPrevPage": "Önceki sayfa",
+  "commonRetry": "Tekrar dene",
+  "@commonRetry": {
+    "description": "Hata sonrasi yeniden deneme dugmesi"
+  },
+  "commonSave": "Kaydet",
+  "commonUndo": "Geri al"
+}

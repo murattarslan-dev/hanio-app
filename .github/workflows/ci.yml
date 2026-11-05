@@ -59,6 +59,11 @@ jobs:
           channel: stable
           flutter-version: 3.35.5
 
+      # Ana paketin l10n ciktisi (lib/l10n/app_localizations*.dart) uretilsin.
+      - name: Pub get (ana paket)
+        working-directory: .
+        run: flutter pub get
+
       - name: Pub get
         run: flutter pub get
 
