@@ -16,8 +16,9 @@ import '../data/stock_repository.dart';
 import '../logic/count_math.dart';
 import '../logic/stock_cubits.dart';
 import '../logic/stock_lots.dart';
-import 'counts_list_page.dart' show countStatusLabels;
+import 'counts_list_page.dart' show countStatusLabel;
 import 'widgets/expiry_chip.dart';
+import '../../../l10n/l10n.dart';
 
 /// Sayim: her urun/parti satirina sayilan miktar girilir; fark varsa neden
 /// secilir. "Tamamla" urun basina bir sayim hareketi yazar, partileri esitler.
@@ -59,18 +60,19 @@ class _BodyState extends State<_Body> {
   /// olmayan kodlar okutma bitince "Ekle" onerisiyle bildirilir.
   Future<void> _scan(CountDetailCubit cubit) async {
     final missing = <String>[];
-    await showContinuousScanner(context, title: 'Sayım okut',
+    final l10n = context.l10n;
+    await showContinuousScanner(context, title: l10n.stockCountScanTitle,
         onCode: (code) async {
       final s = cubit.state;
-      if (!s.draft) return 'Sayım tamamlanmış';
+      if (!s.draft) return l10n.stockCountScanCompleted;
       var targets = countScanTargets(s.lines, code);
       if (targets.isEmpty) {
         if (!missing.contains(code)) missing.add(code);
-        return 'Sayımda yok (${productBarcodeOf(code)}). Bitince "Ürün / parti ekle" ile ekleyin.';
+        return l10n.stockCountScanNotInCount(productBarcodeOf(code));
       }
       if (targets.length > 1) {
         final pick = await _chooseLine(targets);
-        if (pick == null) return 'Satır seçilmedi';
+        if (pick == null) return l10n.stockCountScanNoLine;
         targets = [pick];
       }
       final t = targets.first;
@@ -82,10 +84,10 @@ class _BodyState extends State<_Body> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 8),
       content: Text(missing.length == 1
-          ? 'Okutulan ürün sayımda yok (${productBarcodeOf(missing.first)}).'
-          : '${missing.length} okutulan kod sayımda yok.'),
+          ? l10n.stockCountScanMissingOne(productBarcodeOf(missing.first))
+          : l10n.stockCountScanMissingMany(missing.length)),
       action: SnackBarAction(
-          label: 'Ekle',
+          label: l10n.stockCountAdd,
           onPressed: () {
             if (mounted) _addLine(cubit);
           }),
@@ -97,7 +99,7 @@ class _BodyState extends State<_Body> {
       showDialog<Map<String, dynamic>>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: const Text('Hangi parti sayıldı?'),
+          title: Text(ctx.l10n.stockCountPickLot),
           children: [
             for (final l in lines)
               SimpleDialogOption(
@@ -105,11 +107,11 @@ class _BodyState extends State<_Body> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text([
-                    '${l['product_name'] ?? 'Ürün'}',
+                    '${l['product_name'] ?? ctx.l10n.stockProductFallback}',
                     '${l['lot_no'] ?? ''}'.isEmpty
-                        ? 'Lotsuz'
-                        : 'Lot ${l['lot_no']}',
-                    'Sayılan ${qty(l['counted'] ?? 0)}',
+                        ? ctx.l10n.stockLotless
+                        : ctx.l10n.stockLotLabel('${l['lot_no']}'),
+                    ctx.l10n.stockCountedValue(qty(l['counted'] ?? 0)),
                   ].join(' · ')),
                 ),
               ),
@@ -119,7 +121,9 @@ class _BodyState extends State<_Body> {
 
   Future<void> _addLine(CountDetailCubit cubit) async {
     final picked = await showProductPicker(context,
-        title: 'Sayıma ürün ekle', single: true, direction: 'purchase');
+        title: context.l10n.stockCountAddProduct,
+        single: true,
+        direction: 'purchase');
     if (picked == null || picked.isEmpty || !mounted) return;
     final prod = picked.first;
     final tracked = '${prod['tracking']}' != 'none';
@@ -144,8 +148,8 @@ class _BodyState extends State<_Body> {
               TextField(
                   controller: lotC,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                      labelText: 'Lot no (boş = lotsuz)')),
+                  decoration: InputDecoration(
+                      labelText: ctx.l10n.stockCountLotNoLabel)),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
@@ -160,8 +164,9 @@ class _BodyState extends State<_Body> {
                     if (d != null) set(() => exp = d);
                   },
                   icon: const Icon(Icons.event_outlined, size: 18),
-                  label:
-                      Text(exp == null ? 'SKT (isteğe bağlı)' : dayText(exp)),
+                  label: Text(exp == null
+                      ? ctx.l10n.stockExpiryOptional
+                      : dayText(exp)),
                 ),
               ),
             ],
@@ -179,19 +184,19 @@ class _BodyState extends State<_Body> {
                   if (valid() != null) Navigator.pop(ctx, true);
                 },
                 decoration: InputDecoration(
-                    labelText: 'Sayılan miktar',
+                    labelText: ctx.l10n.stockCountCountedLabel,
                     errorText: qtyC.text.trim().isNotEmpty && valid() == null
-                        ? 'Geçerli bir miktar girin'
+                        ? ctx.l10n.stockInvalidQty
                         : null)),
           ]),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Vazgeç')),
+                child: Text(ctx.l10n.commonCancelForm)),
             FilledButton(
                 onPressed:
                     valid() == null ? null : () => Navigator.pop(ctx, true),
-                child: const Text('Ekle')),
+                child: Text(ctx.l10n.stockCountAdd)),
           ],
         ),
       ),
@@ -212,10 +217,11 @@ class _BodyState extends State<_Body> {
     final sum = countSummary(s.lines);
     final missing = countLinesMissingReason(s.lines);
     final p = context.palette;
+    final l10n = context.l10n;
     final ok = await confirmAction(
       context,
-      title: 'Sayım tamamlansın mı?',
-      confirmLabel: 'Stoğa işle',
+      title: l10n.stockCountCompleteTitle,
+      confirmLabel: l10n.stockCountCompleteConfirm,
       destructive: false,
       content: SingleChildScrollView(
         child: Column(
@@ -223,27 +229,23 @@ class _BodyState extends State<_Body> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                  '${sum.counted} satır sayıldı, ${sum.diffs} satırda fark var '
-                  '(net ${sum.net >= 0 ? '+' : ''}${qty(sum.net)}). Farklar stoğa sayım '
-                  'hareketi olarak işlenir; sayılmayan satırlar değişmez. '
-                  'Bu işlem geri alınamaz.',
+                  l10n.stockCountCompleteMessage(sum.counted, sum.diffs,
+                      '${sum.net >= 0 ? '+' : ''}${qty(sum.net)}'),
                   style: TextStyle(color: p.ink2, height: 1.4)),
               if (missing.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
-                    'Nedeni seçilmemiş ${missing.length} farklı satır "Sayım farkı" '
-                    'olarak işlenecek:',
+                Text(l10n.stockCountMissingReason(missing.length),
                     style: TextStyle(
                         color: p.accentInk, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 for (final l in missing.take(8))
                   Text(
-                      '• ${l['product_name'] ?? 'Ürün'}'
-                      '${'${l['lot_no'] ?? ''}'.isEmpty ? '' : ' · Lot ${l['lot_no']}'}'
+                      '• ${l['product_name'] ?? l10n.stockProductFallback}'
+                      '${'${l['lot_no'] ?? ''}'.isEmpty ? '' : ' · ${l10n.stockLotLabel('${l['lot_no']}')}'}'
                       ' (${(countDiff(l) ?? 0) > 0 ? '+' : ''}${qty(countDiff(l))})',
                       style: context.type.bodySm),
                 if (missing.length > 8)
-                  Text('ve ${missing.length - 8} satır daha',
+                  Text(l10n.stockCountMoreLines(missing.length - 8),
                       style: context.type.bodySm.copyWith(color: p.ink3)),
               ],
             ]),
@@ -251,18 +253,18 @@ class _BodyState extends State<_Body> {
     );
     if (!ok || !mounted) return;
     final err = await cubit.complete();
-    _snack(err ?? 'Sayım stoğa işlendi');
+    _snack(err ?? l10n.stockCountCompleted);
   }
 
   Future<void> _cancel(CountDetailCubit cubit) async {
+    final l10n = context.l10n;
     final ok = await confirmAction(context,
-        title: 'Sayım iptal edilsin mi?',
-        message: 'Girilen tüm sayımlar silinir, stok değişmez. '
-            'Bu işlem geri alınamaz.',
-        confirmLabel: 'Sayımı iptal et');
+        title: l10n.stockCountCancelTitle,
+        message: l10n.stockCountCancelMessage,
+        confirmLabel: l10n.stockCountCancelButton);
     if (!ok || !mounted) return;
     final err = await cubit.cancel();
-    _snack(err ?? 'Sayım iptal edildi');
+    _snack(err ?? l10n.stockCountCancelled);
   }
 
   @override
@@ -297,6 +299,7 @@ class _BodyState extends State<_Body> {
             (!_diffOnly || (countDiff(l) ?? 0) != 0))
         .toList();
     final st = '${c['status']}';
+    final l10n = context.l10n;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 820),
@@ -316,19 +319,20 @@ class _BodyState extends State<_Body> {
                               fontWeight: FontWeight.w400, color: p.ink3)),
                     ]),
               ),
-              HanioChip(countStatusLabels[st] ?? st,
+              HanioChip(countStatusLabel(l10n, st),
                   tone: st == 'draft' ? HanioTone.amber : HanioTone.teal),
             ]),
           ),
           HanioKpiGrid(columns: 3, tiles: [
             HanioKpiTile(
-                label: 'Sayılan', value: '${sum.counted}/${sum.lines}'),
+                label: l10n.stockCountKpiCounted,
+                value: '${sum.counted}/${sum.lines}'),
             HanioKpiTile(
-                label: 'Farklı satır',
+                label: l10n.stockCountKpiDiffLines,
                 value: '${sum.diffs}',
                 valueColor: sum.diffs > 0 ? p.accentInk : null),
             HanioKpiTile(
-                label: 'Net fark',
+                label: l10n.stockCountKpiNet,
                 value: '${sum.net > 0 ? '+' : ''}${qty(sum.net)}',
                 valueColor: sum.net < 0 ? p.danger : null),
           ]),
@@ -339,10 +343,10 @@ class _BodyState extends State<_Body> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Ürün, stok kodu, barkod ya da lot ara',
+                  hintText: l10n.stockCountSearchHint,
                   prefixIcon: const Icon(Icons.search, size: 20),
                   suffixIcon: IconButton(
-                      tooltip: 'Barkod okut',
+                      tooltip: l10n.stockScanBarcode,
                       icon: const Icon(Icons.qr_code_scanner, size: 20),
                       onPressed:
                           s.draft && !s.busy ? () => _scan(cubit) : null),
@@ -353,15 +357,15 @@ class _BodyState extends State<_Body> {
             FilterChip(
                 selected: _diffOnly,
                 onSelected: (v) => setState(() => _diffOnly = v),
-                label: const Text('Farklılar')),
+                label: Text(l10n.stockCountDiffOnly)),
           ]),
           HanioSectionCard(
-            label: 'Sayım listesi · ${shown.length}',
+            label: l10n.stockCountListSection(shown.length),
             child: Column(children: [
               if (shown.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(18),
-                  child: Text('Satır yok',
+                  child: Text(l10n.stockCountNoLines,
                       style: context.type.bodySm.copyWith(color: p.ink3)),
                 ),
               for (var i = 0; i < shown.length; i++)
@@ -377,7 +381,7 @@ class _BodyState extends State<_Body> {
           ),
           if (s.draft)
             Wrap(spacing: 8, runSpacing: 8, children: [
-              HanioButton('Kaydet',
+              HanioButton(l10n.commonSave,
                   icon: Icons.save_outlined,
                   tone: HanioTone.neutral,
                   loading: s.busy,
@@ -385,13 +389,13 @@ class _BodyState extends State<_Body> {
                       ? null
                       : () async {
                           final err = await cubit.save();
-                          _snack(err ?? 'Sayım kaydedildi');
+                          _snack(err ?? l10n.stockCountSaved);
                         }),
-              HanioButton('Ürün / parti ekle',
+              HanioButton(l10n.stockCountAddLine,
                   icon: Icons.add,
                   tone: HanioTone.neutral,
                   onPressed: s.busy ? null : () => _addLine(cubit)),
-              HanioButton('Sayımı iptal et',
+              HanioButton(l10n.stockCountCancelButton,
                   icon: Icons.close,
                   tone: HanioTone.neutral,
                   onPressed: s.busy ? null : () => _cancel(cubit)),
@@ -409,7 +413,7 @@ class _BodyState extends State<_Body> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.task_alt),
-                label: const Text('Tamamla ve stoğa işle'),
+                label: Text(l10n.stockCountCompleteButton),
               ),
             ),
         ]),
@@ -465,6 +469,7 @@ class _CountRowState extends State<_CountRow> {
     final exp = parseDay(l['expiry_date']);
     final tracked = '${l['tracking']}' != 'none';
     final reason = l['reason'] as String?;
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: widget.last
@@ -485,15 +490,15 @@ class _CountRowState extends State<_CountRow> {
                 if ('${l['product_sku'] ?? ''}'.isNotEmpty)
                   Text('${l['product_sku']}', style: context.type.caption),
                 if (lot.isNotEmpty)
-                  LotChip(label: 'Lot $lot', expiry: exp)
+                  LotChip(label: l10n.stockLotLabel(lot), expiry: exp)
                 else if (tracked)
-                  const HanioChip('Lotsuz', tone: HanioTone.neutral),
+                  HanioChip(l10n.stockLotless, tone: HanioTone.neutral),
               ]),
             ]),
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('Beklenen',
+            Text(l10n.stockCountExpected,
                 style:
                     context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             Text(qty(l['expected']),
@@ -514,21 +519,22 @@ class _CountRowState extends State<_CountRow> {
               ],
               onChanged: (v) => widget.onChanged(
                   v.trim().isEmpty ? null : parseNum(unformatInput(v)), reason),
-              decoration:
-                  const InputDecoration(isDense: true, hintText: 'Sayılan'),
+              decoration: InputDecoration(
+                  isDense: true, hintText: l10n.stockCountCountedHint),
             ),
           ),
         ]),
         if (diff != null && diff != 0) ...[
           const SizedBox(height: 6),
           Row(children: [
-            HanioChip('Fark ${diff > 0 ? '+' : ''}${qty(diff)}',
+            HanioChip(
+                l10n.stockCountDiffChip('${diff > 0 ? '+' : ''}${qty(diff)}'),
                 tone: diff < 0 ? HanioTone.danger : HanioTone.amber),
             const Spacer(),
             if (widget.editable)
               DropdownButton<String>(
                 value: reason,
-                hint: const Text('Neden'),
+                hint: Text(l10n.stockCountReasonHint),
                 isDense: true,
                 underline: const SizedBox.shrink(),
                 items: [

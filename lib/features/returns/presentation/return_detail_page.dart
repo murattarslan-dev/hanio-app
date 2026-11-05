@@ -10,6 +10,7 @@ import '../../orders/orders_module.dart';
 import '../../partners/partners_module.dart';
 import '../data/return_repository.dart';
 import '../logic/return_detail_cubit.dart';
+import '../../../l10n/l10n.dart';
 import '../logic/return_math.dart' show returnLabel, round2;
 import 'widgets/return_form_parts.dart' show summaryRow;
 
@@ -74,6 +75,7 @@ class ReturnDetailPage extends StatelessWidget {
     final cancelled = r['status'] == 'cancelled';
     // Satista net < 0 musteriye iade; alista net < 0 tedarikciden alacak.
     final toUs = purchase ? net < 0 : net > 0;
+    final l = context.l10n;
 
     return Center(
       child: ConstrainedBox(
@@ -105,7 +107,7 @@ class ReturnDetailPage extends StatelessWidget {
                     ]),
               ),
               cancelled
-                  ? const HanioChip('İptal edildi', tone: HanioTone.danger)
+                  ? HanioChip(l.returnsStatusCancelled, tone: HanioTone.danger)
                   : HanioChip(returnLabel(r),
                       tone: kind == 'exchange'
                           ? HanioTone.amber
@@ -118,21 +120,22 @@ class ReturnDetailPage extends StatelessWidget {
               decoration: BoxDecoration(
                   color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                'Bu kayıt ${dayText(r['cancelled_at'])} tarihinde iptal edildi. '
-                'Stok, cari, sipariş ve kasa etkileri ters kayıtla geri alındı.'
-                '${'${r['cancel_reason'] ?? ''}'.isNotEmpty ? ' Neden: ${r['cancel_reason']}' : ''}',
+                l.returnsCancelledNote(dayText(r['cancelled_at'])) +
+                    ('${r['cancel_reason'] ?? ''}'.isNotEmpty
+                        ? l.returnsCancelReasonSuffix('${r['cancel_reason']}')
+                        : ''),
                 style: context.type.label.copyWith(color: p.danger),
               ),
             ),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (s.customerName.isNotEmpty)
-              HanioButton(purchase ? 'Tedarikçi' : 'Müşteri',
+              HanioButton(purchase ? l.returnsSupplier : l.returnsCustomer,
                   icon: Icons.person_outline,
                   tone: HanioTone.neutral,
                   onPressed: () =>
                       context.goPartnerDetail('${r['customer_id']}')),
             if (orderId != null)
-              HanioButton('Sipariş',
+              HanioButton(l.returnsOrderButton,
                   icon: Icons.receipt_long_outlined,
                   tone: HanioTone.neutral,
                   onPressed: () => context.goOrderDetail(orderId)),
@@ -140,34 +143,38 @@ class ReturnDetailPage extends StatelessWidget {
           if (ins.isNotEmpty)
             HanioSectionCard(
               label: kind == 'exchange'
-                  ? 'Müşteriden alınan'
+                  ? l.returnsSectionTakenFromCustomer
                   : (purchase
-                      ? 'Tedarikçiye iade edilen'
-                      : 'İade edilen ürünler'),
+                      ? l.returnsSectionReturnedToSupplier
+                      : l.returnsSectionReturnedProducts),
               child: Column(
                   children: [for (final it in ins) _line(context, it, cur)]),
             ),
           if (outs.isNotEmpty)
             HanioSectionCard(
-              label: 'Müşteriye verilen',
+              label: l.returnsSectionGivenToCustomer,
               child: Column(
                   children: [for (final it in outs) _line(context, it, cur)]),
             ),
           HanioSectionCard(
-            label: 'Tutarlar',
+            label: l.returnsSectionAmounts,
             child: Column(children: [
               summaryRow(
                   context,
-                  kind == 'exchange' ? 'Alınan ürünler' : 'İade tutarı',
+                  kind == 'exchange'
+                      ? l.returnsTakenProducts
+                      : l.returnsReturnAmount,
                   money(r['returned_total'], currency: cur)),
               if (kind == 'exchange')
-                summaryRow(context, 'Verilen ürünler',
+                summaryRow(context, l.returnsGivenProducts,
                     money(r['given_total'], currency: cur)),
               summaryRow(
                 context,
                 purchase
-                    ? 'Tedarikçiden alacak'
-                    : (net > 0 ? 'Müşteri öder' : 'Müşteriye iade'),
+                    ? l.returnsReceivableFromSupplier
+                    : (net > 0
+                        ? l.returnsCustomerPays
+                        : l.returnsRefundToCustomer),
                 money(net.abs(), currency: cur),
                 strong: true,
                 color: toUs ? p.accentInk : p.primaryInk,
@@ -177,36 +184,36 @@ class ReturnDetailPage extends StatelessWidget {
                 summaryRow(
                     context,
                     purchase
-                        ? 'Sipariş borcumuzdan düşülen'
-                        : 'Siparişin borcundan düşülen',
+                        ? l.returnsDeductedFromOurOrderDebt
+                        : l.returnsDeductedFromOrderDebt,
                     money(credit, currency: cur)),
               if (settle > 0)
                 summaryRow(
                     context,
-                    toUs ? 'Kasaya tahsil edilen' : 'Kasadan iade edilen',
+                    toUs ? l.returnsCollectedToCash : l.returnsRefundedFromCash,
                     money(settle, currency: cur)),
               if (carryOver > 0.005)
                 summaryRow(
                     context,
                     purchase
-                        ? 'Carida alacağımız kalan'
+                        ? l.returnsOurReceivableLeft
                         : (net > 0
-                            ? 'Cariye borç yazılan'
-                            : 'Carida alacak kalan'),
+                            ? l.returnsDebitedToAccount
+                            : l.returnsCreditLeft),
                     money(carryOver, currency: cur)),
               if (s.warehouseName.isNotEmpty)
-                summaryRow(context, 'Depo', s.warehouseName),
+                summaryRow(context, l.returnsWarehouse, s.warehouseName),
             ]),
           ),
           if ((r['reason'] ?? '').toString().isNotEmpty ||
               (r['note'] ?? '').toString().isNotEmpty)
             HanioSectionCard(
-              label: 'Not',
+              label: l.returnsNoteSection,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if ((r['reason'] ?? '').toString().isNotEmpty)
-                      Text('Neden: ${r['reason']}',
+                      Text(l.returnsReasonLine('${r['reason']}'),
                           style: TextStyle(
                               fontWeight: FontWeight.w700, color: p.onSurface)),
                     if ((r['note'] ?? '').toString().isNotEmpty)
@@ -231,7 +238,7 @@ class ReturnDetailPage extends StatelessWidget {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.undo, size: 18),
-              label: Text(s.busy ? 'İptal ediliyor…' : 'Bu kaydı iptal et'),
+              label: Text(s.busy ? l.returnsCancelling : l.returnsCancelThis),
             ),
         ]),
       ),
@@ -242,22 +249,26 @@ class ReturnDetailPage extends StatelessWidget {
     var reason = '';
     final ok = await confirmAction(
       context,
-      title: 'Kayıt iptal edilsin mi?',
-      confirmLabel: 'İptal et',
+      title: context.l10n.returnsCancelTitle,
+      confirmLabel: context.l10n.returnsCancelConfirm,
       content: _CancelReason(onChanged: (v) => reason = v.trim()),
     );
     if (!ok || !context.mounted) return;
     final err = await context.read<ReturnDetailCubit>().cancel(reason);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(err ?? 'Kayıt iptal edildi')));
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err ?? context.l10n.returnsCancelled)));
   }
 
   Widget _line(BuildContext context, Map<String, dynamic> it, String cur) {
     final p = context.palette;
+    final l = context.l10n;
     final serials = [
       for (final s in (it['serials'] as List? ?? const []))
-        (s['serial_no'] ?? (s['lot_no'] != null ? 'Lot ${s['lot_no']}' : ''))
+        (s['serial_no'] ??
+                (s['lot_no'] != null
+                    ? l.returnsLotLabel('${s['lot_no']}')
+                    : ''))
             .toString(),
     ].where((e) => e.isNotEmpty).toList();
     return Container(
@@ -268,11 +279,12 @@ class ReturnDetailPage extends StatelessWidget {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${it['name_snapshot'] ?? 'Ürün'}',
+            Text('${it['name_snapshot'] ?? l.returnsProductFallback}',
                 style:
                     TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
             Text(
-              '${qty(it['quantity'])} × ${money(it['unit_price'], currency: cur)} + %${qty(it['tax_rate'])} KDV',
+              l.returnsLinePriceVat(qty(it['quantity']),
+                  money(it['unit_price'], currency: cur), qty(it['tax_rate'])),
               style: context.type.caption,
             ),
             if (serials.isNotEmpty)
@@ -315,16 +327,16 @@ class _CancelReasonState extends State<_CancelReason> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                  'Stok, cari, sipariş borcu ve kasa hareketleri ters kayıtla geri alınır. Bu işlem geri alınamaz.',
+              Text(context.l10n.returnsCancelMessage,
                   style: TextStyle(color: p.ink2, height: 1.4)),
               const SizedBox(height: 12),
               TextField(
                 key: const ValueKey('cancel-reason'),
                 controller: _c,
                 onChanged: widget.onChanged,
-                decoration: const InputDecoration(
-                    hintText: 'İptal nedeni (isteğe bağlı)', isDense: true),
+                decoration: InputDecoration(
+                    hintText: context.l10n.returnsCancelReasonHint,
+                    isDense: true),
               ),
             ]),
       ),

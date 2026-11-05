@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../stock/stock_module.dart' show stockMoveLabel;
 
 const _icons = {
@@ -51,7 +52,7 @@ class WarehouseMovementsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return HanioSectionCard(
-      label: 'Son Hareketler',
+      label: context.l10n.warehousesRecentMovements,
       action: movements.isEmpty || error != null
           ? null
           : InkWell(
@@ -64,7 +65,7 @@ class WarehouseMovementsCard extends StatelessWidget {
                 child: Align(
                     widthFactor: 1,
                     heightFactor: 1,
-                    child: Text('Tümü',
+                    child: Text(context.l10n.warehousesSeeAll,
                         style: context.type.bodySm.copyWith(
                             fontWeight: FontWeight.w800, color: p.primaryInk))),
               ),
@@ -83,14 +84,14 @@ class WarehouseMovementsCard extends StatelessWidget {
                       style:
                           TextButton.styleFrom(minimumSize: const Size(44, 44)),
                       onPressed: onRetry,
-                      child: const Text('Tekrar dene')),
+                      child: Text(context.l10n.commonRetry)),
               ]),
             )
           : movements.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Center(
-                      child: Text('Henüz hareket yok',
+                      child: Text(context.l10n.warehousesNoMovements,
                           style: context.type.bodySm.copyWith(color: p.ink3))),
                 )
               : Column(children: [
@@ -136,7 +137,9 @@ class WarehouseMovementsCard extends StatelessWidget {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(names['${m['product_id']}'] ?? 'Ürün',
+            Text(
+                names['${m['product_id']}'] ??
+                    context.l10n.warehousesProductFallback,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.bodySm

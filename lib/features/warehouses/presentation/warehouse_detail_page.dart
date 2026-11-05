@@ -16,11 +16,12 @@ import '../../stock/stock_module.dart';
 import '../data/warehouse_repository.dart';
 import '../logic/warehouse_detail_cubit.dart';
 import '../logic/warehouse_report_cubit.dart';
-import 'warehouses_list_page.dart' show warehouseTypeLabels, warehouseIcon;
+import 'warehouses_list_page.dart' show warehouseTypeLabel, warehouseIcon;
 import 'widgets/stock_op_dialog.dart';
 import 'widgets/stock_report_card.dart';
 import 'widgets/warehouse_movements_card.dart';
 import 'widgets/warehouse_stocks_card.dart';
+import '../../../l10n/l10n.dart';
 
 class WarehouseDetailPage extends StatelessWidget {
   const WarehouseDetailPage({super.key, required this.id});
@@ -80,12 +81,9 @@ class _DetailViewState extends State<_DetailView> {
     if (_busy) return;
     if (active) {
       final ok = await confirmAction(context,
-          title: 'Depo pasife alınsın mı?',
-          message:
-              'Pasif depoya giriş, çıkış, transfer ve sayım yapılamaz; teslimat, iade ve '
-              'transfer seçicilerinde görünmez. Stok ve hareket geçmişi korunur, '
-              'istediğiniz zaman yeniden aktif edebilirsiniz. Stoğu olan depo pasife alınamaz.',
-          confirmLabel: 'Pasife al');
+          title: context.l10n.warehousesDeactivateTitle,
+          message: context.l10n.warehousesDeactivateMessage,
+          confirmLabel: context.l10n.warehousesDeactivate);
       if (!ok || !context.mounted) return;
     }
     setState(() => _busy = true);
@@ -93,8 +91,10 @@ class _DetailViewState extends State<_DetailView> {
     if (!context.mounted) return;
     setState(() => _busy = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            err ?? (active ? 'Depo pasife alındı' : 'Depo yeniden aktif'))));
+        content: Text(err ??
+            (active
+                ? context.l10n.warehousesDeactivated
+                : context.l10n.warehousesReactivated))));
   }
 
   Future<void> _stockOp(BuildContext context, Map<String, String> names,
@@ -138,15 +138,17 @@ class _DetailViewState extends State<_DetailView> {
         final actions = loaded
             ? [
                 IconButton(
-                    tooltip: 'Hareketler',
+                    tooltip: context.l10n.warehousesMovementsButton,
                     icon: const Icon(Icons.receipt_long_outlined),
                     onPressed: () => context.goStockMovements(warehouseId: id)),
                 IconButton(
-                    tooltip: 'Düzenle',
+                    tooltip: context.l10n.warehousesEdit,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(context, state.warehouse)),
                 IconButton(
-                    tooltip: state.active ? 'Pasife al' : 'Aktif et',
+                    tooltip: state.active
+                        ? context.l10n.warehousesDeactivate
+                        : context.l10n.warehousesActivate,
                     icon: _busy
                         ? const SizedBox(
                             width: 18,
@@ -198,27 +200,31 @@ class _DetailViewState extends State<_DetailView> {
         .fold<double>(0, (s, e) => s + (parseNum(e['quantity']) ?? 0));
     final low = state.stocks.where(isLowStock).length;
 
+    final l = context.l10n;
     final head = _headerCard(context, w, type, city, active: state.active);
     final kpis = HanioKpiGrid(tiles: [
-      HanioKpiTile(label: 'Ürün Çeşidi', value: '${state.stocks.length}'),
-      HanioKpiTile(label: 'Toplam Miktar', value: qty(totalQty)),
       HanioKpiTile(
-          label: 'Kritik Stok',
+          label: l.warehousesKpiProductKinds, value: '${state.stocks.length}'),
+      HanioKpiTile(label: l.warehousesKpiTotalQty, value: qty(totalQty)),
+      HanioKpiTile(
+          label: l.warehousesKpiCritical,
           value: '$low',
           valueColor: low > 0 ? context.palette.danger : null),
       HanioKpiTile(
-          label: 'SKT ≤ 30 gün',
+          label: l.warehousesKpiExpiring,
           // SKT sayisi alinamadiysa "0" gosterme.
           value: state.expiringError != null
               ? '—'
               : state.expired > 0
-                  ? '${state.expiring} (${state.expired} geçmiş)'
+                  ? l.warehousesKpiExpiringWithExpired(
+                      state.expiring, state.expired)
                   : '${state.expiring}',
           valueColor: state.expiring > 0 ? context.palette.danger : null),
       HanioKpiTile(
-          label: 'Stok Değeri',
+          label: l.warehousesKpiStockValue,
           value: money(state.stockValue, currency: 'TRY')),
-      HanioKpiTile(label: 'Bölge', value: city.isEmpty ? '—' : city),
+      HanioKpiTile(
+          label: l.warehousesKpiRegion, value: city.isEmpty ? '—' : city),
     ]);
     final ops = _stockOpsCard(context, state);
     final info = _infoCard(context, w, type, city);
@@ -237,7 +243,7 @@ class _DetailViewState extends State<_DetailView> {
       child: FilledButton.icon(
         onPressed: () => _edit(context, state.warehouse),
         icon: const Icon(Icons.edit_outlined, size: 18),
-        label: const Text('Depoyu Düzenle'),
+        label: Text(l.warehousesEditButton),
       ),
     );
 
@@ -361,10 +367,10 @@ class _DetailViewState extends State<_DetailView> {
         ),
         const SizedBox(width: 10),
         if (!active) ...[
-          const HanioChip('Pasif', tone: HanioTone.danger),
+          HanioChip(context.l10n.warehousesInactive, tone: HanioTone.danger),
           const SizedBox(width: 6),
         ],
-        _chip(context, warehouseTypeLabels[type] ?? type),
+        _chip(context, warehouseTypeLabel(context.l10n, type)),
       ]),
     );
   }
@@ -391,12 +397,12 @@ class _DetailViewState extends State<_DetailView> {
           Icon(Icons.archive_outlined, color: p.ink3),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('Depo pasif: stok işlemi yapılamaz.',
+            child: Text(context.l10n.warehousesInactiveOpsHint,
                 style: context.type.bodySm),
           ),
           TextButton(
               onPressed: _busy ? null : () => _toggleActive(context, false),
-              child: const Text('Aktif et')),
+              child: Text(context.l10n.warehousesActivate)),
         ]),
       );
     }
@@ -404,14 +410,14 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(context),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Stok İşlemleri', style: context.type.button),
+        Text(context.l10n.warehousesStockOpsTitle, style: context.type.button),
         const SizedBox(height: 11),
         Row(children: [
           Expanded(
             child: _opButton(
               context,
               icon: Icons.move_to_inbox_outlined,
-              label: 'Giriş',
+              label: context.l10n.warehousesOpIn,
               primary: true,
               onTap: () => context.goNewStockReceipt(warehouseId: id),
             ),
@@ -421,7 +427,7 @@ class _DetailViewState extends State<_DetailView> {
             child: _opButton(
               context,
               icon: Icons.arrow_upward,
-              label: 'Çıkış',
+              label: context.l10n.warehousesOpOut,
               primary: false,
               onTap: () => _stockOp(context, state.names),
             ),
@@ -433,7 +439,7 @@ class _DetailViewState extends State<_DetailView> {
             child: _opButton(
               context,
               icon: Icons.swap_horiz,
-              label: 'Transfer',
+              label: context.l10n.warehousesOpTransfer,
               primary: false,
               onTap: () => _stockOp(context, state.names, type: 'transfer'),
             ),
@@ -443,7 +449,7 @@ class _DetailViewState extends State<_DetailView> {
             child: _opButton(
               context,
               icon: Icons.fact_check_outlined,
-              label: 'Sayım',
+              label: context.l10n.warehousesOpCount,
               primary: false,
               busy: _busy,
               onTap: () => _count(context),
@@ -455,13 +461,13 @@ class _DetailViewState extends State<_DetailView> {
           TextButton.icon(
             onPressed: () => context.goStockExpiring(warehouseId: id),
             icon: const Icon(Icons.event_busy_outlined, size: 18),
-            label: const Text('SKT yaklaşan'),
+            label: Text(context.l10n.warehousesExpiringLink),
           ),
           const Spacer(),
           TextButton.icon(
             onPressed: () => context.goStockReceipts(warehouseId: id),
             icon: const Icon(Icons.receipt_long_outlined, size: 18),
-            label: const Text('Giriş belgeleri'),
+            label: Text(context.l10n.warehousesReceiptsLink),
           ),
         ]),
       ]),
@@ -512,19 +518,20 @@ class _DetailViewState extends State<_DetailView> {
   Widget _infoCard(
       BuildContext context, Map<String, dynamic> w, String type, String city) {
     final p = context.palette;
+    final l = context.l10n;
     final rows = <(String, String)>[
-      ('Depo türü', warehouseTypeLabels[type] ?? type),
-      ('Şehir', city),
-      ('Adres', (w['address'] ?? '').toString()),
-      ('Telefon', (w['phone'] ?? '').toString()),
-      ('Plaka', (w['vehicle_plate'] ?? '').toString()),
+      (l.warehousesInfoType, warehouseTypeLabel(context.l10n, type)),
+      (l.warehousesInfoCity, city),
+      (l.warehousesInfoAddress, (w['address'] ?? '').toString()),
+      (l.warehousesInfoPhone, (w['phone'] ?? '').toString()),
+      (l.warehousesInfoPlate, (w['vehicle_plate'] ?? '').toString()),
     ].where((r) => r.$2.trim().isNotEmpty).toList();
     if (rows.isEmpty) return const SizedBox.shrink();
     return Container(
       decoration: _cardDeco(context),
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('DEPO BİLGİLERİ',
+        Text(l.warehousesInfoTitle,
             style: context.type.caption
                 .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6)),
         const SizedBox(height: 12),

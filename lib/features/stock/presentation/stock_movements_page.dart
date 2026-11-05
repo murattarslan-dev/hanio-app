@@ -7,6 +7,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../data/stock_repository.dart';
 import '../logic/stock_lots.dart';
+import '../../../l10n/l10n.dart';
 
 /// Sayfa basina hareket (sunucuda sayfalanir: GET /stock-movements?page=).
 const _pageSize = 50;
@@ -142,7 +143,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     final whName = _warehouses[widget.warehouseId];
     return ShellTitle(
       title: widget.warehouseId != null && whName != null
-          ? 'Hareketler · $whName'
+          ? context.l10n.stockMovementsTitle(whName)
           : null,
       child: Scaffold(
         body: Column(children: [
@@ -158,7 +159,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: HanioFilterChips(
         filters: [
-          const HanioFilter('', 'Tümü'),
+          HanioFilter('', context.l10n.stockFilterAll),
           for (final e in stockMoveTypeLabels.entries)
             HanioFilter(e.key, e.value),
         ],
@@ -189,15 +190,14 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
           children: [
             if (_filter.isNotEmpty)
               HanioNoResults(
-                  title: 'Hareket yok',
-                  subtitle: 'Bu türde stok hareketi bulunmuyor.',
+                  title: context.l10n.stockMovementsNoResultsTitle,
+                  subtitle: context.l10n.stockMovementsNoResultsSubtitle,
                   onClear: () => _setFilter(''))
             else
-              const HanioEmptyState(
+              HanioEmptyState(
                 icon: Icons.inbox_outlined,
-                title: 'Henüz stok hareketi yok',
-                subtitle:
-                    'Stok girişi, çıkış, transfer ve sayımlar burada listelenir.',
+                title: context.l10n.stockMovementsEmptyTitle,
+                subtitle: context.l10n.stockMovementsEmptySubtitle,
               ),
           ],
         ),
@@ -229,7 +229,7 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
             page: _page,
             pageSize: _pageSize,
             total: _total,
-            noun: 'hareket',
+            noun: context.l10n.stockMovementsPagerNoun,
             onPage: (v) => _load(page: v, silent: true),
           ),
         ],
@@ -243,7 +243,8 @@ class _StockMovementsPageState extends State<StockMovementsPage> {
     final pn = (m['product_name'] ?? '').toString();
     final product = pn.isNotEmpty
         ? pn
-        : _products[(m['product_id'] ?? '').toString()] ?? 'Ürün';
+        : _products[(m['product_id'] ?? '').toString()] ??
+            context.l10n.stockProductFallback;
     final user = _users[(m['user_id'] ?? '').toString()] ?? '';
     final where = type == 'transfer'
         ? '${_wh(m['from_warehouse_id'])} → ${_wh(m['to_warehouse_id'])}'

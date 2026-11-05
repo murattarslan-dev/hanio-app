@@ -14,6 +14,7 @@ import '../../warehouses/warehouses_module.dart';
 import '../data/stock_repository.dart';
 import '../logic/receipt_lines.dart';
 import '../stock_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Stok giris belgesi (irsaliye/fatura karsiligi): depo, tedarikci, belge no,
 /// tarih ve cok satirli urun girisi. Takipli urunde parti/seri + SKT girilir;
@@ -96,7 +97,7 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
 
   Future<void> _addProducts() async {
     final picked = await showProductPicker(context,
-        title: 'Girişe ürün ekle',
+        title: context.l10n.stockReceiptAddProducts,
         direction: 'purchase',
         existingIds: {for (final l in _lines) l.productId});
     if (picked == null || !mounted) return;
@@ -112,21 +113,22 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
   /// uyarsa kullaniciya sorulur.
   Future<void> _scan() async {
     final n = await showContinuousScanner(context,
-        title: 'Girişe ürün okut', onCode: _onScanCode);
-    if (n > 0 && mounted) _snack('$n okutma işlendi');
+        title: context.l10n.stockReceiptScanTitle, onCode: _onScanCode);
+    if (n > 0 && mounted) _snack(context.l10n.stockScansProcessed(n));
   }
 
   Future<String?> _onScanCode(String code) async {
-    if (code.trim().isEmpty) return 'Boş kod';
+    final l10n = context.l10n;
+    if (code.trim().isEmpty) return l10n.stockScanEmptyCode;
     try {
       final found = await _repo.productsByBarcode(code);
       if (!mounted) return null;
       if (found.isEmpty) {
-        return 'Bu barkoda ait ürün yok (${productBarcodeOf(code)})';
+        return l10n.stockScanNoProduct(productBarcodeOf(code));
       }
       final product =
           found.length == 1 ? found.first : await _chooseProduct(found);
-      if (product == null || !mounted) return 'Ürün seçilmedi';
+      if (product == null || !mounted) return l10n.stockScanNoProductPicked;
       late final String msg;
       setState(() => msg = applyReceiptScan(_lines, product, parseGs1(code)));
       return isReceiptScanError(msg) ? msg : null;
@@ -141,7 +143,7 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
       showDialog<Map<String, dynamic>>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: const Text('Bu barkod birden çok üründe var'),
+          title: Text(ctx.l10n.stockScanMultipleProducts),
           children: [
             for (final f in found)
               SimpleDialogOption(
@@ -150,7 +152,7 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
                       [
-                        '${f['name'] ?? 'Ürün'}',
+                        '${f['name'] ?? ctx.l10n.stockProductFallback}',
                         if ('${f['sku'] ?? ''}'.isNotEmpty) '${f['sku']}',
                       ].join(' · '),
                       style: context.type.body),
@@ -167,9 +169,10 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text('${line.product['name'] ?? 'Ürün'} kaldırıldı'),
+        content: Text(context.l10n.stockLineRemoved(
+            '${line.product['name'] ?? context.l10n.stockProductFallback}')),
         action: SnackBarAction(
-          label: 'Geri al',
+          label: context.l10n.commonUndo,
           onPressed: () {
             if (!mounted) return;
             setState(() => _lines.insert(i.clamp(0, _lines.length), line));
@@ -185,14 +188,15 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
         initialDate: _date,
         firstDate: DateTime(now.year - 3),
         lastDate: now,
-        helpText: 'Giriş tarihi');
+        helpText: context.l10n.stockReceiptDate);
     if (d != null) setState(() => _date = d);
   }
 
   Future<void> _save() async {
-    if (_warehouseId == null) return _snack('Depo seçin');
+    final l10n = context.l10n;
+    if (_warehouseId == null) return _snack(l10n.stockPickWarehouse);
     if (_saving) return;
-    if (_lines.isEmpty) return _snack('En az bir ürün ekleyin');
+    if (_lines.isEmpty) return _snack(l10n.stockReceiptNeedsLine);
     for (final l in _lines) {
       final err = validateReceiptLine(l);
       if (err != null) return _snack(err);
@@ -210,7 +214,8 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
       if (!mounted) return;
       final rc = Map<String, dynamic>.from(r['receipt'] as Map? ?? const {});
       setState(() => _saved = true);
-      _snack('${rc['code'] ?? 'Giriş'} kaydedildi');
+      _snack(l10n.stockReceiptSaved(
+          '${rc['code'] ?? l10n.stockReceiptFallbackTitle}'));
       context.goStockReceiptDetail('${rc['id']}');
     } catch (e) {
       if (mounted) {
@@ -232,6 +237,7 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
     final totalQty = _lines.fold<double>(0, (s, l) => s + l.quantity);
     final totalCost =
         _lines.fold<double>(0, (s, l) => s + l.quantity * (l.unitCost ?? 0));
+    final l10n = context.l10n;
     return UnsavedChangesGuard(
       dirty: _dirty,
       child: Scaffold(
@@ -244,27 +250,26 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
                   if (_warehouses.isEmpty)
                     HanioEmptyState(
                       icon: Icons.warehouse_outlined,
-                      title: 'Aktif depo yok',
-                      subtitle: 'Stok girişi için önce bir depo ekleyin.',
-                      action: HanioButton('Depo ekle',
+                      title: l10n.stockNoActiveWarehouse,
+                      subtitle: l10n.stockReceiptNeedsWarehouse,
+                      action: HanioButton(l10n.stockAddWarehouse,
                           icon: Icons.add, onPressed: context.goWarehouses),
                     ),
                   _header(p),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    HanioButton('Ürün ekle',
+                    HanioButton(l10n.stockAddProduct,
                         icon: Icons.add,
                         onPressed: _saving ? null : _addProducts),
-                    HanioButton('Barkod okut',
+                    HanioButton(l10n.stockScanBarcode,
                         icon: Icons.qr_code_scanner,
                         tone: HanioTone.neutral,
                         onPressed: _saving ? null : _scan),
                   ]),
                   if (_lines.isEmpty)
-                    const HanioEmptyState(
+                    HanioEmptyState(
                       icon: Icons.move_to_inbox_outlined,
-                      title: 'Henüz ürün eklenmedi',
-                      subtitle:
-                          'Ürün ekleyin ya da kutudaki karekodu okutun: GS1 karekodda parti no, seri no ve SKT kendiliğinden dolar.',
+                      title: l10n.stockReceiptNoLinesTitle,
+                      subtitle: l10n.stockReceiptNoLinesSubtitle,
                     )
                   else
                     for (var i = 0; i < _lines.length; i++)
@@ -275,12 +280,12 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
                         onRemove: () => _removeLine(i),
                       ),
                   HanioField(
-                    label: 'Not',
+                    label: l10n.stockReceiptNote,
                     child: TextField(
                         controller: _noteC,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                            isDense: true, hintText: 'İsteğe bağlı')),
+                        decoration: InputDecoration(
+                            isDense: true, hintText: l10n.stockOptional)),
                   ),
                 ]),
               ),
@@ -293,16 +298,16 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
   }
 
   Widget _header(AppPalette p) => HanioSectionCard(
-        label: 'Belge',
+        label: context.l10n.stockReceiptDocSection,
         child: Column(children: [
           HanioField(
-            label: 'Depo',
+            label: context.l10n.stockReceiptWarehouse,
             child: DropdownButtonFormField<String>(
               key: const ValueKey('receipt-warehouse'),
               initialValue: _warehouseId,
               isExpanded: true,
               decoration: const InputDecoration(isDense: true),
-              hint: const Text('Depo seçin'),
+              hint: Text(context.l10n.stockPickWarehouse),
               items: [
                 for (final e in _warehouses.entries)
                   DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -312,11 +317,11 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
           ),
           const SizedBox(height: 12),
           HanioField(
-            label: 'Tedarikçi',
+            label: context.l10n.stockReceiptSupplier,
             child: PartnerPickerField(
               name: _supplierName,
-              title: 'Tedarikçi seç',
-              hint: 'İsteğe bağlı',
+              title: context.l10n.stockReceiptPickSupplier,
+              hint: context.l10n.stockOptional,
               search: _repo.searchSuppliers,
               onPicked: (m) => setState(() {
                 _supplierId = '${m['id']}';
@@ -328,18 +333,19 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: HanioField(
-                label: 'İrsaliye / fatura no',
+                label: context.l10n.stockReceiptDocNo,
                 child: TextField(
                     controller: _docC,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                        isDense: true, hintText: 'IRS-2026-114')),
+                    decoration: InputDecoration(
+                        isDense: true,
+                        hintText: context.l10n.stockReceiptDocNoHint)),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: HanioField(
-                label: 'Giriş tarihi',
+                label: context.l10n.stockReceiptDate,
                 child: InkWell(
                   onTap: _pickDate,
                   child: InputDecorator(
@@ -356,48 +362,75 @@ class _ReceiptFormPageState extends State<ReceiptFormPage> {
         ]),
       );
 
-  /// Sabit alt serit: kalem/miktar/maliyet ozeti + Kaydet.
-  Widget _footer(AppPalette p, double totalQty, double totalCost) =>
-      HanioBottomBar(
-        child: Row(children: [
-          Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('${_lines.length} kalem · ${qty(totalQty)} adet',
-                      style: context.type.caption),
-                  const SizedBox(height: 2),
-                  Text(
-                      totalCost > 0
-                          ? money(totalCost, currency: 'TRY')
-                          : 'Maliyet girilmedi',
-                      style: totalCost > 0
-                          ? context.type.subtitle.copyWith(color: p.primaryInk)
-                          : context.type.bodySm.copyWith(
-                              fontWeight: FontWeight.w800, color: p.ink3)),
-                ]),
-          ),
-          // leave() guard'i bulsun diye guard'in altindaki context.
-          Builder(
-              builder: (ctx) => OutlinedButton(
-                  onPressed: () => UnsavedChangesGuard.leave(ctx,
-                      fallback: context.goStockReceipts),
-                  child: const Text('Vazgeç'))),
-          const SizedBox(width: 8),
-          FilledButton.icon(
-            key: const ValueKey('receipt-save'),
-            onPressed: _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.check),
-            label: const Text('Kaydet'),
-          ),
-        ]),
-      );
+  /// Sabit alt serit: kalem/miktar/maliyet ozeti + Vazgec/Kaydet.
+  /// Dar ekranda (ya da buyuk yazida) ozet dugmelerin ustune alinir; yan
+  /// yana dizilince ozet sutunu ~48 px'e sikisip satirlara bolunuyordu.
+  Widget _footer(AppPalette p, double totalQty, double totalCost) {
+    final l10n = context.l10n;
+    final summary = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(l10n.stockReceiptFooterSummary(_lines.length, qty(totalQty)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.caption),
+          const SizedBox(height: 2),
+          Text(
+              totalCost > 0
+                  ? money(totalCost, currency: 'TRY')
+                  : l10n.stockReceiptNoCost,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: totalCost > 0
+                  ? context.type.subtitle.copyWith(color: p.primaryInk)
+                  : context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w800, color: p.ink3)),
+        ]);
+    // leave() guard'i bulsun diye guard'in altindaki context.
+    final cancel = Builder(
+        builder: (ctx) => OutlinedButton(
+            onPressed: () => UnsavedChangesGuard.leave(ctx,
+                fallback: context.goStockReceipts),
+            child: Text(l10n.commonCancelForm)));
+    final save = FilledButton.icon(
+      key: const ValueKey('receipt-save'),
+      onPressed: _saving ? null : _save,
+      icon: _saving
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.check),
+      label: Text(l10n.commonSave),
+    );
+    return HanioBottomBar(
+      child: LayoutBuilder(builder: (context, c) {
+        // Ozet + iki dugme yan yana ~ 440 mantiksal px ister (1.0 olcek).
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        if (c.maxWidth >= 440 * scale) {
+          return Row(children: [
+            Expanded(child: summary),
+            cancel,
+            const SizedBox(width: 8),
+            save,
+          ]);
+        }
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              summary,
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: cancel),
+                const SizedBox(width: 8),
+                Expanded(child: save),
+              ]),
+            ]);
+      }),
+    );
+  }
 }
 
 /// Giris satiri: miktar, birim maliyet ve (takipli urunde) parti/seri satirlari.
@@ -436,16 +469,17 @@ class _LineCardState extends State<_LineCard> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final name = '${l.product['name'] ?? 'Ürün'}';
+    final l10n = context.l10n;
+    final name = '${l.product['name'] ?? l10n.stockProductFallback}';
     final sub = [
       '${l.product['sku'] ?? ''}',
       '${l.product['barcode'] ?? ''}',
       switch (l.tracking) {
-        'lot' => 'Lot takipli',
-        'serial' => 'Seri takipli',
+        'lot' => l10n.stockLotTracked,
+        'serial' => l10n.stockSerialTracked,
         _ => '',
       },
-      if (l.requiresExpiry) 'SKT zorunlu',
+      if (l.requiresExpiry) l10n.stockExpiryRequired,
     ].where((e) => e.isNotEmpty).join(' · ');
     final err = validateReceiptLine(l);
     return HanioCard(
@@ -468,7 +502,7 @@ class _LineCardState extends State<_LineCard> {
             ]),
           ),
           IconButton(
-              tooltip: 'Kaldır',
+              tooltip: l10n.stockRemove,
               icon: Icon(Icons.close, size: 18, color: p.ink3),
               onPressed: widget.onRemove),
         ]),
@@ -476,7 +510,7 @@ class _LineCardState extends State<_LineCard> {
         Row(children: [
           Expanded(
             child: _NumField(
-              label: 'Miktar (${l.product['unit'] ?? 'adet'})',
+              label: l10n.stockQtyUnitLabel('${l.product['unit'] ?? 'adet'}'),
               value: l.quantity,
               onChanged: (v) {
                 l.quantity = v ?? 0;
@@ -487,7 +521,7 @@ class _LineCardState extends State<_LineCard> {
           const SizedBox(width: 10),
           Expanded(
             child: _NumField(
-              label: 'Birim maliyet (TRY)',
+              label: l10n.stockUnitCostLabel,
               value: l.unitCost,
               onChanged: (v) {
                 l.unitCost = v;
@@ -513,8 +547,10 @@ class _LineCardState extends State<_LineCard> {
                     Expanded(
                       child: Text(
                           l.tracking == 'serial'
-                              ? 'Seri numaraları · ${l.lots.length}/${qty(l.quantity)}'
-                              : 'Partiler · ${qty(l.lotTotal)}/${qty(l.quantity)}',
+                              ? l10n.stockSerialsProgress(
+                                  l.lots.length, qty(l.quantity))
+                              : l10n.stockLotsProgress(
+                                  qty(l.lotTotal), qty(l.quantity)),
                           style: context.type.label.copyWith(
                               fontWeight: FontWeight.w800, color: p.onSurface)),
                     ),
@@ -529,8 +565,9 @@ class _LineCardState extends State<_LineCard> {
                         widget.onChanged();
                       }),
                       icon: const Icon(Icons.add, size: 16),
-                      label: Text(
-                          l.tracking == 'serial' ? 'Seri ekle' : 'Lot ekle'),
+                      label: Text(l.tracking == 'serial'
+                          ? l10n.stockAddSerial
+                          : l10n.stockAddLot),
                     ),
                   ]),
                   for (final x in l.lots)
@@ -538,8 +575,7 @@ class _LineCardState extends State<_LineCard> {
                   if (l.lots.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Text(
-                          'İsteğe bağlı. Girilmeyen miktar lotsuz stoğa yazılır.',
+                      child: Text(l10n.stockLotsOptionalHint,
                           style: context.type.caption),
                     ),
                 ]),
@@ -564,14 +600,17 @@ class _LineCardState extends State<_LineCard> {
     }
     _changed();
     final label = serial ? x.serialNo.trim() : x.lotNo.trim();
+    final l10n = context.l10n;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(label.isEmpty
-            ? (serial ? 'Seri satırı kaldırıldı' : 'Lot satırı kaldırıldı')
-            : '${serial ? 'Seri' : 'Lot'} $label kaldırıldı'),
+            ? (serial ? l10n.stockSerialRowRemoved : l10n.stockLotRowRemoved)
+            : (serial
+                ? l10n.stockSerialRemoved(label)
+                : l10n.stockLotRemoved(label))),
         action: SnackBarAction(
-          label: 'Geri al',
+          label: l10n.commonUndo,
           onPressed: () {
             if (!mounted) return;
             l.lots.insert(index.clamp(0, l.lots.length), x);
@@ -589,6 +628,7 @@ class _LineCardState extends State<_LineCard> {
     final expTone = exp == null
         ? p.ink3
         : (isExpired(exp, today) ? p.danger : p.primaryInk);
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
@@ -606,7 +646,7 @@ class _LineCardState extends State<_LineCard> {
             },
             decoration: InputDecoration(
                 isDense: true,
-                labelText: serial ? 'Seri no' : 'Lot no',
+                labelText: serial ? l10n.stockSerialNo : l10n.stockLotNo,
                 border: const OutlineInputBorder()),
           ),
         ),
@@ -625,10 +665,10 @@ class _LineCardState extends State<_LineCard> {
                 x.quantity = parseNum(unformatInput(v)) ?? 0;
                 _changed();
               },
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                   isDense: true,
-                  labelText: 'Adet',
-                  border: OutlineInputBorder()),
+                  labelText: l10n.stockLotQty,
+                  border: const OutlineInputBorder()),
             ),
           ),
         ],
@@ -641,14 +681,14 @@ class _LineCardState extends State<_LineCard> {
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 6)),
             onPressed: () async {
-              final d = await _pickDay(x.expiry, 'Son kullanma tarihi');
+              final d = await _pickDay(x.expiry, l10n.stockExpiryHelp);
               if (d != null) {
                 x.expiry = d;
                 _changed();
               }
             },
             icon: Icon(Icons.event_outlined, size: 16, color: expTone),
-            label: Text(exp == null ? 'SKT' : dayText(exp),
+            label: Text(exp == null ? l10n.stockExpiryShort : dayText(exp),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.label
@@ -656,7 +696,7 @@ class _LineCardState extends State<_LineCard> {
           ),
         ),
         IconButton(
-          tooltip: 'Kaldır',
+          tooltip: l10n.stockRemove,
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.close, size: 16, color: p.ink3),
           onPressed: () => _removeLot(x),

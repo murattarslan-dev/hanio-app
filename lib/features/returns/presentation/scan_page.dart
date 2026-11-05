@@ -10,6 +10,7 @@ import '../../orders/orders_module.dart';
 import '../../products/products_module.dart';
 import '../data/return_repository.dart';
 import '../returns_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Barkod tara: okutulan urunu veritabaninda bulur ve ne yapilacagini sorar
 /// (teslimat, iade, degisim, urun karti). Sayfa acilinca kamera hemen acilir;
@@ -127,8 +128,8 @@ class _ScanPageState extends State<ScanPage> {
           : await _repo.partnerNames();
       if (!mounted) return;
       if (orders.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Bu ürünü bekleyen onaylı sipariş yok')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.returnsScanNoPendingOrder)));
         return;
       }
       if (orders.length == 1) {
@@ -144,14 +145,16 @@ class _ScanPageState extends State<ScanPage> {
               shrinkWrap: true,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                Text('Teslimat bekleyen siparişler', style: context.type.title),
+                Text(ctx.l10n.returnsScanPendingOrders,
+                    style: context.type.title),
                 const SizedBox(height: 10),
                 for (final o in orders)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(names['${o['customer_id']}'] ?? 'Müşteri'),
+                    title: Text(names['${o['customer_id']}'] ??
+                        ctx.l10n.returnsCustomer),
                     subtitle: Text(
-                        '${o['code'] ?? 'Sipariş'} · ${dayText(o['order_date'])}'),
+                        '${o['code'] ?? ctx.l10n.returnsOrder} · ${dayText(o['order_date'])}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(ctx).pop('${o['id']}'),
                   ),
@@ -173,6 +176,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final prod = _product;
+    final l10n = context.l10n;
     final children = <Widget>[
       HanioCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -182,7 +186,9 @@ class _ScanPageState extends State<ScanPage> {
             style:
                 FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             icon: const Icon(Icons.qr_code_scanner),
-            label: Text(_code == null ? 'Barkodu okut' : 'Yeniden okut'),
+            label: Text(_code == null
+                ? l10n.returnsScanButton
+                : l10n.returnsRescanButton),
           ),
           const SizedBox(height: 12),
           Row(children: [
@@ -191,8 +197,8 @@ class _ScanPageState extends State<ScanPage> {
                 key: const ValueKey('manual-code'),
                 controller: _codeC,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                    hintText: 'ya da barkodu elle girin', isDense: true),
+                decoration: InputDecoration(
+                    hintText: l10n.returnsManualCodeHint, isDense: true),
                 onSubmitted: (v) {
                   if (v.trim().isNotEmpty) _lookup(v);
                 },
@@ -206,7 +212,7 @@ class _ScanPageState extends State<ScanPage> {
                       final v = _codeC.text.trim();
                       if (v.isNotEmpty) _lookup(v);
                     },
-              child: const Text('Ara'),
+              child: Text(l10n.returnsSearchButton),
             ),
           ]),
         ]),
@@ -223,27 +229,26 @@ class _ScanPageState extends State<ScanPage> {
     } else if (_code != null && prod == null && _inactive != null) {
       children.add(HanioEmptyState(
         icon: Icons.visibility_off_outlined,
-        title: 'Ürün pasif',
-        subtitle:
-            'Barkod: ${productBarcodeOf(_code!)}\n"${_inactive!['name']}" ürününde kayıtlı ama pasif. '
-            'Kullanmak için ürün kartından aktif edin.',
+        title: l10n.returnsProductInactiveTitle,
+        subtitle: l10n.returnsProductInactiveSubtitle(
+            productBarcodeOf(_code!), '${_inactive!['name']}'),
         action: OutlinedButton.icon(
           key: const ValueKey('act-inactive-product'),
           onPressed: () => context.goProductDetail('${_inactive!['id']}'),
           icon: const Icon(Icons.info_outline),
-          label: const Text('Ürün kartını aç'),
+          label: Text(l10n.returnsOpenProductCard),
         ),
       ));
     } else if (_code != null && prod == null) {
       children.add(HanioEmptyState(
         icon: Icons.search_off,
-        title: 'Ürün bulunamadı',
+        title: l10n.returnsProductNotFound,
         subtitle: _notFoundText(_code!),
         action: FilledButton.icon(
           key: const ValueKey('act-add-product'),
           onPressed: _addProduct,
           icon: const Icon(Icons.add),
-          label: const Text('Ürün ekle'),
+          label: Text(l10n.returnsAddProduct),
         ),
       ));
     } else if (prod != null) {
@@ -260,10 +265,11 @@ class _ScanPageState extends State<ScanPage> {
               Text(
                 [
                   if ((prod['sku'] ?? '').toString().isNotEmpty)
-                    'SKU ${prod['sku']}',
+                    l10n.returnsSkuLabel('${prod['sku']}'),
                   if (_stock != null)
-                    'Stok ${qty(_stock)} ${prod['unit'] ?? ''}'.trim(),
-                  if (_stockError != null) 'Stok bilgisi alınamadı',
+                    '${l10n.returnsStockLabel(qty(_stock))} ${prod['unit'] ?? ''}'
+                        .trim(),
+                  if (_stockError != null) l10n.returnsStockLoadError,
                   money(prod['price'], currency: '${prod['currency'] ?? ''}'),
                 ].join(' · '),
                 style: context.type.label
@@ -273,49 +279,47 @@ class _ScanPageState extends State<ScanPage> {
           ),
           if ((prod['tracking'] ?? 'none') != 'none')
             HanioChip(
-                prod['tracking'] == 'serial' ? 'Seri takipli' : 'Lot takipli',
+                prod['tracking'] == 'serial'
+                    ? l10n.returnsSerialTracked
+                    : l10n.returnsLotTracked,
                 tone: HanioTone.neutral),
         ]),
       ));
-      children.add(const HanioSectionLabel('Ne yapmak istiyorsunuz?'));
+      children.add(HanioSectionLabel(l10n.returnsScanWhatNext));
       children.addAll([
-        _action(context, Icons.local_shipping_outlined, 'Teslimat yap',
-            'Bu ürünü bekleyen siparişe teslim et', _deliver,
+        _action(context, Icons.local_shipping_outlined, l10n.returnsActDeliver,
+            l10n.returnsActDeliverSub, _deliver,
             key: 'act-deliver', busy: _delivering),
         _action(
             context,
             Icons.assignment_return_outlined,
-            'İade al',
-            'Müşteriden geri al, stoğa ve cariye işle',
+            l10n.returnsActReturn,
+            l10n.returnsActReturnSub,
             () => context.goNewReturn(productId: pid),
             key: 'act-return'),
         _action(
             context,
             Icons.north_east,
-            'Tedarikçiye iade et',
-            'Alış siparişinden tedarikçiye geri gönder',
+            l10n.returnsActPurchaseReturn,
+            l10n.returnsActPurchaseReturnSub,
             () => context.goNewReturn(productId: pid, direction: 'purchase'),
             key: 'act-purchase-return'),
         _action(
             context,
             Icons.south_west,
-            'Değişimde geri al',
-            'Müşteriden alınan ürün olarak değişim başlat',
+            l10n.returnsActExchangeIn,
+            l10n.returnsActExchangeInSub,
             () => context.goNewExchange(productId: pid, side: 'in'),
             key: 'act-exchange-in'),
         _action(
             context,
             Icons.north_east,
-            'Değişimde ver',
-            'Müşteriye verilen ürün olarak değişim başlat',
+            l10n.returnsActExchangeOut,
+            l10n.returnsActExchangeOutSub,
             () => context.goNewExchange(productId: pid, side: 'out'),
             key: 'act-exchange-out'),
-        _action(
-            context,
-            Icons.info_outline,
-            'Ürün kartı',
-            'Stok, fiyat ve hareketleri gör',
-            () => context.goProductDetail(pid),
+        _action(context, Icons.info_outline, l10n.returnsActProduct,
+            l10n.returnsActProductSub, () => context.goProductDetail(pid),
             key: 'act-product'),
       ]);
     } else {
@@ -333,15 +337,16 @@ class _ScanPageState extends State<ScanPage> {
   /// Bulunamayan kodun ozeti: barkod ve GS1 kodundan okunan parti/seri/SKT.
   String _notFoundText(String code) {
     final g = parseGs1(code);
+    final l10n = context.l10n;
     final read = [
-      if (g?.lot != null) 'Parti ${g!.lot}',
-      if (g?.serial != null) 'Seri ${g!.serial}',
-      if (g?.expiry != null) 'SKT ${_date(g!.expiry!)}',
+      if (g?.lot != null) l10n.returnsGs1Lot('${g!.lot}'),
+      if (g?.serial != null) l10n.returnsGs1Serial('${g!.serial}'),
+      if (g?.expiry != null) l10n.returnsGs1Expiry(_date(g!.expiry!)),
     ];
     return [
-      'Barkod: ${productBarcodeOf(code)}',
+      l10n.returnsBarcodeLine(productBarcodeOf(code)),
       if (read.isNotEmpty) read.join(' · '),
-      'Bu barkodla kayıtlı ürün yok. Ekleyerek devam edebilirsiniz.',
+      l10n.returnsNoProductForBarcode,
     ].join('\n');
   }
 
@@ -349,7 +354,7 @@ class _ScanPageState extends State<ScanPage> {
       '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
   Widget _hint(BuildContext context) => Text(
-        'Ürünün barkodunu okutun; teslimat, iade ya da değişim için seçenekler gelecek.',
+        context.l10n.returnsScanHint,
         textAlign: TextAlign.center,
         style: context.type.bodySm.copyWith(color: context.palette.ink3),
       );

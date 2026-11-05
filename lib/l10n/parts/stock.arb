@@ -1,0 +1,537 @@
+{
+  "stockCountStatusDraft": "Sayılıyor",
+  "@stockCountStatusDraft": {
+    "description": "Sayim durumu: devam ediyor (taslak)"
+  },
+  "stockCountStatusCompleted": "Tamamlandı",
+  "@stockCountStatusCompleted": {
+    "description": "Sayim durumu"
+  },
+  "stockCountStatusCancelled": "İptal",
+  "@stockCountStatusCancelled": {
+    "description": "Sayim durumu: iptal edildi (kisa)"
+  },
+  "stockWarehousesLoadError": "Depolar yüklenemedi",
+  "stockNoActiveWarehouse": "Aktif depo yok",
+  "stockCountNeedsWarehouse": "Sayım başlatmak için önce bir depo ekleyin.",
+  "stockAddWarehouse": "Depo ekle",
+  "stockCountPickWarehouse": "Hangi depo sayılacak?",
+  "stockCountNew": "Yeni sayım",
+  "@stockCountNew": {
+    "description": "Yeni sayim acma dugmesi"
+  },
+  "stockFilterAll": "Tümü",
+  "@stockFilterAll": {
+    "description": "Filtre cipi: tum kayitlar"
+  },
+  "stockCountFilterCompleted": "Tamamlanan",
+  "@stockCountFilterCompleted": {
+    "description": "Sayim filtresi: tamamlananlar"
+  },
+  "stockCountsEmptyTitle": "Henüz sayım yok",
+  "stockCountsEmptySubtitle": "Sayım, depodaki her ürünü ve partiyi beklenen miktarıyla listeler; farklar nedeniyle stoğa işlenir.",
+  "stockCountProgress": "{counted}/{total} satır sayıldı · {diffs} fark",
+  "@stockCountProgress": {
+    "description": "Sayim kartinda ilerleme ozeti",
+    "placeholders": {
+      "counted": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "diffs": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountPagerNoun": "sayım",
+  "@stockCountPagerNoun": {
+    "description": "Sayfalayicida: 1-20 / 45 sayim"
+  },
+  "stockReceiptNew": "Stok girişi",
+  "@stockReceiptNew": {
+    "description": "Yeni giris belgesi dugmesi"
+  },
+  "stockExpiringShortcut": "SKT yaklaşan",
+  "stockCountShortcut": "Sayım",
+  "@stockCountShortcut": {
+    "description": "Sayim listesine kisayol"
+  },
+  "stockReceiptFilterActive": "Geçerli",
+  "@stockReceiptFilterActive": {
+    "description": "Giris belgesi filtresi: iptal edilmemis"
+  },
+  "stockReceiptFilterCancelled": "İptal edilen",
+  "@stockReceiptFilterCancelled": {
+    "description": "Giris belgesi filtresi"
+  },
+  "stockReceiptsWarehouse": "Depo: {name}",
+  "@stockReceiptsWarehouse": {
+    "description": "Liste yalniz bir depoya filtreli",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockSelectedWarehouse": "seçili depo",
+  "@stockSelectedWarehouse": {
+    "description": "Depo adi henuz bilinmiyorsa"
+  },
+  "stockAllWarehouses": "Tüm depolar",
+  "@stockAllWarehouses": {
+    "description": "Depo filtresini kaldir"
+  },
+  "stockReceiptsEmptyTitle": "Henüz giriş belgesi yok",
+  "stockReceiptsEmptySubtitle": "Tedarikçiden gelen malı irsaliye numarası, parti ve SKT ile tek belgede depoya alın.",
+  "stockReceiptPagerNoun": "belge",
+  "@stockReceiptPagerNoun": {
+    "description": "Sayfalayicida: 1-20 / 45 belge"
+  },
+  "stockReceiptFallbackTitle": "Giriş",
+  "@stockReceiptFallbackTitle": {
+    "description": "Tedarikci ve kod yoksa giris belgesi kart basligi"
+  },
+  "stockCancelledChip": "İptal",
+  "@stockCancelledChip": {
+    "description": "Iptal edilmis kayit cipi"
+  },
+  "stockReceiptCardSummary": "{lines} kalem · {qty} adet",
+  "@stockReceiptCardSummary": {
+    "description": "Giris belgesi kart ozeti",
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockExpiredKpi": "SKT geçmiş",
+  "stockWithinDaysKpi": "{days} gün içinde",
+  "@stockWithinDaysKpi": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stockTotalQtyKpi": "Toplam miktar",
+  "stockDaysChip": "{days} gün",
+  "@stockDaysChip": {
+    "description": "SKT penceresi cipi",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stockExpiringEmptyTitle": "{days} gün içinde SKT'si dolan stok yok",
+  "@stockExpiringEmptyTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stockExpiringEmptySubtitle": "Parti ve seri girişlerinde SKT yazılan ürünler burada SKT'ye göre listelenir.",
+  "stockLotLabel": "Lot {lot}",
+  "@stockLotLabel": {
+    "description": "Parti (lot) numarasi etiketi",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "stockSerialLabel": "Seri {serial}",
+  "@stockSerialLabel": {
+    "description": "Seri numarasi etiketi",
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptCancelTitle": "Giriş iptal edilsin mi?",
+  "stockReceiptCancelMessage": "Tüm satırlar aynı parti ve seri numaralarıyla depodan geri çıkarılır. Bu partilerden çıkış yapıldıysa iptal edilemez. Bu işlem geri alınamaz.",
+  "stockReceiptCancelButton": "Girişi iptal et",
+  "stockReceiptCancelled": "Giriş iptal edildi, stok geri alındı",
+  "stockReceiptStatusCancelled": "İptal edildi",
+  "@stockReceiptStatusCancelled": {
+    "description": "Giris belgesi durumu"
+  },
+  "stockReceiptStatusIn": "Stoğa girdi",
+  "@stockReceiptStatusIn": {
+    "description": "Giris belgesi durumu: gecerli"
+  },
+  "stockReceiptCancelledNote": "Bu belge {date} tarihinde iptal edildi; satırlar aynı partilerle depodan geri çıkarıldı.",
+  "@stockReceiptCancelledNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptWarehouseButton": "Depo",
+  "@stockReceiptWarehouseButton": {
+    "description": "Depo detayina giden dugme"
+  },
+  "stockReceiptSupplierButton": "Tedarikçi",
+  "@stockReceiptSupplierButton": {
+    "description": "Tedarikci detayina giden dugme"
+  },
+  "stockReceiptDocSection": "Belge",
+  "@stockReceiptDocSection": {
+    "description": "Bolum basligi: belge bilgileri"
+  },
+  "stockReceiptSupplier": "Tedarikçi",
+  "stockReceiptDocNo": "İrsaliye / fatura no",
+  "stockReceiptDate": "Giriş tarihi",
+  "stockReceiptTotalQty": "Toplam miktar",
+  "stockReceiptTotalCost": "Toplam maliyet",
+  "stockReceiptNote": "Not",
+  "@stockReceiptNote": {
+    "description": "Belge notu"
+  },
+  "stockReceiptProductsSection": "Ürünler · {count}",
+  "@stockReceiptProductsSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockLotsFefoHint": "Çıkışta önce SKT'si en yakın parti kullanılır (FEFO).",
+  "stockLotsReceivedAt": "Giriş {date}",
+  "@stockLotsReceivedAt": {
+    "description": "Partinin ilk giris tarihi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stockLotsLotless": "Lotsuz bakiye",
+  "stockLotsLotlessSub": "Parti girilmeden alınmış stok",
+  "stockLotsSerialsTitle": "STOKTAKİ SERİLER · {count}",
+  "@stockLotsSerialsTitle": {
+    "description": "Bolum basligi (buyuk harf)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockNoStockHere": "Bu depoda stok yok",
+  "stockCountScanTitle": "Sayım okut",
+  "stockCountScanCompleted": "Sayım tamamlanmış",
+  "stockCountScanNotInCount": "Sayımda yok ({code}). Bitince \"Ürün / parti ekle\" ile ekleyin.",
+  "@stockCountScanNotInCount": {
+    "description": "Okutulan kod sayim listesinde yok",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountScanNoLine": "Satır seçilmedi",
+  "stockCountScanMissingOne": "Okutulan ürün sayımda yok ({code}).",
+  "@stockCountScanMissingOne": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountScanMissingMany": "{count} okutulan kod sayımda yok.",
+  "@stockCountScanMissingMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountAdd": "Ekle",
+  "@stockCountAdd": {
+    "description": "Sayima satir ekleme eylemi"
+  },
+  "stockCountPickLot": "Hangi parti sayıldı?",
+  "stockProductFallback": "Ürün",
+  "@stockProductFallback": {
+    "description": "Urun adi yoksa"
+  },
+  "stockLotless": "Lotsuz",
+  "@stockLotless": {
+    "description": "Partisi olmayan stok"
+  },
+  "stockCountedValue": "Sayılan {qty}",
+  "@stockCountedValue": {
+    "description": "Satirin sayilan miktari",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountAddProduct": "Sayıma ürün ekle",
+  "stockCountLotNoLabel": "Lot no (boş = lotsuz)",
+  "stockExpiryOptional": "SKT (isteğe bağlı)",
+  "stockCountCountedLabel": "Sayılan miktar",
+  "@stockCountCountedLabel": {
+    "description": "Sayim satiri ekleme diyalogu alani"
+  },
+  "stockInvalidQty": "Geçerli bir miktar girin",
+  "stockCountCompleteTitle": "Sayım tamamlansın mı?",
+  "stockCountCompleteConfirm": "Stoğa işle",
+  "@stockCountCompleteConfirm": {
+    "description": "Sayim farklarini stoga yaz"
+  },
+  "stockCountCompleteMessage": "{counted} satır sayıldı, {diffs} satırda fark var (net {net}). Farklar stoğa sayım hareketi olarak işlenir; sayılmayan satırlar değişmez. Bu işlem geri alınamaz.",
+  "@stockCountCompleteMessage": {
+    "description": "{net}: isaretli net fark, ornek +3",
+    "placeholders": {
+      "counted": {
+        "type": "int"
+      },
+      "diffs": {
+        "type": "int"
+      },
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountMissingReason": "Nedeni seçilmemiş {count} farklı satır \"Sayım farkı\" olarak işlenecek:",
+  "@stockCountMissingReason": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountMoreLines": "ve {count} satır daha",
+  "@stockCountMoreLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountCompleted": "Sayım stoğa işlendi",
+  "stockCountCancelTitle": "Sayım iptal edilsin mi?",
+  "stockCountCancelMessage": "Girilen tüm sayımlar silinir, stok değişmez. Bu işlem geri alınamaz.",
+  "stockCountCancelButton": "Sayımı iptal et",
+  "stockCountCancelled": "Sayım iptal edildi",
+  "stockCountKpiCounted": "Sayılan",
+  "@stockCountKpiCounted": {
+    "description": "KPI: sayilan satir sayisi"
+  },
+  "stockCountKpiDiffLines": "Farklı satır",
+  "stockCountKpiNet": "Net fark",
+  "stockCountSearchHint": "Ürün, stok kodu, barkod ya da lot ara",
+  "stockScanBarcode": "Barkod okut",
+  "stockCountDiffOnly": "Farklılar",
+  "@stockCountDiffOnly": {
+    "description": "Yalniz farkli satirlari goster cipi"
+  },
+  "stockCountListSection": "Sayım listesi · {count}",
+  "@stockCountListSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCountNoLines": "Satır yok",
+  "stockCountSaved": "Sayım kaydedildi",
+  "stockCountAddLine": "Ürün / parti ekle",
+  "stockCountCompleteButton": "Tamamla ve stoğa işle",
+  "stockCountExpected": "Beklenen",
+  "@stockCountExpected": {
+    "description": "Sistemdeki beklenen miktar"
+  },
+  "stockCountCountedHint": "Sayılan",
+  "@stockCountCountedHint": {
+    "description": "Sayilan miktar alani ipucu"
+  },
+  "stockCountDiffChip": "Fark {diff}",
+  "@stockCountDiffChip": {
+    "description": "{diff}: isaretli fark, ornek +2",
+    "placeholders": {
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "stockCountReasonHint": "Neden",
+  "@stockCountReasonHint": {
+    "description": "Fark nedeni secici"
+  },
+  "stockMovementsTitle": "Hareketler · {warehouse}",
+  "@stockMovementsTitle": {
+    "description": "Kabuk basligi: bir deponun hareketleri",
+    "placeholders": {
+      "warehouse": {
+        "type": "String"
+      }
+    }
+  },
+  "stockMovementsNoResultsTitle": "Hareket yok",
+  "@stockMovementsNoResultsTitle": {
+    "description": "Filtreli listede sonuc yok"
+  },
+  "stockMovementsNoResultsSubtitle": "Bu türde stok hareketi bulunmuyor.",
+  "stockMovementsEmptyTitle": "Henüz stok hareketi yok",
+  "stockMovementsEmptySubtitle": "Stok girişi, çıkış, transfer ve sayımlar burada listelenir.",
+  "stockMovementsPagerNoun": "hareket",
+  "@stockMovementsPagerNoun": {
+    "description": "Sayfalayicida: 1-50 / 120 hareket"
+  },
+  "stockReceiptAddProducts": "Girişe ürün ekle",
+  "stockReceiptScanTitle": "Girişe ürün okut",
+  "stockScansProcessed": "{count} okutma işlendi",
+  "@stockScansProcessed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockScanEmptyCode": "Boş kod",
+  "stockScanNoProduct": "Bu barkoda ait ürün yok ({code})",
+  "@stockScanNoProduct": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "stockScanNoProductPicked": "Ürün seçilmedi",
+  "stockScanMultipleProducts": "Bu barkod birden çok üründe var",
+  "stockLineRemoved": "{name} kaldırıldı",
+  "@stockLineRemoved": {
+    "description": "Satir kaldirildi SnackBar metni",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stockPickWarehouse": "Depo seçin",
+  "@stockPickWarehouse": {
+    "description": "Dogrulama mesaji ve secici ipucu"
+  },
+  "stockReceiptNeedsLine": "En az bir ürün ekleyin",
+  "stockReceiptSaved": "{code} kaydedildi",
+  "@stockReceiptSaved": {
+    "description": "Giris belgesi kaydedildi; code ornek SGF-0001",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptNeedsWarehouse": "Stok girişi için önce bir depo ekleyin.",
+  "stockAddProduct": "Ürün ekle",
+  "stockReceiptNoLinesTitle": "Henüz ürün eklenmedi",
+  "stockReceiptNoLinesSubtitle": "Ürün ekleyin ya da kutudaki karekodu okutun: GS1 karekodda parti no, seri no ve SKT kendiliğinden dolar.",
+  "stockOptional": "İsteğe bağlı",
+  "@stockOptional": {
+    "description": "Istege bagli alan ipucu"
+  },
+  "stockReceiptWarehouse": "Depo",
+  "@stockReceiptWarehouse": {
+    "description": "Form alani"
+  },
+  "stockReceiptPickSupplier": "Tedarikçi seç",
+  "stockReceiptDocNoHint": "IRS-2026-114",
+  "@stockReceiptDocNoHint": {
+    "description": "Ornek irsaliye numarasi (ipucu)"
+  },
+  "stockReceiptFooterSummary": "{lines} kalem · {qty} adet",
+  "@stockReceiptFooterSummary": {
+    "description": "Alt seritte kalem ve miktar ozeti",
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockReceiptNoCost": "Maliyet girilmedi",
+  "stockLotTracked": "Lot takipli",
+  "stockSerialTracked": "Seri takipli",
+  "stockExpiryRequired": "SKT zorunlu",
+  "stockRemove": "Kaldır",
+  "@stockRemove": {
+    "description": "Satiri kaldir ikon dugmesi"
+  },
+  "stockQtyUnitLabel": "Miktar ({unit})",
+  "@stockQtyUnitLabel": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "stockUnitCostLabel": "Birim maliyet (TRY)",
+  "stockSerialsProgress": "Seri numaraları · {count}/{qty}",
+  "@stockSerialsProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockLotsProgress": "Partiler · {entered}/{qty}",
+  "@stockLotsProgress": {
+    "placeholders": {
+      "entered": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockAddSerial": "Seri ekle",
+  "stockAddLot": "Lot ekle",
+  "stockLotsOptionalHint": "İsteğe bağlı. Girilmeyen miktar lotsuz stoğa yazılır.",
+  "stockSerialRowRemoved": "Seri satırı kaldırıldı",
+  "stockLotRowRemoved": "Lot satırı kaldırıldı",
+  "stockSerialRemoved": "Seri {label} kaldırıldı",
+  "@stockSerialRemoved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stockLotRemoved": "Lot {label} kaldırıldı",
+  "@stockLotRemoved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stockSerialNo": "Seri no",
+  "stockLotNo": "Lot no",
+  "stockLotQty": "Adet",
+  "@stockLotQty": {
+    "description": "Parti miktari alani (kisa)"
+  },
+  "stockExpiryHelp": "Son kullanma tarihi",
+  "stockExpiryShort": "SKT",
+  "@stockExpiryShort": {
+    "description": "Son kullanma tarihi kisaltmasi (dugme)"
+  }
+}

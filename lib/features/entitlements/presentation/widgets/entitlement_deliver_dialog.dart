@@ -8,6 +8,7 @@ import '../../../../core/widgets/expired_lot_confirm.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/entitlement_repository.dart';
 import 'serial_entry.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Musterinin bir hakkindan teslimat. Kategori hakkinda verilecek urun
 /// (ör. Abutment 3102) burada secilir; seri/lot takipli urunde numaralar
@@ -134,7 +135,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
       initialDate: _at,
       firstDate: DateTime(now.year - 5),
       lastDate: now,
-      helpText: 'Teslim tarihi',
+      helpText: context.l10n.entitlementsDeliverDateHelp,
     );
     if (d != null) {
       setState(() {
@@ -146,15 +147,16 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
 
   Future<void> _submit() async {
     final q = _qty;
+    final l10n = context.l10n;
     String? err;
     if (q <= 0) {
-      err = 'Miktar gir';
+      err = l10n.entitlementsEnterQty;
     } else if (q > _remaining + 0.00005) {
-      err = 'Kalan haktan fazla (${qty(_remaining)})';
+      err = l10n.entitlementsQtyOverRemaining(qty(_remaining));
     } else if (_isCategory && _productId == null) {
-      err = 'Verilecek ürünü seç';
+      err = l10n.entitlementsPickProduct;
     } else if (_warehouseId == null) {
-      err = 'Depo seç';
+      err = l10n.entitlementsPickWarehouse;
     } else {
       err = _serial.validate(q);
     }
@@ -194,6 +196,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final unit = (widget.ent['unit'] ?? '').toString();
+    final l10n = context.l10n;
     // Geri tusu da kaydedilmemis bilgiyi sormadan atmasin.
     return PopScope(
       canPop: !_dirty && !_saving,
@@ -201,7 +204,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
         if (!didPop && !_saving) _cancel();
       },
       child: AlertDialog(
-        title: Text('Haktan teslim et',
+        title: Text(l10n.entitlementsDeliverTitle,
             style: TextStyle(fontWeight: FontWeight.w800, color: p.onSurface)),
         content: SizedBox(
           width: 440,
@@ -215,7 +218,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                       height: 180,
                       child: HanioError(
                           message:
-                              'Teslimat bilgileri yüklenemedi. $_loadError',
+                              l10n.entitlementsDeliverLoadError('$_loadError'),
                           onRetry: _load))
                   : SingleChildScrollView(
                       child: Column(
@@ -224,7 +227,11 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                           children: [
                             Text('${widget.ent['name']}',
                                 style: context.type.title),
-                            Text('Kalan hak: ${qty(_remaining)} $unit',
+                            Text(
+                                l10n
+                                    .entitlementsRemainingRight(
+                                        qty(_remaining), unit)
+                                    .trim(),
                                 style: context.type.label
                                     .copyWith(color: p.primaryInk)),
                             const SizedBox(height: 12),
@@ -232,8 +239,9 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                               DropdownButtonFormField<String>(
                                 initialValue: _productId,
                                 isExpanded: true,
-                                decoration: const InputDecoration(
-                                    labelText: 'Verilecek ürün', isDense: true),
+                                decoration: InputDecoration(
+                                    labelText: l10n.entitlementsProductToGive,
+                                    isDense: true),
                                 items: [
                                   for (final pr in _products)
                                     DropdownMenuItem(
@@ -253,7 +261,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                                 onChanged: _pickProduct,
                               ),
                             if (_isCategory && _products.isEmpty)
-                              Text('Bu kategoride aktif ürün yok.',
+                              Text(l10n.entitlementsNoActiveProduct,
                                   style: context.type.caption
                                       .copyWith(color: p.danger)),
                             const SizedBox(height: 10),
@@ -269,7 +277,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                                   onChanged: (_) =>
                                       setState(() => _dirty = true),
                                   decoration: InputDecoration(
-                                      labelText: 'Miktar',
+                                      labelText: l10n.entitlementsQty,
                                       isDense: true,
                                       suffixText: unit),
                                 ),
@@ -280,10 +288,11 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                                   initialValue: _warehouseId,
                                   isExpanded: true,
                                   hint: Text(_warehouses.isEmpty
-                                      ? 'Aktif depo yok'
-                                      : 'Depo seçin'),
-                                  decoration: const InputDecoration(
-                                      labelText: 'Depo', isDense: true),
+                                      ? l10n.entitlementsNoActiveWarehouse
+                                      : l10n.entitlementsPickWarehouseHint),
+                                  decoration: InputDecoration(
+                                      labelText: l10n.entitlementsWarehouse,
+                                      isDense: true),
                                   items: [
                                     for (final e in _warehouses.entries)
                                       DropdownMenuItem(
@@ -302,12 +311,13 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                             DropdownButtonFormField<String?>(
                               initialValue: _contactId,
                               isExpanded: true,
-                              decoration: const InputDecoration(
-                                  labelText: 'Teslim alan hekim / kişi',
+                              decoration: InputDecoration(
+                                  labelText: l10n.entitlementsReceiver,
                                   isDense: true),
                               items: [
-                                const DropdownMenuItem<String?>(
-                                    value: null, child: Text('Belirtilmedi')),
+                                DropdownMenuItem<String?>(
+                                    value: null,
+                                    child: Text(l10n.entitlementsNotSpecified)),
                                 for (final ct in _contacts)
                                   DropdownMenuItem<String?>(
                                     value: '${ct['id']}',
@@ -333,8 +343,9 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                               borderRadius: BorderRadius.circular(4),
                               onTap: _pickDate,
                               child: InputDecorator(
-                                decoration: const InputDecoration(
-                                    labelText: 'Teslim tarihi', isDense: true),
+                                decoration: InputDecoration(
+                                    labelText: l10n.entitlementsDeliverDateHelp,
+                                    isDense: true),
                                 child: Text(dayText(_at)),
                               ),
                             ),
@@ -346,8 +357,8 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                             TextField(
                               controller: _noteC,
                               onChanged: (_) => _dirty = true,
-                              decoration: const InputDecoration(
-                                  labelText: 'Not (isteğe bağlı)',
+                              decoration: InputDecoration(
+                                  labelText: l10n.entitlementsNoteOptional,
                                   isDense: true),
                             ),
                             if (_error != null) ...[
@@ -362,7 +373,8 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
         ),
         actions: [
           TextButton(
-              onPressed: _saving ? null : _cancel, child: const Text('Vazgeç')),
+              onPressed: _saving ? null : _cancel,
+              child: Text(l10n.commonCancelForm)),
           FilledButton(
             onPressed:
                 _loading || _saving || _loadError != null ? null : _submit,
@@ -371,7 +383,7 @@ class _EntitlementDeliverDialogState extends State<_EntitlementDeliverDialog> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Teslim et'),
+                : Text(l10n.entitlementsDeliverButton),
           ),
         ],
       ),

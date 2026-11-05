@@ -9,6 +9,7 @@ import 'package:hanio_app/features/returns/presentation/returns_list_page.dart';
 import 'package:hanio_app/features/returns/presentation/return_form_page.dart';
 import 'package:hanio_app/features/returns/presentation/scan_page.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_return_repository.dart';
 
 /// Test yonlendiricisindeki sahte urun formu "kaydet"e basilinca cagrilir;
@@ -61,8 +62,12 @@ Future<void> _pump(WidgetTester tester, Widget page) async {
         path: '/home/m/products/:id',
         builder: (_, s) => Text('URUN ${s.pathParameters['id']}')),
   ]);
-  await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+  await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.light(),
+      locale: testLocale,
+      supportedLocales: const [testLocale],
+      localizationsDelegates: testLocalizationsDelegates,
+      routerConfig: router));
   await tester.pumpAndSettle();
 }
 

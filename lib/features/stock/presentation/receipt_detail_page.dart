@@ -12,6 +12,7 @@ import '../data/stock_repository.dart';
 import '../logic/stock_cubits.dart';
 import '../logic/stock_lots.dart';
 import 'widgets/expiry_chip.dart';
+import '../../../l10n/l10n.dart';
 
 /// Giris belgesi detayi: satirlar, parti/seri/SKT dokumu ve iptal.
 class ReceiptDetailPage extends StatelessWidget {
@@ -55,16 +56,14 @@ class ReceiptDetailPage extends StatelessWidget {
 
   Future<void> _cancel(BuildContext context) async {
     final ok = await confirmAction(context,
-        title: 'Giriş iptal edilsin mi?',
-        message:
-            'Tüm satırlar aynı parti ve seri numaralarıyla depodan geri çıkarılır. '
-            'Bu partilerden çıkış yapıldıysa iptal edilemez. Bu işlem geri alınamaz.',
-        confirmLabel: 'Girişi iptal et');
+        title: context.l10n.stockReceiptCancelTitle,
+        message: context.l10n.stockReceiptCancelMessage,
+        confirmLabel: context.l10n.stockReceiptCancelButton);
     if (!ok || !context.mounted) return;
     final err = await context.read<ReceiptDetailCubit>().cancel();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err ?? 'Giriş iptal edildi, stok geri alındı')));
+        SnackBar(content: Text(err ?? context.l10n.stockReceiptCancelled)));
   }
 
   Widget _content(BuildContext context, DocState s) {
@@ -77,6 +76,7 @@ class ReceiptDetailPage extends StatelessWidget {
     final cancelled = r['status'] == 'cancelled';
     final cost = (r['total_cost'] as num?)?.toDouble() ?? 0;
     final supplier = '${r['supplier_name'] ?? ''}';
+    final l10n = context.l10n;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
@@ -102,8 +102,9 @@ class ReceiptDetailPage extends StatelessWidget {
                     ]),
               ),
               cancelled
-                  ? const HanioChip('İptal edildi', tone: HanioTone.danger)
-                  : const HanioChip('Stoğa girdi', tone: HanioTone.teal),
+                  ? HanioChip(l10n.stockReceiptStatusCancelled,
+                      tone: HanioTone.danger)
+                  : HanioChip(l10n.stockReceiptStatusIn, tone: HanioTone.teal),
             ]),
           ),
           if (cancelled)
@@ -112,41 +113,42 @@ class ReceiptDetailPage extends StatelessWidget {
               decoration: BoxDecoration(
                   color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                  'Bu belge ${dayText(r['cancelled_at'])} tarihinde iptal edildi; '
-                  'satırlar aynı partilerle depodan geri çıkarıldı.',
+                  l10n.stockReceiptCancelledNote(dayText(r['cancelled_at'])),
                   style: context.type.label.copyWith(color: p.danger)),
             ),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            HanioButton('Depo',
+            HanioButton(l10n.stockReceiptWarehouseButton,
                 icon: Icons.warehouse_outlined,
                 tone: HanioTone.neutral,
                 onPressed: () =>
                     context.goWarehouseDetail('${r['warehouse_id']}')),
             if (supplier.isNotEmpty)
-              HanioButton('Tedarikçi',
+              HanioButton(l10n.stockReceiptSupplierButton,
                   icon: Icons.person_outline,
                   tone: HanioTone.neutral,
                   onPressed: () =>
                       context.goPartnerDetail('${r['supplier_id']}')),
           ]),
           HanioSectionCard(
-            label: 'Belge',
+            label: l10n.stockReceiptDocSection,
             child: Column(children: [
-              _row(context, p, 'Tedarikçi', supplier.isEmpty ? '—' : supplier),
-              _row(context, p, 'İrsaliye / fatura no',
+              _row(context, p, l10n.stockReceiptSupplier,
+                  supplier.isEmpty ? '—' : supplier),
+              _row(context, p, l10n.stockReceiptDocNo,
                   '${r['document_no'] ?? '—'}'),
-              _row(context, p, 'Giriş tarihi',
+              _row(context, p, l10n.stockReceiptDate,
                   dayLabel(parseDay(r['received_at']))),
-              _row(context, p, 'Toplam miktar', qty(r['total_quantity'])),
+              _row(context, p, l10n.stockReceiptTotalQty,
+                  qty(r['total_quantity'])),
               if (cost > 0)
-                _row(
-                    context, p, 'Toplam maliyet', money(cost, currency: 'TRY')),
+                _row(context, p, l10n.stockReceiptTotalCost,
+                    money(cost, currency: 'TRY')),
               if ('${r['note'] ?? ''}'.isNotEmpty)
-                _row(context, p, 'Not', '${r['note']}'),
+                _row(context, p, l10n.stockReceiptNote, '${r['note']}'),
             ]),
           ),
           HanioSectionCard(
-            label: 'Ürünler · ${lines.length}',
+            label: l10n.stockReceiptProductsSection(lines.length),
             child: Column(children: [
               for (var i = 0; i < lines.length; i++)
                 _line(context, lines[i], last: i == lines.length - 1),
@@ -166,7 +168,7 @@ class ReceiptDetailPage extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.undo),
-                label: const Text('Girişi iptal et'),
+                label: Text(l10n.stockReceiptCancelButton),
               ),
             ),
         ]),

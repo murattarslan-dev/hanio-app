@@ -12,6 +12,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../orders/orders_module.dart';
 import '../../partners/partners_module.dart';
 import '../data/entitlement_repository.dart';
+import '../../../l10n/l10n.dart';
 
 /// Seri / lot takibi: bir seri ya da lot numarasinin hangi musteriye ve
 /// hekime, hangi siparisle, ne zaman verildigini gosterir; UTS bildirim
@@ -125,12 +126,11 @@ class _SerialsPageState extends State<SerialsPage> {
   Future<void> _markAllNotified() async {
     if (_bulkBusy) return;
     final ids = [for (final s in _items) '${s['id']}'];
+    final l10n = context.l10n;
     if (!await confirmAction(context,
-        title: '${ids.length} kayıt "ÜTS bildirildi" işaretlensin mi?',
-        message:
-            'Bu sayfada görünen ${ids.length} seri/lot kaydı ÜTS\'ye bildirilmiş sayılır. '
-            'Yanlış işaretlenen kaydı satırdaki menüden "ÜTS bekliyor" yapabilirsin.',
-        confirmLabel: 'Bildirildi işaretle',
+        title: l10n.entitlementsBulkNotifyTitle(ids.length),
+        message: l10n.entitlementsBulkNotifyMessage(ids.length),
+        confirmLabel: l10n.entitlementsBulkNotifyConfirm,
         destructive: false)) {
       return;
     }
@@ -144,8 +144,9 @@ class _SerialsPageState extends State<SerialsPage> {
     try {
       await _repo.setUts(ids, status);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${ids.length} kayıt: ${utsLabel(status)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.l10n
+              .entitlementsUtsUpdated(ids.length, utsLabel(status)))));
       await _load(silent: true);
     } catch (e) {
       if (mounted) {
@@ -158,6 +159,7 @@ class _SerialsPageState extends State<SerialsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l10n = context.l10n;
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => _load(silent: true),
@@ -165,10 +167,9 @@ class _SerialsPageState extends State<SerialsPage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
             children: [
-              Text('Seri / Lot Takibi', style: context.type.kpi),
+              Text(l10n.entitlementsSerialsTitle, style: context.type.kpi),
               const SizedBox(height: 4),
-              Text(
-                  'Seri ya da lot numarasıyla hangi hekime, ne zaman verildiğini bulun; ÜTS bildirimlerini izleyin.',
+              Text(l10n.entitlementsSerialsSubtitle,
                   style: context.type.label
                       .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
               const SizedBox(height: 12),
@@ -179,9 +180,9 @@ class _SerialsPageState extends State<SerialsPage> {
                 decoration: InputDecoration(
                   isDense: true,
                   prefixIcon: const Icon(Icons.search),
-                  hintText: 'Seri no / lot no ara',
+                  hintText: l10n.entitlementsSerialsSearchHint,
                   suffixIcon: IconButton(
-                      tooltip: 'Barkod okut',
+                      tooltip: l10n.entitlementsScanBarcode,
                       icon: const Icon(Icons.qr_code_scanner),
                       onPressed: _scan),
                   border: const OutlineInputBorder(),
@@ -193,11 +194,11 @@ class _SerialsPageState extends State<SerialsPage> {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    for (final (v, l) in const [
-                      (null, 'Tümü'),
-                      ('pending', 'ÜTS bekliyor'),
-                      ('notified', 'Bildirildi'),
-                      ('not_required', 'Gerekmez')
+                    for (final (v, l) in [
+                      (null, l10n.entitlementsFilterAll),
+                      ('pending', l10n.entitlementsFilterPending),
+                      ('notified', l10n.entitlementsFilterNotified),
+                      ('not_required', l10n.entitlementsFilterNotRequired)
                     ])
                       ChoiceChip(
                         label: Text(l),
@@ -210,8 +211,10 @@ class _SerialsPageState extends State<SerialsPage> {
                       ),
                     if (_customerId != null)
                       InputChip(
-                        label: Text(_customerName ?? 'Bu müşteri'),
-                        deleteButtonTooltipMessage: 'Müşteri filtresini kaldır',
+                        label: Text(
+                            _customerName ?? l10n.entitlementsThisCustomer),
+                        deleteButtonTooltipMessage:
+                            l10n.entitlementsRemoveCustomerFilter,
                         onDeleted: () {
                           _customerId = null;
                           _customerName = null;
@@ -232,7 +235,7 @@ class _SerialsPageState extends State<SerialsPage> {
                             child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.done_all, size: 18),
                     label: Text(
-                        'Görünen ${_items.length} kaydı "bildirildi" işaretle'),
+                        l10n.entitlementsMarkVisibleNotified(_items.length)),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -245,18 +248,17 @@ class _SerialsPageState extends State<SerialsPage> {
               else if (_items.isEmpty)
                 _filtered
                     ? HanioNoResults(onClear: _clearFilters)
-                    : const HanioEmptyState(
+                    : HanioEmptyState(
                         icon: Icons.qr_code_2,
-                        title: 'Henüz seri/lot kaydı yok',
-                        subtitle:
-                            'Seri ya da lot takipli ürün teslim edildikçe kayıtlar burada görünür.')
+                        title: l10n.entitlementsSerialsEmptyTitle,
+                        subtitle: l10n.entitlementsSerialsEmptySubtitle)
               else ...[
                 for (final s in _items) _row(p, s),
                 HanioPager(
                   page: _page,
                   pageSize: _pageSize,
                   total: _total,
-                  noun: 'kayıt',
+                  noun: l10n.entitlementsPagerNoun,
                   onPage: (v) {
                     _page = v;
                     _load();
@@ -278,6 +280,7 @@ class _SerialsPageState extends State<SerialsPage> {
       _ => HanioTone.amber,
     };
     final purchase = s['direction'] == 'purchase';
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: HanioCard(
@@ -291,22 +294,27 @@ class _SerialsPageState extends State<SerialsPage> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(serial.isNotEmpty ? serial : 'Lot $lot',
+                    Text(
+                        serial.isNotEmpty
+                            ? serial
+                            : l10n.entitlementsLotLabel(lot),
                         style: context.type.button),
                     if (serial.isNotEmpty && lot.isNotEmpty)
-                      Text('Lot $lot', style: context.type.caption),
+                      Text(l10n.entitlementsLotLabel(lot),
+                          style: context.type.caption),
                     if (serial.isEmpty)
                       Text('×${qty(s['quantity'])}',
                           style: context.type.label
                               .copyWith(fontWeight: FontWeight.w400)),
                     HanioChip(utsLabel(uts), tone: tone),
                     if (purchase)
-                      const HanioChip('Alış', tone: HanioTone.neutral),
+                      HanioChip(l10n.entitlementsPurchaseChip,
+                          tone: HanioTone.neutral),
                   ]),
               const SizedBox(height: 3),
               Text(
                 [
-                  s['product_name'] ?? 'Ürün',
+                  s['product_name'] ?? l10n.entitlementsProductFallback,
                   if ((s['product_sku'] ?? '').toString().isNotEmpty)
                     s['product_sku']
                 ].join(' · '),
@@ -329,32 +337,36 @@ class _SerialsPageState extends State<SerialsPage> {
                 [
                   trDate(s['delivered_at']),
                   if ((s['expiry_date'] ?? '').toString().isNotEmpty)
-                    'SKT ${trDate(s['expiry_date'])}',
+                    l10n.entitlementsExpiryLabel(trDate(s['expiry_date'])),
                   if ((s['uts_notified_at'] ?? '').toString().isNotEmpty)
-                    'Bildirim ${trDate(s['uts_notified_at'])}',
+                    l10n.entitlementsNotifiedAt(trDate(s['uts_notified_at'])),
                 ].join(' · '),
                 style: context.type.caption,
               ),
             ]),
           ),
           PopupMenuButton<String>(
-            tooltip: 'İşlemler',
+            tooltip: l10n.entitlementsActions,
             icon: Icon(Icons.more_vert, color: p.ink2),
             color: p.surface,
             onSelected: (v) => v == 'order'
                 ? context.goOrderDetail('${s['order_id']}')
                 : _setUts(['${s['id']}'], v),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'order', child: Text('Siparişi aç')),
+              PopupMenuItem(
+                  value: 'order', child: Text(l10n.entitlementsOpenOrder)),
               if (uts != 'notified')
-                const PopupMenuItem(
-                    value: 'notified', child: Text('ÜTS bildirildi')),
+                PopupMenuItem(
+                    value: 'notified',
+                    child: Text(l10n.entitlementsMarkNotified)),
               if (uts != 'pending')
-                const PopupMenuItem(
-                    value: 'pending', child: Text('ÜTS bekliyor')),
+                PopupMenuItem(
+                    value: 'pending',
+                    child: Text(l10n.entitlementsMarkPending)),
               if (uts != 'not_required')
-                const PopupMenuItem(
-                    value: 'not_required', child: Text('ÜTS gerekmez')),
+                PopupMenuItem(
+                    value: 'not_required',
+                    child: Text(l10n.entitlementsMarkNotRequired)),
             ],
           ),
         ]),

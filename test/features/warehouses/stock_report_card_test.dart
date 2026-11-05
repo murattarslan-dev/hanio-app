@@ -6,6 +6,7 @@ import 'package:hanio_app/features/warehouses/data/stock_history.dart';
 import 'package:hanio_app/features/warehouses/logic/warehouse_report_cubit.dart';
 import 'package:hanio_app/features/warehouses/presentation/widgets/stock_report_card.dart';
 
+import '../../support/l10n_app.dart';
 import 'mock_warehouse_repository.dart';
 
 Future<WarehouseReportCubit> _pump(
@@ -17,6 +18,9 @@ Future<WarehouseReportCubit> _pump(
   addTearDown(cubit.close);
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.light(),
+    locale: testLocale,
+    supportedLocales: const [testLocale],
+    localizationsDelegates: testLocalizationsDelegates,
     home: Scaffold(
       body: SingleChildScrollView(
         child: BlocProvider.value(value: cubit, child: const StockReportCard()),

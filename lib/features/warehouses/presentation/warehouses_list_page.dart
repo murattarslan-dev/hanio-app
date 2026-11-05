@@ -14,12 +14,14 @@ import '../../stock/stock_module.dart';
 import '../data/warehouse_repository.dart';
 import '../logic/warehouse_list_cubit.dart';
 import '../warehouses_module.dart';
+import '../../../l10n/l10n.dart';
 
-const warehouseTypeLabels = {
-  'main': 'Merkez',
-  'vehicle': 'Araç',
-  'store': 'Mağaza'
-};
+String warehouseTypeLabel(AppLocalizations l, String type) => switch (type) {
+      'main' => l.warehousesTypeMain,
+      'vehicle' => l.warehousesTypeVehicle,
+      'store' => l.warehousesTypeStore,
+      _ => type,
+    };
 
 IconData warehouseIcon(String type) => switch (type) {
       'vehicle' => Icons.local_shipping_outlined,
@@ -64,20 +66,21 @@ Future<void> _openCreate(BuildContext context) async {
 
 class _FilterBar extends StatelessWidget {
   const _FilterBar();
-  static const _filters = [
-    HanioFilter('', 'Tümü'),
-    HanioFilter('main', 'Merkez'),
-    HanioFilter('vehicle', 'Araç'),
-    HanioFilter('store', 'Mağaza'),
-    HanioFilter(inactiveFilter, 'Pasif'),
-  ];
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final filters = [
+      HanioFilter('', l.warehousesFilterAll),
+      HanioFilter('main', l.warehousesTypeMain),
+      HanioFilter('vehicle', l.warehousesTypeVehicle),
+      HanioFilter('store', l.warehousesTypeStore),
+      HanioFilter(inactiveFilter, l.warehousesInactive),
+    ];
     final current = context.select((WarehouseListCubit c) => c.state.filter);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: HanioFilterChips(
-        filters: _filters,
+        filters: filters,
         selected: current,
         onSelect: context.read<WarehouseListCubit>().setFilter,
       ),
@@ -91,9 +94,9 @@ Widget _empty(BuildContext context, String filter) => filter.isNotEmpty
         onClear: () => context.read<WarehouseListCubit>().setFilter(''))
     : HanioEmptyState(
         icon: Icons.warehouse_outlined,
-        title: 'Henüz depo yok',
-        subtitle: 'Stok girişi, sayım ve teslimat için en az bir depo gerekir.',
-        action: HanioButton('Depo ekle',
+        title: context.l10n.warehousesEmptyTitle,
+        subtitle: context.l10n.warehousesEmptySubtitle,
+        action: HanioButton(context.l10n.warehousesAddButton,
             icon: Icons.add, onPressed: () => _openCreate(context)),
       );
 
@@ -110,7 +113,8 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Depolar', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.warehousesListTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<WarehouseListCubit, WarehouseListState>(
               builder: (_, s) =>
@@ -119,12 +123,12 @@ class _WebView extends StatelessWidget {
           OutlinedButton.icon(
               onPressed: () => context.goStockMovements(),
               icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Hareketler')),
+              label: Text(context.l10n.warehousesMovementsButton)),
           const SizedBox(width: 8),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
               icon: const Icon(Icons.add),
-              label: const Text('Ekle')),
+              label: Text(context.l10n.warehousesAddShort)),
         ]),
       ),
       const _FilterBar(),
@@ -167,10 +171,10 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('DEPO', 4),
-                  head('TİP', 2),
-                  head('ŞEHİR', 3),
-                  head('PLAKA', 2),
+                  head(context.l10n.warehousesColName, 4),
+                  head(context.l10n.warehousesColType, 2),
+                  head(context.l10n.warehousesColCity, 3),
+                  head(context.l10n.warehousesColPlate, 2),
                   const SizedBox(width: 34)
                 ]),
               ),
@@ -228,8 +232,9 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 2,
               child: m['is_active'] == false
-                  ? _tag(context, 'Pasif', p.dangerBg, p.danger)
-                  : _tag(context, warehouseTypeLabels[type] ?? type, st.bg,
+                  ? _tag(context, context.l10n.warehousesInactive, p.dangerBg,
+                      p.danger)
+                  : _tag(context, warehouseTypeLabel(context.l10n, type), st.bg,
                       st.fg)),
           Expanded(
               flex: 3,
@@ -260,7 +265,7 @@ class _MobileView extends StatelessWidget {
         child: Column(children: [
           PageActionBar(actions: [
             IconButton(
-                tooltip: 'Depo hareketleri',
+                tooltip: context.l10n.warehousesMovementsTooltip,
                 icon: const Icon(Icons.receipt_long_outlined),
                 onPressed: () => context.goStockMovements()),
           ]),
@@ -378,9 +383,13 @@ class _Cards extends StatelessWidget {
                                       color: p.onSurface)),
                         ),
                         m['is_active'] == false
-                            ? _tag(context, 'Pasif', p.dangerBg, p.danger)
-                            : _tag(context, warehouseTypeLabels[type] ?? type,
-                                st.bg, st.fg),
+                            ? _tag(context, context.l10n.warehousesInactive,
+                                p.dangerBg, p.danger)
+                            : _tag(
+                                context,
+                                warehouseTypeLabel(context.l10n, type),
+                                st.bg,
+                                st.fg),
                       ]),
                     ),
                   ]),
@@ -414,7 +423,7 @@ class _Pager extends StatelessWidget {
         pageSize: s.pageSize,
         total: s.total,
         inline: !isWide(context),
-        noun: 'depo',
+        noun: context.l10n.warehousesPagerNoun,
         onPage: context.read<WarehouseListCubit>().setPage,
       ),
     );

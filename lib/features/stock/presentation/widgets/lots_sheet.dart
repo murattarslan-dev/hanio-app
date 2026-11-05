@@ -7,6 +7,7 @@ import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/stock_repository.dart';
 import '../../logic/stock_lots.dart';
 import 'expiry_chip.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Bir urunun depodaki partileri (FEFO sirasiyla: SKT'si en yakin once),
 /// lotsuz bakiyesi ve stoktaki seri numaralari.
@@ -89,10 +90,11 @@ class _LotsSheetState extends State<_LotsSheet> {
           Map<String, dynamic>.from(e as Map)
       ];
       final lotless = (d['lotless'] as num?)?.toDouble() ?? 0;
+      final l = context.l10n;
       body = ListView(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           children: [
-            Text('Çıkışta önce SKT\'si en yakın parti kullanılır (FEFO).',
+            Text(l.stockLotsFefoHint,
                 style: context.type.label
                     .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
             const SizedBox(height: 10),
@@ -100,21 +102,21 @@ class _LotsSheetState extends State<_LotsSheet> {
               _tile(
                 p,
                 leading: '${i + 1}',
-                title: 'Lot ${lots[i]['lot_no']}',
-                sub:
-                    'Giriş ${dayLabel(parseDay(lots[i]['first_received_at']))}',
+                title: l.stockLotLabel('${lots[i]['lot_no']}'),
+                sub: l.stockLotsReceivedAt(
+                    dayLabel(parseDay(lots[i]['first_received_at']))),
                 qtyText: qty(lots[i]['quantity']),
                 expiry: parseDay(lots[i]['expiry_date']),
               ),
             if (lotless != 0)
               _tile(p,
                   leading: '–',
-                  title: 'Lotsuz bakiye',
-                  sub: 'Parti girilmeden alınmış stok',
+                  title: l.stockLotsLotless,
+                  sub: l.stockLotsLotlessSub,
                   qtyText: qty(lotless)),
             if (serials.isNotEmpty) ...[
               const SizedBox(height: 14),
-              Text('STOKTAKİ SERİLER · ${serials.length}',
+              Text(l.stockLotsSerialsTitle(serials.length),
                   style: context.type.caption.copyWith(
                       fontWeight: FontWeight.w800, letterSpacing: .5)),
               const SizedBox(height: 6),
@@ -124,14 +126,14 @@ class _LotsSheetState extends State<_LotsSheet> {
                     title: '${s['serial_no']}',
                     sub: '${s['lot_no'] ?? ''}'.isEmpty
                         ? ''
-                        : 'Lot ${s['lot_no']}',
+                        : l.stockLotLabel('${s['lot_no']}'),
                     qtyText: '1',
                     expiry: parseDay(s['expiry_date'])),
             ],
             if (lots.isEmpty && serials.isEmpty && lotless == 0)
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Bu depoda stok yok',
+                child: Text(l.stockNoStockHere,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.ink3)),
               ),

@@ -7,6 +7,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../data/stock_repository.dart';
 import '../logic/stock_cubits.dart';
 import '../stock_module.dart';
+import '../../../l10n/l10n.dart';
 
 /// Stok giris belgeleri (SGF-0001). Ustte yeni giris, SKT ve sayim kisayollari.
 class ReceiptsListPage extends StatelessWidget {
@@ -35,26 +36,27 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ReceiptListCubit, PagedState>(builder: (context, s) {
       final cubit = context.read<ReceiptListCubit>();
+      final l = context.l10n;
       final children = <Widget>[
         Wrap(spacing: 8, runSpacing: 8, children: [
-          HanioButton('Stok girişi',
+          HanioButton(l.stockReceiptNew,
               icon: Icons.move_to_inbox_outlined,
               onPressed: () =>
                   context.goNewStockReceipt(warehouseId: warehouseId)),
-          HanioButton('SKT yaklaşan',
+          HanioButton(l.stockExpiringShortcut,
               icon: Icons.event_busy_outlined,
               tone: HanioTone.neutral,
               onPressed: () => context.goStockExpiring()),
-          HanioButton('Sayım',
+          HanioButton(l.stockCountShortcut,
               icon: Icons.fact_check_outlined,
               tone: HanioTone.neutral,
               onPressed: () => context.goStockCounts()),
         ]),
         HanioFilterChips(
-          filters: const [
-            HanioFilter('', 'Tümü'),
-            HanioFilter('active', 'Geçerli'),
-            HanioFilter('cancelled', 'İptal edilen'),
+          filters: [
+            HanioFilter('', l.stockFilterAll),
+            HanioFilter('active', l.stockReceiptFilterActive),
+            HanioFilter('cancelled', l.stockReceiptFilterCancelled),
           ],
           selected: s.filter,
           onSelect: cubit.setFilter,
@@ -63,14 +65,16 @@ class _Body extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text(
-                  'Depo: ${s.items.isEmpty ? 'seçili depo' : (s.items.first['warehouse_name'] ?? 'seçili depo')}',
+                  l.stockReceiptsWarehouse(s.items.isEmpty
+                      ? l.stockSelectedWarehouse
+                      : '${s.items.first['warehouse_name'] ?? l.stockSelectedWarehouse}'),
                   style: context.type.bodySm
                       .copyWith(fontWeight: FontWeight.w700)),
             ),
             TextButton.icon(
                 onPressed: () => context.goStockReceipts(),
                 icon: const Icon(Icons.close, size: 16),
-                label: const Text('Tüm depolar')),
+                label: Text(l.stockAllWarehouses)),
           ]),
       ];
       if (s.loading && s.items.isEmpty) {
@@ -84,10 +88,9 @@ class _Body extends StatelessWidget {
       } else if (s.items.isEmpty) {
         children.add(HanioEmptyState(
           icon: Icons.move_to_inbox_outlined,
-          title: 'Henüz giriş belgesi yok',
-          subtitle:
-              'Tedarikçiden gelen malı irsaliye numarası, parti ve SKT ile tek belgede depoya alın.',
-          action: HanioButton('Stok girişi',
+          title: l.stockReceiptsEmptyTitle,
+          subtitle: l.stockReceiptsEmptySubtitle,
+          action: HanioButton(l.stockReceiptNew,
               icon: Icons.add,
               onPressed: () =>
                   context.goNewStockReceipt(warehouseId: warehouseId)),
@@ -101,7 +104,7 @@ class _Body extends StatelessWidget {
             pageSize: PagedState.pageSize,
             total: s.total,
             onPage: (p) => cubit.load(page: p),
-            noun: 'belge'));
+            noun: l.stockReceiptPagerNoun));
       }
       return RefreshIndicator(
           onRefresh: () => cubit.load(), child: HanioBody(children: children));
@@ -117,11 +120,16 @@ Widget receiptCard(BuildContext context, Map<String, dynamic> m) {
   final supplier = '${m['supplier_name'] ?? ''}';
   final doc = '${m['document_no'] ?? ''}';
   final cost = (m['total_cost'] as num?)?.toDouble() ?? 0;
+  final l = context.l10n;
   return HanioListCard(
     onTap: () => context.goStockReceiptDetail('${m['id']}'),
     leading: const HanioAvatar('', icon: Icons.move_to_inbox_outlined),
-    title: Text(supplier.isEmpty ? '${m['code'] ?? 'Giriş'}' : supplier,
-        maxLines: 1, overflow: TextOverflow.ellipsis),
+    title: Text(
+        supplier.isEmpty
+            ? '${m['code'] ?? l.stockReceiptFallbackTitle}'
+            : supplier,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis),
     subtitle: Text(
         [
           '${m['code'] ?? ''}',
@@ -130,12 +138,13 @@ Widget receiptCard(BuildContext context, Map<String, dynamic> m) {
         ].join(' · '),
         maxLines: 1),
     trailing: cancelled
-        ? const HanioChip('İptal', tone: HanioTone.danger)
+        ? HanioChip(l.stockCancelledChip, tone: HanioTone.danger)
         : HanioChip('${m['warehouse_name'] ?? ''}', tone: HanioTone.teal),
     footer: Row(children: [
       Expanded(
         child: Text(
-            '${m['line_count'] ?? 0} kalem · ${qty(m['total_quantity'])} adet',
+            l.stockReceiptCardSummary(
+                '${m['line_count'] ?? 0}', qty(m['total_quantity'])),
             style: context.type.label
                 .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       ),

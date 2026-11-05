@@ -1,0 +1,583 @@
+{
+  "returnsCreateReturn": "İade oluştur",
+  "returnsEnterExchange": "Değişim gir",
+  "returnsScanBarcode": "Barkod tara",
+  "returnsFilterAll": "Tümü",
+  "@returnsFilterAll": {
+    "description": "Filtre cipi: tum kayitlar"
+  },
+  "returnsFilterReturn": "İade",
+  "@returnsFilterReturn": {
+    "description": "Filtre cipi: satis iadeleri"
+  },
+  "returnsFilterExchange": "Değişim",
+  "@returnsFilterExchange": {
+    "description": "Filtre cipi: degisimler"
+  },
+  "returnsFilterPurchase": "Alış iadesi",
+  "@returnsFilterPurchase": {
+    "description": "Filtre cipi: tedarikciye iade"
+  },
+  "returnsFilterCancelled": "İptal edilen",
+  "@returnsFilterCancelled": {
+    "description": "Filtre cipi"
+  },
+  "returnsEmptyTitle": "Henüz iade ya da değişim yok",
+  "returnsEmptySubtitle": "Müşteriden geri alınan ürünler stoğa, ciroya ve cariye otomatik işlenir.",
+  "returnsPagerNoun": "kayıt",
+  "@returnsPagerNoun": {
+    "description": "Sayfalayicida: 1-20 / 45 kayit"
+  },
+  "returnsSupplier": "Tedarikçi",
+  "@returnsSupplier": {
+    "description": "Cari adi yoksa / tedarikci detay dugmesi"
+  },
+  "returnsCustomer": "Müşteri",
+  "@returnsCustomer": {
+    "description": "Cari adi yoksa / musteri detay dugmesi"
+  },
+  "returnsCancelledChip": "İptal",
+  "@returnsCancelledChip": {
+    "description": "Iptal edilmis kayit cipi (kisa)"
+  },
+  "returnsCardExchange": "{inCount} alınan · {outCount} verilen kalem",
+  "@returnsCardExchange": {
+    "description": "Degisim kart ozeti",
+    "placeholders": {
+      "inCount": {
+        "type": "int"
+      },
+      "outCount": {
+        "type": "int"
+      }
+    }
+  },
+  "returnsCardPurchase": "{count} kalem tedarikçiye iade",
+  "@returnsCardPurchase": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnsCardReturn": "{count} kalem geri alındı",
+  "@returnsCardReturn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "returnsSearchHint": "İade kodu ya da müşteri ara",
+  "returnsClearSearch": "Aramayı temizle",
+  "returnsStatusCancelled": "İptal edildi",
+  "@returnsStatusCancelled": {
+    "description": "Kayit durumu cipi"
+  },
+  "returnsCancelledNote": "Bu kayıt {date} tarihinde iptal edildi. Stok, cari, sipariş ve kasa etkileri ters kayıtla geri alındı.",
+  "@returnsCancelledNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsCancelReasonSuffix": " Neden: {reason}",
+  "@returnsCancelReasonSuffix": {
+    "description": "Iptal notunun sonuna eklenen neden (bastaki bosluk korunur)",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsOrderButton": "Sipariş",
+  "@returnsOrderButton": {
+    "description": "Siparis detayina giden dugme"
+  },
+  "returnsSectionTakenFromCustomer": "Müşteriden alınan",
+  "returnsSectionReturnedToSupplier": "Tedarikçiye iade edilen",
+  "returnsSectionReturnedProducts": "İade edilen ürünler",
+  "returnsSectionGivenToCustomer": "Müşteriye verilen",
+  "returnsSectionAmounts": "Tutarlar",
+  "returnsTakenProducts": "Alınan ürünler",
+  "returnsReturnAmount": "İade tutarı",
+  "returnsGivenProducts": "Verilen ürünler",
+  "returnsReceivableFromSupplier": "Tedarikçiden alacak",
+  "returnsCustomerPays": "Müşteri öder",
+  "returnsRefundToCustomer": "Müşteriye iade",
+  "returnsDeductedFromOurOrderDebt": "Sipariş borcumuzdan düşülen",
+  "returnsDeductedFromOrderDebt": "Siparişin borcundan düşülen",
+  "returnsCollectedToCash": "Kasaya tahsil edilen",
+  "returnsRefundedFromCash": "Kasadan iade edilen",
+  "returnsOurReceivableLeft": "Carida alacağımız kalan",
+  "returnsDebitedToAccount": "Cariye borç yazılan",
+  "returnsCreditLeft": "Carida alacak kalan",
+  "returnsWarehouse": "Depo",
+  "@returnsWarehouse": {
+    "description": "Ozet satiri: stok deposu"
+  },
+  "returnsNoteSection": "Not",
+  "@returnsNoteSection": {
+    "description": "Not bolumu basligi"
+  },
+  "returnsReasonLine": "Neden: {reason}",
+  "@returnsReasonLine": {
+    "description": "Iade nedeni satiri",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsCancelling": "İptal ediliyor…",
+  "returnsCancelThis": "Bu kaydı iptal et",
+  "returnsCancelTitle": "Kayıt iptal edilsin mi?",
+  "returnsCancelConfirm": "İptal et",
+  "@returnsCancelConfirm": {
+    "description": "Onayda kaydi iptal et dugmesi"
+  },
+  "returnsCancelled": "Kayıt iptal edildi",
+  "returnsLotLabel": "Lot {lot}",
+  "@returnsLotLabel": {
+    "description": "Parti numarasi etiketi",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsProductFallback": "Ürün",
+  "@returnsProductFallback": {
+    "description": "Urun adi yoksa"
+  },
+  "returnsLinePriceVat": "{qty} × {price} + %{rate} KDV",
+  "@returnsLinePriceVat": {
+    "description": "Kalem ozeti: miktar x birim fiyat + KDV orani",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsCancelMessage": "Stok, cari, sipariş borcu ve kasa hareketleri ters kayıtla geri alınır. Bu işlem geri alınamaz.",
+  "returnsCancelReasonHint": "İptal nedeni (isteğe bağlı)",
+  "returnsSerialNo": "Seri no",
+  "returnsLotNo": "Lot no",
+  "returnsSerialHint": "Virgülle ayırın ya da okutun",
+  "returnsLotHint": "Parti numarası",
+  "returnsScanSerialTitle": "Seri no okut",
+  "returnsScanLotTooltip": "Lot no okut",
+  "returnsFieldRequired": "{label} (zorunlu)",
+  "@returnsFieldRequired": {
+    "description": "Zorunlu alan etiketi; label ornek: Seri no",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsFieldOptional": "{label} (isteğe bağlı)",
+  "@returnsFieldOptional": {
+    "description": "Istege bagli alan etiketi",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsOrderItemStats": "Teslim {delivered} · İade {returned} · Birim {unit}",
+  "@returnsOrderItemStats": {
+    "description": "Siparis kalemi: teslim, iade edilen miktar ve birim fiyat",
+    "placeholders": {
+      "delivered": {
+        "type": "String"
+      },
+      "returned": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsNotReturnable": "İade edilemez",
+  "returnsCategoryProduct": "İade edilen ürün ({category})",
+  "@returnsCategoryProduct": {
+    "description": "Kategori kaleminde iade edilen urun secimi",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsSelectHint": "Seçin…",
+  "@returnsSelectHint": {
+    "description": "Acilir liste ipucu"
+  },
+  "returnsDeliveredProduct": "{name} (teslim {qty})",
+  "@returnsDeliveredProduct": {
+    "description": "Kategori kalemi secenegi: urun ve teslim edilen miktar",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsRemove": "Kaldır",
+  "@returnsRemove": {
+    "description": "Satiri kaldir ikon dugmesi"
+  },
+  "returnsQty": "Miktar",
+  "@returnsQty": {
+    "description": "Form alani"
+  },
+  "returnsUnitPriceExVat": "Birim fiyat (KDV hariç)",
+  "returnsVatPercent": "KDV %",
+  "@returnsVatPercent": {
+    "description": "KDV orani alani"
+  },
+  "returnsSettleCollectNow": "Farkı şimdi tahsil et",
+  "returnsSettleRefundCash": "Kasadan para iadesi yap",
+  "returnsSettleCollectHint": "Kapatılmazsa fark müşterinin carisine borç yazılır.",
+  "returnsSettleRefundHint": "Kapatılırsa tutar müşterinin carisinde alacak olarak kalır.",
+  "returnsSettleCollectedAmount": "Tahsil edilen tutar",
+  "returnsSettleRefundedAmount": "İade edilen tutar",
+  "returnsSettleMax": "En fazla {amount}",
+  "@returnsSettleMax": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsSettleAccount": "Kasa / hesap",
+  "returnsNoCashAccount": "Tanımlı kasa yok",
+  "returnsSettleMethod": "Yöntem",
+  "@returnsSettleMethod": {
+    "description": "Odeme yontemi alani"
+  },
+  "returnsClearLinesTitle": "Girilen satırlar silinsin mi?",
+  "returnsClearLinesMessage": "Seçim değişince girdiğin iade miktarları ve seri/lot numaraları silinir.",
+  "returnsClearLinesConfirm": "Değiştir",
+  "@returnsClearLinesConfirm": {
+    "description": "Secimi degistir ve satirlari sil"
+  },
+  "returnsCustomerLoadError": "Müşteri bilgisi alınamadı: {error}",
+  "@returnsCustomerLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPickPartner": "{partner} seçin",
+  "@returnsPickPartner": {
+    "description": "partner: Musteri ya da Tedarikci",
+    "placeholders": {
+      "partner": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPickPartnerTitle": "{partner} seç",
+  "@returnsPickPartnerTitle": {
+    "description": "Partner secici basligi",
+    "placeholders": {
+      "partner": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPickOrder": "Sipariş seçin",
+  "returnsEnterQty": "İade edilecek miktar girin",
+  "returnsLineError": "{name}: {error}",
+  "@returnsLineError": {
+    "description": "Satir adi ve dogrulama hatasi",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsLinePickProduct": "{name}: iade edilen ürünü seçin",
+  "@returnsLinePickProduct": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPickWarehouse": "Depo seçin",
+  "returnsEnterAmount": "Tutar girin",
+  "returnsSettleTooMuch": "Kasaya en fazla {amount} işlenebilir",
+  "@returnsSettleTooMuch": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPickCash": "Kasa seçin",
+  "returnsSaved": "{code} kaydedildi",
+  "@returnsSaved": {
+    "description": "Kayit kodu ile basari mesaji",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsSavedFallback": "İade",
+  "@returnsSavedFallback": {
+    "description": "Kod yoksa kaydedildi mesajinda kullanilan ad"
+  },
+  "returnsDirSale": "Satış iadesi",
+  "returnsDirPurchase": "Alış iadesi",
+  "returnsPartnerAndOrder": "{partner} ve sipariş",
+  "@returnsPartnerAndOrder": {
+    "description": "Bolum basligi",
+    "placeholders": {
+      "partner": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsNoPurchaseOrders": "Bu tedarikçiden teslim alınmış, iade edilebilir bir alış siparişi yok.",
+  "returnsNoOrdersForScanned": "Bu müşteriye okutulan ürünün teslim edildiği, iade edilebilir bir sipariş yok.",
+  "returnsNoOrders": "Bu müşterinin iade edilebilir (teslim edilmiş) siparişi yok.",
+  "returnsOrder": "Sipariş",
+  "@returnsOrder": {
+    "description": "Form alani / kod yoksa siparis adi"
+  },
+  "returnsSectionSupplierProducts": "Tedarikçiye iade edilen ürünler",
+  "returnsNothingReturnable": "Bu siparişte iade edilebilecek teslim edilmiş ürün kalmamış.",
+  "returnsSectionWarehouseDetails": "Depo ve ayrıntı",
+  "returnsWarehouseOut": "Çıktığı depo",
+  "@returnsWarehouseOut": {
+    "description": "Alis iadesinde stogun ciktigi depo"
+  },
+  "returnsWarehouseIn": "Girdiği depo",
+  "@returnsWarehouseIn": {
+    "description": "Satis iadesinde stogun girdigi depo"
+  },
+  "returnsDate": "Tarih",
+  "@returnsDate": {
+    "description": "Form alani"
+  },
+  "returnsReason": "Neden",
+  "@returnsReason": {
+    "description": "Form alani: iade nedeni"
+  },
+  "returnsNote": "Not",
+  "@returnsNote": {
+    "description": "Form alani"
+  },
+  "returnsOptional": "İsteğe bağlı",
+  "@returnsOptional": {
+    "description": "Istege bagli alan ipucu"
+  },
+  "returnsSectionRefund": "Para iadesi",
+  "returnsAmountInclVat": "İade tutarı (KDV dahil)",
+  "returnsDeductFromSupplierDebt": "Tedarikçiye borcumuzdan düşülecek",
+  "returnsDeductFromOrderDebt": "Siparişin açık borcundan düşülecek",
+  "returnsRemainingFromSupplier": "Kalan (tedarikçiden alınacak)",
+  "returnsRemainingRefundable": "Kalan (iade edilebilir)",
+  "returnsAllDeductedSupplier": "Tutarın tamamı tedarikçiye olan sipariş borcundan düşülecek.",
+  "returnsAllDeductedOrder": "Tutarın tamamı siparişin açık borcundan düşülecek; para iadesi gerekmez.",
+  "returnsSupplierRefundToCash": "Tedarikçiden para iadesini kasaya al",
+  "returnsSupplierRefundHint": "Kapatılırsa tutar tedarikçinin carisinde alacağımız olarak kalır.",
+  "returnsExchangeClearLinesMessage": "Seçim değişince siparişten girdiğin miktarlar ve seri/lot numaraları silinir.",
+  "returnsScanGivenTitle": "Verilen ürünü okut",
+  "returnsScanTakenTitle": "Alınan ürünü okut",
+  "returnsScanNoProduct": "Bu barkoda ait ürün yok ({code})",
+  "@returnsScanNoProduct": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsRatesLoadError": "Döviz kurları alınamadı, döviz fiyatlı ürünlerde birim fiyatı kontrol edin ({error})",
+  "@returnsRatesLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsPickGivenTitle": "Verilen ürün",
+  "@returnsPickGivenTitle": {
+    "description": "Urun secici basligi (degisimde verilen)"
+  },
+  "returnsPickTakenTitle": "Alınan ürün",
+  "@returnsPickTakenTitle": {
+    "description": "Urun secici basligi (degisimde alinan)"
+  },
+  "returnsPickCustomer": "Müşteri seçin",
+  "returnsAddTakenProduct": "Müşteriden alınan ürünü ekleyin",
+  "returnsAddGivenProduct": "Müşteriye verilen ürünü ekleyin",
+  "returnsLinePickTaken": "{name}: alınan ürünü seçin",
+  "@returnsLinePickTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsLineEnterQty": "{name}: miktar girin",
+  "@returnsLineEnterQty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsLineSerialEach": "{name}: her adet için seri no girin",
+  "@returnsLineSerialEach": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsLineEnterLot": "{name}: lot no girin",
+  "@returnsLineEnterLot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsExchangeSavedFallback": "Değişim",
+  "@returnsExchangeSavedFallback": {
+    "description": "Kod yoksa kaydedildi mesajinda kullanilan ad"
+  },
+  "returnsRelatedOrder": "İlgili sipariş (isteğe bağlı)",
+  "returnsNoOrder": "Siparişsiz",
+  "@returnsNoOrder": {
+    "description": "Siparise bagli olmayan degisim secenegi"
+  },
+  "returnsScanBarcodeTooltip": "Barkod okut",
+  "returnsAddProduct": "Ürün ekle",
+  "returnsAddTakenHint": "Geri alınan ürünü ekleyin.",
+  "returnsAddTakenOrOrderHint": "Geri alınan ürünü ekleyin ya da sipariş seçin.",
+  "returnsAddGivenHint": "Yerine verilen ürünü ekleyin.",
+  "returnsPriceDiff": "Fiyat farkı",
+  "@returnsPriceDiff": {
+    "description": "Degisimde fiyat farki bolumu / ozet etiketi"
+  },
+  "returnsNoDiff": "Fark yok",
+  "returnsScanNoPendingOrder": "Bu ürünü bekleyen onaylı sipariş yok",
+  "returnsScanPendingOrders": "Teslimat bekleyen siparişler",
+  "returnsScanButton": "Barkodu okut",
+  "@returnsScanButton": {
+    "description": "Barkod okutma ana dugmesi"
+  },
+  "returnsRescanButton": "Yeniden okut",
+  "@returnsRescanButton": {
+    "description": "Tekrar barkod okutma dugmesi"
+  },
+  "returnsManualCodeHint": "ya da barkodu elle girin",
+  "returnsSearchButton": "Ara",
+  "@returnsSearchButton": {
+    "description": "Elle girilen barkodu ara dugmesi"
+  },
+  "returnsProductInactiveTitle": "Ürün pasif",
+  "returnsProductInactiveSubtitle": "Barkod: {barcode}\n\"{name}\" ürününde kayıtlı ama pasif. Kullanmak için ürün kartından aktif edin.",
+  "@returnsProductInactiveSubtitle": {
+    "placeholders": {
+      "barcode": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsOpenProductCard": "Ürün kartını aç",
+  "returnsProductNotFound": "Ürün bulunamadı",
+  "returnsSkuLabel": "SKU {sku}",
+  "@returnsSkuLabel": {
+    "description": "Stok kodu etiketi",
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsStockLabel": "Stok {qty}",
+  "@returnsStockLabel": {
+    "description": "Toplam stok etiketi",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsStockLoadError": "Stok bilgisi alınamadı",
+  "returnsSerialTracked": "Seri takipli",
+  "returnsLotTracked": "Lot takipli",
+  "returnsScanWhatNext": "Ne yapmak istiyorsunuz?",
+  "returnsActDeliver": "Teslimat yap",
+  "returnsActDeliverSub": "Bu ürünü bekleyen siparişe teslim et",
+  "returnsActReturn": "İade al",
+  "returnsActReturnSub": "Müşteriden geri al, stoğa ve cariye işle",
+  "returnsActPurchaseReturn": "Tedarikçiye iade et",
+  "returnsActPurchaseReturnSub": "Alış siparişinden tedarikçiye geri gönder",
+  "returnsActExchangeIn": "Değişimde geri al",
+  "returnsActExchangeInSub": "Müşteriden alınan ürün olarak değişim başlat",
+  "returnsActExchangeOut": "Değişimde ver",
+  "returnsActExchangeOutSub": "Müşteriye verilen ürün olarak değişim başlat",
+  "returnsActProduct": "Ürün kartı",
+  "returnsActProductSub": "Stok, fiyat ve hareketleri gör",
+  "returnsGs1Lot": "Parti {lot}",
+  "@returnsGs1Lot": {
+    "description": "Karekoddan okunan parti",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsGs1Serial": "Seri {serial}",
+  "@returnsGs1Serial": {
+    "description": "Karekoddan okunan seri",
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsGs1Expiry": "SKT {date}",
+  "@returnsGs1Expiry": {
+    "description": "Karekoddan okunan son kullanma tarihi",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsBarcodeLine": "Barkod: {barcode}",
+  "@returnsBarcodeLine": {
+    "placeholders": {
+      "barcode": {
+        "type": "String"
+      }
+    }
+  },
+  "returnsNoProductForBarcode": "Bu barkodla kayıtlı ürün yok. Ekleyerek devam edebilirsiniz.",
+  "returnsScanHint": "Ürünün barkodunu okutun; teslimat, iade ya da değişim için seçenekler gelecek."
+}

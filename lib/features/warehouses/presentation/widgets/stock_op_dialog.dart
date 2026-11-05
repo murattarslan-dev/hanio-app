@@ -10,6 +10,7 @@ import '../../../entitlements/entitlements_module.dart';
 import '../../../stock/stock_module.dart';
 import '../../data/warehouse_repository.dart';
 import '../../logic/stock_op_rules.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Stok islemi: bu depodan cikis, baska depoya transfer ya da hizli giris.
 /// Urun aramali seciciden (ad/stok kodu/barkod) secilir; takipli urunde
@@ -113,7 +114,9 @@ class _StockOpDialogState extends State<StockOpDialog> {
 
   Future<void> _pickProduct() async {
     final picked = await showProductPicker(context,
-        title: 'Ürün seç', single: true, direction: 'purchase');
+        title: context.l10n.warehousesOpPickProduct,
+        single: true,
+        direction: 'purchase');
     if (picked == null || picked.isEmpty || !mounted) return;
     setState(() {
       _product = picked.first;
@@ -125,8 +128,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
   Future<void> _submit() async {
     final pid = _product?['id'];
     final quantity = _quantity;
-    if (pid == null) return _snack('Ürün seç');
-    if (quantity <= 0) return _snack('Geçerli miktar gir');
+    if (pid == null) return _snack(context.l10n.warehousesOpPickProduct);
+    if (quantity <= 0) return _snack(context.l10n.warehousesOpInvalidQty);
     final err = _serial.validate(quantity, required: false);
     if (err != null) return _snack(err);
     final lots = _serial.toJson();
@@ -140,7 +143,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
       if (_reason.isNotEmpty) 'reason': _reason,
     };
     if (_type == 'transfer') {
-      if (_target == null) return _snack('Hedef depo seç');
+      if (_target == null) return _snack(context.l10n.warehousesOpPickTarget);
       body['from_warehouse_id'] = widget.warehouseId;
       body['to_warehouse_id'] = _target;
     } else {
@@ -179,7 +182,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
         initialDate: _date,
         firstDate: DateTime(now.year - 3),
         lastDate: now,
-        helpText: 'Hareket tarihi');
+        helpText: context.l10n.warehousesOpDateHelp);
     if (d != null) setState(() => _date = d);
   }
 
@@ -207,8 +210,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
 
   Widget _dialog(BuildContext context, AppPalette p, String? name, String sub,
       StockBalance? balance, String? warn) {
+    final l = context.l10n;
+    final unit = _product?['unit'];
     return AlertDialog(
-      title: const Text('Stok işlemi'),
+      title: Text(l.warehousesOpTitle),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -219,11 +224,11 @@ class _StockOpDialogState extends State<StockOpDialog> {
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: [
-                  const ButtonSegment(value: 'in', label: Text('Giriş')),
-                  const ButtonSegment(value: 'out', label: Text('Çıkış')),
+                  ButtonSegment(value: 'in', label: Text(l.warehousesOpIn)),
+                  ButtonSegment(value: 'out', label: Text(l.warehousesOpOut)),
                   ButtonSegment(
                       value: 'transfer',
-                      label: const Text('Transfer'),
+                      label: Text(l.warehousesOpTransfer),
                       enabled: !_noTarget || _type == 'transfer'),
                 ],
                 selected: {_type},
@@ -238,13 +243,14 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 borderRadius: BorderRadius.circular(12),
                 onTap: _pickProduct,
                 child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Ürün'),
+                  decoration:
+                      InputDecoration(labelText: l.warehousesOpProductLabel),
                   child: Row(children: [
                     Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name ?? 'Ara ya da barkod okut…',
+                            Text(name ?? l.warehousesOpProductHint,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.type.body.copyWith(
@@ -268,8 +274,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
                     inputFormatters: [ThousandsInputFormatter()],
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                        labelText:
-                            'Miktar${_product == null ? '' : ' (${_product!['unit'] ?? 'adet'})'}'),
+                        labelText: _product == null
+                            ? l.warehousesOpQtyLabel
+                            : l.warehousesOpQtyUnitLabel(
+                                '${_product!['unit'] ?? 'adet'}')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -277,7 +285,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                   child: InkWell(
                     onTap: _pickDate,
                     child: InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Tarih'),
+                      decoration:
+                          InputDecoration(labelText: l.warehousesOpDateLabel),
                       child: Text(dayText(_date)),
                     ),
                   ),
@@ -287,9 +296,10 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 const SizedBox(height: 6),
                 Text(
                     balance.quantity == 0
-                        ? 'Bu depoda stok yok'
-                        : 'Depoda ${qty(balance.quantity)} · kullanılabilir ${qty(balance.available)}'
-                            '${_product?['unit'] == null ? '' : ' ${_product!['unit']}'}',
+                        ? l.warehousesOpNoStock
+                        : l.warehousesOpBalance(
+                                qty(balance.quantity), qty(balance.available)) +
+                            (unit == null ? '' : ' $unit'),
                     style: context.type.caption),
                 if (warn != null)
                   Text(warn,
@@ -303,9 +313,9 @@ class _StockOpDialogState extends State<StockOpDialog> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
-                  decoration: const InputDecoration(
-                      labelText: 'Birim maliyet (TRY, isteğe bağlı)',
-                      helperText: 'Ortalama maliyete katılır'),
+                  decoration: InputDecoration(
+                      labelText: l.warehousesOpCostLabel,
+                      helperText: l.warehousesOpCostHelper),
                 ),
               ],
               if (_type == 'out') ...[
@@ -313,7 +323,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 DropdownButtonFormField<String>(
                   initialValue: _reason.isEmpty ? null : _reason,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Neden'),
+                  decoration:
+                      InputDecoration(labelText: l.warehousesOpReasonLabel),
                   items: [
                     for (final e in stockReasonLabels.entries)
                       if (e.key != 'sayim')
@@ -329,18 +340,16 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 const SizedBox(height: 12),
                 Row(children: [
                   Expanded(
-                    child: Text('Depolar yüklenemedi: $_whError',
+                    child: Text(l.warehousesOpWarehousesError('$_whError'),
                         style: context.type.label.copyWith(
                             fontWeight: FontWeight.w400, color: p.danger)),
                   ),
                   TextButton(
-                      onPressed: _loadWarehouses,
-                      child: const Text('Tekrar dene')),
+                      onPressed: _loadWarehouses, child: Text(l.commonRetry)),
                 ]),
               ] else if (_type == 'transfer' && _noTarget) ...[
                 const SizedBox(height: 12),
-                Text(
-                    'Transfer için başka aktif depo yok. Önce yeni bir depo ekleyin ya da pasif depoyu aktif edin.',
+                Text(l.warehousesOpNoTarget,
                     style: context.type.label
                         .copyWith(fontWeight: FontWeight.w400)),
               ] else if (_type == 'transfer') ...[
@@ -348,7 +357,8 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 DropdownButtonFormField<String>(
                   initialValue: _target,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Hedef depo'),
+                  decoration:
+                      InputDecoration(labelText: l.warehousesOpTargetLabel),
                   items: [
                     for (final w in _warehouses)
                       DropdownMenuItem(
@@ -364,8 +374,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
                 if (_type != 'in')
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                        'Parti girmezseniz önce lotsuz stok, sonra SKT\'si en yakın parti (FEFO) düşülür.',
+                    child: Text(l.warehousesOpFefoHint,
                         style: context.type.caption),
                   ),
               ],
@@ -381,7 +390,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
       actions: [
         TextButton(
             onPressed: _submitting ? null : _close,
-            child: const Text('Vazgeç')),
+            child: Text(l.commonCancelForm)),
         FilledButton(
           onPressed: _submitting || (_type == 'transfer' && _noTarget)
               ? null
@@ -391,7 +400,7 @@ class _StockOpDialogState extends State<StockOpDialog> {
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
+              : Text(l.commonSave),
         ),
       ],
     );

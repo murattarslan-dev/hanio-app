@@ -10,12 +10,14 @@ import '../../warehouses/warehouses_module.dart';
 import '../data/stock_repository.dart';
 import '../logic/stock_cubits.dart';
 import '../stock_module.dart';
+import '../../../l10n/l10n.dart';
 
-const countStatusLabels = {
-  'draft': 'Sayılıyor',
-  'completed': 'Tamamlandı',
-  'cancelled': 'İptal',
-};
+String countStatusLabel(AppLocalizations l, String status) => switch (status) {
+      'draft' => l.stockCountStatusDraft,
+      'completed' => l.stockCountStatusCompleted,
+      'cancelled' => l.stockCountStatusCancelled,
+      _ => status,
+    };
 
 /// Sayim oturumlari. "Yeni sayım" depo secip sayim listesini acar.
 class CountsListPage extends StatelessWidget {
@@ -56,9 +58,9 @@ class _BodyState extends State<_Body> {
       } catch (e) {
         if (!mounted) return;
         final retry = await confirmAction(context,
-            title: 'Depolar yüklenemedi',
+            title: context.l10n.stockWarehousesLoadError,
             message: apiErrorMessage(e),
-            confirmLabel: 'Tekrar dene',
+            confirmLabel: context.l10n.commonRetry,
             destructive: false);
         if (retry && mounted) {
           setState(() => _busy = false);
@@ -69,9 +71,9 @@ class _BodyState extends State<_Body> {
       if (!mounted) return;
       if (wh.isEmpty) {
         final add = await confirmAction(context,
-            title: 'Aktif depo yok',
-            message: 'Sayım başlatmak için önce bir depo ekleyin.',
-            confirmLabel: 'Depo ekle',
+            title: context.l10n.stockNoActiveWarehouse,
+            message: context.l10n.stockCountNeedsWarehouse,
+            confirmLabel: context.l10n.stockAddWarehouse,
             destructive: false);
         if (add && mounted) context.goWarehouses();
         return;
@@ -79,7 +81,7 @@ class _BodyState extends State<_Body> {
       final picked = await showDialog<String>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: const Text('Hangi depo sayılacak?'),
+          title: Text(context.l10n.stockCountPickWarehouse),
           children: [
             for (final e in wh.entries)
               SimpleDialogOption(
@@ -110,16 +112,17 @@ class _BodyState extends State<_Body> {
     return BlocBuilder<CountListCubit, PagedState>(builder: (context, s) {
       final cubit = context.read<CountListCubit>();
       final p = context.palette;
+      final l = context.l10n;
       final children = <Widget>[
         Wrap(spacing: 8, runSpacing: 8, children: [
-          HanioButton('Yeni sayım',
+          HanioButton(l.stockCountNew,
               icon: Icons.fact_check_outlined, loading: _busy, onPressed: _new),
         ]),
         HanioFilterChips(
-          filters: const [
-            HanioFilter('', 'Tümü'),
-            HanioFilter('draft', 'Sayılıyor'),
-            HanioFilter('completed', 'Tamamlanan'),
+          filters: [
+            HanioFilter('', l.stockFilterAll),
+            HanioFilter('draft', l.stockCountStatusDraft),
+            HanioFilter('completed', l.stockCountFilterCompleted),
           ],
           selected: s.filter,
           onSelect: cubit.setFilter,
@@ -136,10 +139,9 @@ class _BodyState extends State<_Body> {
       } else if (s.items.isEmpty) {
         children.add(HanioEmptyState(
           icon: Icons.fact_check_outlined,
-          title: 'Henüz sayım yok',
-          subtitle:
-              'Sayım, depodaki her ürünü ve partiyi beklenen miktarıyla listeler; farklar nedeniyle stoğa işlenir.',
-          action: HanioButton('Yeni sayım',
+          title: l.stockCountsEmptyTitle,
+          subtitle: l.stockCountsEmptySubtitle,
+          action: HanioButton(l.stockCountNew,
               icon: Icons.add, loading: _busy, onPressed: _new),
         ));
       } else {
@@ -151,14 +153,15 @@ class _BodyState extends State<_Body> {
             title: Text('${m['warehouse_name'] ?? ''}'),
             subtitle: Text(
                 '${m['code'] ?? ''} · ${dayText(m['completed_at'] ?? m['created_at'])}'),
-            trailing: HanioChip(countStatusLabels[st] ?? st,
+            trailing: HanioChip(countStatusLabel(l, st),
                 tone: switch (st) {
                   'draft' => HanioTone.amber,
                   'completed' => HanioTone.teal,
                   _ => HanioTone.neutral,
                 }),
             footer: Text(
-                '${m['counted_count'] ?? 0}/${m['line_count'] ?? 0} satır sayıldı · ${m['diff_count'] ?? 0} fark',
+                l.stockCountProgress('${m['counted_count'] ?? 0}',
+                    '${m['line_count'] ?? 0}', '${m['diff_count'] ?? 0}'),
                 style: context.type.label
                     .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
           ));
@@ -168,7 +171,7 @@ class _BodyState extends State<_Body> {
             pageSize: PagedState.pageSize,
             total: s.total,
             onPage: (pg) => cubit.load(page: pg),
-            noun: 'sayım'));
+            noun: l.stockCountPagerNoun));
       }
       return RefreshIndicator(
           onRefresh: () => cubit.load(), child: HanioBody(children: children));

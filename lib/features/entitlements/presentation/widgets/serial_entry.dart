@@ -5,6 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/barcode.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/barcode_scanner.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Lot satiri: parti no + miktar + opsiyonel SKT.
 class _LotRow {
@@ -237,7 +238,7 @@ class _SerialEntryState extends State<SerialEntry> {
       initialDate: l.expiry ?? DateTime(now.year + 2, now.month, now.day),
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 30),
-      helpText: 'Son kullanma tarihi',
+      helpText: context.l10n.entitlementsExpiryHelp,
     );
     if (d != null) setState(() => l.expiry = d);
   }
@@ -249,6 +250,7 @@ class _SerialEntryState extends State<SerialEntry> {
     final err = c.validate(widget.quantity, required: widget.required);
     final hint = context.type.caption
         .copyWith(color: err == null ? p.primaryInk : p.ink3);
+    final l10n = context.l10n;
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -264,8 +266,8 @@ class _SerialEntryState extends State<SerialEntry> {
           Expanded(
             child: Text(
               c.tracking == 'serial'
-                  ? 'Seri numaraları (ÜTS)'
-                  : 'Lot / parti numarası (ÜTS)',
+                  ? l10n.entitlementsSerialHeader
+                  : l10n.entitlementsLotHeader,
               style: context.type.label
                   .copyWith(fontWeight: FontWeight.w800, color: p.onSurface),
             ),
@@ -277,12 +279,12 @@ class _SerialEntryState extends State<SerialEntry> {
               onPressed: _suggest,
               icon:
                   Icon(Icons.auto_awesome_outlined, size: 16, color: p.primary),
-              label: Text('FEFO',
+              label: Text(l10n.entitlementsFefo,
                   style: context.type.label
                       .copyWith(fontWeight: FontWeight.w400, color: p.primary)),
             ),
           IconButton(
-            tooltip: 'Barkod okut',
+            tooltip: l10n.entitlementsScanBarcode,
             icon: Icon(Icons.qr_code_scanner, size: 18, color: p.primary),
             onPressed: _scan,
           ),
@@ -293,26 +295,29 @@ class _SerialEntryState extends State<SerialEntry> {
             minLines: 2,
             maxLines: 6,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              hintText: 'Her satıra bir seri no',
-              border: OutlineInputBorder(),
+              hintText: l10n.entitlementsSerialHint,
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 4),
-          Text('${c.serials.length} / ${qty(widget.quantity)} seri no',
+          Text(
+              l10n.entitlementsSerialCount(
+                  c.serials.length, qty(widget.quantity)),
               style: hint),
         ] else ...[
           for (final l in c._lots) _lotRow(p, l),
           Row(children: [
             Expanded(
                 child: Text(
-                    'Toplam ${qty(c.lotTotal)} / ${qty(widget.quantity)}',
+                    l10n.entitlementsLotTotal(
+                        qty(c.lotTotal), qty(widget.quantity)),
                     style: hint)),
             TextButton.icon(
               onPressed: () => setState(() => c._lots.add(_LotRow())),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Lot ekle'),
+              label: Text(l10n.entitlementsAddLot),
             ),
           ]),
         ],
@@ -323,6 +328,7 @@ class _SerialEntryState extends State<SerialEntry> {
   }
 
   Widget _lotRow(AppPalette p, _LotRow l) {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
@@ -331,10 +337,10 @@ class _SerialEntryState extends State<SerialEntry> {
           child: TextField(
             controller: l.lotC,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
                 isDense: true,
-                labelText: 'Lot no',
-                border: OutlineInputBorder()),
+                labelText: l10n.entitlementsLotNo,
+                border: const OutlineInputBorder()),
           ),
         ),
         const SizedBox(width: 6),
@@ -347,16 +353,18 @@ class _SerialEntryState extends State<SerialEntry> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
             ],
-            decoration: const InputDecoration(
-                isDense: true, labelText: 'Adet', border: OutlineInputBorder()),
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l10n.entitlementsLotQty,
+                border: const OutlineInputBorder()),
           ),
         ),
         const SizedBox(width: 2),
         // SKT metin olarak satirda gorunur (yalniz ipucunda degil).
         Tooltip(
           message: l.expiry == null
-              ? 'Son kullanma tarihi (isteğe bağlı)'
-              : 'Son kullanma tarihini değiştir',
+              ? l10n.entitlementsExpiryOptionalTooltip
+              : l10n.entitlementsExpiryChangeTooltip,
           child: TextButton.icon(
             style: TextButton.styleFrom(
               minimumSize: const Size(44, 44),
@@ -364,7 +372,10 @@ class _SerialEntryState extends State<SerialEntry> {
               foregroundColor: l.expiry == null ? p.ink3 : p.primaryInk,
             ),
             icon: const Icon(Icons.event_outlined, size: 16),
-            label: Text(l.expiry == null ? 'SKT' : 'SKT ${dayText(l.expiry)}',
+            label: Text(
+                l.expiry == null
+                    ? l10n.entitlementsExpiryShort
+                    : l10n.entitlementsExpiryLabel(dayText(l.expiry)),
                 style: context.type.caption.copyWith(
                     fontWeight: FontWeight.w700,
                     color: l.expiry == null ? p.ink3 : p.primaryInk)),
@@ -373,7 +384,7 @@ class _SerialEntryState extends State<SerialEntry> {
         ),
         if (c._lots.length > 1)
           IconButton(
-            tooltip: 'Kaldır',
+            tooltip: l10n.entitlementsRemove,
             icon: Icon(Icons.close, size: 16, color: p.ink3),
             onPressed: () => setState(() {
               c._lots.remove(l);

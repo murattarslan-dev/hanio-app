@@ -5,6 +5,7 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/barcode_scanner.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../logic/return_math.dart';
+import '../../../../l10n/l10n.dart';
 
 double _d(dynamic v) =>
     v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
@@ -130,12 +131,13 @@ Widget serialInput(
     BuildContext context, String tracking, TextEditingController c,
     {required bool required, Key? key, VoidCallback? onChanged}) {
   final serial = tracking == 'serial';
-  final label = serial ? 'Seri no' : 'Lot no';
-  final hint = serial ? 'Virgülle ayırın ya da okutun' : 'Parti numarası';
+  final l10n = context.l10n;
+  final label = serial ? l10n.returnsSerialNo : l10n.returnsLotNo;
+  final hint = serial ? l10n.returnsSerialHint : l10n.returnsLotHint;
 
   Future<void> scan() async {
     if (serial) {
-      await showContinuousScanner(context, title: 'Seri no okut',
+      await showContinuousScanner(context, title: l10n.returnsScanSerialTitle,
           onCode: (code) async {
         final r = appendSerial(c.text, scannedTrackingValue(code, 'serial'));
         if (r.error != null) return r.error;
@@ -152,7 +154,9 @@ Widget serialInput(
   }
 
   return HanioField(
-    label: required ? '$label (zorunlu)' : '$label (isteğe bağlı)',
+    label: required
+        ? l10n.returnsFieldRequired(label)
+        : l10n.returnsFieldOptional(label),
     child: TextField(
         key: key,
         controller: c,
@@ -161,7 +165,9 @@ Widget serialInput(
             hintText: hint,
             isDense: true,
             suffixIcon: IconButton(
-                tooltip: serial ? 'Seri no okut' : 'Lot no okut',
+                tooltip: serial
+                    ? l10n.returnsScanSerialTitle
+                    : l10n.returnsScanLotTooltip,
                 icon: const Icon(Icons.qr_code_scanner, size: 20),
                 onPressed: scan))),
   );
@@ -185,6 +191,7 @@ class OrderItemLineCard extends StatelessWidget {
     final it = line.item;
     final none = line.returnable <= 0;
     final err = line.qty > 0 ? line.error : null;
+    final l10n = context.l10n;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(13),
@@ -206,15 +213,17 @@ class OrderItemLineCard extends StatelessWidget {
                       color: none ? p.ink3 : p.onSurface)),
               const SizedBox(height: 3),
               Text(
-                'Teslim ${qty(it['delivered'])} · İade ${qty(it['returned'])} · '
-                'Birim ${money(it['unit_gross'], currency: currency)}',
+                l10n.returnsOrderItemStats(
+                    qty(it['delivered']),
+                    qty(it['returned']),
+                    money(it['unit_gross'], currency: currency)),
                 style: context.type.caption,
               ),
             ]),
           ),
           const SizedBox(width: 10),
           if (none)
-            Text('İade edilemez',
+            Text(l10n.returnsNotReturnable,
                 style:
                     context.type.caption.copyWith(fontWeight: FontWeight.w700))
           else
@@ -236,21 +245,21 @@ class OrderItemLineCard extends StatelessWidget {
           if (line.isCategory) ...[
             const SizedBox(height: 10),
             HanioField(
-              label: 'İade edilen ürün (${it['category']})',
+              label: l10n.returnsCategoryProduct('${it['category']}'),
               child: DropdownButtonFormField<String>(
                 initialValue: line.productId,
                 isExpanded: true,
                 style: context.type.body,
                 icon: Icon(Icons.expand_more,
                     size: 20, color: context.palette.ink3),
-                decoration:
-                    const InputDecoration(hintText: 'Seçin…', isDense: true),
+                decoration: InputDecoration(
+                    hintText: l10n.returnsSelectHint, isDense: true),
                 items: [
                   for (final d in line.deliveredProducts)
                     DropdownMenuItem(
                         value: '${d['product_id']}',
-                        child: Text(
-                            '${d['name']} (teslim ${qty(d['quantity'])})')),
+                        child: Text(l10n.returnsDeliveredProduct(
+                            '${d['name']}', qty(d['quantity'])))),
                 ],
                 onChanged: (v) {
                   line.productId = v;
@@ -312,7 +321,7 @@ class FreeLineCard extends StatelessWidget {
                   style:
                       context.type.body.copyWith(fontWeight: FontWeight.w800))),
           IconButton(
-            tooltip: 'Kaldır',
+            tooltip: context.l10n.returnsRemove,
             icon: Icon(Icons.close, size: 18, color: p.ink3),
             onPressed: onRemove,
           ),
@@ -323,20 +332,20 @@ class FreeLineCard extends StatelessWidget {
           Expanded(
               flex: 2,
               child: HanioField(
-                  label: 'Miktar',
+                  label: context.l10n.returnsQty,
                   child: numInput(line.qtyC, onChanged: onChanged))),
           const SizedBox(width: 8),
           Expanded(
               flex: 3,
               child: HanioField(
-                  label: 'Birim fiyat (KDV hariç)',
+                  label: context.l10n.returnsUnitPriceExVat,
                   child: numInput(line.priceC,
                       onChanged: onChanged, suffix: currency))),
           const SizedBox(width: 8),
           Expanded(
               flex: 2,
               child: HanioField(
-                  label: 'KDV %',
+                  label: context.l10n.returnsVatPercent,
                   child: numInput(line.taxC, onChanged: onChanged))),
         ]),
         if (line.tracking != 'none') ...[
@@ -511,8 +520,11 @@ class SettleSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l10n = context.l10n;
     final title = this.title ??
-        (incoming ? 'Farkı şimdi tahsil et' : 'Kasadan para iadesi yap');
+        (incoming
+            ? l10n.returnsSettleCollectNow
+            : l10n.returnsSettleRefundCash);
     final over = state.enabled && state.amount > max + 0.005;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SwitchListTile(
@@ -524,8 +536,8 @@ class SettleSection extends StatelessWidget {
         subtitle: Text(
           subtitle ??
               (incoming
-                  ? 'Kapatılmazsa fark müşterinin carisine borç yazılır.'
-                  : 'Kapatılırsa tutar müşterinin carisinde alacak olarak kalır.'),
+                  ? l10n.returnsSettleCollectHint
+                  : l10n.returnsSettleRefundHint),
           style: context.type.caption,
         ),
         onChanged: (v) {
@@ -540,7 +552,9 @@ class SettleSection extends StatelessWidget {
       if (state.enabled) ...[
         const SizedBox(height: 6),
         HanioField(
-          label: incoming ? 'Tahsil edilen tutar' : 'İade edilen tutar',
+          label: incoming
+              ? l10n.returnsSettleCollectedAmount
+              : l10n.returnsSettleRefundedAmount,
           child: numInput(state.amountC,
               onChanged: onChanged,
               suffix: currency,
@@ -548,15 +562,16 @@ class SettleSection extends StatelessWidget {
         ),
         if (over) ...[
           const SizedBox(height: 4),
-          Text('En fazla ${money(max, currency: currency)}',
+          Text(l10n.returnsSettleMax(money(max, currency: currency)),
               style: context.type.caption
                   .copyWith(color: p.danger, fontWeight: FontWeight.w700)),
         ],
         const SizedBox(height: 10),
         HanioField(
-          label: 'Kasa / hesap',
+          label: l10n.returnsSettleAccount,
           child: accounts.isEmpty
-              ? Text('Tanımlı kasa yok', style: TextStyle(color: p.danger))
+              ? Text(l10n.returnsNoCashAccount,
+                  style: TextStyle(color: p.danger))
               : DropdownButtonFormField<String>(
                   initialValue: state.accountId,
                   isExpanded: true,
@@ -579,7 +594,7 @@ class SettleSection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         HanioField(
-          label: 'Yöntem',
+          label: l10n.returnsSettleMethod,
           child: Wrap(spacing: 8, runSpacing: 8, children: [
             for (final e in settleMethodLabels.entries)
               choicePill(context, e.value, state.method == e.key, () {
