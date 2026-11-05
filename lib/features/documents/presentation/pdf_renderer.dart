@@ -2,7 +2,8 @@ import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart' show PdfGoogleFonts, networkImage;
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:printing/printing.dart' show networkImage;
 
 import '../../../core/config/env.dart';
 import '../../../core/utils/format.dart';
@@ -87,20 +88,21 @@ String _s(dynamic v) => (v ?? '').toString();
 
 double _d(dynamic v) => (v is num) ? v.toDouble() : 0.0;
 
-// Indirilen yazi tipleri uygulama acikken bir kez alinir.
+// Yazi tipleri uygulama acikken bir kez yuklenir.
 pw.Font? _fontRegular;
 pw.Font? _fontBold;
 
-/// Belge yazi tipleri (Noto Sans; Turkce harfleri icerir). Indirilemezse
-/// (ag yok) PDF yine uretilsin diye yerlesik Helvetica'ya duser; bu durumda
-/// bazi Turkce harfler eksik gorunebilir. Yedek onbellege yazilmaz, sonraki
-/// belgede tekrar indirilmeye calisilir.
+/// Belge yazi tipleri: pakete gomulu Noto Sans (assets/fonts, Latin + Latin
+/// Extended alt kumesi; Turkce harfler dahil). Ag gerektirmez; cevrimdisi da
+/// PDF dogru uretilir. Asset okunamazsa (test ortami) Helvetica'ya duser.
 Future<(pw.Font, pw.Font)> _documentFonts() async {
   final r = _fontRegular, b = _fontBold;
   if (r != null && b != null) return (r, b);
   try {
-    final regular = await PdfGoogleFonts.notoSansRegular();
-    final bold = await PdfGoogleFonts.notoSansBold();
+    final regular =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'));
+    final bold =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'));
     _fontRegular = regular;
     _fontBold = bold;
     return (regular, bold);

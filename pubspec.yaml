@@ -68,6 +68,10 @@ flutter:
     - assets/textures/hay.png
     - assets/textures/hay_dark.png
     - assets/onboarding/
+    # PDF yazi tipi (Noto Sans, OFL; Latin alt kumesi ~100 KB): PDF cevrimdisi da
+    # Turkce harflerle uretilsin diye pakete gomulu (eskiden her seferinde agdan).
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
 
 # Ikon uretimi: once SVG'leri PNG'ye cevir (asagidaki Docker komutu), sonra:
 #   dart run flutter_launcher_icons
