@@ -167,36 +167,19 @@ FakeApi productApi() => FakeApi()
       {'id': 'w1', 'name': 'Ana depo', 'is_active': true}
     ]);
 
-// HATALAR (partner detayi, dar ekran):
-// - partner_detail_page.dart:817 (`_RecentOrders._row`): tutar + durum cipi
-//   esnek degil; 6 haneli tutarda 1.3 olcekte 320 px'te 42 px, 360 px'te
-//   2.3 px; 7 hanede 1.0 olcekte de 320 px'te 8 px tasar.
-// - partner_visuals.dart:107 (`PartnerSectionHeader`): "Vadesi Geçen Ödemeler"
-//   etiketi + sayi + toplam tutar (trailing) esnek degil; 7 haneli toplamda
-//   360 px 1.0'da 27 px, 320 px 1.3'te 148 px tasar.
-// - partner_overdue_card.dart:55 (gecikmis taksit satiri): siparis kodu
-//   dugmesi ve tutar esnek degil; 360 px 1.0'da 15 px tasar.
-// - partner_overdue_card.dart:89: gecikme cipi + "Ödeme iste" 1.3'te 320 px'te
-//   27 px tasar.
-const _detailBug = 'partner detayi tasmalari (partner_detail_page.dart:817, '
-    'partner_visuals.dart:107, partner_overdue_card.dart:55/89)';
-const _recentOrderBug =
-    'partner_detail_page.dart:817 son siparis satiri 1.3 olcekte tasiyor';
+// Partner detayindaki son siparis satiri, vadesi gecen basligi ve taksit
+// satirlari dar ekranda tasiyordu; duzeltildi (7 haneli tutar regresyonu).
 
 void main() {
   layoutMatrix('partner listesi', () => const PartnersListPage(),
       api: partnerApi, expectText: kLongName);
   layoutMatrix('partner detayi', () => const PartnerDetailPage(id: 'c1'),
-      api: partnerApi,
-      hub: false,
-      expectText: kLongName,
-      skip: skipCases(_detailBug));
+      api: partnerApi, hub: false, expectText: kLongName);
   layoutMatrix('partner detayi (gecikme yok, 6 hane)',
       () => const PartnerDetailPage(id: 'c1'),
       api: () => partnerApi(amount: 123456.78, overdue: false),
       hub: false,
-      expectText: kLongName,
-      skip: skipCases(_recentOrderBug, scales: const [1.3]));
+      expectText: kLongName);
   layoutMatrix('partner formu (yeni)', () => const PartnerFormPage(),
       api: partnerApi, hub: false, expectText: 'Kaydet');
   layoutMatrix(

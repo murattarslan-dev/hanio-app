@@ -2278,17 +2278,25 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Widget _totRow(String label, double value, {bool bold = false}) {
     final p = context.palette;
+    // Buyuk tutar + dar ekranda tutar kucultulerek sigdirilir (tasma yok).
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Text(label,
           style: TextStyle(
               color: bold ? p.onSurface : p.ink3,
               fontSize: bold ? 14.5 : 13.5,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w400)),
-      Text(money(value, currency: _currency),
-          style: TextStyle(
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
-              fontSize: bold ? 19 : 14,
-              color: bold ? p.primaryInk : p.onSurface)),
+      const SizedBox(width: 12),
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text(money(value, currency: _currency),
+              style: TextStyle(
+                  fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+                  fontSize: bold ? 19 : 14,
+                  color: bold ? p.primaryInk : p.onSurface)),
+        ),
+      ),
     ]);
   }
 

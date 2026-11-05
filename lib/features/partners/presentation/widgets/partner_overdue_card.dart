@@ -52,49 +52,63 @@ class PartnerOverdueCard extends StatelessWidget {
           : null,
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Siparis kodu + tutar ust satirda; taksit/vade alt satirda (dar
+        // ekranda tasmasin).
         Row(children: [
-          InkWell(
-            onTap: t.orderId.isEmpty
-                ? null
-                : () => context.goOrderDetail(t.orderId),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.receipt_long_outlined, size: 16, color: p.ink2),
-                const SizedBox(width: 6),
-                Text(t.title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        color: p.primary)),
-              ]),
+          Flexible(
+            child: InkWell(
+              onTap: t.orderId.isEmpty
+                  ? null
+                  : () => context.goOrderDetail(t.orderId),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.receipt_long_outlined, size: 16, color: p.ink2),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                            color: p.primary)),
+                  ),
+                ]),
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text('$seq${due.isEmpty ? '' : ' · $due'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: p.ink3)),
-          ),
-          const SizedBox(width: 8),
+          const Spacer(),
           Text(money(t.remaining, currency: t.currency),
               style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 14.5,
                   color: p.onSurface)),
         ]),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, top: 2),
+          child: Text('$seq${due.isEmpty ? '' : ' · $due'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+        ),
         const SizedBox(height: 8),
-        Row(children: [
-          HanioChip(overdueLabel(t.daysOverdue),
-              tone: HanioTone.danger, icon: Icons.schedule),
-          const Spacer(),
-          PartnerTintButton(
-              label: 'Ödeme iste',
-              icon: Icons.notifications_active_outlined,
-              onPressed: () => onRequest(t)),
-        ]),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            HanioChip(overdueLabel(t.daysOverdue),
+                tone: HanioTone.danger, icon: Icons.schedule),
+            PartnerTintButton(
+                label: 'Ödeme iste',
+                icon: Icons.notifications_active_outlined,
+                onPressed: () => onRequest(t)),
+          ],
+        ),
       ]),
     );
   }

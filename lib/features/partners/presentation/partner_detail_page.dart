@@ -840,13 +840,16 @@ class _RecentOrdersCard extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 8),
-          Text(tl(o.amount),
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14.5,
-                  color: p.onSurface)),
-          const SizedBox(width: 10),
-          HanioChip(o.status, tone: tone),
+          // Tutar + durum alt alta: buyuk tutar dar ekranda tasmasin.
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(tl(o.amount),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                    color: p.onSurface)),
+            const SizedBox(height: 4),
+            HanioChip(o.status, tone: tone),
+          ]),
         ]),
       ),
     );

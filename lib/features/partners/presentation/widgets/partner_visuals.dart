@@ -105,7 +105,7 @@ class PartnerSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Row(children: [
-      HanioSectionLabel(label),
+      Flexible(flex: 3, child: HanioSectionLabel(label)),
       if (count != null) ...[
         const SizedBox(width: 10),
         Container(
@@ -117,8 +117,17 @@ class PartnerSectionHeader extends StatelessWidget {
                   fontSize: 12, fontWeight: FontWeight.w800, color: p.ink2)),
         ),
       ],
-      const Spacer(),
-      if (trailing != null) trailing!,
+      const SizedBox(width: 10),
+      // Sondaki ozet (orn. vadesi gecen toplam) dar ekranda kucultulur.
+      Expanded(
+        flex: 2,
+        child: trailing == null
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+              ),
+      ),
     ]);
   }
 }

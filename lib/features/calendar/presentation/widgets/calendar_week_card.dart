@@ -73,13 +73,16 @@ class CalendarWeekCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.calendar_month_outlined, size: 17, color: p.primaryInk),
           const SizedBox(width: 7),
-          Text('ÖNÜMÜZDEKİ 7 GÜN',
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                  color: p.ink3)),
-          const Spacer(),
+          Expanded(
+            child: Text('ÖNÜMÜZDEKİ 7 GÜN',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: p.ink3)),
+          ),
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => context.goCalendar(),

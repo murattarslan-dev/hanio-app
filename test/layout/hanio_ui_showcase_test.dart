@@ -140,12 +140,6 @@ Widget _pager() => Scaffold(
 void main() {
   layoutMatrix('hanio_ui vitrini', () => const HanioShowcase());
 
-  // HATA (lib/core/widgets/hanio_ui.dart:814, HanioPager satiri): sayac
-  // ("41–60 / 4321 sipariş") ve "3 / 217" esnek degil; 320 px + 1.3 yazi
-  // olceginde 33 px tasar. Duzeltilene kadar bu iki kombinasyon atlanir.
-  const pagerBug = 'HanioPager Row tasmasi (hanio_ui.dart:814), 33 px';
-  layoutMatrix('HanioPager', _pager, skip: const {
-    '320x640 light x1.3': pagerBug,
-    '320x640 dark x1.3': pagerBug,
-  });
+  // Onceden 320 px + 1.3'te tasiyordu (sayac esnek degildi); duzeltildi.
+  layoutMatrix('HanioPager', _pager);
 }

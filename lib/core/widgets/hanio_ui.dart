@@ -803,10 +803,14 @@ class HanioPager extends StatelessWidget {
           onPressed: on ? () => onPage(target) : null,
           icon: Icon(ic, size: 20),
         );
+    // Sayac esnek: dar ekran + buyuk yazida kisalir, oklar hep gorunur.
     final row = Row(children: [
-      Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
-          style: context.type.caption),
-      const Spacer(),
+      Expanded(
+        child: Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.caption),
+      ),
       nav(Icons.chevron_left, page > 1, page - 1, 'Önceki sayfa'),
       Text('$page / $totalPages',
           style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),

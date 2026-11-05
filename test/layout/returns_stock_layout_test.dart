@@ -149,7 +149,5 @@ void main() {
       api: _stockApi,
       hub: false,
       expectText: 'Kaydet',
-      interact: _scanReceiptLine,
-      skip: skipCases('receipt_form_page.dart:599 lot satiri 6 px tasiyor',
-          sizes: const [Size(320, 640)], scales: const [1.3]));
+      interact: _scanReceiptLine);
 }

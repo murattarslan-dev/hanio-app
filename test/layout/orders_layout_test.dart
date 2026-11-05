@@ -106,11 +106,8 @@ FakeApi orderApi({String status = 'confirmed'}) => FakeApi()
       {'id': 'w1', 'name': 'Ana depo', 'is_active': true}
     ]);
 
-// HATA (lib/features/orders/presentation/order_form_page.dart:2281,
-// `_totRow`): "Genel toplam" satiri etiket + tutari esnek olmayan bir Row'da
-// 19 pt kalin yazar; 7 haneli toplamda (1.354.xxx,xx TRY) 1.3 yazi olceginde
-// 320 px'te 57 px, 360 px'te 17 px tasar. Duzeltilene kadar atlanir.
-const _formTotalBug = 'order_form_page.dart:2281 Genel toplam satiri tasiyor';
+// Not: "Genel toplam" satiri 7 haneli toplamda dar ekran + 1.3 olcekte
+// tasiyordu; tutar artik FittedBox ile sigdiriliyor (regresyon testi).
 
 void main() {
   layoutMatrix('siparis listesi',
@@ -133,13 +130,7 @@ void main() {
                 {...MockOrderRepository.defaultPartner, 'name': kLongName}
               ])),
       hub: false,
-      expectText: kLongProduct,
-      skip: const {
-        '320x640 light x1.3': _formTotalBug,
-        '320x640 dark x1.3': _formTotalBug,
-        '360x780 light x1.3': _formTotalBug,
-        '360x780 dark x1.3': _formTotalBug,
-      });
+      expectText: kLongProduct);
   layoutMatrix('siparis detayi (onayli)', () => const OrderDetailPage(id: 'o1'),
       api: orderApi, hub: false, expectText: 'ORD-2026-0000042');
   layoutMatrix(

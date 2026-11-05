@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hanio_app/features/auth/presentation/pages/invite_page.dart';
 import 'package:hanio_app/features/auth/presentation/pages/login_page.dart';
@@ -173,13 +172,9 @@ FakeApi _signApi({String status = 'pending'}) =>
 
 void main() {
   // HATA (lib/features/calendar/presentation/widgets/calendar_week_card.dart:73):
-  // "ÖNÜMÜZDEKİ 7 GÜN" basligi + "Takvim" dugmesi (min 64 px) esnek degil;
-  // veriden bagimsiz, 320 px + 1.3 olcekte 15 px tasar.
+  // "ÖNÜMÜZDEKİ 7 GÜN" basligi 320 px + 1.3'te tasiyordu; artik esnek.
   layoutMatrix('ana sayfa (dashboard)', () => const HomePage(),
-      api: _dashboardApi,
-      expectText: 'Ciro',
-      skip: skipCases('calendar_week_card.dart:73 baslik satiri 15 px tasiyor',
-          sizes: const [Size(320, 640)], scales: const [1.3]));
+      api: _dashboardApi, expectText: 'Ciro');
 
   group('ayarlar', () {
     setUp(() => PackageInfo.setMockInitialValues(

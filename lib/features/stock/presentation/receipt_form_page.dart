@@ -638,20 +638,26 @@ class _LineCardState extends State<_LineCard> {
           ),
         ],
         const SizedBox(width: 4),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 6)),
-          onPressed: () async {
-            final d = await _pickDay(x.expiry, 'Son kullanma tarihi');
-            if (d != null) {
-              x.expiry = d;
-              _changed();
-            }
-          },
-          icon: Icon(Icons.event_outlined, size: 16, color: expTone),
-          label: Text(exp == null ? 'SKT' : dayText(exp),
-              style: TextStyle(fontSize: 12.5, color: expTone)),
+        // SKT dugmesi esnek: dar ekran + buyuk yazida tarih kisalir.
+        Flexible(
+          flex: 2,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6)),
+            onPressed: () async {
+              final d = await _pickDay(x.expiry, 'Son kullanma tarihi');
+              if (d != null) {
+                x.expiry = d;
+                _changed();
+              }
+            },
+            icon: Icon(Icons.event_outlined, size: 16, color: expTone),
+            label: Text(exp == null ? 'SKT' : dayText(exp),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: expTone)),
+          ),
         ),
         IconButton(
           tooltip: 'Kaldır',
