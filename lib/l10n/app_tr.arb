@@ -540,6 +540,194 @@
     "description": "Birim bilinmiyorsa"
   },
   "bundlesVatExcluded": "KDV hariç",
+  "calendarBackToToday": "Bugüne dön",
+  "calendarCollectionsLink": "Tahsilat takibi",
+  "calendarDayEmpty": "Bu gün için kayıt yok",
+  "calendarDayTitle": "{day} {month} {weekday}",
+  "@calendarDayTitle": {
+    "description": "Secili gun basligi: 5 Kasim Persembe",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDayTitleToday": "{day} {month} {weekday} · Bugün",
+  "@calendarDayTitleToday": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarExpectedIn": "Beklenen giriş",
+  "calendarExpectedInAmount": "Beklenen giriş {amount}",
+  "@calendarExpectedInAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarInstallmentCount": "{count} taksit",
+  "@calendarInstallmentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarMonthApril": "Nisan",
+  "calendarMonthAugust": "Ağustos",
+  "calendarMonthDecember": "Aralık",
+  "calendarMonthFebruary": "Şubat",
+  "calendarMonthJanuary": "Ocak",
+  "calendarMonthJuly": "Temmuz",
+  "calendarMonthJune": "Haziran",
+  "calendarMonthMarch": "Mart",
+  "calendarMonthMay": "Mayıs",
+  "calendarMonthNovember": "Kasım",
+  "calendarMonthOctober": "Ekim",
+  "calendarMonthSeptember": "Eylül",
+  "calendarMonthTitle": "{month} {year}",
+  "@calendarMonthTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarNextMonth": "Sonraki ay",
+  "calendarOverduePayable": "ödenmemiş {amount}",
+  "@calendarOverduePayable": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarOverdueReceivable": "tahsil edilmemiş {amount}",
+  "@calendarOverdueReceivable": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarOverdueSummary": "Gecikmiş: {items}",
+  "@calendarOverdueSummary": {
+    "description": "items: \" · \" ile birlesmis parcalar",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarOverdueTasksLink": "Gecikmiş görevler",
+  "calendarPayable": "Ödenecek",
+  "calendarPayableAmount": "Ödenecek {amount}",
+  "@calendarPayableAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarPrevMonth": "Önceki ay",
+  "calendarRecordCount": "{count} kayıt",
+  "@calendarRecordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarTaskCount": "{count} görev",
+  "@calendarTaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarThisMonthLabel": "Bu ay · {label}",
+  "@calendarThisMonthLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarTypeCheck": "Çek",
+  "calendarTypeForecast": "Tahmin",
+  "@calendarTypeForecast": {
+    "description": "Tahmini duzenli odeme/tahsilat (kayit degil)"
+  },
+  "calendarTypeNote": "Senet",
+  "calendarTypePayable": "Borç",
+  "calendarTypePos": "POS vadesi",
+  "calendarTypeReceivable": "Alacak",
+  "calendarTypeTask": "Görev",
+  "calendarTypeVisit": "Ziyaret",
+  "calendarVisitCount": "{count} ziyaret",
+  "@calendarVisitCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarWeekEmpty": "Önümüzdeki 7 günde planlı kayıt yok",
+  "calendarWeekIncoming": "Giriş {amount}",
+  "@calendarWeekIncoming": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarWeekLoadError": "Takvim yüklenemedi: {error}",
+  "@calendarWeekLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarWeekOpen": "Takvim",
+  "@calendarWeekOpen": {
+    "description": "Anasayfa kartindan takvimi acan baglanti"
+  },
+  "calendarWeekTitle": "ÖNÜMÜZDEKİ 7 GÜN",
+  "calendarWeekdayFriday": "Cuma",
+  "calendarWeekdayMonday": "Pazartesi",
+  "calendarWeekdaySaturday": "Cumartesi",
+  "calendarWeekdayShortFriday": "Cum",
+  "calendarWeekdayShortMonday": "Pzt",
+  "calendarWeekdayShortSaturday": "Cmt",
+  "calendarWeekdayShortSunday": "Paz",
+  "calendarWeekdayShortThursday": "Per",
+  "calendarWeekdayShortTuesday": "Sal",
+  "calendarWeekdayShortWednesday": "Çar",
+  "calendarWeekdaySunday": "Pazar",
+  "calendarWeekdayThursday": "Perşembe",
+  "calendarWeekdayTuesday": "Salı",
+  "calendarWeekdayWednesday": "Çarşamba",
   "commonCancelForm": "Vazgeç",
   "@commonCancelForm": {
     "description": "Formdan kaydetmeden cikmak (docs/terimler.md)"
@@ -575,6 +763,954 @@
   },
   "commonSave": "Kaydet",
   "commonUndo": "Geri al",
+  "configCustomerBalance": "Bakiye: {amount}",
+  "@configCustomerBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "configFieldAddress": "Adres",
+  "configFieldAmount": "Tutar",
+  "configFieldBirthDate": "Doğum Tarihi",
+  "configFieldBrand": "Marka",
+  "configFieldCampaign": "Kampanya",
+  "configFieldCategory": "Kategori",
+  "configFieldCity": "Şehir",
+  "configFieldCode": "Kod",
+  "configFieldCompanyName": "Firma Adı",
+  "configFieldCost": "Alış Fiyatı",
+  "configFieldCostCurrency": "Alış Dövizi",
+  "configFieldCreditLimit": "Kredi Limiti",
+  "configFieldCurrency": "Döviz",
+  "configFieldDeliveryStatus": "Teslim Durumu",
+  "configFieldDescription": "Açıklama",
+  "configFieldDistrict": "İlçe",
+  "configFieldDueDate": "Bitiş (gün ve saat)",
+  "configFieldEmail": "E-posta",
+  "configFieldEstimatedValue": "Tahmini Değer",
+  "configFieldExpectedCloseDate": "Tahmini Kapanış",
+  "configFieldFirstName": "Ad",
+  "@configFieldFirstName": {
+    "description": "Kisinin adi"
+  },
+  "configFieldGender": "Cinsiyet",
+  "configFieldGrandTotal": "Genel Toplam",
+  "configFieldIsCustomer": "Müşteri",
+  "configFieldIsSupplier": "Tedarikçi",
+  "configFieldLastName": "Soyad",
+  "configFieldLocation": "Konum",
+  "configFieldLostReason": "Kayıp Nedeni",
+  "configFieldMedium": "Mecra",
+  "configFieldMethod": "Yöntem",
+  "configFieldName": "Ad",
+  "configFieldNameOrTitle": "Ad / Unvan",
+  "configFieldNationalId": "TC Kimlik No",
+  "configFieldNextAction": "Sonraki adım",
+  "configFieldNotes": "Not",
+  "configFieldOrderCode": "Sipariş No",
+  "configFieldOutcome": "Sonuç",
+  "configFieldPaidAmount": "Ödenen",
+  "configFieldPaymentStatus": "Ödeme Durumu",
+  "configFieldPaymentTermDays": "Vade (gün)",
+  "configFieldPhone": "Telefon",
+  "configFieldPhone2": "Telefon 2",
+  "configFieldPostalCode": "Posta Kodu",
+  "configFieldPrice": "Satış Fiyatı",
+  "configFieldPriority": "Öncelik",
+  "configFieldProbability": "Olasılık (%)",
+  "configFieldPurpose": "Amaç",
+  "configFieldRating": "Puan (1-5)",
+  "configFieldReferenceNo": "Referans No",
+  "configFieldRemainingAmount": "Kalan",
+  "configFieldRequiresMedia": "Tamamlamak için medya zorunlu",
+  "configFieldSaleCurrency": "Satış Dövizi",
+  "configFieldSegment": "Segment",
+  "configFieldSku": "SKU",
+  "configFieldSource": "Kaynak",
+  "configFieldStatus": "Durum",
+  "configFieldTaxNumber": "Vergi No",
+  "configFieldTaxOffice": "Vergi Dairesi",
+  "configFieldTaxRate": "KDV (%)",
+  "configFieldTitle": "Başlık",
+  "configFieldType": "Tip",
+  "configFieldUnit": "Birim",
+  "configFieldVehiclePlate": "Araç Plakası",
+  "configFieldWebsite": "Web Sitesi",
+  "configFieldWhatsapp": "WhatsApp",
+  "configGroupAddress": "Adres",
+  "configGroupContact": "İletişim",
+  "@configGroupContact": {
+    "description": "Form bolum basligi"
+  },
+  "configGroupOpportunity": "Fırsat",
+  "configGroupOther": "Diğer",
+  "configGroupSettings": "Ayarlar",
+  "configGroupTask": "Görev",
+  "configGroupWarehouse": "Depo",
+  "configModuleBundles": "Paketler",
+  "configModuleCustomers": "Partnerler",
+  "@configModuleCustomers": {
+    "description": "Modul basligi"
+  },
+  "configModuleLeads": "Adaylar",
+  "configModuleOrders": "Siparişler",
+  "configModulePayments": "Tahsilat",
+  "configModuleProducts": "Ürünler",
+  "configModuleReturns": "İade / Değişim",
+  "configModuleSerials": "Seri / Lot Takibi",
+  "configModuleTasks": "Görevler",
+  "configModuleVisits": "Ziyaretler",
+  "configModuleWarehouses": "Depolar",
+  "configOptionActive": "Aktif",
+  "configOptionCorporate": "Kurumsal",
+  "configOptionFemale": "Kadın",
+  "configOptionIndividual": "Bireysel",
+  "configOptionMainWarehouse": "Ana depo",
+  "configOptionMale": "Erkek",
+  "configOptionOtherGender": "Diğer",
+  "configOptionPassive": "Pasif",
+  "configOptionPlanned": "Planlı",
+  "configOptionPotential": "Potansiyel",
+  "configOptionPriorityHigh": "Yüksek",
+  "configOptionPriorityLow": "Düşük",
+  "configOptionPriorityNormal": "Normal",
+  "configOptionStore": "Mağaza",
+  "configOptionUnplanned": "Plansız",
+  "configOptionVehicle": "Araç",
+  "configOrderFallback": "Sipariş",
+  "configPaymentMethodCash": "Nakit",
+  "configPaymentMethodCheck": "Çek",
+  "configPaymentMethodCreditCard": "Kredi kartı",
+  "configPaymentMethodEft": "EFT / Havale",
+  "configPaymentMethodNote": "Senet",
+  "configPaymentRecordBounced": "Karşılıksız",
+  "configPaymentRecordCancelled": "İptal edildi",
+  "configPaymentRecordCleared": "Tamamlandı",
+  "configPaymentRecordDraft": "Taslak",
+  "configPaymentRecordPending": "Bekliyor",
+  "configPaymentStatusPaid": "Ödendi",
+  "configPaymentStatusPartial": "Kısmi ödendi",
+  "configPaymentStatusUnpaid": "Ödenmedi",
+  "configRoleCustomer": "Müşteri",
+  "configRoleSupplier": "Tedarikçi",
+  "configVisitFallback": "Ziyaret",
+  "crudAdd": "Ekle",
+  "crudAddRecord": "Kayıt ekle",
+  "crudClearField": "Temizle",
+  "@crudClearField": {
+    "description": "Tarih alanini bosaltan dugme ipucu"
+  },
+  "crudDelete": "Sil",
+  "crudDeleteMessage": "Bu kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "crudDeleteTitle": "Kayıt silinsin mi?",
+  "crudEmptySubtitle": "İlk kaydı ekleyerek başla.",
+  "crudEmptyTitle": "Henüz kayıt yok",
+  "crudFormEditTitle": "Düzenle",
+  "crudFormGroupGeneral": "Genel",
+  "@crudFormGroupGeneral": {
+    "description": "Gruplanmamis form alanlarinin basligi"
+  },
+  "crudFormInvalid": "Eksik ya da hatalı alanlar var.",
+  "crudFormNewTitle": "Yeni kayıt",
+  "crudModuleNotFoundSubtitle": "Bu adreste bir modül yok.",
+  "crudModuleNotFoundTitle": "Modül bulunamadı",
+  "crudNumberInvalid": "Geçerli bir sayı yaz",
+  "crudNumberMax": "En çok {max} olabilir",
+  "@crudNumberMax": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "crudNumberNegative": "Negatif olamaz",
+  "crudRequired": "Bu alan zorunlu",
+  "crudSearchHint": "Ara",
+  "crudSearchNoResults": "Aramaya uyan kayıt bulunamadı.",
+  "crudTimeHelp": "Saat (isteğe bağlı)",
+  "crudTimeSkip": "Saatsiz",
+  "@crudTimeSkip": {
+    "description": "Saat seciminden saatsiz cikis"
+  },
+  "dashboardBandCollected": "Tahsilat · {period}",
+  "@dashboardBandCollected": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardBandOverdueTasks": "Gecikmiş görev",
+  "dashboardBandRevenue": "Ciro · {period}",
+  "@dashboardBandRevenue": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiAccountBank": "Banka",
+  "dashboardKpiAccountCash": "Kasa",
+  "dashboardKpiAccountCheckPortfolio": "Çek portföyü",
+  "dashboardKpiAccountCreditCard": "Kredi kartı",
+  "dashboardKpiAccountsTotal": "Toplam (TL karşılığı)",
+  "dashboardKpiAdd": "Ekle",
+  "dashboardKpiAddCard": "Kart ekle",
+  "dashboardKpiAdded": "Eklendi",
+  "@dashboardKpiAdded": {
+    "description": "Kart panelde zaten var"
+  },
+  "dashboardKpiAvgOrderCaption": "{count} sipariş · {period}",
+  "@dashboardKpiAvgOrderCaption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiBoardEditHint": "Sürükleyerek sırala, köşeden boyutlandır",
+  "dashboardKpiBoardEmptySubtitle": "40 farklı karttan istediklerini ekleyebilirsin.",
+  "dashboardKpiBoardEmptyTitle": "Panelde gösterge yok",
+  "dashboardKpiBoardTitle": "GÖSTERGELER",
+  "dashboardKpiBouncedCount": "{count} çek / senet",
+  "@dashboardKpiBouncedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiBouncedNone": "Karşılıksız evrak yok",
+  "dashboardKpiCancelled": "İptal",
+  "@dashboardKpiCancelled": {
+    "description": "Iptal edilmis siparis rozeti"
+  },
+  "dashboardKpiCardFallback": "Kart",
+  "dashboardKpiCenterCurrency": "TL",
+  "@dashboardKpiCenterCurrency": {
+    "description": "Donut ortasindaki birim (tutarlar TRY karsiligi)"
+  },
+  "dashboardKpiCenterLeads": "aday",
+  "@dashboardKpiCenterLeads": {
+    "description": "Donut ortasindaki birim"
+  },
+  "dashboardKpiCenterOrders": "sipariş",
+  "@dashboardKpiCenterOrders": {
+    "description": "Donut ortasindaki birim"
+  },
+  "dashboardKpiCenterPending": "bekleyen",
+  "@dashboardKpiCenterPending": {
+    "description": "Donut ortasindaki birim"
+  },
+  "dashboardKpiCenterTotal": "toplam",
+  "@dashboardKpiCenterTotal": {
+    "description": "Donut ortasindaki birim"
+  },
+  "dashboardKpiChecksInPortfolio": "Portföyde ({count})",
+  "@dashboardKpiChecksInPortfolio": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiChecksSmall": "{count} evrak · {due} tanesi 30 günde",
+  "@dashboardKpiChecksSmall": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiCollection": "Tahsilat",
+  "dashboardKpiConversionSmall": "{confirmed} / {created} onaylandı",
+  "@dashboardKpiConversionSmall": {
+    "placeholders": {
+      "confirmed": {
+        "type": "int"
+      },
+      "created": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiCostValue": "Maliyet değeri",
+  "dashboardKpiCreditsBalanceDesc": "Kalan teklif hakkı ve dönemde kullanılan miktar",
+  "dashboardKpiCreditsBalanceTitle": "Teklif hakkı",
+  "@dashboardKpiCreditsBalanceTitle": {
+    "description": "KPI kart basligi (credits.balance)"
+  },
+  "dashboardKpiCreditsUsed": "{period} {count} hak kullanıldı",
+  "@dashboardKpiCreditsUsed": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiCriticalCaption": "ürün eşiğin altında",
+  "dashboardKpiCriticalEmpty": "Eşiğin altında ürün yok",
+  "dashboardKpiCriticalNone": "Tüm ürünler eşiğin üstünde",
+  "dashboardKpiCrmDormantDesc": "60 günden uzun süredir sipariş vermeyen müşteriler",
+  "dashboardKpiCrmDormantTitle": "Uyuyan müşteriler",
+  "@dashboardKpiCrmDormantTitle": {
+    "description": "KPI kart basligi (crm.dormant)"
+  },
+  "dashboardKpiCrmLeadFunnelDesc": "Adayların satış aşamalarına göre dağılımı",
+  "dashboardKpiCrmLeadFunnelTitle": "Aday hunisi",
+  "@dashboardKpiCrmLeadFunnelTitle": {
+    "description": "KPI kart basligi (crm.lead_funnel)"
+  },
+  "dashboardKpiCrmLeadSourcesDesc": "Dönemde gelen adayların kaynağa göre dağılımı",
+  "dashboardKpiCrmLeadSourcesTitle": "Aday kaynakları",
+  "@dashboardKpiCrmLeadSourcesTitle": {
+    "description": "KPI kart basligi (crm.lead_sources)"
+  },
+  "dashboardKpiCrmNewCustomersDesc": "Dönemde eklenen müşteri sayısı",
+  "dashboardKpiCrmNewCustomersTitle": "Yeni müşteriler",
+  "@dashboardKpiCrmNewCustomersTitle": {
+    "description": "KPI kart basligi (crm.new_customers)"
+  },
+  "dashboardKpiCrmPartnersDesc": "Müşteri, tedarikçi ve açık aday sayıları",
+  "dashboardKpiCrmPartnersTitle": "Partnerler",
+  "@dashboardKpiCrmPartnersTitle": {
+    "description": "KPI kart basligi (crm.partners)"
+  },
+  "dashboardKpiCustomer": "Müşteri",
+  "dashboardKpiDays": "{days} gün",
+  "@dashboardKpiDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiDelivered": "Teslim edildi",
+  "dashboardKpiDone": "Bitti",
+  "@dashboardKpiDone": {
+    "description": "Duzenleme modundan cikis"
+  },
+  "dashboardKpiDormantCaption": "{count} müşteri {days}+ gündür sipariş vermedi",
+  "@dashboardKpiDormantCaption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiDormantNone": "Uyuyan müşteri yok",
+  "dashboardKpiDormantSmall": "{days} gündür sipariş yok",
+  "@dashboardKpiDormantSmall": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiEdit": "Düzenle",
+  "dashboardKpiEmptyMovements": "Bu dönemde hareket yok",
+  "dashboardKpiEmptyPeriod": "Bu dönemde kayıt yok",
+  "dashboardKpiEmptyRecords": "Kayıt yok",
+  "dashboardKpiEmptyVisits": "Bu dönemde ziyaret yok",
+  "dashboardKpiFailed": "Hesaplanamadı",
+  "@dashboardKpiFailed": {
+    "description": "Metrik hesaplanamadiginda kart govdesi"
+  },
+  "dashboardKpiFieldByUserDesc": "Dönemde temsilci başına yapılan ziyaret sayısı",
+  "dashboardKpiFieldByUserTitle": "Temsilci performansı",
+  "@dashboardKpiFieldByUserTitle": {
+    "description": "KPI kart basligi (field.by_user)"
+  },
+  "dashboardKpiFieldHeatmapDesc": "Ziyaretlerin gün ve saate göre dağılımı",
+  "dashboardKpiFieldHeatmapTitle": "Ziyaret yoğunluğu",
+  "@dashboardKpiFieldHeatmapTitle": {
+    "description": "KPI kart basligi (field.heatmap)"
+  },
+  "dashboardKpiFieldSurveyDesc": "Puan ve evet/hayır sorularının dönem ortalaması",
+  "dashboardKpiFieldSurveyTitle": "Ziyaret anketi",
+  "@dashboardKpiFieldSurveyTitle": {
+    "description": "KPI kart basligi (field.survey)"
+  },
+  "dashboardKpiFieldVisitsDesc": "Dönemdeki ziyaret sayısı ve şu an açık ziyaretler",
+  "dashboardKpiFieldVisitsTitle": "Ziyaretler",
+  "@dashboardKpiFieldVisitsTitle": {
+    "description": "KPI kart basligi (field.visits)"
+  },
+  "dashboardKpiFinanceAccountsDesc": "Aktif kasa ve banka hesaplarının güncel bakiyeleri",
+  "dashboardKpiFinanceAccountsTitle": "Kasa & banka",
+  "@dashboardKpiFinanceAccountsTitle": {
+    "description": "KPI kart basligi (finance.accounts)"
+  },
+  "dashboardKpiFinanceAgingDesc": "Açık alacakların gecikme gününe göre dağılımı",
+  "dashboardKpiFinanceAgingTitle": "Alacak yaşlandırma",
+  "@dashboardKpiFinanceAgingTitle": {
+    "description": "KPI kart basligi (finance.aging)"
+  },
+  "dashboardKpiFinanceBouncedDesc": "Karşılıksız çıkan çek ve senetler",
+  "dashboardKpiFinanceBouncedTitle": "Karşılıksız",
+  "@dashboardKpiFinanceBouncedTitle": {
+    "description": "KPI kart basligi (finance.bounced)"
+  },
+  "dashboardKpiFinanceChecksDesc": "Portföydeki çek/senetler ve 30 gün içinde vadesi gelenler",
+  "dashboardKpiFinanceChecksTitle": "Çek & senet portföyü",
+  "@dashboardKpiFinanceChecksTitle": {
+    "description": "KPI kart basligi (finance.checks)"
+  },
+  "dashboardKpiFinanceCollectedDesc": "Dönemde alınan ödemelerin toplamı",
+  "dashboardKpiFinanceCollectedTitle": "Tahsilat",
+  "@dashboardKpiFinanceCollectedTitle": {
+    "description": "KPI kart basligi (finance.collected)"
+  },
+  "dashboardKpiFinanceOverdueDesc": "Vadesi geçmiş, tahsil edilmemiş taksitler",
+  "dashboardKpiFinanceOverdueTitle": "Gecikmiş alacak",
+  "@dashboardKpiFinanceOverdueTitle": {
+    "description": "KPI kart basligi (finance.overdue)"
+  },
+  "dashboardKpiFinancePaymentMethodsDesc": "Dönemdeki tahsilatların ödeme yöntemine göre dağılımı",
+  "dashboardKpiFinancePaymentMethodsTitle": "Tahsilat yöntemleri",
+  "@dashboardKpiFinancePaymentMethodsTitle": {
+    "description": "KPI kart basligi (finance.payment_methods)"
+  },
+  "dashboardKpiFinanceTopDebtorsDesc": "Cari bakiyesi en yüksek müşteriler",
+  "dashboardKpiFinanceTopDebtorsTitle": "En borçlu müşteriler",
+  "@dashboardKpiFinanceTopDebtorsTitle": {
+    "description": "KPI kart basligi (finance.top_debtors)"
+  },
+  "dashboardKpiFinanceUpcomingDesc": "Önümüzdeki 30 gün içinde vadesi gelecek taksitler",
+  "dashboardKpiFinanceUpcomingTitle": "Yaklaşan vadeler",
+  "@dashboardKpiFinanceUpcomingTitle": {
+    "description": "KPI kart basligi (finance.upcoming)"
+  },
+  "dashboardKpiFunnelDeclined": "{count} talep reddedildi",
+  "@dashboardKpiFunnelDeclined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiFunnelSent": "Gönderildi",
+  "dashboardKpiFunnelSigned": "İmzalandı",
+  "dashboardKpiFunnelViewed": "Açıldı",
+  "dashboardKpiItems": "Kalem",
+  "dashboardKpiLastOrder": "Son sipariş {date}",
+  "@dashboardKpiLastOrder": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiLead": "Aday",
+  "dashboardKpiLeadContacted": "İletişimde",
+  "dashboardKpiLeadNew": "Yeni",
+  "dashboardKpiLeadProposal": "Teklif",
+  "dashboardKpiLeadQualified": "Nitelikli",
+  "dashboardKpiLeadWon": "Kazanıldı",
+  "dashboardKpiLeadsLost": "{count} aday kaybedildi",
+  "@dashboardKpiLeadsLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiMethodCash": "Nakit",
+  "dashboardKpiMethodCheck": "Çek",
+  "dashboardKpiMethodCreditCard": "Kredi kartı",
+  "dashboardKpiMethodEft": "EFT / Havale",
+  "dashboardKpiMethodNote": "Senet",
+  "dashboardKpiModuleCrm": "CRM",
+  "dashboardKpiModuleField": "Saha",
+  "dashboardKpiModuleFinance": "Finans",
+  "dashboardKpiModuleSales": "Satış",
+  "dashboardKpiModuleSigning": "İmza & Hak",
+  "dashboardKpiModuleStock": "Stok",
+  "dashboardKpiModuleTasks": "Görevler",
+  "dashboardKpiNoAccounts": "Hesap yok",
+  "dashboardKpiNoCollections": "Bu dönemde tahsilat yok",
+  "dashboardKpiNoData": "Veri yok",
+  "dashboardKpiNoDue": "Vadesiz",
+  "dashboardKpiNoLeads": "Bu dönemde aday yok",
+  "dashboardKpiNoOpenTasks": "Açık görev yok",
+  "dashboardKpiNoOrders": "Sipariş yok",
+  "dashboardKpiNoSurvey": "Bu dönemde anket cevabı yok",
+  "dashboardKpiOpenQuotesCaption": "{amount} tutarında teklif",
+  "@dashboardKpiOpenQuotesCaption": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiOrderFallback": "Sipariş",
+  "dashboardKpiOverdueNone": "Gecikmiş taksit yok",
+  "dashboardKpiOverdueOn": "Gecikti · {date}",
+  "@dashboardKpiOverdueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiOverdueOrders": "{count} siparişte gecikme",
+  "@dashboardKpiOverdueOrders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiOverdueTasksHigh": "{count} tanesi yüksek öncelikli",
+  "@dashboardKpiOverdueTasksHigh": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiOverdueTasksNone": "Gecikmiş görev yok",
+  "dashboardKpiPaid": "Ödendi",
+  "dashboardKpiPaletteSubtitle": "Her kart panelde bir kez yer alır. Boyutu sonradan da değiştirebilirsin.",
+  "dashboardKpiPartial": "Kısmi",
+  "dashboardKpiPartnersSmall": "{customers} müşteri · {suppliers} tedarikçi · {leads} aday",
+  "@dashboardKpiPartnersSmall": {
+    "placeholders": {
+      "customers": {
+        "type": "int"
+      },
+      "suppliers": {
+        "type": "int"
+      },
+      "leads": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiPending": "Bekliyor",
+  "dashboardKpiPriorityHigh": "Yüksek",
+  "dashboardKpiPriorityLow": "Düşük",
+  "dashboardKpiPriorityMedium": "Orta",
+  "dashboardKpiQuantity": "Miktar",
+  "dashboardKpiQuote": "Teklif",
+  "dashboardKpiQuotesConverted": "Siparişe dönen",
+  "dashboardKpiQuotesOpened": "Açılan teklif",
+  "dashboardKpiRemoveCardTooltip": "{title} kartını kaldır",
+  "@dashboardKpiRemoveCardTooltip": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiRemoved": "\"{title}\" kaldırıldı",
+  "@dashboardKpiRemoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiResetConfirm": "Sıfırla",
+  "dashboardKpiResetLayout": "Varsayılana dön",
+  "dashboardKpiResetMessage": "Paneldeki kartlar başlangıç düzenine dönecek. Devam edilsin mi?",
+  "dashboardKpiResetTitle": "Varsayılan düzen",
+  "dashboardKpiResizeTooltip": "Boyutu değiştir (şu an {size})",
+  "@dashboardKpiResizeTooltip": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiRevenue": "Ciro",
+  "dashboardKpiSalesAvgOrderDesc": "Onaylanmış satışların ortalama tutarı",
+  "dashboardKpiSalesAvgOrderTitle": "Ortalama sipariş",
+  "@dashboardKpiSalesAvgOrderTitle": {
+    "description": "KPI kart basligi (sales.avg_order)"
+  },
+  "dashboardKpiSalesConversionDesc": "Dönemde açılan tekliflerin siparişe dönme oranı",
+  "dashboardKpiSalesConversionTitle": "Teklif dönüşümü",
+  "@dashboardKpiSalesConversionTitle": {
+    "description": "KPI kart basligi (sales.conversion)"
+  },
+  "dashboardKpiSalesDeliveryStatusDesc": "Dönemdeki siparişlerin teslim edilme durumu",
+  "dashboardKpiSalesDeliveryStatusTitle": "Teslimat durumu",
+  "@dashboardKpiSalesDeliveryStatusTitle": {
+    "description": "KPI kart basligi (sales.delivery_status)"
+  },
+  "dashboardKpiSalesOpenQuotesDesc": "İmza bekleyen taslak satış teklifleri",
+  "dashboardKpiSalesOpenQuotesTitle": "Açık teklifler",
+  "@dashboardKpiSalesOpenQuotesTitle": {
+    "description": "KPI kart basligi (sales.open_quotes)"
+  },
+  "dashboardKpiSalesPaymentStatusDesc": "Dönemdeki satışların ödendi / kısmi / ödenmedi dağılımı",
+  "dashboardKpiSalesPaymentStatusTitle": "Ödeme durumu",
+  "@dashboardKpiSalesPaymentStatusTitle": {
+    "description": "KPI kart basligi (sales.payment_status)"
+  },
+  "dashboardKpiSalesRecentDesc": "En son oluşturulan satış siparişleri ve teklifler",
+  "dashboardKpiSalesRecentTitle": "Son siparişler",
+  "@dashboardKpiSalesRecentTitle": {
+    "description": "KPI kart basligi (sales.recent)"
+  },
+  "dashboardKpiSalesRevenueDesc": "Onaylanmış satışların toplamı ve dönem içi dağılımı",
+  "dashboardKpiSalesRevenueTitle": "Ciro",
+  "@dashboardKpiSalesRevenueTitle": {
+    "description": "KPI kart basligi (sales.revenue)"
+  },
+  "dashboardKpiSalesTopCustomersDesc": "Dönemde en çok satış yapılan müşteriler",
+  "dashboardKpiSalesTopCustomersTitle": "En iyi müşteriler",
+  "@dashboardKpiSalesTopCustomersTitle": {
+    "description": "KPI kart basligi (sales.top_customers)"
+  },
+  "dashboardKpiSalesTopProductsDesc": "Dönemde en yüksek satış tutarına ulaşan ürünler; satılan ve geri alınan adet",
+  "dashboardKpiSalesTopProductsTitle": "En çok satanlar",
+  "@dashboardKpiSalesTopProductsTitle": {
+    "description": "KPI kart basligi (sales.top_products)"
+  },
+  "dashboardKpiSalesTrendDesc": "Dönem boyunca ciro ve tahsilat eğrisi",
+  "dashboardKpiSalesTrendTitle": "Ciro & tahsilat",
+  "@dashboardKpiSalesTrendTitle": {
+    "description": "KPI kart basligi (sales.trend)"
+  },
+  "dashboardKpiSigningFunnelDesc": "Gönderilen imza taleplerinin görüntülenme ve imzalanma oranı",
+  "dashboardKpiSigningFunnelTitle": "İmza hunisi",
+  "@dashboardKpiSigningFunnelTitle": {
+    "description": "KPI kart basligi (signing.funnel)"
+  },
+  "dashboardKpiSigningPendingDesc": "Müşteriye gönderilmiş, henüz imzalanmamış teklifler",
+  "dashboardKpiSigningPendingTitle": "İmza bekleyenler",
+  "@dashboardKpiSigningPendingTitle": {
+    "description": "KPI kart basligi (signing.pending)"
+  },
+  "dashboardKpiSigningViewed": "{count} tanesi müşteri tarafından açıldı",
+  "@dashboardKpiSigningViewed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiSigningWaiting": "imza talebi bekliyor",
+  "dashboardKpiSizeL": "Büyük",
+  "@dashboardKpiSizeL": {
+    "description": "Kart boyutu: 2x2"
+  },
+  "dashboardKpiSizeS": "Dar",
+  "@dashboardKpiSizeS": {
+    "description": "Kart boyutu: 1x1"
+  },
+  "dashboardKpiSizeW": "Geniş",
+  "@dashboardKpiSizeW": {
+    "description": "Kart boyutu: 2x1"
+  },
+  "dashboardKpiSnapshotTag": "Anlık",
+  "@dashboardKpiSnapshotTag": {
+    "description": "Donem filtresinden etkilenmeyen kart etiketi"
+  },
+  "dashboardKpiSnapshotTooltip": "Dönem filtresinden etkilenmez, güncel durumu gösterir",
+  "dashboardKpiStockBundlesDesc": "Dönemde en çok satılan ürün paketleri",
+  "dashboardKpiStockBundlesTitle": "Paket satışları",
+  "@dashboardKpiStockBundlesTitle": {
+    "description": "KPI kart basligi (stock.bundles)"
+  },
+  "dashboardKpiStockByWarehouseDesc": "Depolardaki toplam stok miktarı",
+  "dashboardKpiStockByWarehouseTitle": "Depo dağılımı",
+  "@dashboardKpiStockByWarehouseTitle": {
+    "description": "KPI kart basligi (stock.by_warehouse)"
+  },
+  "dashboardKpiStockCriticalDesc": "Minimum stok seviyesinin altına düşen ürünler",
+  "dashboardKpiStockCriticalTitle": "Kritik stok",
+  "@dashboardKpiStockCriticalTitle": {
+    "description": "KPI kart basligi (stock.critical)"
+  },
+  "dashboardKpiStockIn": "Giriş {amount}",
+  "@dashboardKpiStockIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiStockMovementsDesc": "Dönem içindeki stok girişleri ve çıkışları",
+  "dashboardKpiStockMovementsTitle": "Stok hareketleri",
+  "@dashboardKpiStockMovementsTitle": {
+    "description": "KPI kart basligi (stock.movements)"
+  },
+  "dashboardKpiStockOut": "Çıkış {amount}",
+  "@dashboardKpiStockOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiStockSummaryDesc": "Toplam miktar, kalem sayısı, maliyet değeri ve en çok bulunanlar",
+  "dashboardKpiStockSummarySmall": "{count} kalem · {value}",
+  "@dashboardKpiStockSummarySmall": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiStockSummaryTitle": "Stok özeti",
+  "@dashboardKpiStockSummaryTitle": {
+    "description": "KPI kart basligi (stock.summary)"
+  },
+  "dashboardKpiSupplier": "Tedarikçi",
+  "dashboardKpiSurveyYes": "{percent} evet",
+  "@dashboardKpiSurveyYes": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardKpiTaskDone": "Tamamlandı",
+  "dashboardKpiTaskInProgress": "Devam ediyor",
+  "dashboardKpiTaskTodo": "Yapılacak",
+  "dashboardKpiTasksCompletedDesc": "Dönemde tamamlanan görev sayısı",
+  "dashboardKpiTasksCompletedTitle": "Tamamlanan görevler",
+  "@dashboardKpiTasksCompletedTitle": {
+    "description": "KPI kart basligi (tasks.completed)"
+  },
+  "dashboardKpiTasksDone": "{done} / {total} tamamlandı",
+  "@dashboardKpiTasksDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiTasksMineDesc": "Vadesine göre sıralı açık görevler",
+  "dashboardKpiTasksMineTitle": "Görevlerim",
+  "@dashboardKpiTasksMineTitle": {
+    "description": "KPI kart basligi (tasks.mine)"
+  },
+  "dashboardKpiTasksOverdueDesc": "Vadesi geçmiş, tamamlanmamış görevler",
+  "dashboardKpiTasksOverdueTitle": "Gecikmiş görevler",
+  "@dashboardKpiTasksOverdueTitle": {
+    "description": "KPI kart basligi (tasks.overdue)"
+  },
+  "dashboardKpiTasksStatusDesc": "Yapılacak, devam eden ve tamamlanan görevler",
+  "dashboardKpiTasksStatusTitle": "Görev durumu",
+  "@dashboardKpiTasksStatusTitle": {
+    "description": "KPI kart basligi (tasks.status)"
+  },
+  "dashboardKpiUnpaid": "Ödenmedi",
+  "dashboardKpiUpcomingNone": "Yaklaşan vade yok",
+  "dashboardKpiVisitsOpen": "{count} ziyaret şu an açık",
+  "@dashboardKpiVisitsOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiWithin30Days": "30 gün içinde",
+  "dashboardKpiWithin30DaysCount": "30 gün içinde ({count})",
+  "@dashboardKpiWithin30DaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardKpiWithin7Days": "7 gün içinde",
+  "dashboardMenuTooltip": "Menü",
+  "dashboardPeriodMonth": "Bu Ay",
+  "dashboardPeriodToday": "Bugün",
+  "dashboardPeriodYear": "Yıl",
+  "dashboardQuickCollect": "Tahsilat al",
+  "dashboardQuickQuote": "Teklif oluştur",
+  "dashboardQuickSuggestLead": "Aday öner",
+  "dashboardQuickVisit": "Ziyaret gir",
+  "dashboardRatesError": "Kur alınamadı · Tekrar dene",
+  "dashboardRatesErrorSemantics": "Kur alınamadı, tekrar dene",
+  "dashboardSettingsSemantics": "Ayarlar",
+  "dashboardTodayLine": "{day} {month} {weekday}",
+  "@dashboardTodayLine": {
+    "description": "Ust bantta bugunun tarihi: 5 Kasim Persembe",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsContractActive": "Aktif",
+  "documentsContractActiveHelp": "Pasif sözleşme yeni tekliflerde seçilemez",
+  "documentsContractBodyHelp": "Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.",
+  "documentsContractBodyHint": "Sözleşme maddelerini yazın...",
+  "documentsContractBodyLabel": "METİN",
+  "documentsContractBodyRequired": "Sözleşme metni girin",
+  "documentsContractCreate": "Sözleşme oluştur",
+  "documentsContractNameHint": "Örn. Satış Sözleşmesi",
+  "documentsContractNameLabel": "SÖZLEŞME ADI",
+  "documentsContractNameRequired": "Sözleşme adı girin",
+  "documentsContractNew": "Yeni sözleşme",
+  "documentsContractPassive": "Pasif",
+  "@documentsContractPassive": {
+    "description": "Pasif sozlesme rozeti"
+  },
+  "documentsContractPickerEmptySubtitle": "Satış ya da bakım sözleşmesini bir kez yaz, tekliflerde seç.",
+  "documentsContractPickerEmptyTitle": "Aktif sözleşme yok",
+  "documentsContractPickerSubtitle": "Seçilen sözleşme teklifle birlikte imzaya gönderilir.",
+  "documentsContractPickerTitle": "Sözleşme ekle",
+  "documentsContractSaved": "Sözleşme kaydedildi",
+  "documentsContractsEmptySubtitle": "Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.",
+  "documentsContractsEmptyTitle": "Henüz sözleşme yok",
+  "documentsContractsIntro": "Tekliflere eklenecek sözleşme metinleri. {example} gibi alanlar teklif imzaya gönderilirken otomatik doldurulur.",
+  "@documentsContractsIntro": {
+    "description": "example: ornek alan belirteci, ornegin {partner_adi}",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsFormMissingFields": "Eksik alanlar var",
+  "documentsTemplateBrandColor": "Marka rengi",
+  "documentsTemplateBrandColorInvalid": "Geçerli bir renk kodu yaz (#RRGGBB)",
+  "documentsTemplateBrandColorSemantics": "Marka rengi {hex}",
+  "@documentsTemplateBrandColorSemantics": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsTemplateCompanyInfoNote": "Logo, unvan ve vergi bilgisi Ayarlar › Şirket ekranından gelir.",
+  "documentsTemplateFooter": "Alt bilgi",
+  "documentsTemplateFooterHint": "Boş bırakılırsa firma adı yazılır",
+  "documentsTemplateFooterText": "Metin",
+  "documentsTemplateGeneral": "Genel",
+  "documentsTemplateHeader": "Üst bilgi (antet)",
+  "documentsTemplateLogo": "Logo",
+  "documentsTemplateMoveDown": "Aşağı taşı",
+  "documentsTemplateMoveUp": "Yukarı taşı",
+  "documentsTemplatePageNumbers": "Sayfa numarası",
+  "documentsTemplatePaneEdit": "Düzen",
+  "@documentsTemplatePaneEdit": {
+    "description": "Dar ekranda duzenleyici sekmesi"
+  },
+  "documentsTemplatePanePreview": "Önizleme",
+  "documentsTemplatePaperSize": "Kağıt boyutu",
+  "documentsTemplateReset": "Varsayılana dön",
+  "documentsTemplateResetMessage": "Şablon ayarların (renk, başlıklar, bölümler, koşullar) silinir ve belgeler gömülü standart tasarımla üretilir. Bu işlem geri alınamaz.",
+  "documentsTemplateResetTitle": "Varsayılana dönülsün mü?",
+  "documentsTemplateSaved": "Şablon kaydedildi",
+  "documentsTemplateSections": "Bölümler",
+  "documentsTemplateSectionsHelp": "Sıra, PDF’teki sırayı belirler. Ok tuşlarıyla taşı.",
+  "documentsTemplateShowAddress": "Adres",
+  "documentsTemplateShowCode": "Belge no",
+  "documentsTemplateShowContact": "Telefon / e-posta",
+  "documentsTemplateShowDate": "Tarih",
+  "documentsTemplateShowLegalName": "Ticari unvan",
+  "documentsTemplateShowTaxInfo": "Vergi dairesi / no",
+  "documentsTemplateTermsHint": "Örn. Teklifimiz 15 gün geçerlidir. Fiyatlara KDV dahil değildir.",
+  "documentsTemplateTitles": "Belge başlıkları",
+  "documentsTemplateTitlesHelp": "Boş bırakılırsa varsayılan başlık kullanılır.",
+  "documentsTemplateTryEquivalentNote": "“TRY karşılığı” yalnızca yabancı para birimli belgelerde basılır.",
+  "documentsTemplateUnsaved": "Kaydedilmemiş değişiklik",
+  "leadsAdd": "Aday ekle",
+  "leadsAddShort": "Ekle",
+  "leadsAddressCard": "Adres",
+  "leadsBack": "Geri",
+  "leadsColumnLead": "ADAY",
+  "leadsColumnSource": "KAYNAK",
+  "leadsColumnStatus": "DURUM",
+  "leadsColumnValue": "TAHMİNİ DEĞER",
+  "leadsContactCard": "İletişim & Bilgiler",
+  "leadsConvert": "Partner oluştur",
+  "leadsConvertMessage": "Bu aday yeni bir partner (müşteri) olarak oluşturulacak ve durumu \"Kazanıldı\" yapılacak.",
+  "leadsConvertTitle": "Partner oluşturulsun mu?",
+  "leadsConverted": "Partner oluşturuldu",
+  "leadsDelete": "Sil",
+  "leadsDeleteMessage": "Aday kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "leadsDeleteTitle": "Aday silinsin mi?",
+  "leadsDetailTitle": "Aday",
+  "leadsEdit": "Düzenle",
+  "leadsEmptySubtitle": "Potansiyel müşterileri aday olarak ekle, aşamalarını takip et.",
+  "leadsEmptyTitle": "Henüz aday yok",
+  "leadsFieldAddress": "Adres",
+  "leadsFieldCampaign": "Kampanya",
+  "leadsFieldCity": "Şehir",
+  "leadsFieldCompany": "Firma",
+  "leadsFieldDistrict": "İlçe",
+  "leadsFieldEmail": "E-posta",
+  "leadsFieldExpectedClose": "Tahmini kapanış",
+  "leadsFieldFullName": "Ad Soyad",
+  "leadsFieldLostReason": "Kayıp nedeni",
+  "leadsFieldMedium": "Mecra",
+  "leadsFieldPhone": "Telefon",
+  "leadsFieldPhone2": "Telefon 2",
+  "leadsFieldSource": "Kaynak",
+  "leadsFieldWhatsapp": "WhatsApp",
+  "leadsFilterAll": "Tümü",
+  "leadsKpiProbability": "Olasılık",
+  "leadsKpiValue": "Tahmini değer",
+  "leadsLocationCard": "Konum",
+  "leadsLostReasonHint": "Örn. fiyat yüksek bulundu",
+  "leadsLostReasonLabel": "Neden kaybedildi? *",
+  "leadsLostReasonRequired": "Kayıp nedenini yaz",
+  "leadsLostReasonTitle": "Kayıp nedeni",
+  "leadsMarkLost": "Kaybedildi olarak işaretle",
+  "leadsNotesCard": "Not",
+  "leadsOpenPartner": "Partneri aç",
+  "leadsOpportunityCard": "Fırsat",
+  "leadsPagerNoun": "aday",
+  "@leadsPagerNoun": {
+    "description": "Sayfalayicida kayit birimi"
+  },
+  "leadsSearchClear": "Aramayı temizle",
+  "leadsSearchHint": "Ad, firma ya da telefon ara",
+  "leadsStageCard": "Aşamayı güncelle",
+  "leadsStatusContacted": "Görüşüldü",
+  "leadsStatusLost": "Kaybedildi",
+  "leadsStatusNew": "Yeni",
+  "@leadsStatusNew": {
+    "description": "Aday asamasi"
+  },
+  "leadsStatusProposal": "Teklif",
+  "leadsStatusQualified": "Nitelikli",
+  "leadsStatusWon": "Kazanıldı",
+  "leadsTitle": "Adaylar",
+  "leadsTotalCount": "· {count} aday",
+  "@leadsTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notificationsBackToList": "Bildirimlere dön",
   "notificationsEmptySubtitle": "Teklif imzaları, hafta içi 10:00 günlük rapor, 14:00 tahsilat hatırlatması ve KDV taslakları burada görünür.",
   "notificationsEmptyTitle": "Henüz bildirim yok",
@@ -1737,6 +2873,49 @@
       }
     }
   },
+  "surveyAnswerRequired": "Bu soru zorunlu",
+  "surveyAnswerRequiredSnack": "Zorunlu (*) soruları yanıtla.",
+  "surveyAnswersSaved": "Anket kaydedildi",
+  "surveyAnswersSavedState": "Yanıtlar kayıtlı",
+  "surveyAnswersUnsaved": "Kaydedilmemiş yanıtlar var",
+  "surveyDelete": "Sil",
+  "surveyDeleteMessage": "Soru anketten kalıcı olarak silinecek. Bu işlem geri alınamaz. Yalnız sormayı bırakmak istiyorsan \"Aktif\" anahtarını kapat.",
+  "surveyDeleteTitle": "Soru silinsin mi?",
+  "surveyFormActive": "Aktif",
+  "surveyFormEditTitle": "Soruyu düzenle",
+  "surveyFormNewTitle": "Yeni soru",
+  "surveyFormOptionsHelper": "Her satıra bir seçenek",
+  "surveyFormOptionsLabel": "Seçenekler *",
+  "surveyFormOrderInvalid": "Tam sayı yaz",
+  "surveyFormOrderLabel": "Sıra",
+  "surveyFormRequired": "Zorunlu",
+  "surveyFormTextLabel": "Soru metni *",
+  "surveyFormTextRequired": "Soru metnini yaz",
+  "surveyFormTypeLabel": "Cevap tipi",
+  "surveyNo": "Hayır",
+  "surveyPassiveChip": "Pasif",
+  "surveyQuestionsAdd": "Yeni anket sorusu ekle",
+  "surveyQuestionsEmptySubtitle": "Eklediğin sorular ziyaret detayında anket olarak sorulur.",
+  "surveyQuestionsEmptyTitle": "Henüz soru eklenmedi",
+  "surveyQuestionsIntro": "Saha ziyaretlerinde sorulacak anket sorularını yönet.",
+  "surveyRatingTooltip": "{rating} puan",
+  "@surveyRatingTooltip": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "surveyRequiredChip": "Zorunlu",
+  "surveySelectHint": "Seçin",
+  "surveyTypeBoolean": "Evet / Hayır",
+  "surveyTypeRating": "Puan (1-5)",
+  "surveyTypeSelect": "Çoktan seçmeli",
+  "surveyTypeText": "Metin",
+  "@surveyTypeText": {
+    "description": "Anket cevap tipi"
+  },
+  "surveyYes": "Evet",
   "tasksAdd": "Ekle",
   "tasksAddPhoto": "Fotoğraf ekle",
   "tasksAddTask": "Görev ekle",

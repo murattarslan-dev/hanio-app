@@ -7,6 +7,7 @@ import 'package:hanio_app/features/calendar/data/calendar_repository.dart';
 import 'package:hanio_app/features/calendar/logic/calendar_cubit.dart';
 import 'package:hanio_app/features/calendar/presentation/calendar_page.dart';
 import 'package:hanio_app/features/calendar/presentation/widgets/calendar_week_card.dart';
+import '../../support/l10n_app.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
@@ -202,8 +203,12 @@ void main() {
         builder: (_, s) => Text('SIPARIS ${s.pathParameters['id']}'),
       ),
     ]);
-    await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(
+        localizationsDelegates: testLocalizationsDelegates,
+        locale: testLocale,
+        supportedLocales: const [testLocale],
+        theme: AppTheme.light(),
+        routerConfig: router));
     await tester.pumpAndSettle();
     return router;
   }

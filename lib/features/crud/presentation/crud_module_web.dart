@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../config/module_registry.dart' show moduleTitle;
+import '../../../l10n/l10n.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
 import 'crud_module_page.dart';
@@ -24,16 +26,17 @@ class CrudModuleWeb extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Text(config.title, style: Theme.of(context).textTheme.titleLarge),
+              Text(moduleTitle(context.l10n, config),
+                  style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
               SizedBox(
                 width: 260,
                 child: TextField(
                   onSubmitted: (q) => context.read<CrudCubit>().load(q),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Ara',
-                    prefixIcon: Icon(Icons.search),
+                    hintText: context.l10n.crudSearchHint,
+                    prefixIcon: const Icon(Icons.search),
                   ),
                 ),
               ),
@@ -44,7 +47,7 @@ class CrudModuleWeb extends StatelessWidget {
                     onPressed: () => openItemForm(
                         context, config, context.read<CrudCubit>()),
                     icon: const Icon(Icons.add),
-                    label: const Text('Ekle'),
+                    label: Text(context.l10n.crudAdd),
                   ),
                 ),
             ],

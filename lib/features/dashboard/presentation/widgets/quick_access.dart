@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../leads/leads_module.dart';
 import '../../../orders/orders_module.dart';
 import '../../../payments/payments_module.dart';
@@ -17,14 +18,17 @@ class _QuickItem {
 
 // Path'ler ilgili modullerin Route sabitlerinden gelir (tek kaynak).
 // Ziyaret/aday formlari liste uzerinde acilir (`?new=1`).
-const _items = [
-  _QuickItem('Aday öner', Icons.person_add_alt_1_outlined, LeadRoutes.create),
-  _QuickItem('Tahsilat al', Icons.account_balance_wallet_outlined,
-      PaymentRoutes.create),
-  _QuickItem('Ziyaret gir', Icons.location_on_outlined, VisitRoutes.create),
-  _QuickItem('Teklif oluştur', Icons.note_add_outlined, OrderRoutes.create,
-      accent: true),
-];
+List<_QuickItem> _items(AppLocalizations l) => [
+      _QuickItem(l.dashboardQuickSuggestLead, Icons.person_add_alt_1_outlined,
+          LeadRoutes.create),
+      _QuickItem(l.dashboardQuickCollect, Icons.account_balance_wallet_outlined,
+          PaymentRoutes.create),
+      _QuickItem(l.dashboardQuickVisit, Icons.location_on_outlined,
+          VisitRoutes.create),
+      _QuickItem(
+          l.dashboardQuickQuote, Icons.note_add_outlined, OrderRoutes.create,
+          accent: true),
+    ];
 
 /// Header altındaki hızlı erişim menüsü — 2x2 ayrı kartlar (mobil).
 class QuickAccess extends StatelessWidget {
@@ -40,7 +44,8 @@ class QuickAccess extends StatelessWidget {
         spacing: spacing,
         runSpacing: spacing,
         children: [
-          for (final it in _items) SizedBox(width: w, child: _tile(context, it))
+          for (final it in _items(context.l10n))
+            SizedBox(width: w, child: _tile(context, it))
         ],
       );
     });

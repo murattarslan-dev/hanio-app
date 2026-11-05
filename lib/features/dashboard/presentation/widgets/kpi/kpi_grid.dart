@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/kpi_layout.dart';
 import 'kpi_catalog.dart';
 import 'kpi_def.dart';
@@ -171,7 +172,8 @@ class _EditableCell extends StatelessWidget {
             right: 4,
             child: _RoundButton(
               icon: Icons.close,
-              tooltip: '${def.title} kartını kaldır',
+              tooltip: context.l10n
+                  .dashboardKpiRemoveCardTooltip(def.title(context.l10n)),
               bg: p.danger,
               onTap: () => onRemove?.call(slot.id),
             ),
@@ -182,7 +184,8 @@ class _EditableCell extends StatelessWidget {
               right: 4,
               child: _RoundButton(
                 icon: Icons.open_in_full,
-                tooltip: 'Boyutu değiştir (şu an ${slot.size.label})',
+                tooltip: context.l10n.dashboardKpiResizeTooltip(
+                    kpiSizeLabel(context.l10n, slot.size)),
                 bg: p.primary,
                 onTap: () => onResize?.call(slot.id),
               ),

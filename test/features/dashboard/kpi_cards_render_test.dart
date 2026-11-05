@@ -12,6 +12,7 @@ import 'package:hanio_app/features/dashboard/presentation/widgets/kpi/kpi_catalo
 import 'package:hanio_app/features/dashboard/presentation/widgets/kpi/kpi_def.dart';
 
 import 'kpi_sample_data.dart';
+import '../../support/l10n_app.dart';
 
 /// Her KPI kartini desteklenen her boyutta, mobil ve web hucre olculerinde,
 /// acik ve koyu temada cizer: tasma / layout hatasi olmamali.
@@ -129,6 +130,9 @@ void main() {
         for (final def in kKpiCatalog) {
           for (final size in def.sizes) {
             await tester.pumpWidget(MaterialApp(
+              localizationsDelegates: testLocalizationsDelegates,
+              locale: testLocale,
+              supportedLocales: const [testLocale],
               theme: _theme(dark),
               home: Scaffold(body: Center(child: _card(def, size, cell))),
             ));
@@ -137,6 +141,9 @@ void main() {
           }
           // bos veri ({}): cokmemeli
           await tester.pumpWidget(MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            locale: testLocale,
+            supportedLocales: const [testLocale],
             theme: _theme(dark),
             home: Scaffold(
               body: Center(
@@ -176,6 +183,9 @@ void main() {
       for (final size in def.sizes) {
         final sz = _sizeOf(size, _mobile);
         await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          locale: testLocale,
+          supportedLocales: const [testLocale],
           theme: _theme(false),
           home: Scaffold(
             body: Center(
@@ -213,6 +223,9 @@ void main() {
           final key = GlobalKey();
           final pal = dark ? AppPalette.dark : AppPalette.light;
           await tester.pumpWidget(MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            locale: testLocale,
+            supportedLocales: const [testLocale],
             debugShowCheckedModeBanner: false,
             theme: _theme(dark),
             home: Scaffold(

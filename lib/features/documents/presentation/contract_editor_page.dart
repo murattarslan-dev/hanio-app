@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/form_values.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
+import '../../../l10n/l10n.dart';
 import '../documents_module.dart';
 
 /// Sozlesme sablonu ekle/duzenle. Alan cipleri imlecin oldugu yere {alan} ekler.
@@ -93,7 +94,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? true)) {
-      return _snack('Eksik alanlar var');
+      return _snack(context.l10n.documentsFormMissingFields);
     }
     setState(() => _saving = true);
     try {
@@ -104,7 +105,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
           active: _active);
       if (!mounted) return;
       setState(() => _saved = true);
-      _snack('Sözleşme kaydedildi');
+      _snack(context.l10n.documentsContractSaved);
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(true);
       } else {
@@ -137,6 +138,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     if (_loading) {
       return const Scaffold(
           backgroundColor: Colors.transparent,
@@ -163,20 +165,19 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
-                      Text('SÖZLEŞME ADI', style: _cap(p)),
+                      Text(l.documentsContractNameLabel, style: _cap(p)),
                       const SizedBox(height: 6),
                       TextFormField(
                           controller: _name,
                           textInputAction: TextInputAction.next,
-                          validator: (v) =>
-                              requiredText(v, message: 'Sözleşme adı girin'),
+                          validator: (v) => requiredText(v,
+                              message: l.documentsContractNameRequired),
                           onChanged: (_) => setState(() {}),
-                          decoration: _dec('Örn. Satış Sözleşmesi')),
+                          decoration: _dec(l.documentsContractNameHint)),
                       const SizedBox(height: 18),
-                      Text('METİN', style: _cap(p)),
+                      Text(l.documentsContractBodyLabel, style: _cap(p)),
                       const SizedBox(height: 4),
-                      Text(
-                          'Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.',
+                      Text(l.documentsContractBodyHelp,
                           style: context.type.caption),
                       const SizedBox(height: 8),
                       Wrap(spacing: 6, runSpacing: 6, children: [
@@ -197,11 +198,11 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                         minLines: 14,
                         maxLines: null,
                         keyboardType: TextInputType.multiline,
-                        validator: (v) =>
-                            requiredText(v, message: 'Sözleşme metni girin'),
+                        validator: (v) => requiredText(v,
+                            message: l.documentsContractBodyRequired),
                         onChanged: (_) => setState(() {}),
                         style: context.type.body.copyWith(height: 1.5),
-                        decoration: _dec('Sözleşme maddelerini yazın...'),
+                        decoration: _dec(l.documentsContractBodyHint),
                       ),
                       const SizedBox(height: 14),
                       Container(
@@ -213,12 +214,11 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                         child: SwitchListTile(
                           value: _active,
                           onChanged: (v) => setState(() => _active = v),
-                          title: Text('Aktif',
+                          title: Text(l.documentsContractActive,
                               style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: p.onSurface)),
-                          subtitle: Text(
-                              'Pasif sözleşme yeni tekliflerde seçilemez',
+                          subtitle: Text(l.documentsContractActiveHelp,
                               style: context.type.caption),
                         ),
                       ),
@@ -235,9 +235,9 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                         ? null
                         : () => UnsavedChangesGuard.leave(context,
                             fallback: () => context.goContracts()),
-                    child: const Text('Vazgeç')),
+                    child: Text(l.commonCancelForm)),
                 const SizedBox(width: 8),
-                HanioButton('Kaydet',
+                HanioButton(l.commonSave,
                     icon: Icons.check, loading: _saving, onPressed: _save),
               ]),
             ),

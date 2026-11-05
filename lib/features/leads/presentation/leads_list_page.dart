@@ -8,6 +8,7 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/lead_repository.dart';
 import '../leads_module.dart';
@@ -111,12 +112,12 @@ class _SearchState extends State<_Search> {
       onSubmitted: (q) => context.read<LeadListCubit>().search(q.trim()),
       decoration: InputDecoration(
         isDense: true,
-        hintText: 'Ad, firma ya da telefon ara',
+        hintText: context.l10n.leadsSearchHint,
         prefixIcon: const Icon(Icons.search),
         suffixIcon: q.isEmpty
             ? null
             : IconButton(
-                tooltip: 'Aramayı temizle',
+                tooltip: context.l10n.leadsSearchClear,
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: () {
                   _ctrl.clear();
@@ -134,12 +135,12 @@ Widget _empty(BuildContext context) {
   if (cubit.hasFilter) return HanioNoResults(onClear: cubit.clearFilters);
   return HanioEmptyState(
     icon: Icons.person_add_alt_1_outlined,
-    title: 'Henüz aday yok',
-    subtitle: 'Potansiyel müşterileri aday olarak ekle, aşamalarını takip et.',
+    title: context.l10n.leadsEmptyTitle,
+    subtitle: context.l10n.leadsEmptySubtitle,
     action: FilledButton.icon(
         onPressed: () => _openCreate(context),
         icon: const Icon(Icons.add),
-        label: const Text('Aday ekle')),
+        label: Text(context.l10n.leadsAdd)),
   );
 }
 
@@ -177,8 +178,8 @@ Widget _avatar(AppPalette p, String name,
     );
 
 /// Asama rozeti; liste ve detay ayni renkleri kullanir.
-Widget leadStatusChip(AppPalette p, String st) {
-  final label = leadStatusLabels[st] ?? (st.isEmpty ? '—' : st);
+Widget leadStatusChip(AppPalette p, AppLocalizations l, String st) {
+  final label = st.isEmpty ? '—' : leadStatusLabel(l, st);
   final (bg, fg) = switch (leadStatusTone(st)) {
     LeadTone.positive => (p.primaryTint, p.primaryInk),
     LeadTone.proposal => (p.accentBg, p.accentInk),
@@ -205,8 +206,9 @@ class _Filters extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: HanioFilterChips(
         filters: [
-          const HanioFilter('', 'Tümü'),
-          for (final e in leadStatusLabels.entries) HanioFilter(e.key, e.value),
+          HanioFilter('', context.l10n.leadsFilterAll),
+          for (final s in leadStatuses)
+            HanioFilter(s, leadStatusLabel(context.l10n, s)),
         ],
         selected: cur,
         onSelect: context.read<LeadListCubit>().setFilter,
@@ -228,18 +230,19 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Adaylar', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l10n.leadsTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<LeadListCubit, LeadListState>(
-              builder: (_, s) =>
-                  Text('· ${s.total} aday', style: context.type.caption)),
+              builder: (_, s) => Text(context.l10n.leadsTotalCount(s.total),
+                  style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 260, child: _Search()),
           const SizedBox(width: 8),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
               icon: const Icon(Icons.add),
-              label: const Text('Ekle')),
+              label: Text(context.l10n.leadsAddShort)),
         ]),
       ),
       const _Filters(),
@@ -285,10 +288,10 @@ class _Table extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(children: [
-                  head('ADAY', 4),
-                  head('DURUM', 2),
-                  head('KAYNAK', 2),
-                  head('TAHMİNİ DEĞER', 2, r: true),
+                  head(context.l10n.leadsColumnLead, 4),
+                  head(context.l10n.leadsColumnStatus, 2),
+                  head(context.l10n.leadsColumnSource, 2),
+                  head(context.l10n.leadsColumnValue, 2, r: true),
                   const SizedBox(width: 34)
                 ]),
               ),
@@ -342,7 +345,7 @@ class _Table extends StatelessWidget {
               flex: 2,
               child: Align(
                   alignment: Alignment.centerLeft,
-                  child: leadStatusChip(p, st))),
+                  child: leadStatusChip(p, context.l10n, st))),
           Expanded(
               flex: 2,
               child: Text((m['source'] ?? '—').toString(),
@@ -476,7 +479,7 @@ class _Cards extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    leadStatusChip(p, st),
+                    leadStatusChip(p, context.l10n, st),
                     if (value != null) ...[
                       const SizedBox(height: 6),
                       Text(value,
@@ -504,7 +507,7 @@ class _Pager extends StatelessWidget {
         pageSize: s.pageSize,
         total: s.total,
         inline: compact,
-        noun: 'aday',
+        noun: context.l10n.leadsPagerNoun,
         onPage: context.read<LeadListCubit>().setPage,
       ),
     );

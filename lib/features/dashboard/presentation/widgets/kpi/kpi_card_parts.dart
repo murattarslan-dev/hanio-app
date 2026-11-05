@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/kpi_format.dart';
 import '../../../logic/kpi_layout.dart';
 import 'kpi_def.dart';
@@ -122,7 +123,10 @@ Widget kRanked(KpiSize size, List<Map<String, dynamic>> items,
     {required String nameKey,
     required String valueKey,
     required String Function(num) fmt}) {
-  if (items.isEmpty) return const KpiEmpty(text: 'Bu dönemde kayıt yok');
+  if (items.isEmpty) {
+    return Builder(
+        builder: (c) => KpiEmpty(text: c.l10n.dashboardKpiEmptyPeriod));
+  }
   final mx = items
       .map((e) => kd(e[valueKey]))
       .fold<double>(0, (a, b) => a > b ? a : b);

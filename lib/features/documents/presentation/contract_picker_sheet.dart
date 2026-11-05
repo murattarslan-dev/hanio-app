@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../data/contract_repository.dart';
 import '../documents_module.dart' show DocumentRoutes;
 
@@ -70,13 +71,14 @@ class _ContractPickerState extends State<_ContractPicker> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Sözleşme ekle', style: context.type.subtitle),
+          Text(l.documentsContractPickerTitle, style: context.type.subtitle),
           const SizedBox(height: 4),
-          Text('Seçilen sözleşme teklifle birlikte imzaya gönderilir.',
+          Text(l.documentsContractPickerSubtitle,
               style: context.type.label
                   .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         ]),
@@ -94,13 +96,12 @@ class _ContractPickerState extends State<_ContractPicker> {
                         padding: const EdgeInsets.all(20),
                         child: HanioEmptyState(
                           icon: Icons.description_outlined,
-                          title: 'Aktif sözleşme yok',
-                          subtitle:
-                              'Satış ya da bakım sözleşmesini bir kez yaz, tekliflerde seç.',
+                          title: l.documentsContractPickerEmptyTitle,
+                          subtitle: l.documentsContractPickerEmptySubtitle,
                           action: FilledButton.icon(
                               onPressed: _create,
                               icon: const Icon(Icons.add, size: 18),
-                              label: const Text('Sözleşme oluştur')),
+                              label: Text(l.documentsContractCreate)),
                         ),
                       )
                     : ListView.separated(

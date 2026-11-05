@@ -6,7 +6,9 @@ import '../../../../core/router/route_reload.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart' show HanioError;
+import '../../../../l10n/l10n.dart';
 import '../../../auth/logic/auth_cubit.dart';
+import '../../../calendar/presentation/calendar_l10n.dart';
 import '../../../calendar/presentation/widgets/calendar_week_card.dart';
 import '../../data/dashboard_repository.dart';
 import '../../logic/dashboard_cubit.dart';
@@ -18,35 +20,10 @@ import 'profile_menu.dart' show initialsOf;
 import 'quick_access.dart';
 import '../../../settings/settings_module.dart';
 
-const _trMonths = [
-  '',
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık'
-];
-const _trDays = [
-  '',
-  'Pazartesi',
-  'Salı',
-  'Çarşamba',
-  'Perşembe',
-  'Cuma',
-  'Cumartesi',
-  'Pazar'
-];
-
-String _todayStr() {
+String _todayStr(AppLocalizations l) {
   final n = DateTime.now();
-  return '${n.day} ${_trMonths[n.month]} ${_trDays[n.weekday]}';
+  return l.dashboardTodayLine(
+      n.day, monthName(l, n.month), weekdayName(l, n.weekday));
 }
 
 /// Header (selamlama teal bandı + kurlar + dönem filtresi) + takvim + hızlı
@@ -152,7 +129,7 @@ class _TopBar extends StatelessWidget {
         final firstRow = Row(children: [
           if (showMenu)
             IconButton(
-              tooltip: 'Menü',
+              tooltip: context.l10n.dashboardMenuTooltip,
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: Icon(Icons.menu, color: context.palette.onPrimary),
               onPressed: () => Scaffold.of(context).openDrawer(),
@@ -164,7 +141,7 @@ class _TopBar extends StatelessWidget {
               onTap: () => context.goSettings(),
               child: Semantics(
                 button: true,
-                label: 'Ayarlar',
+                label: context.l10n.dashboardSettingsSemantics,
                 child: CircleAvatar(
                     radius: 21,
                     backgroundColor: on.withValues(alpha: 0.2),
@@ -190,7 +167,7 @@ class _TopBar extends StatelessWidget {
                       style: (wide ? context.type.display : context.type.kpi)
                           .copyWith(color: on, letterSpacing: -.4)),
                   const SizedBox(height: 3),
-                  Text(_todayStr(),
+                  Text(_todayStr(context.l10n),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: (wide ? context.type.body : context.type.bodySm)
@@ -253,15 +230,18 @@ class _TopBar extends StatelessWidget {
           : fmt((m['value'] ?? m['count'] ?? 0) as num);
     }
 
+    final l = context.l10n;
+    final period = periodLabel(state.period);
     return Row(children: [
       const Spacer(),
-      _kpiCard(context, 'Ciro · ${periodLabel(state.period)}',
+      _kpiCard(context, l.dashboardBandRevenue(period),
           val('sales.revenue', moneyShort)),
       const SizedBox(width: 12),
-      _kpiCard(context, 'Tahsilat · ${periodLabel(state.period)}',
+      _kpiCard(context, l.dashboardBandCollected(period),
           val('finance.collected', moneyShort)),
       const SizedBox(width: 12),
-      _kpiCard(context, 'Gecikmiş görev', val('tasks.overdue', (v) => '$v')),
+      _kpiCard(context, l.dashboardBandOverdueTasks,
+          val('tasks.overdue', (v) => '$v')),
     ]);
   }
 
@@ -296,7 +276,7 @@ class _TopBar extends StatelessWidget {
     final on = c.palette.onPrimary;
     return Semantics(
       button: true,
-      label: 'Kur alınamadı, tekrar dene',
+      label: c.l10n.dashboardRatesErrorSemantics,
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -315,7 +295,7 @@ class _TopBar extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.refresh, size: 18, color: on),
                 const SizedBox(width: 6),
-                Text('Kur alınamadı · Tekrar dene',
+                Text(c.l10n.dashboardRatesError,
                     style: c.type.bodySm
                         .copyWith(color: on, fontWeight: FontWeight.w700)),
               ]),
@@ -388,9 +368,9 @@ class _TopBar extends StatelessWidget {
           border: Border.all(color: on.withValues(alpha: 0.16)),
           borderRadius: BorderRadius.circular(10)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg('today', 'Bugün'),
-        seg('month', 'Bu Ay'),
-        seg('year', 'Yıl')
+        seg('today', c.l10n.dashboardPeriodToday),
+        seg('month', c.l10n.dashboardPeriodMonth),
+        seg('year', c.l10n.dashboardPeriodYear)
       ]),
     );
   }

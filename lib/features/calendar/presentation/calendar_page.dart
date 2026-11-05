@@ -7,11 +7,13 @@ import '../../../core/shell/hub_inset.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../../payments/payments_module.dart';
 import '../../tasks/tasks_module.dart';
 import '../data/calendar_event.dart';
 import '../data/calendar_repository.dart';
 import '../logic/calendar_cubit.dart';
+import 'calendar_l10n.dart';
 import 'widgets/event_visuals.dart';
 
 /// Takvim: ay izgarasi (her gunde tur ikonlari), tur filtresi, ay ozeti,
@@ -114,6 +116,7 @@ class _View extends StatelessWidget {
 
   List<Widget> _dayDetail(BuildContext context, CalendarState s) {
     final p = context.palette;
+    final l = context.l10n;
     final d = s.selected;
     final events = s.selectedEvents;
     final (inc, out) = moneyTotals(events);
@@ -122,11 +125,15 @@ class _View extends StatelessWidget {
       Row(children: [
         Expanded(
           child: Text(
-            '${d.day} ${trMonths[d.month - 1]} ${trWeekdays[d.weekday - 1]}${isToday ? ' · Bugün' : ''}',
+            isToday
+                ? l.calendarDayTitleToday(
+                    d.day, monthName(l, d.month), weekdayName(l, d.weekday))
+                : l.calendarDayTitle(
+                    d.day, monthName(l, d.month), weekdayName(l, d.weekday)),
             style: context.type.title,
           ),
         ),
-        Text('${events.length} kayıt',
+        Text(l.calendarRecordCount(events.length),
             style: context.type.label
                 .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
       ]),
@@ -136,13 +143,13 @@ class _View extends StatelessWidget {
           TextSpan(children: [
             if (inc > 0)
               TextSpan(
-                  text: 'Beklenen giriş ${money(inc, currency: 'TRY')}',
+                  text: l.calendarExpectedInAmount(money(inc, currency: 'TRY')),
                   style: TextStyle(color: p.primaryInk)),
             if (inc > 0 && out > 0)
               TextSpan(text: '  ·  ', style: TextStyle(color: p.ink3)),
             if (out > 0)
               TextSpan(
-                  text: 'Ödenecek ${money(out, currency: 'TRY')}',
+                  text: l.calendarPayableAmount(money(out, currency: 'TRY')),
                   style: TextStyle(color: p.danger)),
           ]),
           style: context.type.bodySm.copyWith(fontWeight: FontWeight.w700),
@@ -150,9 +157,8 @@ class _View extends StatelessWidget {
       ],
       const SizedBox(height: 10),
       if (events.isEmpty)
-        const HanioEmptyState(
-            icon: Icons.event_available_outlined,
-            title: 'Bu gün için kayıt yok')
+        HanioEmptyState(
+            icon: Icons.event_available_outlined, title: l.calendarDayEmpty)
       else
         for (final e in events) ...[
           CalendarEventTile(event: e),
@@ -173,6 +179,7 @@ class _MonthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     final cubit = context.read<CalendarCubit>();
     final (inc, out) = moneyTotals(s.monthEvents);
     final (start, end) = monthGrid(s.month);
@@ -186,41 +193,44 @@ class _MonthCard extends StatelessWidget {
       child: Column(children: [
         Row(children: [
           IconButton(
-              tooltip: 'Önceki ay',
+              tooltip: l.calendarPrevMonth,
               onPressed: () => cubit.shiftMonth(-1),
               icon: const Icon(Icons.chevron_left)),
           Expanded(
-            child: Text('${trMonths[s.month.month - 1]} ${s.month.year}',
-                textAlign: TextAlign.center, style: context.type.subtitle),
+            child: Text(
+                l.calendarMonthTitle(
+                    monthName(l, s.month.month), '${s.month.year}'),
+                textAlign: TextAlign.center,
+                style: context.type.subtitle),
           ),
           IconButton(
-              tooltip: 'Sonraki ay',
+              tooltip: l.calendarNextMonth,
               onPressed: () => cubit.shiftMonth(1),
               icon: const Icon(Icons.chevron_right)),
         ]),
         if (!isThisMonth || s.selected != today)
           TextButton(
               onPressed: () => cubit.goToday(today),
-              child: const Text('Bugüne dön')),
+              child: Text(l.calendarBackToToday)),
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 2, 6, 10),
           child: Row(children: [
             Expanded(
                 child: _Total(
-                    label: 'Beklenen giriş',
+                    label: l.calendarExpectedIn,
                     value: money(inc, currency: 'TRY'),
                     color: p.primaryInk)),
             Expanded(
                 child: _Total(
-                    label: 'Ödenecek',
+                    label: l.calendarPayable,
                     value: money(out, currency: 'TRY'),
                     color: out > 0 ? p.danger : p.onSurface)),
           ]),
         ),
         Row(children: [
-          for (final w in trWeekdaysShort)
+          for (var wd = 1; wd <= 7; wd++)
             Expanded(
-              child: Text(w,
+              child: Text(weekdayShort(l, wd),
                   textAlign: TextAlign.center,
                   style: context.type.caption
                       .copyWith(fontWeight: FontWeight.w800)),
@@ -263,7 +273,7 @@ class _Total extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      Text('Bu ay · $label',
+      Text(context.l10n.calendarThisMonthLabel(label),
           style: context.type.caption.copyWith(fontWeight: FontWeight.w600)),
       const SizedBox(height: 2),
       FittedBox(
@@ -410,7 +420,7 @@ class _TypeFilter extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(eventIcon(t), size: 14, color: on ? fg : p.ink3),
                 const SizedBox(width: 5),
-                Text(t.label,
+                Text(eventTypeLabel(context.l10n, t),
                     style: context.type.label.copyWith(
                         color: on ? fg : p.ink3,
                         decoration: on ? null : TextDecoration.lineThrough)),
@@ -430,12 +440,14 @@ class _OverdueBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     final parts = [
       if (data.overdueReceivable > 0)
-        'tahsil edilmemiş ${money(data.overdueReceivable, currency: 'TRY')}',
+        l.calendarOverdueReceivable(
+            money(data.overdueReceivable, currency: 'TRY')),
       if (data.overduePayable > 0)
-        'ödenmemiş ${money(data.overduePayable, currency: 'TRY')}',
-      if (data.overdueTasks > 0) '${data.overdueTasks} görev',
+        l.calendarOverduePayable(money(data.overduePayable, currency: 'TRY')),
+      if (data.overdueTasks > 0) l.calendarTaskCount(data.overdueTasks),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -446,7 +458,7 @@ class _OverdueBanner extends StatelessWidget {
           Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('Gecikmiş: ${parts.join(' · ')}',
+            child: Text(l.calendarOverdueSummary(parts.join(' · ')),
                 style: context.type.label.copyWith(color: p.danger)),
           ),
         ]),
@@ -458,14 +470,14 @@ class _OverdueBanner extends StatelessWidget {
               style: TextButton.styleFrom(foregroundColor: p.danger),
               onPressed: () => context.goCollections(),
               icon: const Icon(Icons.chevron_right, size: 18),
-              label: const Text('Tahsilat takibi'),
+              label: Text(l.calendarCollectionsLink),
             ),
           if (data.overdueTasks > 0)
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: p.danger),
               onPressed: () => context.goTasksOverdue(),
               icon: const Icon(Icons.chevron_right, size: 18),
-              label: const Text('Gecikmiş görevler'),
+              label: Text(l.calendarOverdueTasksLink),
             ),
         ]),
       ]),

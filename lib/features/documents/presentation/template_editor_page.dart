@@ -11,6 +11,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../../l10n/l10n.dart';
 import '../data/pdf_template.dart';
 import '../data/template_repository.dart';
 import '../logic/template_cubit.dart';
@@ -106,7 +107,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         if (state.savedAt != null && !state.saving && state.error == null) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Şablon kaydedildi')));
+            ..showSnackBar(
+                SnackBar(content: Text(context.l10n.documentsTemplateSaved)));
         }
       },
       builder: (context, state) {
@@ -141,17 +143,17 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       if (state.dirty)
         Padding(
           padding: const EdgeInsets.only(right: 10),
-          child: Text('Kaydedilmemiş değişiklik',
+          child: Text(context.l10n.documentsTemplateUnsaved,
               style: context.type.label
                   .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         ),
       TextButton(
         onPressed: state.saving ? null : _confirmReset,
-        child: const Text('Varsayılana dön'),
+        child: Text(context.l10n.documentsTemplateReset),
       ),
       const SizedBox(width: 6),
       HanioButton(
-        'Kaydet',
+        context.l10n.commonSave,
         icon: Icons.save_outlined,
         loading: state.saving,
         onPressed: state.dirty ? _cubit.save : null,
@@ -161,10 +163,9 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
 
   Future<void> _confirmReset() async {
     final ok = await confirmAction(context,
-        title: 'Varsayılana dönülsün mü?',
-        message:
-            'Şablon ayarların (renk, başlıklar, bölümler, koşullar) silinir ve belgeler gömülü standart tasarımla üretilir. Bu işlem geri alınamaz.',
-        confirmLabel: 'Varsayılana dön');
+        title: context.l10n.documentsTemplateResetTitle,
+        message: context.l10n.documentsTemplateResetMessage,
+        confirmLabel: context.l10n.documentsTemplateReset);
     if (ok) await _cubit.resetToDefaults();
   }
 
@@ -184,15 +185,15 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: SegmentedButton<String>(
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment(
                   value: 'edit',
-                  label: Text('Düzen'),
-                  icon: Icon(Icons.tune, size: 18)),
+                  label: Text(context.l10n.documentsTemplatePaneEdit),
+                  icon: const Icon(Icons.tune, size: 18)),
               ButtonSegment(
                   value: 'preview',
-                  label: Text('Önizleme'),
-                  icon: Icon(Icons.picture_as_pdf_outlined, size: 18)),
+                  label: Text(context.l10n.documentsTemplatePanePreview),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18)),
             ],
             selected: {_pane},
             onSelectionChanged: (v) => setState(() => _pane = v.first),
@@ -268,11 +269,12 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
 
   // ---- genel: renk + kagit ----
   Widget _generalCard(PdfTemplate tpl) {
+    final l = context.l10n;
     return HanioSectionCard(
-      label: 'Genel',
+      label: l.documentsTemplateGeneral,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         HanioField(
-          label: 'Marka rengi',
+          label: l.documentsTemplateBrandColor,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(
@@ -299,7 +301,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
                   final bad = hexToArgb(normalized) == null;
                   // Gecersiz kod sessizce yok sayilmasin: alan altinda uyari.
                   setState(() => _hexError =
-                      bad ? 'Geçerli bir renk kodu yaz (#RRGGBB)' : null);
+                      bad ? l.documentsTemplateBrandColorInvalid : null);
                   if (bad) return;
                   _debounced(
                       () => _cubit.update(tpl.copyWith(accentHex: normalized)));
@@ -310,7 +312,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         ),
         const SizedBox(height: 16),
         HanioField(
-          label: 'Kağıt boyutu',
+          label: l.documentsTemplatePaperSize,
           child: Align(
             alignment: Alignment.centerLeft,
             child: SegmentedButton<PaperSize>(
@@ -326,8 +328,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           ),
         ),
         const SizedBox(height: 8),
-        Text('Logo, unvan ve vergi bilgisi Ayarlar › Şirket ekranından gelir.',
-            style: context.type.caption),
+        Text(l.documentsTemplateCompanyInfoNote, style: context.type.caption),
       ]),
     );
   }
@@ -339,7 +340,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Marka rengi $hex',
+      label: context.l10n.documentsTemplateBrandColorSemantics(hex),
       child: Tooltip(
         message: hex,
         child: InkWell(
@@ -379,9 +380,9 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
   Widget _titlesCard(PdfTemplate tpl) {
     final p = context.palette;
     return HanioSectionCard(
-      label: 'Belge başlıkları',
+      label: context.l10n.documentsTemplateTitles,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Boş bırakılırsa varsayılan başlık kullanılır.',
+        Text(context.l10n.documentsTemplateTitlesHelp,
             style: context.type.label
                 .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         const SizedBox(height: 12),
@@ -416,11 +417,12 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
   Widget _headerCard(PdfTemplate tpl) {
     final h = tpl.header;
     void set(HeaderConfig next) => _cubit.update(tpl.copyWith(header: next));
+    final l = context.l10n;
     return HanioSectionCard(
-      label: 'Üst bilgi (antet)',
+      label: l.documentsTemplateHeader,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         HanioField(
-          label: 'Logo',
+          label: l.documentsTemplateLogo,
           child: Align(
             alignment: Alignment.centerLeft,
             child: SegmentedButton<LogoPos>(
@@ -435,15 +437,18 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           ),
         ),
         const SizedBox(height: 6),
-        _switch('Ticari unvan', h.showLegalName,
+        _switch(l.documentsTemplateShowLegalName, h.showLegalName,
             (v) => set(h.copyWith(showLegalName: v))),
-        _switch('Vergi dairesi / no', h.showTaxInfo,
+        _switch(l.documentsTemplateShowTaxInfo, h.showTaxInfo,
             (v) => set(h.copyWith(showTaxInfo: v))),
-        _switch('Adres', h.showAddress, (v) => set(h.copyWith(showAddress: v))),
-        _switch('Telefon / e-posta', h.showContact,
+        _switch(l.documentsTemplateShowAddress, h.showAddress,
+            (v) => set(h.copyWith(showAddress: v))),
+        _switch(l.documentsTemplateShowContact, h.showContact,
             (v) => set(h.copyWith(showContact: v))),
-        _switch('Belge no', h.showCode, (v) => set(h.copyWith(showCode: v))),
-        _switch('Tarih', h.showDate, (v) => set(h.copyWith(showDate: v)),
+        _switch(l.documentsTemplateShowCode, h.showCode,
+            (v) => set(h.copyWith(showCode: v))),
+        _switch(l.documentsTemplateShowDate, h.showDate,
+            (v) => set(h.copyWith(showDate: v)),
             last: true),
       ]),
     );
@@ -457,9 +462,9 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       rows.add(_sectionRow(tpl, i));
     }
     return HanioSectionCard(
-      label: 'Bölümler',
+      label: context.l10n.documentsTemplateSections,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Sıra, PDF’teki sırayı belirler. Ok tuşlarıyla taşı.',
+        Text(context.l10n.documentsTemplateSectionsHelp,
             style: context.type.label
                 .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         const SizedBox(height: 6),
@@ -483,13 +488,13 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           Column(children: [
             _iconBtn(
                 Icons.keyboard_arrow_up,
-                'Yukarı taşı',
+                context.l10n.documentsTemplateMoveUp,
                 index == 0
                     ? null
                     : () => _cubit.update(tpl.movedSection(index, index - 1))),
             _iconBtn(
                 Icons.keyboard_arrow_down,
-                'Aşağı taşı',
+                context.l10n.documentsTemplateMoveDown,
                 last
                     ? null
                     : () => _cubit.update(tpl.movedSection(index, index + 1))),
@@ -589,8 +594,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           ],
         ),
         const SizedBox(height: 6),
-        Text(
-            '“TRY karşılığı” yalnızca yabancı para birimli belgelerde basılır.',
+        Text(context.l10n.documentsTemplateTryEquivalentNote,
             style: context.type.caption),
       ]),
     );
@@ -603,11 +607,10 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         controller: _ctrl('terms', sec.text),
         minLines: 2,
         maxLines: 6,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           isDense: true,
-          hintText:
-              'Örn. Teklifimiz 15 gün geçerlidir. Fiyatlara KDV dahil değildir.',
-          border: OutlineInputBorder(),
+          hintText: context.l10n.documentsTemplateTermsHint,
+          border: const OutlineInputBorder(),
         ),
         onChanged: (v) => _debounced(
             () => _cubit.update(tpl.withSection(sec.copyWith(text: v)))),
@@ -618,19 +621,20 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
   // ---- alt bilgi ----
   Widget _footerCard(PdfTemplate tpl) {
     final f = tpl.footer;
+    final l = context.l10n;
     return HanioSectionCard(
-      label: 'Alt bilgi',
+      label: l.documentsTemplateFooter,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         HanioField(
-          label: 'Metin',
+          label: l.documentsTemplateFooterText,
           child: TextField(
             controller: _ctrl('footer', f.text),
             minLines: 1,
             maxLines: 3,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              hintText: 'Boş bırakılırsa firma adı yazılır',
-              border: OutlineInputBorder(),
+              hintText: l.documentsTemplateFooterHint,
+              border: const OutlineInputBorder(),
             ),
             onChanged: (v) => _debounced(
                 () => _cubit.update(tpl.copyWith(footer: f.copyWith(text: v)))),
@@ -638,7 +642,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         ),
         const SizedBox(height: 6),
         _switch(
-            'Sayfa numarası',
+            l.documentsTemplatePageNumbers,
             f.showPageNumbers,
             (v) => _cubit
                 .update(tpl.copyWith(footer: f.copyWith(showPageNumbers: v))),

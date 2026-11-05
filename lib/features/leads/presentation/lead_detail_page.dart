@@ -13,6 +13,7 @@ import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/location_picker.dart';
 import '../../../core/widgets/page_action_bar.dart';
+import '../../../l10n/l10n.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../../partners/partners_module.dart';
 import '../data/lead_repository.dart';
@@ -80,9 +81,9 @@ class _DetailViewState extends State<_DetailView> {
   Future<void> _delete(BuildContext context) async {
     if (_busy) return;
     final ok = await confirmAction(context,
-        title: 'Aday silinsin mi?',
-        message: 'Aday kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-        confirmLabel: 'Sil');
+        title: context.l10n.leadsDeleteTitle,
+        message: context.l10n.leadsDeleteMessage,
+        confirmLabel: context.l10n.leadsDelete);
     if (!ok || !context.mounted) return;
     final cubit = context.read<LeadDetailCubit>();
     final err = await _lock(cubit.remove);
@@ -117,11 +118,12 @@ class _DetailViewState extends State<_DetailView> {
       }
     }
 
+    final t = context.l10n;
     final r = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Kayıp nedeni'),
+        title: Text(t.leadsLostReasonTitle),
         content: Form(
           key: formKey,
           child: TextFormField(
@@ -129,19 +131,20 @@ class _DetailViewState extends State<_DetailView> {
             autofocus: true,
             maxLength: 255,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-                labelText: 'Neden kaybedildi? *',
-                hintText: 'Örn. fiyat yüksek bulundu'),
-            validator: (v) => requiredText(v, message: 'Kayıp nedenini yaz'),
+            decoration: InputDecoration(
+                labelText: t.leadsLostReasonLabel,
+                hintText: t.leadsLostReasonHint),
+            validator: (v) =>
+                requiredText(v, message: t.leadsLostReasonRequired),
             onFieldSubmitted: (_) => submit(ctx),
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(t.commonCancelForm)),
           FilledButton(
-              onPressed: () => submit(ctx),
-              child: const Text('Kaybedildi olarak işaretle')),
+              onPressed: () => submit(ctx), child: Text(t.leadsMarkLost)),
         ],
       ),
     );
@@ -152,10 +155,9 @@ class _DetailViewState extends State<_DetailView> {
   Future<void> _convert(BuildContext context) async {
     if (_busy) return;
     final ok = await confirmAction(context,
-        title: 'Partner oluşturulsun mu?',
-        message:
-            'Bu aday yeni bir partner (müşteri) olarak oluşturulacak ve durumu "Kazanıldı" yapılacak.',
-        confirmLabel: 'Partner oluştur',
+        title: context.l10n.leadsConvertTitle,
+        message: context.l10n.leadsConvertMessage,
+        confirmLabel: context.l10n.leadsConvert,
         destructive: false);
     if (!ok || !context.mounted) return;
     final cubit = context.read<LeadDetailCubit>();
@@ -164,7 +166,7 @@ class _DetailViewState extends State<_DetailView> {
     if (res.error != null) {
       _snack(context, res.error!);
     } else if (res.partnerId != null) {
-      _snack(context, 'Partner oluşturuldu');
+      _snack(context, context.l10n.leadsConverted);
       context.goPartnerDetail('${res.partnerId}');
     }
   }
@@ -178,11 +180,11 @@ class _DetailViewState extends State<_DetailView> {
         final actions = loaded
             ? [
                 IconButton(
-                    tooltip: 'Düzenle',
+                    tooltip: context.l10n.leadsEdit,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: _busy ? null : () => _edit(context, state.lead)),
                 IconButton(
-                    tooltip: 'Sil',
+                    tooltip: context.l10n.leadsDelete,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: _busy ? null : () => _delete(context)),
               ]
@@ -208,11 +210,12 @@ class _DetailViewState extends State<_DetailView> {
                       border: Border(bottom: BorderSide(color: p.line))),
                   child: Row(children: [
                     IconButton(
-                        tooltip: 'Geri',
+                        tooltip: context.l10n.leadsBack,
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () => context.goLeads()),
                     const SizedBox(width: 6),
-                    Text('Aday', style: context.type.kpi),
+                    Text(context.l10n.leadsDetailTitle,
+                        style: context.type.kpi),
                     const Spacer(),
                     ...actions,
                   ]),
@@ -239,47 +242,48 @@ class _DetailViewState extends State<_DetailView> {
     final st = (l['status'] ?? '').toString();
     final lat = _d(l['lat']);
     final lng = _d(l['lng']);
+    final t = context.l10n;
 
     final head = _header(context, l);
     final kpi = _kpiRow(context, l);
     final stageCard = _stageCard(context, l, st);
-    final contactCard = _infoCard(context, 'İletişim & Bilgiler', [
+    final contactCard = _infoCard(context, t.leadsContactCard, [
       (
-        'Ad Soyad',
+        t.leadsFieldFullName,
         [l['first_name'], l['last_name']]
             .where((e) => (e ?? '').toString().isNotEmpty)
             .join(' ')
       ),
-      ('Firma', l['company_name']),
-      ('Telefon', l['phone']),
-      ('Telefon 2', l['phone2']),
-      ('WhatsApp', l['whatsapp']),
-      ('E-posta', l['email']),
+      (t.leadsFieldCompany, l['company_name']),
+      (t.leadsFieldPhone, l['phone']),
+      (t.leadsFieldPhone2, l['phone2']),
+      (t.leadsFieldWhatsapp, l['whatsapp']),
+      (t.leadsFieldEmail, l['email']),
     ]);
-    final oppCard = _infoCard(context, 'Fırsat', [
-      ('Kaynak', l['source']),
-      ('Mecra', l['medium']),
-      ('Kampanya', l['campaign']),
-      ('Tahmini kapanış', dayText(l['expected_close_date'])),
-      if (st == 'lost') ('Kayıp nedeni', l['lost_reason']),
+    final oppCard = _infoCard(context, t.leadsOpportunityCard, [
+      (t.leadsFieldSource, l['source']),
+      (t.leadsFieldMedium, l['medium']),
+      (t.leadsFieldCampaign, l['campaign']),
+      (t.leadsFieldExpectedClose, dayText(l['expected_close_date'])),
+      if (st == 'lost') (t.leadsFieldLostReason, l['lost_reason']),
     ]);
-    final addrCard = _infoCard(context, 'Adres', [
-      ('Adres', l['address']),
-      ('Şehir', l['city']),
-      ('İlçe', l['district']),
+    final addrCard = _infoCard(context, t.leadsAddressCard, [
+      (t.leadsFieldAddress, l['address']),
+      (t.leadsFieldCity, l['city']),
+      (t.leadsFieldDistrict, l['district']),
     ]);
     final notesCard = (l['notes'] ?? '').toString().isEmpty
         ? null
         : _sectionCard(
             context,
-            'Not',
+            t.leadsNotesCard,
             Text(l['notes'].toString(),
                 style: context.type.bodySm
                     .copyWith(height: 1.5, color: p.onSurface)));
     final locCard = (lat != null && lng != null)
         ? _sectionCard(
             context,
-            'Konum',
+            t.leadsLocationCard,
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 decoration: BoxDecoration(
@@ -411,9 +415,10 @@ class _DetailViewState extends State<_DetailView> {
     final hasProb = l['probability'] != null && l['probability'] != 0;
     if (value == null && !hasProb) return null;
     return Row(children: [
-      _kpi(context, 'Tahmini değer', value ?? '—'),
+      _kpi(context, context.l10n.leadsKpiValue, value ?? '—'),
       const SizedBox(width: 12),
-      _kpi(context, 'Olasılık', '%${l['probability'] ?? 0}'),
+      _kpi(context, context.l10n.leadsKpiProbability,
+          '%${l['probability'] ?? 0}'),
     ]);
   }
 
@@ -451,17 +456,16 @@ class _DetailViewState extends State<_DetailView> {
       context,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionLabel(context, 'Aşamayı güncelle'),
+        _sectionLabel(context, context.l10n.leadsStageCard),
         const SizedBox(height: 11),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final e in leadStatusLabels.entries)
+          for (final s in leadStatuses)
             ChoiceChip(
-              label: Text(e.value),
-              selected: st == e.key,
+              label: Text(leadStatusLabel(context.l10n, s)),
+              selected: st == s,
               showCheckmark: false,
-              onSelected: _busy || st == e.key
-                  ? null
-                  : (_) => _changeStatus(context, e.key),
+              onSelected:
+                  _busy || st == s ? null : (_) => _changeStatus(context, s),
             ),
         ]),
         if (_busy) ...[
@@ -470,12 +474,12 @@ class _DetailViewState extends State<_DetailView> {
         ],
         const SizedBox(height: 12),
         converted.isNotEmpty
-            ? HanioButton('Partneri aç',
+            ? HanioButton(context.l10n.leadsOpenPartner,
                 icon: Icons.open_in_new,
                 tone: HanioTone.neutral,
                 expand: true,
                 onPressed: () => context.goPartnerDetail(converted))
-            : HanioButton('Partner oluştur',
+            : HanioButton(context.l10n.leadsConvert,
                 icon: Icons.person_add_alt_1,
                 expand: true,
                 loading: _busy,
@@ -557,7 +561,7 @@ class _DetailViewState extends State<_DetailView> {
 
   Widget _statusChip(BuildContext context, String st) => st.isEmpty
       ? const SizedBox.shrink()
-      : leadStatusChip(context.palette, st);
+      : leadStatusChip(context.palette, context.l10n, st);
 
   String _initials(String name) {
     final parts =

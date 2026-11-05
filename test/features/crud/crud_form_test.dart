@@ -5,6 +5,8 @@ import 'package:hanio_app/features/crud/model/field_def.dart';
 import 'package:hanio_app/features/crud/model/module_config.dart';
 import 'package:hanio_app/features/crud/presentation/widgets/crud_form.dart';
 
+import '../../support/l10n_app.dart';
+
 ModuleConfig _cfg({bool canWrite = true}) => ModuleConfig(
       key: 'x',
       path: 'x',
@@ -12,7 +14,7 @@ ModuleConfig _cfg({bool canWrite = true}) => ModuleConfig(
       icon: Icons.abc,
       color: Colors.teal,
       canWrite: canWrite,
-      itemTitle: (m) => '${m['name']}',
+      itemTitle: (m, _) => '${m['name']}',
       fields: const [
         FieldDef('name', 'Ad', required: true),
         FieldDef('email', 'E-posta', type: FieldType.email),
@@ -32,6 +34,9 @@ Future<List<Map<String, dynamic>>> _pump(WidgetTester tester,
   final saved = <Map<String, dynamic>>[];
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.light(),
+    localizationsDelegates: testLocalizationsDelegates,
+    locale: testLocale,
+    supportedLocales: const [testLocale],
     home: Scaffold(
       body: CrudFormView(
         config: _cfg(canWrite: canWrite),

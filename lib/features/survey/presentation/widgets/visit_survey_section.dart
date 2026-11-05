@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../l10n/l10n.dart';
 import '../../data/survey_repository.dart';
 import '../../logic/survey_rules.dart';
 
@@ -134,11 +135,11 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
 
   Future<void> _save() async {
     if (_missing(show: true).isNotEmpty) {
-      _snack('Zorunlu (*) soruları yanıtla.');
+      _snack(context.l10n.surveyAnswerRequiredSnack);
       return;
     }
     final err = await _persist();
-    if (mounted) _snack(err ?? 'Anket kaydedildi');
+    if (mounted) _snack(err ?? context.l10n.surveyAnswersSaved);
   }
 
   void _snack(String m) => ScaffoldMessenger.of(context)
@@ -170,7 +171,9 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           Row(children: [
             Expanded(
               child: Text(
-                  _dirty ? 'Kaydedilmemiş yanıtlar var' : 'Yanıtlar kayıtlı',
+                  _dirty
+                      ? context.l10n.surveyAnswersUnsaved
+                      : context.l10n.surveyAnswersSavedState,
                   style: context.type.label.copyWith(
                       color: _dirty ? p.accentInk : p.ink3,
                       fontWeight: FontWeight.w400)),
@@ -183,7 +186,7 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
                       width: 16,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.save_outlined, size: 18),
-              label: const Text('Kaydet'),
+              label: Text(context.l10n.commonSave),
             ),
           ]),
         const SizedBox(height: 4),
@@ -205,7 +208,7 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
                 if (missing.contains((q['id'] ?? '').toString()))
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('Bu soru zorunlu',
+                    child: Text(context.l10n.surveyAnswerRequired,
                         style: context.type.caption.copyWith(color: p.danger)),
                   ),
               ],
@@ -229,7 +232,7 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           children: [
             for (var i = 1; i <= 5; i++)
               IconButton(
-                tooltip: '$i puan',
+                tooltip: context.l10n.surveyRatingTooltip(i),
                 onPressed: ro ? null : () => _set(id, '$i'),
                 icon: Icon(i <= current ? Icons.star : Icons.star_border,
                     color: p.accent),
@@ -239,9 +242,9 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
       case 'boolean':
         return SegmentedButton<String>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'true', label: Text('Evet')),
-            ButtonSegment(value: 'false', label: Text('Hayır')),
+          segments: [
+            ButtonSegment(value: 'true', label: Text(context.l10n.surveyYes)),
+            ButtonSegment(value: 'false', label: Text(context.l10n.surveyNo)),
           ],
           selected: (val == 'true' || val == 'false') ? {val!} : <String>{},
           emptySelectionAllowed: true,
@@ -253,7 +256,8 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
         return DropdownButtonFormField<String>(
           initialValue: opts.contains(val) ? val : null,
           isExpanded: true,
-          decoration: const InputDecoration(isDense: true, hintText: 'Seçin'),
+          decoration: InputDecoration(
+              isDense: true, hintText: context.l10n.surveySelectHint),
           items: [
             for (final o in opts) DropdownMenuItem(value: o, child: Text(o))
           ],

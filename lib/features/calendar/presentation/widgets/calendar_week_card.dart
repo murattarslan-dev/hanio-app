@@ -5,12 +5,14 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/router/route_reload.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../payments/payments_module.dart';
 import '../../../tasks/tasks_module.dart';
 import '../../calendar_module.dart';
 import '../../data/calendar_event.dart';
 import '../../data/calendar_repository.dart';
-import '../../logic/calendar_cubit.dart' show trWeekdaysShort, moneyTotals;
+import '../../logic/calendar_cubit.dart' show moneyTotals;
+import '../calendar_l10n.dart';
 import 'event_visuals.dart';
 
 /// Anasayfa karti: bugunden itibaren 7 gun, her gunde tur ikonlari; hafta
@@ -60,6 +62,7 @@ class CalendarWeekCard extends StatelessWidget {
         .where((e) => e.type == CalendarEventType.task && e.status != 'done')
         .length;
     final od = s.data;
+    final l = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -74,7 +77,7 @@ class CalendarWeekCard extends StatelessWidget {
           Icon(Icons.calendar_month_outlined, size: 17, color: p.primaryInk),
           const SizedBox(width: 7),
           Expanded(
-            child: Text('ÖNÜMÜZDEKİ 7 GÜN',
+            child: Text(l.calendarWeekTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.caption
@@ -88,7 +91,7 @@ class CalendarWeekCard extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('Takvim',
+                Text(l.calendarWeekOpen,
                     style: context.type.bodySm.copyWith(
                         fontWeight: FontWeight.w800, color: p.primaryInk)),
                 Icon(Icons.chevron_right, size: 18, color: p.primaryInk),
@@ -112,7 +115,7 @@ class CalendarWeekCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Column(children: [
-                    Text(trWeekdaysShort[d.weekday - 1],
+                    Text(weekdayShort(l, d.weekday),
                         style: context.type.micro
                             .copyWith(fontWeight: FontWeight.w700)),
                     Text('${d.day}',
@@ -136,7 +139,7 @@ class CalendarWeekCard extends StatelessWidget {
             Icon(Icons.error_outline, size: 16, color: p.danger),
             const SizedBox(width: 6),
             Expanded(
-              child: Text('Takvim yüklenemedi: ${s.error}',
+              child: Text(l.calendarWeekLoadError('${s.error}'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.type.label
@@ -144,22 +147,30 @@ class CalendarWeekCard extends StatelessWidget {
             ),
             TextButton(
                 onPressed: () => context.read<_WeekCubit>().load(),
-                child: const Text('Tekrar dene')),
+                child: Text(l.commonRetry)),
           ]),
         ] else ...[
           const SizedBox(height: 10),
           Wrap(spacing: 12, runSpacing: 4, children: [
             if (inc > 0)
-              _stat(p, Icons.south_west, 'Giriş ${money(inc, currency: 'TRY')}',
+              _stat(
+                  p,
+                  Icons.south_west,
+                  l.calendarWeekIncoming(money(inc, currency: 'TRY')),
                   p.primaryInk),
             if (out > 0)
-              _stat(p, Icons.north_east,
-                  'Ödenecek ${money(out, currency: 'TRY')}', p.danger),
+              _stat(
+                  p,
+                  Icons.north_east,
+                  l.calendarPayableAmount(money(out, currency: 'TRY')),
+                  p.danger),
             if (visits > 0)
-              _stat(p, Icons.place_outlined, '$visits ziyaret', p.ink2),
-            if (tasks > 0) _stat(p, Icons.task_alt, '$tasks görev', p.ink2),
+              _stat(p, Icons.place_outlined, l.calendarVisitCount(visits),
+                  p.ink2),
+            if (tasks > 0)
+              _stat(p, Icons.task_alt, l.calendarTaskCount(tasks), p.ink2),
             if (inc == 0 && out == 0 && visits == 0 && tasks == 0)
-              Text('Önümüzdeki 7 günde planlı kayıt yok',
+              Text(l.calendarWeekEmpty,
                   style: context.type.label
                       .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
           ]),
@@ -177,11 +188,12 @@ class CalendarWeekCard extends StatelessWidget {
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      'Gecikmiş: ${[
+                      l.calendarOverdueSummary([
                         if (od.overdueInstallments > 0)
-                          '${od.overdueInstallments} taksit',
-                        if (od.overdueTasks > 0) '${od.overdueTasks} görev',
-                      ].join(' · ')}',
+                          l.calendarInstallmentCount(od.overdueInstallments),
+                        if (od.overdueTasks > 0)
+                          l.calendarTaskCount(od.overdueTasks),
+                      ].join(' · ')),
                       style: context.type.label.copyWith(color: p.danger),
                     ),
                   ),

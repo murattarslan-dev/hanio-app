@@ -31,6 +31,9 @@ class FieldDef {
   });
 
   final String key;
+
+  /// Turkce yedek etiket; ekranda `fieldLabel(l, config, field)`
+  /// (config/module_registry.dart) kullanilir.
   final String label;
   final FieldType type;
   final bool required;
@@ -40,7 +43,8 @@ class FieldDef {
   final bool defaultBool; // toggle icin varsayilan
   final String latKey; // location icin enlem anahtari
   final String lngKey; // location icin boylam anahtari
-  final String? group; // form bolum basligi (null ise "Genel")
+  /// Form bolum kimligi (`fieldGroupLabel` ile etiketlenir); null ise "Genel".
+  final String? group;
   final bool half; // genis ekranda iki alani yan yana koy
 
   /// number icin ust sinir (orn. olasilik 100); null ise sinir yok.

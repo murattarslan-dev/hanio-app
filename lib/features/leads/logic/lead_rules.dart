@@ -1,15 +1,27 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
-/// Aday asamalari (API `status`) -> Turkce etiket. Liste, detay ve form ayni
-/// etiketleri kullanir.
-const leadStatusLabels = {
-  'new': 'Yeni',
-  'contacted': 'Görüşüldü',
-  'qualified': 'Nitelikli',
-  'proposal': 'Teklif',
-  'won': 'Kazanıldı',
-  'lost': 'Kaybedildi',
-};
+/// Aday asamalari (API `status`), akis sirasiyla.
+const leadStatuses = [
+  'new',
+  'contacted',
+  'qualified',
+  'proposal',
+  'won',
+  'lost'
+];
+
+/// Asama etiketi; liste, detay ve form ayni etiketleri kullanir. Bilinmeyen
+/// deger aynen doner.
+String leadStatusLabel(AppLocalizations l, String status) => switch (status) {
+      'new' => l.leadsStatusNew,
+      'contacted' => l.leadsStatusContacted,
+      'qualified' => l.leadsStatusQualified,
+      'proposal' => l.leadsStatusProposal,
+      'won' => l.leadsStatusWon,
+      'lost' => l.leadsStatusLost,
+      _ => status,
+    };
 
 /// Asama rozet tonu: olumlu (won/qualified), teklif, olumsuz (lost), notr.
 enum LeadTone { positive, proposal, negative, neutral }

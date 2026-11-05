@@ -1,13 +1,19 @@
 /// Anket kurallari (saf, testli).
 library;
 
-/// Soru tipleri (API `type`) -> Turkce etiket.
-const surveyTypeLabels = {
-  'text': 'Metin',
-  'rating': 'Puan (1-5)',
-  'boolean': 'Evet / Hayır',
-  'select': 'Çoktan seçmeli',
-};
+import '../../../l10n/l10n.dart';
+
+/// Soru tipleri (API `type`), formdaki sirayla.
+const surveyTypes = ['text', 'rating', 'boolean', 'select'];
+
+/// Cevap tipinin etiketi; bilinmeyen tip aynen, bos tip "Metin".
+String surveyTypeLabel(AppLocalizations l, String type) => switch (type) {
+      'text' || '' => l.surveyTypeText,
+      'rating' => l.surveyTypeRating,
+      'boolean' => l.surveyTypeBoolean,
+      'select' => l.surveyTypeSelect,
+      _ => type,
+    };
 
 /// Coktan secmeli secenekleri: satir basina bir secenek, bos satirlar atilir.
 List<String> surveyOptions(Object? raw) => (raw ?? '')

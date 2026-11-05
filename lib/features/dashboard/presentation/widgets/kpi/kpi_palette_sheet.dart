@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/dashboard_cubit.dart';
 import '../../../logic/kpi_layout.dart';
 import 'kpi_catalog.dart';
@@ -53,10 +54,10 @@ class _KpiPalette extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Kart ekle', style: context.type.headline),
+                    Text(context.l10n.dashboardKpiAddCard,
+                        style: context.type.headline),
                     const SizedBox(height: 2),
-                    Text(
-                        'Her kart panelde bir kez yer alır. Boyutu sonradan da değiştirebilirsin.',
+                    Text(context.l10n.dashboardKpiPaletteSubtitle,
                         style: context.type.label
                             .copyWith(fontWeight: FontWeight.w400)),
                   ]),
@@ -64,7 +65,7 @@ class _KpiPalette extends StatelessWidget {
             IconButton(
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close),
-                tooltip: 'Kapat'),
+                tooltip: context.l10n.commonClose),
           ]),
         ),
         TabBar(
@@ -78,7 +79,7 @@ class _KpiPalette extends StatelessWidget {
             for (final m in KpiModule.values)
               Tab(
                   icon: Icon(m.icon, size: 18),
-                  text: m.label,
+                  text: m.label(context.l10n),
                   iconMargin: const EdgeInsets.only(bottom: 2))
           ],
         ),
@@ -170,12 +171,12 @@ class _PaletteTileState extends State<_PaletteTile> {
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
-            child: Text(def.title, style: context.type.button),
+            child: Text(def.title(context.l10n), style: context.type.button),
           ),
           if (def.snapshot) const KpiSnapshotTag(),
         ]),
         const SizedBox(height: 2),
-        Text(def.description,
+        Text(def.description(context.l10n),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.type.caption.copyWith(color: p.ink2)),
@@ -187,7 +188,7 @@ class _PaletteTileState extends State<_PaletteTile> {
                 for (final s in [KpiSize.s, KpiSize.w, KpiSize.l]
                     .where(def.sizes.contains))
                   ChoiceChip(
-                    label: Text(s.label),
+                    label: Text(kpiSizeLabel(context.l10n, s)),
                     selected: _size == s,
                     visualDensity: VisualDensity.compact,
                     onSelected: (_) => setState(() => _size = s),
@@ -195,20 +196,22 @@ class _PaletteTileState extends State<_PaletteTile> {
               ]),
             )
           else
-            Expanded(child: Text(_size.label, style: context.type.caption)),
+            Expanded(
+                child: Text(kpiSizeLabel(context.l10n, _size),
+                    style: context.type.caption)),
           const SizedBox(width: 8),
           added
               ? OutlinedButton.icon(
                   onPressed: null,
                   icon: const Icon(Icons.check, size: 16),
-                  label: const Text('Eklendi'),
+                  label: Text(context.l10n.dashboardKpiAdded),
                 )
               : FilledButton.icon(
                   onPressed: () => context
                       .read<DashboardCubit>()
                       .addCard(KpiSlot(def.id, _size)),
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Ekle'),
+                  label: Text(context.l10n.dashboardKpiAdd),
                 ),
         ]),
       ]),

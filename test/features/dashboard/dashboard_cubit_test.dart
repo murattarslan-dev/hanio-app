@@ -9,6 +9,7 @@ import 'package:hanio_app/features/dashboard/presentation/widgets/kpi/kpi_board.
 import 'package:hanio_app/features/dashboard/presentation/widgets/kpi/kpi_catalog.dart';
 
 import 'kpi_sample_data.dart';
+import '../../support/l10n_app.dart';
 
 class _FakeRepo implements DashboardRepository {
   _FakeRepo({this.remote});
@@ -127,6 +128,9 @@ void main() {
         DashboardCubit(repo, allowedSizes: kKpiSizes, autoLoad: false);
     await tester.runAsync(cubit.load);
     await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      locale: testLocale,
+      supportedLocales: const [testLocale],
       theme: AppTheme.light(),
       home: Scaffold(
         body: BlocProvider.value(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../config/module_registry.dart'
+    show fieldGroupLabel, fieldLabel, moduleTitle, optionLabel;
 import '../../../../core/responsive/responsive_layout.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/form_values.dart';
@@ -9,6 +11,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../../../core/widgets/location_picker.dart';
 import '../../../../core/widgets/unsaved_changes_guard.dart';
+import '../../../../l10n/l10n.dart';
 import '../../logic/list_cubit.dart';
 import '../../model/field_def.dart';
 import '../../model/module_config.dart';
@@ -88,7 +91,7 @@ Future<void> openCrudForm(
             backgroundColor: p.primary,
             foregroundColor: p.onPrimary,
             titleTextStyle: context.type.headline.copyWith(color: p.onPrimary),
-            title: Text(_titleFor(config, initial)),
+            title: Text(_titleFor(ctx.l10n, config, initial)),
           ),
           body: CrudFormView(
               config: config,
@@ -103,20 +106,22 @@ Future<void> openCrudForm(
   );
 }
 
-String _titleFor(ModuleConfig c, Map? initial) {
-  if (!c.canWrite) return c.title;
-  return initial == null ? 'Yeni kayıt' : 'Düzenle';
+String _titleFor(AppLocalizations l, ModuleConfig c, Map? initial) {
+  if (!c.canWrite) return moduleTitle(l, c);
+  return initial == null ? l.crudFormNewTitle : l.crudFormEditTitle;
 }
 
 /// Sayi alani dogrulamasi: bossa (zorunlu degilse) gecer; sayi degilse ya da
-/// [max]'i asarsa Turkce hata.
-String? numberFieldError(String? v, {bool required = false, num? max}) {
+/// [max]'i asarsa hata metni. [l] verilmezse Turkce metinler kullanilir.
+String? numberFieldError(String? v,
+    {bool required = false, num? max, AppLocalizations? l}) {
+  final m = l ?? lookupAppLocalizations(const Locale('tr'));
   final t = (v ?? '').trim();
-  if (t.isEmpty) return required ? 'Bu alan zorunlu' : null;
+  if (t.isEmpty) return required ? m.crudRequired : null;
   final n = parseNum(t);
-  if (n == null) return 'Geçerli bir sayı yaz';
-  if (n < 0) return 'Negatif olamaz';
-  if (max != null && n > max) return 'En çok ${qty(max)} olabilir';
+  if (n == null) return m.crudNumberInvalid;
+  if (n < 0) return m.crudNumberNegative;
+  if (max != null && n > max) return m.crudNumberMax(qty(max));
   return null;
 }
 
@@ -213,7 +218,7 @@ class _CrudFormViewState extends State<CrudFormView> {
     final order = <String>[];
     final map = <String, List<FieldDef>>{};
     for (final f in widget.config.fields) {
-      final g = f.group ?? 'Genel';
+      final g = f.group ?? '';
       if (!map.containsKey(g)) {
         map[g] = [];
         order.add(g);
@@ -243,7 +248,7 @@ class _CrudFormViewState extends State<CrudFormView> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final groups = _groups;
-    final single = groups.length == 1 && groups.first.key == 'Genel';
+    final single = groups.length == 1 && groups.first.key.isEmpty;
 
     return UnsavedChangesGuard(
       dirty: _dirty && !_submitting,
@@ -258,10 +263,12 @@ class _CrudFormViewState extends State<CrudFormView> {
                     border: Border(bottom: BorderSide(color: p.line))),
                 child: Row(children: [
                   Expanded(
-                      child: Text(_titleFor(widget.config, widget.initial),
+                      child: Text(
+                          _titleFor(
+                              context.l10n, widget.config, widget.initial),
                           style: Theme.of(context).textTheme.titleLarge)),
                   IconButton(
-                      tooltip: 'Kapat',
+                      tooltip: context.l10n.commonClose,
                       icon: const Icon(Icons.close),
                       onPressed: _submitting ? null : _cancel),
                 ]),
@@ -276,7 +283,13 @@ class _CrudFormViewState extends State<CrudFormView> {
                       for (final g in groups)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _sectionCard(single ? null : g.key, g.value),
+                          child: _sectionCard(
+                              single
+                                  ? null
+                                  : (g.key.isEmpty
+                                      ? context.l10n.crudFormGroupGeneral
+                                      : fieldGroupLabel(context.l10n, g.key)),
+                              g.value),
                         ),
                     ],
                   ),
@@ -303,20 +316,22 @@ class _CrudFormViewState extends State<CrudFormView> {
 
   Widget _actions(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     return Row(children: [
       if (_canDelete)
         TextButton.icon(
           onPressed: _submitting ? null : _delete,
           icon: Icon(Icons.delete_outline, color: p.danger, size: 20),
-          label: Text('Sil', style: TextStyle(color: p.danger)),
+          label: Text(l.crudDelete, style: TextStyle(color: p.danger)),
         ),
       const Spacer(),
       TextButton(
           onPressed: _submitting ? null : _cancel,
-          child: Text(widget.config.canWrite ? 'Vazgeç' : 'Kapat')),
+          child: Text(
+              widget.config.canWrite ? l.commonCancelForm : l.commonClose)),
       if (widget.config.canWrite) ...[
         const SizedBox(width: 8),
-        HanioButton('Kaydet', onPressed: _submit, loading: _submitting),
+        HanioButton(l.commonSave, onPressed: _submit, loading: _submitting),
       ],
     ]);
   }
@@ -380,7 +395,9 @@ class _CrudFormViewState extends State<CrudFormView> {
     return rows;
   }
 
-  String _label(FieldDef f) => f.required ? '${f.label} *' : f.label;
+  String _name(FieldDef f) => fieldLabel(context.l10n, widget.config, f);
+
+  String _label(FieldDef f) => f.required ? '${_name(f)} *' : _name(f);
 
   Widget _buildField(FieldDef f) {
     switch (f.type) {
@@ -391,7 +408,9 @@ class _CrudFormViewState extends State<CrudFormView> {
           decoration: InputDecoration(labelText: _label(f)),
           items: [
             for (final o in f.options ?? const [])
-              DropdownMenuItem(value: o, child: Text(f.optionLabels?[o] ?? o)),
+              DropdownMenuItem(
+                  value: o,
+                  child: Text(optionLabel(context.l10n, widget.config, f, o))),
           ],
           onChanged: _readOnly
               ? null
@@ -400,7 +419,7 @@ class _CrudFormViewState extends State<CrudFormView> {
                     _dirty = true;
                   }),
           validator: (v) => (f.required && (v == null || v.isEmpty))
-              ? 'Bu alan zorunlu'
+              ? context.l10n.crudRequired
               : null,
         );
       case FieldType.toggle:
@@ -415,7 +434,7 @@ class _CrudFormViewState extends State<CrudFormView> {
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            title: Text(f.label, style: context.type.body),
+            title: Text(_name(f), style: context.type.body),
             value: _toggles[f.key] ?? false,
             onChanged: _readOnly
                 ? null
@@ -427,7 +446,7 @@ class _CrudFormViewState extends State<CrudFormView> {
         );
       case FieldType.location:
         return LocationPickerField(
-          label: f.label,
+          label: _name(f),
           lat: _locLat[f.key],
           lng: _locLng[f.key],
           enabled: !_readOnly,
@@ -445,7 +464,7 @@ class _CrudFormViewState extends State<CrudFormView> {
             labelText: _label(f),
             suffixIcon: _dates[f.key] != null && !_readOnly && !f.required
                 ? IconButton(
-                    tooltip: 'Temizle',
+                    tooltip: context.l10n.crudClearField,
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () => setState(() {
                       _dates[f.key] = null;
@@ -456,15 +475,16 @@ class _CrudFormViewState extends State<CrudFormView> {
                 : const Icon(Icons.calendar_today_outlined, size: 18),
           ),
           onTap: _readOnly ? null : () => _pickDate(f),
-          validator: (_) =>
-              (f.required && _dates[f.key] == null) ? 'Bu alan zorunlu' : null,
+          validator: (_) => (f.required && _dates[f.key] == null)
+              ? context.l10n.crudRequired
+              : null,
         );
       case FieldType.dateTime:
         final v = _dateTimes[f.key];
         return FormField<DateTime>(
           initialValue: v,
           validator: (_) => (f.required && _dateTimes[f.key] == null)
-              ? 'Bu alan zorunlu'
+              ? context.l10n.crudRequired
               : null,
           builder: (state) => InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -476,7 +496,7 @@ class _CrudFormViewState extends State<CrudFormView> {
                 errorText: state.errorText,
                 suffixIcon: v != null && !_readOnly
                     ? IconButton(
-                        tooltip: 'Temizle',
+                        tooltip: context.l10n.crudClearField,
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: () => setState(() {
                           _dateTimes[f.key] = null;
@@ -519,11 +539,13 @@ class _CrudFormViewState extends State<CrudFormView> {
           maxLines: multiline ? 4 : 1,
           decoration: InputDecoration(labelText: _label(f)),
           validator: (v) => switch (f.type) {
-            FieldType.number =>
-              numberFieldError(v, required: f.required, max: f.max),
+            FieldType.number => numberFieldError(v,
+                required: f.required, max: f.max, l: context.l10n),
             FieldType.email => emailText(v, required: f.required),
             FieldType.phone => phoneText(v, required: f.required),
-            _ => f.required ? requiredText(v) : null,
+            _ => f.required
+                ? requiredText(v, message: context.l10n.crudRequired)
+                : null,
           },
         );
     }
@@ -572,8 +594,8 @@ class _CrudFormViewState extends State<CrudFormView> {
       initialTime: hasTime
           ? TimeOfDay.fromDateTime(current)
           : const TimeOfDay(hour: 9, minute: 0),
-      helpText: 'Saat (isteğe bağlı)',
-      cancelText: 'Saatsiz',
+      helpText: context.l10n.crudTimeHelp,
+      cancelText: context.l10n.crudTimeSkip,
       builder: (ctx, child) => MediaQuery(
           data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
           child: child!),
@@ -629,7 +651,7 @@ class _CrudFormViewState extends State<CrudFormView> {
   Future<void> _submit() async {
     if (_submitting) return;
     if (!_formKey.currentState!.validate()) {
-      setState(() => _error = 'Eksik ya da hatalı alanlar var.');
+      setState(() => _error = context.l10n.crudFormInvalid);
       return;
     }
     setState(() {
@@ -650,10 +672,9 @@ class _CrudFormViewState extends State<CrudFormView> {
 
   Future<void> _delete() async {
     final ok = await confirmAction(context,
-        title: 'Kayıt silinsin mi?',
-        message: widget.deleteMessage ??
-            'Bu kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-        confirmLabel: 'Sil');
+        title: context.l10n.crudDeleteTitle,
+        message: widget.deleteMessage ?? context.l10n.crudDeleteMessage,
+        confirmLabel: context.l10n.crudDelete);
     if (!ok || !mounted) return;
     setState(() {
       _submitting = true;

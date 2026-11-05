@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/form_values.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../data/survey_repository.dart';
 import '../logic/survey_questions_cubit.dart';
 import '../logic/survey_rules.dart';
@@ -60,7 +61,7 @@ class _View extends StatelessWidget {
     final p = context.palette;
     final active = q['is_active'] != false;
     final type = (q['type'] ?? '').toString();
-    final typeLabel = surveyTypeLabels[type] ?? (type.isEmpty ? 'Metin' : type);
+    final typeLabel = surveyTypeLabel(context.l10n, type);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -108,10 +109,10 @@ class _View extends StatelessWidget {
                       children: [
                         _typeChip(context, typeLabel),
                         if (q['required'] == true)
-                          _typeChip(context, 'Zorunlu',
+                          _typeChip(context, context.l10n.surveyRequiredChip,
                               bg: p.accentBg, fg: p.accentInk),
                         if (!active)
-                          _typeChip(context, 'Pasif',
+                          _typeChip(context, context.l10n.surveyPassiveChip,
                               bg: p.surfaceAlt, fg: p.ink2),
                       ],
                     ),
@@ -149,17 +150,16 @@ class _View extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
                     children: [
                       Text(
-                        'Saha ziyaretlerinde sorulacak anket sorularını yönet.',
+                        context.l10n.surveyQuestionsIntro,
                         style: context.type.bodySm
                             .copyWith(height: 1.5, color: p.ink3),
                       ),
                       const SizedBox(height: 12),
                       if (state.items.isEmpty)
-                        const HanioEmptyState(
+                        HanioEmptyState(
                           icon: Icons.quiz_outlined,
-                          title: 'Henüz soru eklenmedi',
-                          subtitle:
-                              'Eklediğin sorular ziyaret detayında anket olarak sorulur.',
+                          title: context.l10n.surveyQuestionsEmptyTitle,
+                          subtitle: context.l10n.surveyQuestionsEmptySubtitle,
                         )
                       else
                         for (var i = 0; i < state.items.length; i++) ...[
@@ -179,7 +179,7 @@ class _View extends StatelessWidget {
                           child: FilledButton.icon(
                             onPressed: () => _openForm(context),
                             icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Yeni anket sorusu ekle'),
+                            label: Text(context.l10n.surveyQuestionsAdd),
                           ),
                         ),
                       ),
@@ -273,10 +273,9 @@ class _QuestionFormState extends State<_QuestionForm> {
 
   Future<void> _delete() async {
     final ok = await confirmAction(context,
-        title: 'Soru silinsin mi?',
-        message:
-            'Soru anketten kalıcı olarak silinecek. Bu işlem geri alınamaz. Yalnız sormayı bırakmak istiyorsan "Aktif" anahtarını kapat.',
-        confirmLabel: 'Sil');
+        title: context.l10n.surveyDeleteTitle,
+        message: context.l10n.surveyDeleteMessage,
+        confirmLabel: context.l10n.surveyDelete);
     if (!ok || !mounted) return;
     setState(() {
       _submitting = true;
@@ -294,13 +293,16 @@ class _QuestionFormState extends State<_QuestionForm> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     return PopScope(
         canPop: !_dirty && !_submitting,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && !_submitting) _cancel();
         },
         child: AlertDialog(
-          title: Text(widget.item == null ? 'Yeni soru' : 'Soruyu düzenle'),
+          title: Text(widget.item == null
+              ? l.surveyFormNewTitle
+              : l.surveyFormEditTitle),
           content: SizedBox(
             width: 380,
             child: SingleChildScrollView(
@@ -314,19 +316,20 @@ class _QuestionFormState extends State<_QuestionForm> {
                       controller: _text,
                       maxLength: 500,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                          labelText: 'Soru metni *', counterText: ''),
+                      decoration: InputDecoration(
+                          labelText: l.surveyFormTextLabel, counterText: ''),
                       validator: (v) =>
-                          requiredText(v, message: 'Soru metnini yaz'),
+                          requiredText(v, message: l.surveyFormTextRequired),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _type,
                       decoration:
-                          const InputDecoration(labelText: 'Cevap tipi'),
+                          InputDecoration(labelText: l.surveyFormTypeLabel),
                       items: [
-                        for (final e in surveyTypeLabels.entries)
-                          DropdownMenuItem(value: e.key, child: Text(e.value)),
+                        for (final t in surveyTypes)
+                          DropdownMenuItem(
+                              value: t, child: Text(surveyTypeLabel(l, t))),
                       ],
                       onChanged: (v) => setState(() {
                         _type = v ?? 'text';
@@ -338,9 +341,9 @@ class _QuestionFormState extends State<_QuestionForm> {
                       TextFormField(
                         controller: _options,
                         maxLines: 4,
-                        decoration: const InputDecoration(
-                          labelText: 'Seçenekler *',
-                          helperText: 'Her satıra bir seçenek',
+                        decoration: InputDecoration(
+                          labelText: l.surveyFormOptionsLabel,
+                          helperText: l.surveyFormOptionsHelper,
                         ),
                         validator: (v) => surveyOptionsError(_type, v ?? ''),
                       ),
@@ -350,15 +353,16 @@ class _QuestionFormState extends State<_QuestionForm> {
                       controller: _sort,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(labelText: 'Sıra'),
+                      decoration:
+                          InputDecoration(labelText: l.surveyFormOrderLabel),
                       validator: (v) => (v ?? '').trim().isEmpty ||
                               int.tryParse(v!.trim()) != null
                           ? null
-                          : 'Tam sayı yaz',
+                          : l.surveyFormOrderInvalid,
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Zorunlu'),
+                      title: Text(l.surveyFormRequired),
                       value: _required,
                       onChanged: (v) => setState(() {
                         _required = v;
@@ -367,7 +371,7 @@ class _QuestionFormState extends State<_QuestionForm> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Aktif'),
+                      title: Text(l.surveyFormActive),
                       value: _active,
                       onChanged: (v) => setState(() {
                         _active = v;
@@ -389,11 +393,11 @@ class _QuestionFormState extends State<_QuestionForm> {
               TextButton.icon(
                 onPressed: _submitting ? null : _delete,
                 icon: Icon(Icons.delete_outline, color: p.danger),
-                label: Text('Sil', style: TextStyle(color: p.danger)),
+                label: Text(l.surveyDelete, style: TextStyle(color: p.danger)),
               ),
             TextButton(
                 onPressed: _submitting ? null : _cancel,
-                child: const Text('Vazgeç')),
+                child: Text(l.commonCancelForm)),
             FilledButton(
               onPressed: _submitting ? null : _submit,
               child: _submitting
@@ -401,7 +405,7 @@ class _QuestionFormState extends State<_QuestionForm> {
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Kaydet'),
+                  : Text(l.commonSave),
             ),
           ],
         ));

@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../l10n/l10n.dart';
 import '../../../logic/kpi_format.dart';
 import '../../../logic/kpi_layout.dart';
+import '../../../../calendar/presentation/calendar_l10n.dart' show weekdayShort;
 
 /// KPI kartlarinin ortak yapi taslari. Renkler yalnizca context.palette'ten.
 
@@ -101,12 +103,12 @@ class KpiSnapshotTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Tooltip(
-      message: 'Dönem filtresinden etkilenmez, güncel durumu gösterir',
+      message: context.l10n.dashboardKpiSnapshotTooltip,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
         decoration: BoxDecoration(
             color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
-        child: Text('Anlık',
+        child: Text(context.l10n.dashboardKpiSnapshotTag,
             style: context.type.micro
                 .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
       ),
@@ -116,12 +118,14 @@ class KpiSnapshotTag extends StatelessWidget {
 
 /// Veri yokken / hesaplanamadiginda govde.
 class KpiEmpty extends StatelessWidget {
-  const KpiEmpty({super.key, this.text = 'Veri yok'});
-  final String text;
+  const KpiEmpty({super.key, this.text});
+
+  /// null: "Veri yok".
+  final String? text;
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Text(text,
+        child: Text(text ?? context.l10n.dashboardKpiNoData,
             textAlign: TextAlign.center,
             style: context.type.label.copyWith(
                 color: context.palette.ink3, fontWeight: FontWeight.w400)),
@@ -646,7 +650,9 @@ class KpiLineChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final hasData = series.any((s) => s.$1.any((v) => v != 0));
-    if (!hasData) return const KpiEmpty(text: 'Bu dönemde hareket yok');
+    if (!hasData) {
+      return KpiEmpty(text: context.l10n.dashboardKpiEmptyMovements);
+    }
     final n = labels.length;
     final every = n <= 8 ? 1 : (n / 6).ceil();
     return Column(children: [
@@ -758,8 +764,6 @@ class KpiHeatmap extends StatelessWidget {
   final int fromHour;
   final int toHour; // dahil degil
 
-  static const _days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -769,7 +773,7 @@ class KpiHeatmap extends StatelessWidget {
         mx = math.max(mx, r[hI]);
       }
     }
-    if (mx <= 0) return const KpiEmpty(text: 'Bu dönemde ziyaret yok');
+    if (mx <= 0) return KpiEmpty(text: context.l10n.dashboardKpiEmptyVisits);
     final hours = [for (var h = fromHour; h < toHour; h++) h];
     return Column(children: [
       for (var d = 0; d < 7; d++)
@@ -777,7 +781,7 @@ class KpiHeatmap extends StatelessWidget {
           child: Row(children: [
             SizedBox(
                 width: 28,
-                child: Text(_days[d],
+                child: Text(weekdayShort(context.l10n, d + 1),
                     style: context.type.micro
                         .copyWith(fontWeight: FontWeight.w400))),
             for (final h in hours)
@@ -932,17 +936,18 @@ class KpiListRow extends StatelessWidget {
 /// Satirlari kartin yuksekligine sigacak kadar gosterir (tasmayi onler).
 class KpiFitList extends StatelessWidget {
   const KpiFitList(
-      {super.key,
-      required this.children,
-      this.rowHeight = 41,
-      this.empty = 'Kayıt yok'});
+      {super.key, required this.children, this.rowHeight = 41, this.empty});
   final List<Widget> children;
   final double rowHeight;
-  final String empty;
+
+  /// Liste bosken metin; null: "Kayıt yok".
+  final String? empty;
 
   @override
   Widget build(BuildContext context) {
-    if (children.isEmpty) return KpiEmpty(text: empty);
+    if (children.isEmpty) {
+      return KpiEmpty(text: empty ?? context.l10n.dashboardKpiEmptyRecords);
+    }
     return LayoutBuilder(builder: (context, c) {
       final n = math.max(1, (c.maxHeight / rowHeight).floor());
       // Satir yuksekligi yazi olcegine gore degisebilir: tasma hatasi yerine kirp.

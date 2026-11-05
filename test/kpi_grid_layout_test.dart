@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:hanio_app/core/widgets/hanio_ui.dart';
+import 'support/l10n_app.dart';
 
 /// HanioKpiGrid, ListView gibi SINIRSIZ dikey yukseklik veren bir baglamda
 /// "BoxConstraints forces an infinite height" atmadan render olmali. (Row'un
@@ -12,6 +13,9 @@ void main() {
       'HanioKpiGrid sinirsiz-yukseklik ListView icinde hatasiz render olur',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      locale: testLocale,
+      supportedLocales: const [testLocale],
       theme: AppTheme.light(),
       home: Scaffold(
         body: ListView(

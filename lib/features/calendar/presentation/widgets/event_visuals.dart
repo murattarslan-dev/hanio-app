@@ -4,12 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../orders/orders_module.dart';
 import '../../../payments/payments_module.dart';
 import '../../../tasks/tasks_module.dart';
 import '../../../visits/visits_module.dart';
 import '../../data/calendar_event.dart';
 import '../../logic/calendar_cubit.dart';
+import '../calendar_l10n.dart';
 
 /// Tur ikonu. Takvim hucresinde kucuk, gun detayinda kutu icinde kullanilir.
 IconData eventIcon(CalendarEventType t) => switch (t) {
@@ -87,7 +89,7 @@ class CalendarEventTile extends StatelessWidget {
     final done = e.status == 'done';
     final sub = [
       if (e.time != null) e.time!,
-      e.type.label,
+      eventTypeLabel(context.l10n, e.type),
       if (e.subtitle.isNotEmpty) e.subtitle,
     ].join(' · ');
     final status = e.statusLabel;
@@ -104,7 +106,7 @@ class CalendarEventTile extends StatelessWidget {
         child: Icon(eventIcon(e.type), size: 19, color: fg),
       ),
       title: Text(
-        e.title.isEmpty ? e.type.label : e.title,
+        e.title.isEmpty ? eventTypeLabel(context.l10n, e.type) : e.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: done

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
 import 'crud_module_page.dart' show crudEmptyState;
@@ -34,7 +35,7 @@ class CrudModuleMobile extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Ara',
+                  hintText: context.l10n.crudSearchHint,
                   prefixIcon: Icon(Icons.search, size: 20, color: p.ink3),
                 ),
               ),
@@ -93,10 +94,11 @@ class _CrudCardList extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final item = state.items[i];
-                  final subtitle = config.itemSubtitle?.call(item);
+                  final subtitle =
+                      config.itemSubtitle?.call(item, context.l10n);
                   return _CrudRowCard(
                     config: config,
-                    title: config.itemTitle(item),
+                    title: config.itemTitle(item, context.l10n),
                     subtitle: subtitle,
                     onTap: () => openItemForm(
                       context,

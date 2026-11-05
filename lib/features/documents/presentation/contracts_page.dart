@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../documents_module.dart';
 
 /// Sirketin sozlesme sablonlari. Teklif formunda "Sozlesme ekle" ile bunlardan
@@ -58,8 +59,8 @@ class _ContractsPageState extends State<ContractsPage> {
         child: FloatingActionButton.extended(
           onPressed: () => _open(),
           icon: const Icon(Icons.add),
-          label: const Text('Yeni sözleşme',
-              style: TextStyle(fontWeight: FontWeight.w800)),
+          label: Text(context.l10n.documentsContractNew,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ),
       body: RefreshIndicator(
@@ -72,8 +73,7 @@ class _ContractsPageState extends State<ContractsPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
               children: [
                 Text(
-                  'Tekliflere eklenecek sözleşme metinleri. {partner_adi} gibi alanlar teklif '
-                  'imzaya gönderilirken otomatik doldurulur.',
+                  context.l10n.documentsContractsIntro('{partner_adi}'),
                   style: context.type.label.copyWith(
                       color: p.ink3, height: 1.4, fontWeight: FontWeight.w400),
                 ),
@@ -103,13 +103,12 @@ class _ContractsPageState extends State<ContractsPage> {
 
   Widget _empty(AppPalette p) => HanioEmptyState(
         icon: Icons.description_outlined,
-        title: 'Henüz sözleşme yok',
-        subtitle:
-            'Satış sözleşmesi, bakım sözleşmesi gibi metinleri bir kez yazın; tekliflerde seçin.',
+        title: context.l10n.documentsContractsEmptyTitle,
+        subtitle: context.l10n.documentsContractsEmptySubtitle,
         action: FilledButton.icon(
             onPressed: () => _open(),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Yeni sözleşme')),
+            label: Text(context.l10n.documentsContractNew)),
       );
 
   Widget _tile(AppPalette p, Map<String, dynamic> t) {
@@ -158,7 +157,7 @@ class _ContractsPageState extends State<ContractsPage> {
                           decoration: BoxDecoration(
                               color: p.surfaceAlt,
                               borderRadius: BorderRadius.circular(999)),
-                          child: Text('Pasif',
+                          child: Text(context.l10n.documentsContractPassive,
                               style: context.type.micro
                                   .copyWith(fontWeight: FontWeight.w800)),
                         ),

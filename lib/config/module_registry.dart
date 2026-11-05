@@ -7,6 +7,7 @@ import '../features/leads/logic/lead_rules.dart';
 import '../features/tasks/data/task.dart'
     show taskPriorityLabels, taskStatusLabels;
 import '../features/visits/logic/visit_rules.dart' show visitTypeLabels;
+import '../l10n/l10n.dart';
 
 String _s(dynamic v) => v?.toString() ?? '';
 
@@ -18,25 +19,30 @@ String _cur(Map<String, dynamic> m, [String key = 'currency']) =>
 String _join(List<String> parts) =>
     parts.where((e) => e.trim().isNotEmpty).join('  ·  ');
 
-const _paymentStatusLabels = {
-  'unpaid': 'Ödenmedi',
-  'partial': 'Kısmi ödendi',
-  'paid': 'Ödendi',
-};
-const _paymentMethodLabels = {
-  'cash': 'Nakit',
-  'credit_card': 'Kredi kartı',
-  'eft': 'EFT / Havale',
-  'check': 'Çek',
-  'promissory_note': 'Senet',
-};
-const _paymentRecordStatus = {
-  'cleared': 'Tamamlandı',
-  'pending': 'Bekliyor',
-  'bounced': 'Karşılıksız',
-  'cancelled': 'İptal edildi',
-  'draft': 'Taslak',
-};
+String _paymentStatusLabel(AppLocalizations l, String k) => switch (k) {
+      'unpaid' => l.configPaymentStatusUnpaid,
+      'partial' => l.configPaymentStatusPartial,
+      'paid' => l.configPaymentStatusPaid,
+      _ => k,
+    };
+
+String _paymentMethodLabel(AppLocalizations l, String k) => switch (k) {
+      'cash' => l.configPaymentMethodCash,
+      'credit_card' => l.configPaymentMethodCreditCard,
+      'eft' => l.configPaymentMethodEft,
+      'check' => l.configPaymentMethodCheck,
+      'promissory_note' => l.configPaymentMethodNote,
+      _ => k,
+    };
+
+String _paymentRecordStatus(AppLocalizations l, String k) => switch (k) {
+      'cleared' => l.configPaymentRecordCleared,
+      'pending' => l.configPaymentRecordPending,
+      'bounced' => l.configPaymentRecordBounced,
+      'cancelled' => l.configPaymentRecordCancelled,
+      'draft' => l.configPaymentRecordDraft,
+      _ => k,
+    };
 
 /// Tum moduller. Home kartlari, sidebar ve CRUD ekranlari bunu kullanir.
 final List<ModuleConfig> kModuleConfigs = [
@@ -46,22 +52,21 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Partnerler',
     icon: Icons.handshake_outlined,
     color: const Color(0xFF0F766E),
-    itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) {
+    itemTitle: (m, l) => _s(m['name']),
+    itemSubtitle: (m, l) {
       final roles = [
-        if (m['is_customer'] == true) 'Müşteri',
-        if (m['is_supplier'] == true) 'Tedarikçi',
+        if (m['is_customer'] == true) l.configRoleCustomer,
+        if (m['is_supplier'] == true) l.configRoleSupplier,
       ].join('/');
-      final b = 'Bakiye: ${money(m['current_balance'], currency: 'TRY')}';
+      final b =
+          l.configCustomerBalance(money(m['current_balance'], currency: 'TRY'));
       return roles.isEmpty ? b : '$roles  ·  $b';
     },
     fields: const [
       FieldDef('name', 'Ad / Unvan', required: true),
       FieldDef('code', 'Kod'),
       FieldDef('type', 'Tip',
-          type: FieldType.select,
-          options: ['bireysel', 'kurumsal'],
-          optionLabels: {'bireysel': 'Bireysel', 'kurumsal': 'Kurumsal'}),
+          type: FieldType.select, options: ['bireysel', 'kurumsal']),
       FieldDef('is_customer', 'Müşteri',
           type: FieldType.toggle, defaultBool: true),
       FieldDef('is_supplier', 'Tedarikçi', type: FieldType.toggle),
@@ -80,19 +85,10 @@ final List<ModuleConfig> kModuleConfigs = [
       FieldDef('national_id', 'TC Kimlik No'),
       FieldDef('birth_date', 'Doğum Tarihi', type: FieldType.date),
       FieldDef('gender', 'Cinsiyet',
-          type: FieldType.select,
-          options: ['erkek', 'kadin', 'diger'],
-          optionLabels: {'erkek': 'Erkek', 'kadin': 'Kadın', 'diger': 'Diğer'}),
+          type: FieldType.select, options: ['erkek', 'kadin', 'diger']),
       FieldDef('source', 'Kaynak'),
-      FieldDef('status', 'Durum', type: FieldType.select, options: [
-        'active',
-        'passive',
-        'potential'
-      ], optionLabels: {
-        'active': 'Aktif',
-        'passive': 'Pasif',
-        'potential': 'Potansiyel'
-      }),
+      FieldDef('status', 'Durum',
+          type: FieldType.select, options: ['active', 'passive', 'potential']),
       FieldDef('rating', 'Puan (1-5)', type: FieldType.number, max: 5),
       FieldDef('address', 'Adres', type: FieldType.multiline),
       FieldDef('city', 'Şehir'),
@@ -110,50 +106,49 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Adaylar',
     icon: Icons.person_add_alt_1_outlined,
     color: const Color(0xFF2563EB),
-    itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => _join([
-      leadStatusLabels[_s(m['status'])] ?? _s(m['status']),
+    itemTitle: (m, l) => _s(m['name']),
+    itemSubtitle: (m, l) => _join([
+      leadStatusLabel(l, _s(m['status'])),
       leadValueText(m) ?? '',
     ]),
     fields: const [
-      FieldDef('name', 'Ad / Unvan', required: true, group: 'İletişim'),
-      FieldDef('code', 'Kod', group: 'İletişim'),
-      FieldDef('first_name', 'Ad', group: 'İletişim', half: true),
-      FieldDef('last_name', 'Soyad', group: 'İletişim', half: true),
-      FieldDef('company_name', 'Firma Adı', group: 'İletişim'),
+      FieldDef('name', 'Ad / Unvan', required: true, group: 'contact'),
+      FieldDef('code', 'Kod', group: 'contact'),
+      FieldDef('first_name', 'Ad', group: 'contact', half: true),
+      FieldDef('last_name', 'Soyad', group: 'contact', half: true),
+      FieldDef('company_name', 'Firma Adı', group: 'contact'),
       FieldDef('phone', 'Telefon',
-          type: FieldType.phone, group: 'İletişim', half: true),
+          type: FieldType.phone, group: 'contact', half: true),
       FieldDef('phone2', 'Telefon 2',
-          type: FieldType.phone, group: 'İletişim', half: true),
+          type: FieldType.phone, group: 'contact', half: true),
       FieldDef('whatsapp', 'WhatsApp',
-          type: FieldType.phone, group: 'İletişim', half: true),
+          type: FieldType.phone, group: 'contact', half: true),
       FieldDef('email', 'E-posta',
-          type: FieldType.email, group: 'İletişim', half: true),
+          type: FieldType.email, group: 'contact', half: true),
       FieldDef('status', 'Durum',
           type: FieldType.select,
           options: ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'],
-          optionLabels: leadStatusLabels,
-          group: 'Fırsat'),
+          group: 'opportunity'),
       FieldDef('estimated_value', 'Tahmini Değer',
-          type: FieldType.number, group: 'Fırsat', half: true),
+          type: FieldType.number, group: 'opportunity', half: true),
       FieldDef('currency', 'Döviz',
           type: FieldType.select,
           options: ['TRY', 'USD', 'EUR'],
-          group: 'Fırsat',
+          group: 'opportunity',
           half: true),
       FieldDef('probability', 'Olasılık (%)',
-          type: FieldType.number, group: 'Fırsat', half: true, max: 100),
+          type: FieldType.number, group: 'opportunity', half: true, max: 100),
       FieldDef('expected_close_date', 'Tahmini Kapanış',
-          type: FieldType.date, group: 'Fırsat', half: true),
-      FieldDef('source', 'Kaynak', group: 'Fırsat', half: true),
-      FieldDef('medium', 'Mecra', group: 'Fırsat', half: true),
-      FieldDef('campaign', 'Kampanya', group: 'Fırsat'),
-      FieldDef('address', 'Adres', type: FieldType.multiline, group: 'Adres'),
-      FieldDef('city', 'Şehir', group: 'Adres', half: true),
-      FieldDef('district', 'İlçe', group: 'Adres', half: true),
-      FieldDef('location', 'Konum', type: FieldType.location, group: 'Adres'),
-      FieldDef('lost_reason', 'Kayıp Nedeni', group: 'Diğer'),
-      FieldDef('notes', 'Not', type: FieldType.multiline, group: 'Diğer'),
+          type: FieldType.date, group: 'opportunity', half: true),
+      FieldDef('source', 'Kaynak', group: 'opportunity', half: true),
+      FieldDef('medium', 'Mecra', group: 'opportunity', half: true),
+      FieldDef('campaign', 'Kampanya', group: 'opportunity'),
+      FieldDef('address', 'Adres', type: FieldType.multiline, group: 'address'),
+      FieldDef('city', 'Şehir', group: 'address', half: true),
+      FieldDef('district', 'İlçe', group: 'address', half: true),
+      FieldDef('location', 'Konum', type: FieldType.location, group: 'address'),
+      FieldDef('lost_reason', 'Kayıp Nedeni', group: 'other'),
+      FieldDef('notes', 'Not', type: FieldType.multiline, group: 'other'),
     ],
   ),
   ModuleConfig(
@@ -162,16 +157,15 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Ziyaretler',
     icon: Icons.location_on_outlined,
     color: const Color(0xFFEA580C),
-    itemTitle: (m) => _s(m['purpose']).isEmpty ? 'Ziyaret' : _s(m['purpose']),
-    itemSubtitle: (m) => _join([
+    itemTitle: (m, l) =>
+        _s(m['purpose']).isEmpty ? l.configVisitFallback : _s(m['purpose']),
+    itemSubtitle: (m, l) => _join([
       visitTypeLabels[_s(m['type'])] ?? _s(m['type']),
       _s(m['outcome']),
     ]),
     fields: const [
       FieldDef('type', 'Tip',
-          type: FieldType.select,
-          options: ['planned', 'unplanned'],
-          optionLabels: {'planned': 'Planlı', 'unplanned': 'Plansız'}),
+          type: FieldType.select, options: ['planned', 'unplanned']),
       FieldDef('purpose', 'Amaç'),
       FieldDef('outcome', 'Sonuç'),
       FieldDef('next_action', 'Sonraki adım'),
@@ -184,8 +178,8 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Ürünler',
     icon: Icons.inventory_2_outlined,
     color: const Color(0xFF7C3AED),
-    itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) =>
+    itemTitle: (m, l) => _s(m['name']),
+    itemSubtitle: (m, l) =>
         _join([_s(m['sku']), money(m['price'], currency: _cur(m))]),
     fields: const [
       FieldDef('name', 'Ad', required: true),
@@ -210,8 +204,8 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Paketler',
     icon: Icons.widgets_outlined,
     color: const Color(0xFFD97706),
-    itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => money(m['price'], currency: _cur(m)),
+    itemTitle: (m, l) => _s(m['name']),
+    itemSubtitle: (m, l) => money(m['price'], currency: _cur(m)),
   ),
   // Seri / lot (UTS) takibi: ozel modul (features/entitlements); burada yalniz menu/baslik.
   ModuleConfig(
@@ -220,8 +214,8 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Seri / Lot Takibi',
     icon: Icons.qr_code_2,
     color: const Color(0xFF7C3AED),
-    itemTitle: (m) => _s(m['serial_no'] ?? m['lot_no']),
-    itemSubtitle: (m) => _s(m['customer_name']),
+    itemTitle: (m, l) => _s(m['serial_no'] ?? m['lot_no']),
+    itemSubtitle: (m, l) => _s(m['customer_name']),
   ),
   ModuleConfig(
     key: 'warehouses',
@@ -229,34 +223,23 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Depolar',
     icon: Icons.warehouse_outlined,
     color: const Color(0xFF0891B2),
-    itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => _join([
-      const {
-            'main': 'Ana depo',
-            'vehicle': 'Araç',
-            'store': 'Mağaza'
-          }[_s(m['type'])] ??
-          _s(m['type']),
+    itemTitle: (m, l) => _s(m['name']),
+    itemSubtitle: (m, l) => _join([
+      _optionLabel(l, 'warehouses', 'type', _s(m['type'])) ?? _s(m['type']),
       _s(m['city']),
     ]),
     fields: const [
-      FieldDef('name', 'Ad', required: true, group: 'Depo'),
+      FieldDef('name', 'Ad', required: true, group: 'warehouse'),
       FieldDef('type', 'Tip',
           type: FieldType.select,
           options: ['main', 'vehicle', 'store'],
-          optionLabels: {
-            'main': 'Ana depo',
-            'vehicle': 'Araç',
-            'store': 'Mağaza'
-          },
-          group: 'Depo',
+          group: 'warehouse',
           half: true),
-      FieldDef('vehicle_plate', 'Araç Plakası', group: 'Depo', half: true),
-      FieldDef('city', 'Şehir', group: 'İletişim', half: true),
+      FieldDef('vehicle_plate', 'Araç Plakası', group: 'warehouse', half: true),
+      FieldDef('city', 'Şehir', group: 'contact', half: true),
       FieldDef('phone', 'Telefon',
-          type: FieldType.phone, group: 'İletişim', half: true),
-      FieldDef('address', 'Adres',
-          type: FieldType.multiline, group: 'İletişim'),
+          type: FieldType.phone, group: 'contact', half: true),
+      FieldDef('address', 'Adres', type: FieldType.multiline, group: 'contact'),
     ],
   ),
   ModuleConfig(
@@ -266,10 +249,11 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.receipt_long_outlined,
     color: const Color(0xFF059669),
     canWrite: false, // olusturma kalem secimi gerektirir (sonraki faz)
-    itemTitle: (m) => _s(m['code']).isEmpty ? 'Sipariş' : _s(m['code']),
-    itemSubtitle: (m) => _join([
+    itemTitle: (m, l) =>
+        _s(m['code']).isEmpty ? l.configOrderFallback : _s(m['code']),
+    itemSubtitle: (m, l) => _join([
       money(m['grand_total'], currency: _cur(m)),
-      _paymentStatusLabels[_s(m['payment_status'])] ?? _s(m['payment_status']),
+      _paymentStatusLabel(l, _s(m['payment_status'])),
     ]),
     fields: const [
       FieldDef('code', 'Sipariş No'),
@@ -289,8 +273,8 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.assignment_return_outlined,
     color: const Color(0xFFDC2626),
     canWrite: false,
-    itemTitle: (m) => _s(m['code']),
-    itemSubtitle: (m) => money(m['net_amount'], currency: _cur(m)),
+    itemTitle: (m, l) => _s(m['code']),
+    itemSubtitle: (m, l) => money(m['net_amount'], currency: _cur(m)),
   ),
   ModuleConfig(
     key: 'payments',
@@ -299,12 +283,12 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.account_balance_wallet_outlined,
     color: const Color(0xFFD97706),
     canWrite: false, // tahsilat olusturma dagitim/kasa gerektirir (sonraki faz)
-    itemTitle: (m) => _join([
-      _paymentMethodLabels[_s(m['method'])] ?? _s(m['method']),
+    itemTitle: (m, l) => _join([
+      _paymentMethodLabel(l, _s(m['method'])),
       money(m['amount'], currency: _cur(m)),
     ]),
-    itemSubtitle: (m) => _join([
-      _paymentRecordStatus[_s(m['status'])] ?? _s(m['status']),
+    itemSubtitle: (m, l) => _join([
+      _paymentRecordStatus(l, _s(m['status'])),
       dayText(m['received_at']),
     ]),
     fields: const [
@@ -323,24 +307,23 @@ final List<ModuleConfig> kModuleConfigs = [
     title: 'Görevler',
     icon: Icons.checklist_outlined,
     color: const Color(0xFFDB2777),
-    itemTitle: (m) => _s(m['title']),
-    itemSubtitle: (m) => _join([
+    itemTitle: (m, l) => _s(m['title']),
+    itemSubtitle: (m, l) => _join([
       taskStatusLabels[_s(m['status'])] ?? _s(m['status']),
       taskPriorityLabels[_s(m['priority'])] ?? _s(m['priority']),
     ]),
     fields: const [
-      FieldDef('title', 'Başlık', required: true, group: 'Görev'),
+      FieldDef('title', 'Başlık', required: true, group: 'task'),
       FieldDef('priority', 'Öncelik',
           type: FieldType.select,
           options: ['low', 'normal', 'high'],
-          optionLabels: {'low': 'Düşük', 'normal': 'Normal', 'high': 'Yüksek'},
-          group: 'Görev'),
+          group: 'task'),
       FieldDef('due_date', 'Bitiş (gün ve saat)',
-          type: FieldType.dateTime, group: 'Görev'),
+          type: FieldType.dateTime, group: 'task'),
       FieldDef('description', 'Açıklama',
-          type: FieldType.multiline, group: 'Görev'),
+          type: FieldType.multiline, group: 'task'),
       FieldDef('requires_media_on_complete', 'Tamamlamak için medya zorunlu',
-          type: FieldType.toggle, group: 'Ayarlar'),
+          type: FieldType.toggle, group: 'settings'),
     ],
   ),
 ];
@@ -351,3 +334,142 @@ ModuleConfig? moduleByKey(String key) {
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Yerellestirme. ModuleConfig/FieldDef sabit (const) kalir: [ModuleConfig.title]
+// ve [FieldDef.label] BuildContext'siz kullanimlar (kabuk) ve kayit disi
+// moduller icin Turkce yedektir. Ekranda gosterilen metin asagidaki
+// fonksiyonlarla lib/l10n/parts/config.arb'den gelir.
+
+/// Modul basligi (yerellestirilmis); bilinmeyen modulde [ModuleConfig.title].
+String moduleTitle(AppLocalizations l, ModuleConfig c) => switch (c.key) {
+      'customers' => l.configModuleCustomers,
+      'leads' => l.configModuleLeads,
+      'visits' => l.configModuleVisits,
+      'products' => l.configModuleProducts,
+      'bundles' => l.configModuleBundles,
+      'serials' => l.configModuleSerials,
+      'warehouses' => l.configModuleWarehouses,
+      'orders' => l.configModuleOrders,
+      'returns' => l.configModuleReturns,
+      'payments' => l.configModulePayments,
+      'tasks' => l.configModuleTasks,
+      _ => c.title,
+    };
+
+/// Form bolum basligi ([FieldDef.group] kimligi); bilinmeyen kimlik aynen.
+String fieldGroupLabel(AppLocalizations l, String group) => switch (group) {
+      'contact' => l.configGroupContact,
+      'opportunity' => l.configGroupOpportunity,
+      'address' => l.configGroupAddress,
+      'other' => l.configGroupOther,
+      'warehouse' => l.configGroupWarehouse,
+      'task' => l.configGroupTask,
+      'settings' => l.configGroupSettings,
+      _ => group,
+    };
+
+/// Alan etiketi; kayitli modulun alani degilse [FieldDef.label].
+String fieldLabel(AppLocalizations l, ModuleConfig c, FieldDef f) =>
+    (moduleByKey(c.key) == null ? null : _fieldLabel(l, c.key, f.key)) ??
+    f.label;
+
+String? _fieldLabel(AppLocalizations l, String module, String field) =>
+    switch ((module, field)) {
+      ('customers' || 'leads', 'name') => l.configFieldNameOrTitle,
+      ('orders', 'code') => l.configFieldOrderCode,
+      ('products', 'currency') => l.configFieldSaleCurrency,
+      (_, 'name') => l.configFieldName,
+      (_, 'code') => l.configFieldCode,
+      (_, 'type') => l.configFieldType,
+      (_, 'is_customer') => l.configFieldIsCustomer,
+      (_, 'is_supplier') => l.configFieldIsSupplier,
+      (_, 'segment') => l.configFieldSegment,
+      (_, 'category') => l.configFieldCategory,
+      (_, 'first_name') => l.configFieldFirstName,
+      (_, 'last_name') => l.configFieldLastName,
+      (_, 'company_name') => l.configFieldCompanyName,
+      (_, 'phone') => l.configFieldPhone,
+      (_, 'phone2') => l.configFieldPhone2,
+      (_, 'whatsapp') => l.configFieldWhatsapp,
+      (_, 'email') => l.configFieldEmail,
+      (_, 'website') => l.configFieldWebsite,
+      (_, 'tax_number') => l.configFieldTaxNumber,
+      (_, 'tax_office') => l.configFieldTaxOffice,
+      (_, 'national_id') => l.configFieldNationalId,
+      (_, 'birth_date') => l.configFieldBirthDate,
+      (_, 'gender') => l.configFieldGender,
+      (_, 'source') => l.configFieldSource,
+      (_, 'status') => l.configFieldStatus,
+      (_, 'rating') => l.configFieldRating,
+      (_, 'address') => l.configFieldAddress,
+      (_, 'city') => l.configFieldCity,
+      (_, 'district') => l.configFieldDistrict,
+      (_, 'postal_code') => l.configFieldPostalCode,
+      (_, 'location') => l.configFieldLocation,
+      (_, 'credit_limit') => l.configFieldCreditLimit,
+      (_, 'payment_term_days') => l.configFieldPaymentTermDays,
+      (_, 'notes' || 'note') => l.configFieldNotes,
+      (_, 'estimated_value') => l.configFieldEstimatedValue,
+      (_, 'currency') => l.configFieldCurrency,
+      (_, 'probability') => l.configFieldProbability,
+      (_, 'expected_close_date') => l.configFieldExpectedCloseDate,
+      (_, 'medium') => l.configFieldMedium,
+      (_, 'campaign') => l.configFieldCampaign,
+      (_, 'lost_reason') => l.configFieldLostReason,
+      (_, 'purpose') => l.configFieldPurpose,
+      (_, 'outcome') => l.configFieldOutcome,
+      (_, 'next_action') => l.configFieldNextAction,
+      (_, 'sku') => l.configFieldSku,
+      (_, 'brand') => l.configFieldBrand,
+      (_, 'price') => l.configFieldPrice,
+      (_, 'cost') => l.configFieldCost,
+      (_, 'cost_currency') => l.configFieldCostCurrency,
+      (_, 'unit') => l.configFieldUnit,
+      (_, 'tax_rate') => l.configFieldTaxRate,
+      (_, 'description') => l.configFieldDescription,
+      (_, 'vehicle_plate') => l.configFieldVehiclePlate,
+      (_, 'payment_status') => l.configFieldPaymentStatus,
+      (_, 'delivery_status') => l.configFieldDeliveryStatus,
+      (_, 'grand_total') => l.configFieldGrandTotal,
+      (_, 'paid_amount') => l.configFieldPaidAmount,
+      (_, 'remaining_amount') => l.configFieldRemainingAmount,
+      (_, 'method') => l.configFieldMethod,
+      (_, 'amount') => l.configFieldAmount,
+      (_, 'reference_no') => l.configFieldReferenceNo,
+      (_, 'title') => l.configFieldTitle,
+      (_, 'priority') => l.configFieldPriority,
+      (_, 'due_date') => l.configFieldDueDate,
+      (_, 'requires_media_on_complete') => l.configFieldRequiresMedia,
+      _ => null,
+    };
+
+/// Secim alaninin secenek etiketi; sirayla config.arb, [FieldDef.optionLabels],
+/// deger.
+String optionLabel(
+        AppLocalizations l, ModuleConfig c, FieldDef f, String value) =>
+    _optionLabel(l, c.key, f.key, value) ?? f.optionLabels?[value] ?? value;
+
+String? _optionLabel(
+        AppLocalizations l, String module, String field, String value) =>
+    switch ((module, field, value)) {
+      ('customers', 'type', 'bireysel') => l.configOptionIndividual,
+      ('customers', 'type', 'kurumsal') => l.configOptionCorporate,
+      ('customers', 'gender', 'erkek') => l.configOptionMale,
+      ('customers', 'gender', 'kadin') => l.configOptionFemale,
+      ('customers', 'gender', 'diger') => l.configOptionOtherGender,
+      ('customers', 'status', 'active') => l.configOptionActive,
+      ('customers', 'status', 'passive') => l.configOptionPassive,
+      ('customers', 'status', 'potential') => l.configOptionPotential,
+      ('leads', 'status', _) when leadStatuses.contains(value) =>
+        leadStatusLabel(l, value),
+      ('visits', 'type', 'planned') => l.configOptionPlanned,
+      ('visits', 'type', 'unplanned') => l.configOptionUnplanned,
+      ('warehouses', 'type', 'main') => l.configOptionMainWarehouse,
+      ('warehouses', 'type', 'vehicle') => l.configOptionVehicle,
+      ('warehouses', 'type', 'store') => l.configOptionStore,
+      ('tasks', 'priority', 'low') => l.configOptionPriorityLow,
+      ('tasks', 'priority', 'normal') => l.configOptionPriorityNormal,
+      ('tasks', 'priority', 'high') => l.configOptionPriorityHigh,
+      _ => null,
+    };
