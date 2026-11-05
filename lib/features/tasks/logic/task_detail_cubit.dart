@@ -40,12 +40,17 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
   final TaskRepository _repo;
   final String id;
 
-  Future<void> load() async {
-    emit(const TaskDetailState(status: TaskDetailStatus.loading));
+  /// [silent]: veri varken ekran spinner'a donmez (aksiyon sonrasi yenileme;
+  /// kaydirma konumu korunur). Sessiz yenileme hatasi mevcut veriyi silmez.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == TaskDetailStatus.loaded;
+    if (!keep) emit(const TaskDetailState(status: TaskDetailStatus.loading));
     try {
       final data = await _repo.detail(id);
+      if (isClosed) return;
       emit(TaskDetailState(status: TaskDetailStatus.loaded, data: data));
     } catch (e) {
+      if (isClosed || keep) return;
       emit(TaskDetailState(
           status: TaskDetailStatus.error, error: apiErrorMessage(e)));
     }
@@ -54,7 +59,7 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
   Future<String?> changeStatus(String status) async {
     try {
       await _repo.setStatus(id, status);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -64,7 +69,7 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
   Future<String?> addComment(String body) async {
     try {
       await _repo.addComment(id, body);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -74,7 +79,7 @@ class TaskDetailCubit extends Cubit<TaskDetailState> {
   Future<String?> addMedia(XFile file) async {
     try {
       await _repo.addMedia(id, file);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

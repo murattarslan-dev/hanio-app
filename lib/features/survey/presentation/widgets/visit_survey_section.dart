@@ -1,16 +1,45 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_error.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/survey_repository.dart';
+import '../../logic/survey_rules.dart';
+
+/// Ziyaret detayinin anket bolumunu disaridan yonetir: cikis (check-out)
+/// oncesi kaydedilmemis cevaplar kaydedilir, zorunlu sorular denetlenir.
+class VisitSurveyController {
+  _VisitSurveySectionState? _state;
+
+  /// Sorular yuklendi ve en az bir soru var.
+  bool get hasQuestions => _state?._questions.isNotEmpty ?? false;
+
+  /// Kaydedilmemis cevap var.
+  bool get dirty => _state?._dirty ?? false;
+
+  /// Cevaplanmamis zorunlu sorular (yuklenmediyse bos). Hatalari alanlarda
+  /// gosterir.
+  List<String> missingRequired() => _state?._missing(show: true) ?? const [];
+
+  /// Cevaplari kaydeder; hata metni doner (null = basarili ya da gerek yok).
+  Future<String?> save() async => _state?._persist();
+}
 
 /// Ziyaret detayinda anket bolumu. Sorulari + mevcut cevaplari yukler,
-/// [editable] ise duzenlemeye + kaydetmeye izin verir.
+/// [editable] ise duzenlemeye + kaydetmeye izin verir. Soru yoksa hicbir sey
+/// cizmez; varsa [frame] ile (orn. kart) sarilir.
 class VisitSurveySection extends StatefulWidget {
   const VisitSurveySection(
-      {super.key, required this.visitId, this.editable = true});
+      {super.key,
+      required this.visitId,
+      this.editable = true,
+      this.controller,
+      this.frame});
 
   final String visitId;
   final bool editable;
+  final VisitSurveyController? controller;
+  final Widget Function(Widget child)? frame;
 
   @override
   State<VisitSurveySection> createState() => _VisitSurveySectionState();
@@ -22,12 +51,30 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
   final _values = <String, String?>{};
   bool _loading = true;
   bool _saving = false;
+  bool _dirty = false;
+  bool _showErrors = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    widget.controller?._state = this;
     _load();
+  }
+
+  @override
+  void didUpdateWidget(VisitSurveySection old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      if (old.controller?._state == this) old.controller?._state = null;
+      widget.controller?._state = this;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller?._state == this) widget.controller?._state = null;
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -36,13 +83,15 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
       _error = null;
     });
     try {
-      final qs = await _repo.questions();
-      final ans = await _repo.answers(widget.visitId);
-      _values.clear();
-      _values.addAll(ans);
+      final r =
+          await Future.wait([_repo.questions(), _repo.answers(widget.visitId)]);
       if (!mounted) return;
       setState(() {
-        _questions = qs;
+        _questions = r[0] as List<Map<String, dynamic>>;
+        _values
+          ..clear()
+          ..addAll(r[1] as Map<String, String>);
+        _dirty = false;
         _loading = false;
       });
     } catch (e) {
@@ -54,56 +103,88 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
     }
   }
 
-  Future<void> _save() async {
+  void _set(String id, String? v) => setState(() {
+        _values[id] = v;
+        _dirty = true;
+      });
+
+  List<String> _missing({bool show = false}) {
+    final m = missingRequiredAnswers(_questions, _values);
+    if (show && m.isNotEmpty && mounted) setState(() => _showErrors = true);
+    return m;
+  }
+
+  Future<String?> _persist() async {
+    if (!_dirty) return null;
     setState(() => _saving = true);
     try {
       await _repo.saveAnswers(widget.visitId, _values);
       if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Anket kaydedildi')));
+        setState(() {
+          _saving = false;
+          _dirty = false;
+        });
       }
+      return null;
     } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(apiErrorMessage(e))));
-      }
+      if (mounted) setState(() => _saving = false);
+      return apiErrorMessage(e);
     }
   }
 
+  Future<void> _save() async {
+    if (_missing(show: true).isNotEmpty) {
+      _snack('Zorunlu (*) soruları yanıtla.');
+      return;
+    }
+    final err = await _persist();
+    if (mounted) _snack(err ?? 'Anket kaydedildi');
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(m)));
+
+  Widget _framed(Widget child) => widget.frame?.call(child) ?? child;
+
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     if (_loading) {
-      return const Padding(
+      return _framed(const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
         child: Center(child: CircularProgressIndicator()),
-      );
+      ));
     }
     if (_error != null) {
-      return Text(_error!, style: const TextStyle(color: Colors.red));
+      return _framed(HanioError(message: _error, onRetry: _load));
     }
     if (_questions.isEmpty) return const SizedBox.shrink();
 
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
+    final missing =
+        _showErrors ? missingRequiredAnswers(_questions, _values) : const [];
+    return _framed(Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          Text('Anket', style: Theme.of(context).textTheme.titleSmall),
-          const Spacer(),
-          if (widget.editable)
-            (_saving
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : TextButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.save_outlined, size: 18),
-                    label: const Text('Kaydet'),
-                  )),
-        ]),
+        if (widget.editable)
+          Row(children: [
+            Expanded(
+              child: Text(
+                  _dirty ? 'Kaydedilmemiş yanıtlar var' : 'Yanıtlar kayıtlı',
+                  style: TextStyle(
+                      fontSize: 12.5, color: _dirty ? p.accentInk : p.ink3)),
+            ),
+            TextButton.icon(
+              onPressed: _saving || !_dirty ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.save_outlined, size: 18),
+              label: const Text('Kaydet'),
+            ),
+          ]),
         const SizedBox(height: 4),
         for (final q in _questions)
           Padding(
@@ -112,20 +193,29 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  Expanded(child: Text((q['text'] ?? '').toString())),
+                  Expanded(
+                      child: Text((q['text'] ?? '').toString(),
+                          style: TextStyle(fontSize: 14, color: p.onSurface))),
                   if (q['required'] == true)
-                    Text('*', style: TextStyle(color: scheme.error)),
+                    Text(' *', style: TextStyle(color: p.danger)),
                 ]),
                 const SizedBox(height: 4),
                 _input(q),
+                if (missing.contains((q['id'] ?? '').toString()))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('Bu soru zorunlu',
+                        style: TextStyle(fontSize: 12, color: p.danger)),
+                  ),
               ],
             ),
           ),
       ],
-    );
+    ));
   }
 
   Widget _input(Map<String, dynamic> q) {
+    final p = context.palette;
     final id = (q['id'] ?? '').toString();
     final type = (q['type'] ?? 'text').toString();
     final val = _values[id];
@@ -138,10 +228,10 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           children: [
             for (var i = 1; i <= 5; i++)
               IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: ro ? null : () => setState(() => _values[id] = '$i'),
+                tooltip: '$i puan',
+                onPressed: ro ? null : () => _set(id, '$i'),
                 icon: Icon(i <= current ? Icons.star : Icons.star_border,
-                    color: const Color(0xFFD97706)),
+                    color: p.accent),
               ),
           ],
         );
@@ -150,30 +240,23 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: 'true', label: Text('Evet')),
-            ButtonSegment(value: 'false', label: Text('Hayir')),
+            ButtonSegment(value: 'false', label: Text('Hayır')),
           ],
           selected: (val == 'true' || val == 'false') ? {val!} : <String>{},
           emptySelectionAllowed: true,
-          onSelectionChanged: ro
-              ? null
-              : (s) => setState(() => _values[id] = s.isEmpty ? null : s.first),
+          onSelectionChanged:
+              ro ? null : (s) => _set(id, s.isEmpty ? null : s.first),
         );
       case 'select':
-        final opts = (q['options'] ?? '')
-            .toString()
-            .split('\n')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList();
+        final opts = surveyOptions(q['options']);
         return DropdownButtonFormField<String>(
           initialValue: opts.contains(val) ? val : null,
           isExpanded: true,
-          decoration: const InputDecoration(
-              isDense: true, border: OutlineInputBorder()),
+          decoration: const InputDecoration(isDense: true, hintText: 'Seçin'),
           items: [
             for (final o in opts) DropdownMenuItem(value: o, child: Text(o))
           ],
-          onChanged: ro ? null : (v) => setState(() => _values[id] = v),
+          onChanged: ro ? null : (v) => _set(id, v),
         );
       default: // text
         return TextFormField(
@@ -181,9 +264,12 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
           readOnly: ro,
           minLines: 1,
           maxLines: 3,
-          decoration: const InputDecoration(
-              isDense: true, border: OutlineInputBorder()),
-          onChanged: (v) => _values[id] = v,
+          maxLength: 1000,
+          decoration: const InputDecoration(isDense: true, counterText: ''),
+          onChanged: (v) {
+            _values[id] = v;
+            if (!_dirty) setState(() => _dirty = true);
+          },
         );
     }
   }

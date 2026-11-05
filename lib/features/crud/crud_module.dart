@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/module_registry.dart';
 import '../../core/router/route_transitions.dart';
+import '../../core/widgets/hanio_ui.dart';
 import 'presentation/crud_module_page.dart';
 
 /// Generic CRUD modulu — ozel ekrani olmayan moduller icin (m/:key).
@@ -35,6 +36,11 @@ class _NotFound extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text('Modul bulunamadi')));
+    return const Scaffold(
+        body: Center(
+            child: HanioEmptyState(
+                icon: Icons.help_outline,
+                title: 'Modül bulunamadı',
+                subtitle: 'Bu adreste bir modül yok.')));
   }
 }

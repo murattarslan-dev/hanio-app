@@ -61,8 +61,11 @@ class VisitListCubit extends Cubit<VisitListState> {
 
   final VisitRepository _repo;
 
-  Future<void> load() async {
-    emit(state.copyWith(status: VisitListStatus.loading));
+  /// [silent]: liste doluyken spinner'a donmeden yeniler.
+  Future<void> load({bool silent = false}) async {
+    if (!(silent && state.status == VisitListStatus.loaded)) {
+      emit(state.copyWith(status: VisitListStatus.loading));
+    }
     try {
       final f = state.filter;
       final r = await _repo.list(
@@ -71,18 +74,17 @@ class VisitListCubit extends Cubit<VisitListState> {
         page: state.page,
         limit: state.pageSize,
       );
-      Map<String, String> names = state.names;
-      if (names.isEmpty) {
-        try {
-          names = await _repo.partnerNames();
-        } catch (_) {}
-      }
+      final names = await _repo.partnerNames(
+          r.items.map((m) => (m['customer_id'] ?? '').toString()),
+          known: state.names);
+      if (isClosed) return;
       emit(state.copyWith(
           status: VisitListStatus.loaded,
           items: r.items,
           total: r.total,
           names: names));
     } catch (e) {
+      if (isClosed) return;
       emit(state.copyWith(
           status: VisitListStatus.error, error: apiErrorMessage(e)));
     }

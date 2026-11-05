@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../logic/visit_rules.dart';
 
 class VisitRepository {
   final Dio _dio = sl<DioClient>().dio;
@@ -43,13 +44,33 @@ class VisitRepository {
   Future<void> checkOut(String id, Map<String, dynamic> body) async =>
       _dio.post('/visits/$id/check-out', data: body);
 
-  /// Musteri secimi/gosterimi icin id -> ad haritasi.
-  Future<Map<String, String>> partnerNames() async {
-    final resp = await _dio.get('/customers', queryParameters: {'limit': 100});
+  /// Musteri secici: sunucuda ada gore arar (ilk 100 kayitla sinirli degil).
+  Future<List<Map<String, dynamic>>> searchPartners(String q) async {
+    final resp = await _dio.get('/customers', queryParameters: {
+      'limit': 30,
+      'active': 'true',
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+    });
     final data = (resp.data['data'] as List?) ?? const [];
-    return {
-      for (final e in data)
-        (e['id'] ?? '').toString(): (e['name'] ?? '').toString(),
-    };
+    return [for (final e in data) Map<String, dynamic>.from(e as Map)];
+  }
+
+  /// Ziyaret API'si musteri adini dondurmez; listede gorunen kayitlarin
+  /// musterileri tek tek okunur ([known]'da olanlar atlanir).
+  Future<Map<String, String>> partnerNames(Iterable<String> ids,
+      {Map<String, String> known = const {}}) async {
+    final missing = visitNameIdsToFetch(ids, known);
+    final out = {...known};
+    await Future.wait(missing.map((id) async {
+      try {
+        final resp = await _dio.get('/customers/${Uri.encodeComponent(id)}');
+        final d = resp.data['data'];
+        if (d is Map) out[id] = (d['name'] ?? '').toString();
+      } catch (_) {
+        // Ad yalniz etiket: okunamazsa satir "Müşteri" olarak kalir, liste
+        // yuklemesi bozulmaz.
+      }
+    }));
+    return out;
   }
 }

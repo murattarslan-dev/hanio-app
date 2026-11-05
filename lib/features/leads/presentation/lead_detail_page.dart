@@ -5,7 +5,11 @@ import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/location_picker.dart';
 import '../../../core/widgets/page_action_bar.dart';
@@ -14,7 +18,8 @@ import '../../partners/partners_module.dart';
 import '../data/lead_repository.dart';
 import '../leads_module.dart';
 import '../logic/lead_detail_cubit.dart';
-import 'leads_list_page.dart' show leadStatusLabels;
+import '../logic/lead_rules.dart';
+import 'leads_list_page.dart' show leadStatusChip;
 
 class LeadDetailPage extends StatelessWidget {
   const LeadDetailPage({super.key, required this.id});
@@ -24,16 +29,39 @@ class LeadDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => LeadDetailCubit(LeadRepository(), id),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<LeadDetailCubit>().load(),
+        onReappear: (ctx) => ctx.read<LeadDetailCubit>().load(silent: true),
         child: _DetailView(id: id),
       ),
     );
   }
 }
 
-class _DetailView extends StatelessWidget {
+class _DetailView extends StatefulWidget {
   const _DetailView({required this.id});
   final String id;
+
+  @override
+  State<_DetailView> createState() => _DetailViewState();
+}
+
+class _DetailViewState extends State<_DetailView> {
+  String get id => widget.id;
+
+  /// Asama / partnere cevirme / silme istegi surerken diger eylemler kilitli.
+  bool _busy = false;
+
+  Future<T> _lock<T>(Future<T> Function() run) async {
+    setState(() => _busy = true);
+    try {
+      return await run();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _snack(BuildContext context, String m) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _edit(BuildContext context, Map<String, dynamic> lead) async {
     final cfg = moduleByKey('leads')!;
@@ -46,98 +74,97 @@ class _DetailView extends StatelessWidget {
         return apiErrorMessage(e);
       }
     });
-    if (context.mounted) context.read<LeadDetailCubit>().load();
+    if (context.mounted) context.read<LeadDetailCubit>().load(silent: true);
   }
 
   Future<void> _delete(BuildContext context) async {
-    final p = context.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu aday kalıcı olarak silinecek.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: p.danger),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    if (!context.mounted) return;
-    final err = await context.read<LeadDetailCubit>().remove();
+    if (_busy) return;
+    final ok = await confirmAction(context,
+        title: 'Aday silinsin mi?',
+        message: 'Aday kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+        confirmLabel: 'Sil');
+    if (!ok || !context.mounted) return;
+    final cubit = context.read<LeadDetailCubit>();
+    final err = await _lock(cubit.remove);
     if (!context.mounted) return;
     if (err == null) {
       context.goLeads();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      _snack(context, err);
     }
   }
 
   Future<void> _changeStatus(BuildContext context, String status) async {
+    if (_busy) return;
     final cubit = context.read<LeadDetailCubit>();
     String? lostReason;
     if (status == 'lost') {
       lostReason = await _askLostReason(context);
       if (lostReason == null) return;
     }
-    final err = await cubit.setStatus(status, lostReason: lostReason);
-    if (err != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    }
+    final err =
+        await _lock(() => cubit.setStatus(status, lostReason: lostReason));
+    if (err != null && context.mounted) _snack(context, err);
   }
 
-  Future<String?> _askLostReason(BuildContext context) {
+  /// Kayip nedeni zorunlu: bos birakilirsa alan altinda hata gosterilir.
+  Future<String?> _askLostReason(BuildContext context) async {
     final ctrl = TextEditingController();
-    return showDialog<String>(
+    final formKey = GlobalKey<FormState>();
+    void submit(BuildContext ctx) {
+      if (formKey.currentState!.validate()) {
+        Navigator.pop(ctx, ctrl.text.trim());
+      }
+    }
+
+    final r = await showDialog<String>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: const Text('Kayıp nedeni'),
-        content: TextField(
+        content: Form(
+          key: formKey,
+          child: TextFormField(
             controller: ctrl,
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'Neden kaybedildi?')),
+            maxLength: 255,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+                labelText: 'Neden kaybedildi? *',
+                hintText: 'Örn. fiyat yüksek bulundu'),
+            validator: (v) => requiredText(v, message: 'Kayıp nedenini yaz'),
+            onFieldSubmitted: (_) => submit(ctx),
+          ),
+        ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Kaydet')),
+              onPressed: () => submit(ctx),
+              child: const Text('Kaybedildi olarak işaretle')),
         ],
       ),
     );
+    ctrl.dispose();
+    return r;
   }
 
   Future<void> _convert(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Partnere çevir'),
-        content: const Text(
-            'Bu aday yeni bir partner (müşteri) olarak oluşturulacak ve durumu "Kazanıldı" yapılacak.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Çevir')),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    final res = await context.read<LeadDetailCubit>().convert();
+    if (_busy) return;
+    final ok = await confirmAction(context,
+        title: 'Partner oluşturulsun mu?',
+        message:
+            'Bu aday yeni bir partner (müşteri) olarak oluşturulacak ve durumu "Kazanıldı" yapılacak.',
+        confirmLabel: 'Partner oluştur',
+        destructive: false);
+    if (!ok || !context.mounted) return;
+    final cubit = context.read<LeadDetailCubit>();
+    final res = await _lock(cubit.convert);
     if (!context.mounted) return;
     if (res.error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(res.error!)));
+      _snack(context, res.error!);
     } else if (res.partnerId != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Partnere çevrildi')));
+      _snack(context, 'Partner oluşturuldu');
       context.goPartnerDetail('${res.partnerId}');
     }
   }
@@ -151,50 +178,60 @@ class _DetailView extends StatelessWidget {
         final actions = loaded
             ? [
                 IconButton(
+                    tooltip: 'Düzenle',
                     icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _edit(context, state.lead)),
+                    onPressed: _busy ? null : () => _edit(context, state.lead)),
                 IconButton(
+                    tooltip: 'Sil',
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _delete(context)),
+                    onPressed: _busy ? null : () => _delete(context)),
               ]
             : <Widget>[];
         final body = switch (state.status) {
           LeadDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
-          LeadDetailStatus.error => Center(
-              child: Text(state.error ?? 'Hata',
-                  style: TextStyle(color: p.danger))),
+          LeadDetailStatus.error => HanioError(
+              message: state.error,
+              onRetry: context.read<LeadDetailCubit>().load),
           LeadDetailStatus.loaded => _content(context, state.lead),
         };
+        final title = loaded ? (state.lead['name'] ?? '').toString() : null;
         if (isWide(context)) {
-          return Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(bottom: BorderSide(color: p.line))),
-              child: Row(children: [
-                IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.goLeads()),
-                const SizedBox(width: 6),
-                Text('Aday',
-                    style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
-                const Spacer(),
-                ...actions,
-              ]),
-            ),
-            Expanded(child: body),
-          ]);
+          return ShellTitle(
+              title: title,
+              child: Column(children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                      color: p.surface,
+                      border: Border(bottom: BorderSide(color: p.line))),
+                  child: Row(children: [
+                    IconButton(
+                        tooltip: 'Geri',
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: () => context.goLeads()),
+                    const SizedBox(width: 6),
+                    Text('Aday',
+                        style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: p.onSurface)),
+                    const Spacer(),
+                    ...actions,
+                  ]),
+                ),
+                Expanded(child: body),
+              ]));
         }
-        return Scaffold(
-          body: Column(children: [
-            PageActionBar(actions: actions),
-            Expanded(child: body)
-          ]),
+        return ShellTitle(
+          title: title,
+          child: Scaffold(
+            body: Column(children: [
+              PageActionBar(actions: actions),
+              Expanded(child: body)
+            ]),
+          ),
         );
       },
     );
@@ -227,10 +264,7 @@ class _DetailView extends StatelessWidget {
       ('Kaynak', l['source']),
       ('Mecra', l['medium']),
       ('Kampanya', l['campaign']),
-      (
-        'Tahmini kapanış',
-        (l['expected_close_date'] ?? '').toString().split('T').first
-      ),
+      ('Tahmini kapanış', dayText(l['expected_close_date'])),
       if (st == 'lost') ('Kayıp nedeni', l['lost_reason']),
     ]);
     final addrCard = _infoCard(context, 'Adres', [
@@ -309,14 +343,18 @@ class _DetailView extends StatelessWidget {
       children.addAll(mainCol);
     }
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
-      children: [
-        Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
-                child: Column(children: children)))
-      ],
+    return RefreshIndicator(
+      onRefresh: () => context.read<LeadDetailCubit>().load(silent: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 16, wide ? 24 : 16, 116),
+        children: [
+          Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1000),
+                  child: Column(children: children)))
+        ],
+      ),
     );
   }
 
@@ -378,17 +416,11 @@ class _DetailView extends StatelessWidget {
 
   // ---- KPI row ---------------------------------------------------------------
   Widget? _kpiRow(BuildContext context, Map<String, dynamic> l) {
-    final hasValue = (l['estimated_value'] ?? '').toString().isNotEmpty;
-    final hasProb = l['probability'] != null;
-    if (!hasValue && !hasProb) return null;
+    final value = leadValueText(l);
+    final hasProb = l['probability'] != null && l['probability'] != 0;
+    if (value == null && !hasProb) return null;
     return Row(children: [
-      _kpi(
-          context,
-          'Tahmini değer',
-          hasValue
-              ? money(l['estimated_value'],
-                  currency: (l['currency'] ?? '').toString())
-              : '—'),
+      _kpi(context, 'Tahmini değer', value ?? '—'),
       const SizedBox(width: 12),
       _kpi(context, 'Olasılık', '%${l['probability'] ?? 0}'),
     ]);
@@ -436,94 +468,32 @@ class _DetailView extends StatelessWidget {
         const SizedBox(height: 11),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final e in leadStatusLabels.entries)
-            _stageBtn(context, e.value, st == e.key,
-                () => st == e.key ? null : _changeStatus(context, e.key)),
+            ChoiceChip(
+              label: Text(e.value),
+              selected: st == e.key,
+              showCheckmark: false,
+              onSelected: _busy || st == e.key
+                  ? null
+                  : (_) => _changeStatus(context, e.key),
+            ),
         ]),
+        if (_busy) ...[
+          const SizedBox(height: 10),
+          const LinearProgressIndicator(minHeight: 2),
+        ],
         const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: converted.isNotEmpty
-              ? _secondaryButton(context, Icons.open_in_new, 'Partneri aç',
-                  () => context.goPartnerDetail(converted))
-              : _primaryButton(context, Icons.person_add_alt_1,
-                  'Partner oluştur', () => _convert(context)),
-        ),
+        converted.isNotEmpty
+            ? HanioButton('Partneri aç',
+                icon: Icons.open_in_new,
+                tone: HanioTone.neutral,
+                expand: true,
+                onPressed: () => context.goPartnerDetail(converted))
+            : HanioButton('Partner oluştur',
+                icon: Icons.person_add_alt_1,
+                expand: true,
+                loading: _busy,
+                onPressed: () => _convert(context)),
       ]),
-    );
-  }
-
-  Widget _stageBtn(
-      BuildContext context, String label, bool selected, VoidCallback onTap) {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? p.primary : p.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? p.primary : p.line2),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : p.ink2)),
-      ),
-    );
-  }
-
-  Widget _primaryButton(
-      BuildContext context, IconData icon, String label, VoidCallback onTap) {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: p.primary, borderRadius: BorderRadius.circular(12)),
-        child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: Colors.white),
-              const SizedBox(width: 8),
-              Text(label,
-                  style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white)),
-            ]),
-      ),
-    );
-  }
-
-  Widget _secondaryButton(
-      BuildContext context, IconData icon, String label, VoidCallback onTap) {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: p.surfaceAlt,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: p.line2)),
-        child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: p.ink2),
-              const SizedBox(width: 8),
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p.ink2)),
-            ]),
-      ),
     );
   }
 
@@ -604,19 +574,9 @@ class _DetailView extends StatelessWidget {
         ]));
   }
 
-  Widget _statusChip(BuildContext context, String st) {
-    final p = context.palette;
-    final label = leadStatusLabels[st] ?? st;
-    if (label.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-          color: p.primaryTint, borderRadius: BorderRadius.circular(999)),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w800, color: p.primaryInk)),
-    );
-  }
+  Widget _statusChip(BuildContext context, String st) => st.isEmpty
+      ? const SizedBox.shrink()
+      : leadStatusChip(context.palette, st);
 
   String _initials(String name) {
     final parts =

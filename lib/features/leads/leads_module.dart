@@ -9,14 +9,18 @@ import 'presentation/lead_detail_page.dart';
 class LeadRoutes {
   LeadRoutes._();
   static const list = '/home/m/leads';
+
+  /// Liste acilir acilmaz "Yeni aday" formu (hizli menu / anasayfa kisayolu).
+  static const create = '/home/m/leads?new=1';
   static String detail(String id) => '/home/m/leads/$id';
 }
 
 List<RouteBase> leadRoutes() => [
       GoRoute(
         path: 'm/leads',
-        pageBuilder: (_, s) =>
-            fadePage(s, const LeadsListPage(), key: 'm-leads'),
+        pageBuilder: (_, s) => fadePage(
+            s, LeadsListPage(openNew: s.uri.queryParameters['new'] == '1'),
+            key: 'm-leads'),
         routes: [
           GoRoute(
             path: ':id',
@@ -30,5 +34,6 @@ List<RouteBase> leadRoutes() => [
 
 extension LeadNav on BuildContext {
   void goLeads() => go(LeadRoutes.list);
+  void goNewLead() => go(LeadRoutes.create);
   void goLeadDetail(String id) => go(LeadRoutes.detail(id));
 }

@@ -45,7 +45,7 @@ List<KpiDef> financeKpis() => [
         icon: Icons.error_outline,
         snapshot: true,
         sizes: const [KpiSize.s],
-        onTap: (c) => c.goPayments(),
+        onTap: (c) => c.goCollections(),
         builder: (c, s, d) => kBigBody(c,
             value: moneyShort(d.d('amount')),
             color: d.d('amount') > 0 ? c.palette.danger : null,
@@ -115,7 +115,7 @@ List<KpiDef> financeKpis() => [
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: LayoutBuilder(builder: (context, cs) {
-                    final barMax = cs.maxHeight - 34;
+                    final barMax = cs.maxHeight - 38;
                     final f = mx <= 0 ? 0.0 : kd(b[i]['amount']) / mx;
                     return Column(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -123,7 +123,7 @@ List<KpiDef> financeKpis() => [
                           FittedBox(
                             child: Text(numShort(kd(b[i]['amount'])),
                                 style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: p.onSurface)),
                           ),
@@ -140,7 +140,7 @@ List<KpiDef> financeKpis() => [
                           Text('${b[i]['label']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 9.5, color: p.ink3)),
+                              style: TextStyle(fontSize: 11, color: p.ink3)),
                         ]);
                   }),
                 ),

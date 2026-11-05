@@ -5,10 +5,12 @@ import '../../../../core/responsive/responsive_layout.dart' show isWide;
 import '../../../../core/router/route_reload.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/hanio_ui.dart' show HanioError;
 import '../../../auth/logic/auth_cubit.dart';
 import '../../../calendar/presentation/widgets/calendar_week_card.dart';
 import '../../data/dashboard_repository.dart';
 import '../../logic/dashboard_cubit.dart';
+import '../../logic/greeting.dart';
 import '../../logic/kpi_format.dart';
 import 'kpi/kpi_board.dart';
 import 'kpi/kpi_catalog.dart';
@@ -49,10 +51,20 @@ String _todayStr() {
 
 /// Header (selamlama teal bandı + kurlar + dönem filtresi) + takvim + hızlı
 /// erişim + kişiselleştirilebilir KPI panosu. Web ve mobil ortak.
-class DashboardBody extends StatelessWidget {
+class DashboardBody extends StatefulWidget {
   const DashboardBody({super.key, this.showMenu = false});
 
   final bool showMenu;
+
+  @override
+  State<DashboardBody> createState() => _DashboardBodyState();
+}
+
+class _DashboardBodyState extends State<DashboardBody> {
+  /// Asagi cekip yenileme "Önümüzdeki 7 gün" kartini da yeniler.
+  final _week = CalendarWeekController();
+
+  bool get showMenu => widget.showMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -82,29 +94,25 @@ class DashboardBody extends StatelessWidget {
     // Ilk yuklemede API'ye ulasilamadiysa hata; aksi halde kartlar kendi
     // yukleniyor durumunu gosterir (donem degisiminde ekran bosaltilmaz).
     if (state.status == DashboardStatus.error && state.metrics.isEmpty) {
-      final p = context.palette;
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.error_outline, color: p.danger, size: 34),
-          const SizedBox(height: 10),
-          Text(state.error ?? 'Hata', style: TextStyle(color: p.ink2)),
-          const SizedBox(height: 12),
-          FilledButton(
-              onPressed: () => context.read<DashboardCubit>().load(),
-              child: const Text('Tekrar dene')),
-        ]),
-      );
+      return HanioError(
+          message: state.error,
+          onRetry: () {
+            context.read<DashboardCubit>().load();
+            _week.reload();
+          });
     }
     final mob = !isWide(context);
     final gap = mob ? 14.0 : 16.0;
     return RefreshIndicator(
-      onRefresh: () => context.read<DashboardCubit>().load(),
+      onRefresh: () =>
+          Future.wait([context.read<DashboardCubit>().load(), _week.reload()]),
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         // Mobilde alttaki yüzen hub'ı geçmesi için ekstra alt boşluk.
         padding: EdgeInsets.fromLTRB(
             mob ? 15 : 22, 16, mob ? 15 : 22, mob ? 116 : 30),
         children: [
-          const CalendarWeekCard(),
+          CalendarWeekCard(controller: _week),
           SizedBox(height: gap),
           const QuickAccess(),
           SizedBox(height: gap + 4),
@@ -124,7 +132,7 @@ class _TopBar extends StatelessWidget {
     for (final r in state.rates) {
       final m = Map<String, dynamic>.from(r as Map);
       if (m['currency'] == cur && m['quote_currency'] == 'TRY') {
-        return money(m['rate']);
+        return money(m['rate'], currency: 'TRY');
       }
     }
     return '—';
@@ -133,6 +141,7 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final band = context.palette.primary;
+    final on = context.palette.onPrimary;
     final user = context.select((AuthCubit c) => c.state.user);
     return Container(
       color: band,
@@ -142,9 +151,9 @@ class _TopBar extends StatelessWidget {
         final firstRow = Row(children: [
           if (showMenu)
             IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              icon: const Icon(Icons.menu, color: Colors.white),
+              tooltip: 'Menü',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              icon: Icon(Icons.menu, color: context.palette.onPrimary),
               onPressed: () => Scaffold.of(context).openDrawer(),
             ),
           if (showMenu) const SizedBox(width: 6),
@@ -152,12 +161,16 @@ class _TopBar extends StatelessWidget {
             InkWell(
               customBorder: const CircleBorder(),
               onTap: () => context.goSettings(),
-              child: CircleAvatar(
-                  radius: 21,
-                  backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  child: Text(initialsOf(user?.name),
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800))),
+              child: Semantics(
+                button: true,
+                label: 'Ayarlar',
+                child: CircleAvatar(
+                    radius: 21,
+                    backgroundColor: on.withValues(alpha: 0.2),
+                    child: Text(initialsOf(user?.name),
+                        style:
+                            TextStyle(color: on, fontWeight: FontWeight.w800))),
+              ),
             ),
             const SizedBox(width: 12),
           ],
@@ -166,11 +179,15 @@ class _TopBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Günaydın, ${user?.name ?? ''}',
+                  Text(
+                      [
+                        greetingFor(DateTime.now()),
+                        if ((user?.name ?? '').isNotEmpty) user!.name,
+                      ].join(', '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          color: Colors.white,
+                          color: on,
                           fontSize: wide ? 25 : 21,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -.4)),
@@ -180,7 +197,7 @@ class _TopBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: wide ? 14 : 13,
-                          color: Colors.white.withValues(alpha: 0.78))),
+                          color: on.withValues(alpha: 0.78))),
                 ]),
           ),
           if (wide) ...[
@@ -233,49 +250,53 @@ class _TopBar extends StatelessWidget {
 
     return Row(children: [
       const Spacer(),
-      _kpiCard('Ciro · ${periodLabel(state.period)}',
+      _kpiCard(context, 'Ciro · ${periodLabel(state.period)}',
           val('sales.revenue', moneyShort)),
       const SizedBox(width: 12),
-      _kpiCard('Tahsilat · ${periodLabel(state.period)}',
+      _kpiCard(context, 'Tahsilat · ${periodLabel(state.period)}',
           val('finance.collected', moneyShort)),
       const SizedBox(width: 12),
-      _kpiCard('Gecikmiş görev', val('tasks.overdue', (v) => '$v')),
+      _kpiCard(context, 'Gecikmiş görev', val('tasks.overdue', (v) => '$v')),
     ]);
   }
 
-  Widget _kpiCard(String label, String value) => Container(
-        constraints: const BoxConstraints(minWidth: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.78),
-                      fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: -0.3)),
-            ]),
-      );
+  Widget _kpiCard(BuildContext context, String label, String value) {
+    final on = context.palette.onPrimary;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 140),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+      decoration: BoxDecoration(
+        color: on.withValues(alpha: 0.12),
+        border: Border.all(color: on.withValues(alpha: 0.2)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label,
+                style: TextStyle(
+                    fontSize: 13,
+                    color: on.withValues(alpha: 0.78),
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text(value,
+                style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: on,
+                    letterSpacing: -0.3)),
+          ]),
+    );
+  }
 
   Widget _rateChip(BuildContext c, String label, String value) {
+    final on = c.palette.onPrimary;
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 13, 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        color: on.withValues(alpha: 0.12),
+        border: Border.all(color: on.withValues(alpha: 0.18)),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -284,20 +305,15 @@ class _TopBar extends StatelessWidget {
           height: 24,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              shape: BoxShape.circle),
+              color: on.withValues(alpha: 0.16), shape: BoxShape.circle),
           child: Text(label == 'USD' ? '\$' : '€',
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13)),
+              style: TextStyle(
+                  color: on, fontWeight: FontWeight.w800, fontSize: 13)),
         ),
         const SizedBox(width: 8),
         Text(value,
-            style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w800)),
+            style: TextStyle(
+                color: on, fontSize: 14, fontWeight: FontWeight.w800)),
       ]),
     );
   }
@@ -305,30 +321,37 @@ class _TopBar extends StatelessWidget {
   Widget _segment(BuildContext c) {
     final period = state.period;
     final band = c.palette.primary;
+    final on = c.palette.onPrimary;
     Widget seg(String key, String label) {
-      final on = period == key;
-      return InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => c.read<DashboardCubit>().setPeriod(key),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-              color: on ? Colors.white : null,
-              borderRadius: BorderRadius.circular(8)),
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: on ? band : Colors.white.withValues(alpha: 0.8))),
-        ),
-      );
+      final sel = period == key;
+      return Semantics(
+          button: true,
+          selected: sel,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => c.read<DashboardCubit>().setPeriod(key),
+            child: Container(
+              // Dokunma hedefi >= 40 dp.
+              constraints: const BoxConstraints(minHeight: 40),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                  color: sel ? on : null,
+                  borderRadius: BorderRadius.circular(8)),
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: sel ? band : on.withValues(alpha: 0.8))),
+            ),
+          ));
     }
 
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.1),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          color: on.withValues(alpha: 0.1),
+          border: Border.all(color: on.withValues(alpha: 0.16)),
           borderRadius: BorderRadius.circular(10)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         seg('today', 'Bugün'),

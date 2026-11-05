@@ -27,6 +27,7 @@ class FieldDef {
     this.lngKey = 'lng',
     this.group,
     this.half = false,
+    this.max,
   });
 
   final String key;
@@ -41,4 +42,7 @@ class FieldDef {
   final String lngKey; // location icin boylam anahtari
   final String? group; // form bolum basligi (null ise "Genel")
   final bool half; // genis ekranda iki alani yan yana koy
+
+  /// number icin ust sinir (orn. olasilik 100); null ise sinir yok.
+  final num? max;
 }

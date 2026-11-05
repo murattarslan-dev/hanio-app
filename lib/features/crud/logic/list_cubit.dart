@@ -26,14 +26,22 @@ class CrudCubit extends Cubit<CrudState> {
   final CrudApi _api;
   String _q = '';
 
-  Future<void> load([String? q]) async {
+  /// Aktif arama metni (bos durum / sonuc yok ayrimi icin).
+  String get query => _q;
+
+  /// [silent]: veri varken liste spinner'a donmez (aksiyon sonrasi yenileme).
+  Future<void> load([String? q, bool silent = false]) async {
     if (q != null) _q = q;
-    emit(const CrudState(status: CrudStatus.loading));
+    if (!(silent && state.status == CrudStatus.loaded)) {
+      emit(const CrudState(status: CrudStatus.loading));
+    }
     try {
       final items = await _api.list(q: _q);
-      emit(CrudState(status: CrudStatus.loaded, items: items));
+      if (!isClosed) emit(CrudState(status: CrudStatus.loaded, items: items));
     } catch (e) {
-      emit(CrudState(status: CrudStatus.error, error: apiErrorMessage(e)));
+      if (!isClosed) {
+        emit(CrudState(status: CrudStatus.error, error: apiErrorMessage(e)));
+      }
     }
   }
 
@@ -45,7 +53,7 @@ class CrudCubit extends Cubit<CrudState> {
       } else {
         await _api.update(id, body);
       }
-      await load();
+      await load(null, true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -55,7 +63,7 @@ class CrudCubit extends Cubit<CrudState> {
   Future<String?> remove(String id) async {
     try {
       await _api.delete(id);
-      await load();
+      await load(null, true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

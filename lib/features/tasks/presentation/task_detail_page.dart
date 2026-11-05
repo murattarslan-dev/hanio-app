@@ -5,7 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import '../../../config/module_registry.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/responsive/responsive_layout.dart' show isWide;
+import '../../../core/network/file_links.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/shell/shell_actions.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../../core/widgets/private_image.dart';
@@ -23,7 +28,7 @@ class TaskDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => TaskDetailCubit(TaskRepository(), id),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<TaskDetailCubit>().load(),
+        onReappear: (ctx) => ctx.read<TaskDetailCubit>().load(silent: true),
         child: _DetailView(id: id),
       ),
     );
@@ -40,6 +45,9 @@ class _DetailView extends StatefulWidget {
 class _DetailViewState extends State<_DetailView> {
   final _comment = TextEditingController();
   final _picker = ImagePicker();
+  bool _statusBusy = false;
+  bool _uploading = false;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -51,29 +59,52 @@ class _DetailViewState extends State<_DetailView> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(m)));
 
-  Future<void> _changeStatus(String s) async {
+  Future<void> _changeStatus(String s, TaskDetailState state) async {
+    if (_statusBusy) return;
+    final task = state.task;
+    if (s == 'done' &&
+        task['requires_media_on_complete'] == true &&
+        state.attachments.isEmpty) {
+      _snack('Bu görevi tamamlamak için önce en az bir fotoğraf ekle.');
+      return;
+    }
+    setState(() => _statusBusy = true);
     final err = await context.read<TaskDetailCubit>().changeStatus(s);
-    if (err != null && mounted) _snack(err);
+    if (!mounted) return;
+    setState(() => _statusBusy = false);
+    if (err != null) _snack(err);
   }
 
   Future<void> _pickMedia() async {
+    if (_uploading) return;
     final file =
         await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (file == null || !mounted) return;
+    setState(() => _uploading = true);
     final err = await context.read<TaskDetailCubit>().addMedia(file);
-    if (err != null && mounted) _snack(err);
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    _snack(err ?? 'Fotoğraf eklendi');
   }
 
   Future<void> _sendComment() async {
     final text = _comment.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
     final err = await context.read<TaskDetailCubit>().addComment(text);
     if (!mounted) return;
+    setState(() => _sending = false);
     if (err == null) {
       _comment.clear();
     } else {
       _snack(err);
     }
+  }
+
+  Future<void> _openAttachment(String url) async {
+    if (url.isEmpty) return;
+    final ok = await openFileUrl(url);
+    if (!ok && mounted) _snack('Dosya açılamadı');
   }
 
   Future<void> _edit(Map<String, dynamic> task) async {
@@ -87,29 +118,16 @@ class _DetailViewState extends State<_DetailView> {
         return apiErrorMessage(e);
       }
     });
-    if (mounted) context.read<TaskDetailCubit>().load();
+    if (mounted) context.read<TaskDetailCubit>().load(silent: true);
   }
 
   Future<void> _delete() async {
-    final p = context.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Silinsin mi?'),
-        content: const Text('Bu görev kalıcı olarak silinecek.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: p.danger),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    if (!mounted) return;
+    final ok = await confirmAction(context,
+        title: 'Görev silinsin mi?',
+        message:
+            'Görev, yorumları ve ekleriyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+        confirmLabel: 'Sil');
+    if (!ok || !mounted) return;
     final err = await context.read<TaskDetailCubit>().remove();
     if (!mounted) return;
     if (err == null) {
@@ -127,44 +145,58 @@ class _DetailViewState extends State<_DetailView> {
         final actions = loaded
             ? [
                 IconButton(
+                    tooltip: 'Düzenle',
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => _edit(state.task)),
                 IconButton(
-                    icon: const Icon(Icons.delete_outline), onPressed: _delete),
+                    tooltip: 'Sil',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _delete),
               ]
             : <Widget>[];
         final body = switch (state.status) {
           TaskDetailStatus.loading =>
             const Center(child: CircularProgressIndicator()),
-          TaskDetailStatus.error => Center(child: Text(state.error ?? 'Hata')),
+          TaskDetailStatus.error => HanioError(
+              message: state.error,
+              onRetry: context.read<TaskDetailCubit>().load),
           TaskDetailStatus.loaded => _content(context, state),
         };
+        final title = loaded ? (state.task['title'] ?? '').toString() : null;
         if (isWide(context)) {
           final p = context.palette;
-          return Column(children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(bottom: BorderSide(color: p.line))),
-              child: Row(children: [
-                IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.goTasks()),
-                const SizedBox(width: 6),
-                Text('Görev', style: Theme.of(context).textTheme.titleLarge),
-                const Spacer(),
-                ...actions,
-              ]),
-            ),
-            Expanded(child: body),
-          ]);
+          return ShellTitle(
+              title: title,
+              child: Column(children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                      color: p.surface,
+                      border: Border(bottom: BorderSide(color: p.line))),
+                  child: Row(children: [
+                    IconButton(
+                        tooltip: 'Geri',
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: () => context.goTasks()),
+                    const SizedBox(width: 6),
+                    Text('Görev',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const Spacer(),
+                    ...actions,
+                  ]),
+                ),
+                Expanded(child: body),
+              ]));
         }
-        return Scaffold(
-          body: Column(children: [
-            PageActionBar(actions: actions),
-            Expanded(child: body)
-          ]),
+        return ShellTitle(
+          title: title,
+          child: Scaffold(
+            body: Column(children: [
+              PageActionBar(actions: actions),
+              Expanded(child: body)
+            ]),
+          ),
         );
       },
     );
@@ -219,15 +251,28 @@ class _DetailViewState extends State<_DetailView> {
           width: double.infinity,
           child: SegmentedButton<String>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 'todo', label: Text('Yapılacak')),
-              ButtonSegment(value: 'in_progress', label: Text('Devam')),
-              ButtonSegment(value: 'done', label: Text('Tamam')),
+            segments: [
+              for (final e in taskStatusLabels.entries)
+                ButtonSegment(
+                    value: e.key,
+                    enabled: !_statusBusy,
+                    label: Text(e.value,
+                        maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
             selected: {status},
-            onSelectionChanged: (sel) => _changeStatus(sel.first),
+            onSelectionChanged:
+                _statusBusy ? null : (sel) => _changeStatus(sel.first, state),
           ),
         ),
+        if (_statusBusy) ...[
+          const SizedBox(height: 8),
+          const LinearProgressIndicator(minHeight: 2),
+        ],
+        if (requiresMedia && state.attachments.isEmpty && status != 'done') ...[
+          const SizedBox(height: 8),
+          Text('Tamamlamak için en az bir fotoğraf eklenmeli.',
+              style: TextStyle(fontSize: 12.5, color: p.accentInk)),
+        ],
       ]),
     );
 
@@ -264,48 +309,68 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _sectionLabel(p, 'Medya'),
+        _sectionLabel(p, 'Fotoğraflar'),
         const SizedBox(height: 10),
-        GestureDetector(
-          onTap: _pickMedia,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: p.surfaceAlt,
+        Semantics(
+          button: true,
+          enabled: !_uploading,
+          child: Material(
+            color: p.surfaceAlt,
+            borderRadius: BorderRadius.circular(13),
+            child: InkWell(
               borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: p.line2, width: 2),
+              onTap: _uploading ? null : _pickMedia,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: p.line2, width: 2),
+                ),
+                child: Column(children: [
+                  _uploading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Icon(Icons.add_photo_alternate_outlined,
+                          size: 22, color: p.ink3),
+                  const SizedBox(height: 5),
+                  Text(_uploading ? 'Yükleniyor…' : 'Fotoğraf ekle',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: p.onSurface)),
+                ]),
+              ),
             ),
-            child: Column(children: [
-              Icon(Icons.cloud_upload_outlined, size: 22, color: p.ink3),
-              const SizedBox(height: 5),
-              Text('Fotoğraf / belge ekle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface)),
-            ]),
           ),
         ),
         if (state.attachments.isNotEmpty) ...[
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final a in state.attachments)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(11),
-                child: PrivateImage(
-                  (a['url'] ?? '').toString(),
-                  width: 88,
-                  height: 88,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    width: 88,
-                    height: 88,
-                    color: p.surfaceAlt,
-                    child: Icon(Icons.broken_image_outlined, color: p.ink3),
-                  ),
-                ),
-              ),
+              Tooltip(
+                  message: (a['file_name'] ?? 'Fotoğrafı aç').toString(),
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(11),
+                      onTap: () => _openAttachment((a['url'] ?? '').toString()),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: PrivateImage(
+                          (a['url'] ?? '').toString(),
+                          width: 88,
+                          height: 88,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 88,
+                            height: 88,
+                            color: p.surfaceAlt,
+                            child: Icon(Icons.broken_image_outlined,
+                                color: p.ink3),
+                          ),
+                        ),
+                      ))),
           ]),
         ],
       ]),
@@ -318,6 +383,12 @@ class _DetailViewState extends State<_DetailView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _sectionLabel(p, 'Yorumlar'),
         const SizedBox(height: 4),
+        if (state.comments.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text('Henüz yorum yok.',
+                style: TextStyle(fontSize: 13, color: p.ink3)),
+          ),
         for (final c in state.comments)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -335,8 +406,16 @@ class _DetailViewState extends State<_DetailView> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text((c['body'] ?? '').toString(),
-                    style: TextStyle(fontSize: 13, color: p.ink2, height: 1.5)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((c['body'] ?? '').toString(),
+                          style: TextStyle(
+                              fontSize: 13, color: p.ink2, height: 1.5)),
+                      if (dateTimeText(c['created_at']).isNotEmpty)
+                        Text(dateTimeText(c['created_at']),
+                            style: TextStyle(fontSize: 12, color: p.ink3)),
+                    ]),
               ),
             ]),
           ),
@@ -345,24 +424,24 @@ class _DetailViewState extends State<_DetailView> {
           Expanded(
             child: TextField(
               controller: _comment,
+              enabled: !_sending,
+              textInputAction: TextInputAction.send,
               decoration:
                   const InputDecoration(isDense: true, hintText: 'Yorum yaz…'),
               onSubmitted: (_) => _sendComment(),
             ),
           ),
           const SizedBox(width: 8),
-          Material(
-            color: p.primary,
-            borderRadius: BorderRadius.circular(11),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(11),
-              onTap: _sendComment,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-                child: Icon(Icons.send, size: 18, color: p.onPrimary),
-              ),
-            ),
+          IconButton.filled(
+            tooltip: 'Yorumu gönder',
+            onPressed: _sending ? null : _sendComment,
+            icon: _sending
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: p.onPrimary))
+                : const Icon(Icons.send, size: 18),
           ),
         ]),
       ]),
@@ -404,18 +483,21 @@ class _DetailViewState extends State<_DetailView> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-      children: [
-        head,
-        const SizedBox(height: 12),
-        statusCard,
-        const SizedBox(height: 12),
-        infoCard,
-        const SizedBox(height: 12),
-        ...mainCol,
-      ],
-    );
+    return RefreshIndicator(
+        onRefresh: () => context.read<TaskDetailCubit>().load(silent: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+          children: [
+            head,
+            const SizedBox(height: 12),
+            statusCard,
+            const SizedBox(height: 12),
+            infoCard,
+            const SizedBox(height: 12),
+            ...mainCol,
+          ],
+        ));
   }
 
   BoxDecoration _cardDeco(AppPalette p, double radius) => BoxDecoration(

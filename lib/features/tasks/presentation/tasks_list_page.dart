@@ -7,6 +7,7 @@ import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/task.dart';
 import '../data/task_repository.dart';
@@ -61,13 +62,18 @@ String _dayLabel(String key) {
 }
 
 class TasksListPage extends StatelessWidget {
-  const TasksListPage({super.key});
+  const TasksListPage({super.key, this.initialFilter = ''});
+
+  /// '' | todo | in_progress | done | overdue (TaskRoutes.overdue).
+  final String initialFilter;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => TaskListCubit(TaskRepository()),
+      create: (_) =>
+          TaskListCubit(TaskRepository(), initialFilter: initialFilter),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<TaskListCubit>().load(),
+        onReappear: (ctx) => ctx.read<TaskListCubit>().load(silent: true),
         child: isWide(context) ? const _WebView() : const _MobileView(),
       ),
     );
@@ -85,51 +91,66 @@ Future<void> _openCreate(BuildContext context) async {
       return apiErrorMessage(e);
     }
   });
-  if (context.mounted) context.read<TaskListCubit>().load();
+  if (context.mounted) context.read<TaskListCubit>().load(silent: true);
+}
+
+Future<void> _toggleDone(BuildContext context, Task t) async {
+  if (t.status != 'done' && t.requiresMediaOnComplete) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+          content:
+              Text('Bu görevi tamamlamak için önce fotoğraf eklemelisin.')));
+    context.goTaskDetail(t.id);
+    return;
+  }
+  final err = await context.read<TaskListCubit>().toggleDone(t);
+  if (err != null && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(err)));
+  }
+}
+
+/// Bos liste: filtre aktifse "sonuc yok", degilse "Gorev ekle" CTA'si.
+Widget _empty(BuildContext context, TaskListState state) {
+  if (state.filter.isNotEmpty) {
+    return HanioNoResults(
+        subtitle: state.filter == taskOverdueFilter
+            ? 'Gecikmiş görev yok.'
+            : 'Bu durumda görev yok.',
+        onClear: () => context.read<TaskListCubit>().setFilter(''));
+  }
+  return HanioEmptyState(
+    icon: Icons.checklist_outlined,
+    title: 'Henüz görev yok',
+    subtitle: 'Yapılacak işleri görev olarak ekle, takibini buradan yap.',
+    action: FilledButton.icon(
+        onPressed: () => _openCreate(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Görev ekle')),
+  );
 }
 
 class _FilterBar extends StatelessWidget {
   const _FilterBar();
   static const _filters = [
-    ('', 'Tümü'),
-    ('todo', 'Yapılacak'),
-    ('in_progress', 'Devam'),
-    ('done', 'Tamamlandı'),
+    HanioFilter('', 'Tümü'),
+    HanioFilter('todo', 'Yapılacak'),
+    HanioFilter('in_progress', 'Devam ediyor'),
+    HanioFilter('done', 'Tamamlandı'),
+    HanioFilter(taskOverdueFilter, 'Gecikmiş'),
   ];
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final current = context.select((TaskListCubit c) => c.state.filter);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(children: [
-        for (final f in _filters)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => context.read<TaskListCubit>().setFilter(f.$1),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: current == f.$1 ? p.primary : p.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border:
-                      Border.all(color: current == f.$1 ? p.primary : p.line2),
-                ),
-                child: Text(
-                  f.$2,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: current == f.$1 ? p.onPrimary : p.ink2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
+      child: HanioFilterChips(
+        filters: _filters,
+        selected: current,
+        onSelect: context.read<TaskListCubit>().setFilter,
+      ),
     );
   }
 }
@@ -177,7 +198,9 @@ class _Table extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (state.status == TaskListStatus.error) {
-          return _errBox(context, state.error);
+          return HanioError(
+              message: state.error,
+              onRetry: context.read<TaskListCubit>().load);
         }
         Widget head(String t, int flex, {bool r = false}) => Expanded(
             flex: flex,
@@ -211,9 +234,9 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(
-                        child:
-                            Text('Görev yok', style: TextStyle(color: p.ink3)))
+                    ? ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [_empty(context, state)])
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
@@ -239,12 +262,8 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 5,
               child: Row(children: [
-                Container(
-                    width: 8,
-                    height: 8,
-                    decoration:
-                        BoxDecoration(color: st.$2, shape: BoxShape.circle)),
-                const SizedBox(width: 11),
+                _DoneBox(task: t),
+                const SizedBox(width: 6),
                 Flexible(
                     child: Text(t.title,
                         maxLines: 1,
@@ -309,13 +328,22 @@ class _Cards extends StatelessWidget {
         if (state.status == TaskListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        final cubit = context.read<TaskListCubit>();
+        Widget scroll(List<Widget> children) => RefreshIndicator(
+              onRefresh: () => cubit.load(silent: true),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                children: children,
+              ),
+            );
         if (state.status == TaskListStatus.error) {
-          return _errBox(context, state.error);
+          return scroll([
+            const SizedBox(height: 40),
+            HanioError(message: state.error, onRetry: cubit.load),
+          ]);
         }
-        if (state.items.isEmpty) {
-          return Center(
-              child: Text('Görev yok', style: TextStyle(color: p.ink3)));
-        }
+        if (state.items.isEmpty) return scroll([_empty(context, state)]);
 
         // Görevleri bitiş gününe göre grupla (gerçek dueDate verisinden).
         final groups = <String, List<Task>>{};
@@ -348,10 +376,7 @@ class _Cards extends StatelessWidget {
         }
         children.add(const _Pager());
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-          children: children,
-        );
+        return scroll(children);
       },
     );
   }
@@ -387,7 +412,7 @@ class _Cards extends StatelessWidget {
           borderRadius: BorderRadius.circular(15),
           onTap: () => context.goTaskDetail(t.id),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
             decoration: BoxDecoration(
               color: p.surface,
               borderRadius: BorderRadius.circular(15),
@@ -395,21 +420,8 @@ class _Cards extends StatelessWidget {
               boxShadow: p.shadowSm,
             ),
             child: Row(children: [
-              Container(
-                width: 22,
-                height: 22,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: done ? p.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(7),
-                  border:
-                      Border.all(color: done ? p.primary : p.line2, width: 1.5),
-                ),
-                child: done
-                    ? Icon(Icons.check, size: 15, color: p.onPrimary)
-                    : null,
-              ),
-              const SizedBox(width: 13),
+              _DoneBox(task: t),
+              const SizedBox(width: 5),
               Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,56 +489,63 @@ Widget _tag(String t, Color bg, Color fg) => Container(
               TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
     );
 
-Widget _errBox(BuildContext context, String? err) {
-  final p = context.palette;
-  return Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.error_outline, color: p.danger, size: 34),
-      const SizedBox(height: 10),
-      Text(err ?? 'Hata', style: TextStyle(color: p.ink2)),
-      const SizedBox(height: 12),
-      FilledButton(
-          onPressed: () => context.read<TaskListCubit>().load(),
-          child: const Text('Tekrar dene')),
-    ]),
-  );
+/// Listedeki tamamlandi kutusu: dokununca durumu degistirir (istek surerken
+/// kilitli ve gostergeli). Medya zorunlu gorevde once detaya yonlendirir.
+class _DoneBox extends StatelessWidget {
+  const _DoneBox({required this.task});
+  final Task task;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final done = task.status == 'done';
+    final busy =
+        context.select((TaskListCubit c) => c.state.busy.contains(task.id));
+    return Semantics(
+      checked: done,
+      child: IconButton(
+        tooltip:
+            done ? 'Yapılacak olarak işaretle' : 'Tamamlandı olarak işaretle',
+        onPressed: busy ? null : () => _toggleDone(context, task),
+        icon: busy
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2))
+            : Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: done ? p.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7),
+                  border:
+                      Border.all(color: done ? p.primary : p.line2, width: 1.5),
+                ),
+                child: done
+                    ? Icon(Icons.check, size: 15, color: p.onPrimary)
+                    : null,
+              ),
+      ),
+    );
+  }
 }
 
 class _Pager extends StatelessWidget {
   const _Pager();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<TaskListCubit, TaskListState>(
       builder: (context, s) {
-        if (s.total == 0) return const SizedBox.shrink();
-        final cubit = context.read<TaskListCubit>();
-        final from = (s.page - 1) * s.pageSize + 1;
-        final to = (s.page * s.pageSize).clamp(0, s.total);
-        Widget nav(IconData ic, bool on, VoidCallback cb) => IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: on ? cb : null,
-            icon: Icon(ic, size: 20));
-        return Container(
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.line),
-            boxShadow: p.shadowSm,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(children: [
-            Text('$from–$to / ${s.total}',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
-            const Spacer(),
-            nav(Icons.chevron_left, s.page > 1,
-                () => cubit.setPage(s.page - 1)),
-            Text('${s.page} / ${s.totalPages}',
-                style:
-                    TextStyle(fontWeight: FontWeight.w600, color: p.onSurface)),
-            nav(Icons.chevron_right, s.page < s.totalPages,
-                () => cubit.setPage(s.page + 1)),
-          ]),
+        // Gecikmis filtresi tek sayfadir.
+        if (s.filter == taskOverdueFilter) return const SizedBox.shrink();
+        return HanioPager(
+          page: s.page,
+          pageSize: s.pageSize,
+          total: s.total,
+          inline: !isWide(context),
+          noun: 'görev',
+          onPage: context.read<TaskListCubit>().setPage,
         );
       },
     );

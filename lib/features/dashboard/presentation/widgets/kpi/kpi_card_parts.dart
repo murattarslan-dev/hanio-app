@@ -118,7 +118,7 @@ Widget kCenter(BuildContext c, String value, String label) =>
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: c.palette.onSurface)),
-      Text(label, style: TextStyle(fontSize: 10, color: c.palette.ink3)),
+      Text(label, style: TextStyle(fontSize: 11, color: c.palette.ink3)),
     ]);
 
 /// Satir listesi (ad, tutar, oran) -> bar listesi; W'de 3, L'de 6 satir.

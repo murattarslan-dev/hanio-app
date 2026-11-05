@@ -3,8 +3,40 @@ import 'package:flutter/material.dart';
 import '../core/utils/format.dart';
 import '../features/crud/model/field_def.dart';
 import '../features/crud/model/module_config.dart';
+import '../features/leads/logic/lead_rules.dart';
+import '../features/tasks/data/task.dart'
+    show taskPriorityLabels, taskStatusLabels;
+import '../features/visits/logic/visit_rules.dart' show visitTypeLabels;
 
 String _s(dynamic v) => v?.toString() ?? '';
+
+/// Kayittaki para birimi; yoksa TRY.
+String _cur(Map<String, dynamic> m, [String key = 'currency']) =>
+    _s(m[key]).isEmpty ? 'TRY' : _s(m[key]);
+
+/// Bos parcalari atarak " · " ile birlestirir.
+String _join(List<String> parts) =>
+    parts.where((e) => e.trim().isNotEmpty).join('  ·  ');
+
+const _paymentStatusLabels = {
+  'unpaid': 'Ödenmedi',
+  'partial': 'Kısmi ödendi',
+  'paid': 'Ödendi',
+};
+const _paymentMethodLabels = {
+  'cash': 'Nakit',
+  'credit_card': 'Kredi kartı',
+  'eft': 'EFT / Havale',
+  'check': 'Çek',
+  'promissory_note': 'Senet',
+};
+const _paymentRecordStatus = {
+  'cleared': 'Tamamlandı',
+  'pending': 'Bekliyor',
+  'bounced': 'Karşılıksız',
+  'cancelled': 'İptal edildi',
+  'draft': 'Taslak',
+};
 
 /// Tum moduller. Home kartlari, sidebar ve CRUD ekranlari bunu kullanir.
 final List<ModuleConfig> kModuleConfigs = [
@@ -20,7 +52,7 @@ final List<ModuleConfig> kModuleConfigs = [
         if (m['is_customer'] == true) 'Müşteri',
         if (m['is_supplier'] == true) 'Tedarikçi',
       ].join('/');
-      final b = 'Bakiye: ${money(m['current_balance'])}';
+      final b = 'Bakiye: ${money(m['current_balance'], currency: 'TRY')}';
       return roles.isEmpty ? b : '$roles  ·  $b';
     },
     fields: const [
@@ -61,7 +93,7 @@ final List<ModuleConfig> kModuleConfigs = [
         'passive': 'Pasif',
         'potential': 'Potansiyel'
       }),
-      FieldDef('rating', 'Puan (1-5)', type: FieldType.number),
+      FieldDef('rating', 'Puan (1-5)', type: FieldType.number, max: 5),
       FieldDef('address', 'Adres', type: FieldType.multiline),
       FieldDef('city', 'Şehir'),
       FieldDef('district', 'İlçe'),
@@ -79,8 +111,10 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.person_add_alt_1_outlined,
     color: const Color(0xFF2563EB),
     itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) =>
-        '${_s(m['status'])}  ·  ${money(m['estimated_value'], currency: _s(m['currency']))}',
+    itemSubtitle: (m) => _join([
+      leadStatusLabels[_s(m['status'])] ?? _s(m['status']),
+      leadValueText(m) ?? '',
+    ]),
     fields: const [
       FieldDef('name', 'Ad / Unvan', required: true, group: 'İletişim'),
       FieldDef('code', 'Kod', group: 'İletişim'),
@@ -98,14 +132,7 @@ final List<ModuleConfig> kModuleConfigs = [
       FieldDef('status', 'Durum',
           type: FieldType.select,
           options: ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'],
-          optionLabels: {
-            'new': 'Yeni',
-            'contacted': 'İletişim kuruldu',
-            'qualified': 'Nitelikli',
-            'proposal': 'Teklif verildi',
-            'won': 'Kazanıldı',
-            'lost': 'Kaybedildi',
-          },
+          optionLabels: leadStatusLabels,
           group: 'Fırsat'),
       FieldDef('estimated_value', 'Tahmini Değer',
           type: FieldType.number, group: 'Fırsat', half: true),
@@ -115,7 +142,7 @@ final List<ModuleConfig> kModuleConfigs = [
           group: 'Fırsat',
           half: true),
       FieldDef('probability', 'Olasılık (%)',
-          type: FieldType.number, group: 'Fırsat', half: true),
+          type: FieldType.number, group: 'Fırsat', half: true, max: 100),
       FieldDef('expected_close_date', 'Tahmini Kapanış',
           type: FieldType.date, group: 'Fırsat', half: true),
       FieldDef('source', 'Kaynak', group: 'Fırsat', half: true),
@@ -136,7 +163,10 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.location_on_outlined,
     color: const Color(0xFFEA580C),
     itemTitle: (m) => _s(m['purpose']).isEmpty ? 'Ziyaret' : _s(m['purpose']),
-    itemSubtitle: (m) => '${_s(m['type'])}  ·  ${_s(m['outcome'])}',
+    itemSubtitle: (m) => _join([
+      visitTypeLabels[_s(m['type'])] ?? _s(m['type']),
+      _s(m['outcome']),
+    ]),
     fields: const [
       FieldDef('type', 'Tip',
           type: FieldType.select,
@@ -156,7 +186,7 @@ final List<ModuleConfig> kModuleConfigs = [
     color: const Color(0xFF7C3AED),
     itemTitle: (m) => _s(m['name']),
     itemSubtitle: (m) =>
-        '${_s(m['sku'])}  ·  ${money(m['price'], currency: _s(m['currency']))}',
+        _join([_s(m['sku']), money(m['price'], currency: _cur(m))]),
     fields: const [
       FieldDef('name', 'Ad', required: true),
       FieldDef('sku', 'SKU'),
@@ -169,7 +199,7 @@ final List<ModuleConfig> kModuleConfigs = [
       FieldDef('cost_currency', 'Alış Dövizi',
           type: FieldType.select, options: ['TRY', 'USD', 'EUR']),
       FieldDef('unit', 'Birim'),
-      FieldDef('tax_rate', 'KDV (%)', type: FieldType.number),
+      FieldDef('tax_rate', 'KDV (%)', type: FieldType.number, max: 100),
       FieldDef('description', 'Açıklama', type: FieldType.multiline),
     ],
   ),
@@ -181,7 +211,7 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.widgets_outlined,
     color: const Color(0xFFD97706),
     itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => money(m['price'], currency: _s(m['currency'])),
+    itemSubtitle: (m) => money(m['price'], currency: _cur(m)),
   ),
   // Seri / lot (UTS) takibi: ozel modul (features/entitlements); burada yalniz menu/baslik.
   ModuleConfig(
@@ -200,7 +230,15 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.warehouse_outlined,
     color: const Color(0xFF0891B2),
     itemTitle: (m) => _s(m['name']),
-    itemSubtitle: (m) => '${_s(m['type'])}  ·  ${_s(m['city'])}',
+    itemSubtitle: (m) => _join([
+      const {
+            'main': 'Ana depo',
+            'vehicle': 'Araç',
+            'store': 'Mağaza'
+          }[_s(m['type'])] ??
+          _s(m['type']),
+      _s(m['city']),
+    ]),
     fields: const [
       FieldDef('name', 'Ad', required: true, group: 'Depo'),
       FieldDef('type', 'Tip',
@@ -229,8 +267,10 @@ final List<ModuleConfig> kModuleConfigs = [
     color: const Color(0xFF059669),
     canWrite: false, // olusturma kalem secimi gerektirir (sonraki faz)
     itemTitle: (m) => _s(m['code']).isEmpty ? 'Sipariş' : _s(m['code']),
-    itemSubtitle: (m) =>
-        '${money(m['grand_total'])}  ·  ${_s(m['payment_status'])}',
+    itemSubtitle: (m) => _join([
+      money(m['grand_total'], currency: _cur(m)),
+      _paymentStatusLabels[_s(m['payment_status'])] ?? _s(m['payment_status']),
+    ]),
     fields: const [
       FieldDef('code', 'Sipariş No'),
       FieldDef('status', 'Durum'),
@@ -250,7 +290,7 @@ final List<ModuleConfig> kModuleConfigs = [
     color: const Color(0xFFDC2626),
     canWrite: false,
     itemTitle: (m) => _s(m['code']),
-    itemSubtitle: (m) => money(m['net_amount'], currency: _s(m['currency'])),
+    itemSubtitle: (m) => money(m['net_amount'], currency: _cur(m)),
   ),
   ModuleConfig(
     key: 'payments',
@@ -259,10 +299,14 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.account_balance_wallet_outlined,
     color: const Color(0xFFD97706),
     canWrite: false, // tahsilat olusturma dagitim/kasa gerektirir (sonraki faz)
-    itemTitle: (m) =>
-        '${_s(m['method'])}  ·  ${money(m['amount'], currency: _s(m['currency']))}',
-    itemSubtitle: (m) =>
-        '${_s(m['status'])}  ·  ${_s(m['received_at']).split('T').first}',
+    itemTitle: (m) => _join([
+      _paymentMethodLabels[_s(m['method'])] ?? _s(m['method']),
+      money(m['amount'], currency: _cur(m)),
+    ]),
+    itemSubtitle: (m) => _join([
+      _paymentRecordStatus[_s(m['status'])] ?? _s(m['status']),
+      dayText(m['received_at']),
+    ]),
     fields: const [
       FieldDef('code', 'Kod'),
       FieldDef('method', 'Yöntem'),
@@ -280,7 +324,10 @@ final List<ModuleConfig> kModuleConfigs = [
     icon: Icons.checklist_outlined,
     color: const Color(0xFFDB2777),
     itemTitle: (m) => _s(m['title']),
-    itemSubtitle: (m) => '${_s(m['status'])}  ·  ${_s(m['priority'])}',
+    itemSubtitle: (m) => _join([
+      taskStatusLabels[_s(m['status'])] ?? _s(m['status']),
+      taskPriorityLabels[_s(m['priority'])] ?? _s(m['priority']),
+    ]),
     fields: const [
       FieldDef('title', 'Başlık', required: true, group: 'Görev'),
       FieldDef('priority', 'Öncelik',

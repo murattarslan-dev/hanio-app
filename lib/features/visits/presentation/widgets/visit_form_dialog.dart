@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_error.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/form_values.dart';
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/location_picker.dart';
+import '../../../../core/widgets/partner_picker.dart';
 import '../../data/visit_repository.dart';
 
 /// Yeni ziyaret olusturma dialogu. Basariliysa Navigator.pop(context, true).
+/// Musteri sunucuda aranir (PartnerPickerField; ilk 100 kayitla sinirli degil).
 class VisitFormDialog extends StatefulWidget {
-  const VisitFormDialog({super.key, required this.names});
-
-  final Map<String, String> names; // customerId -> ad
+  const VisitFormDialog({super.key});
 
   @override
   State<VisitFormDialog> createState() => _VisitFormDialogState();
@@ -21,10 +25,25 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
 
   String _type = 'unplanned';
   String? _customerId;
+  String? _customerName;
   DateTime? _plannedAt;
   double? _lat;
   double? _lng;
   bool _submitting = false;
+  bool _dirty = false;
+  bool _showErrors = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _purpose.addListener(_markDirty);
+    _notes.addListener(_markDirty);
+  }
+
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
   @override
   void dispose() {
@@ -33,8 +52,10 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
     super.dispose();
   }
 
-  void _snack(String m) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  Future<void> _cancel() async {
+    if (_dirty && !await confirmDiscardChanges(context)) return;
+    if (mounted) Navigator.pop(context, false);
+  }
 
   Future<void> _pickPlanned() async {
     final d = await showDatePicker(
@@ -43,126 +64,179 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (d != null) setState(() => _plannedAt = d);
+    if (d != null) {
+      setState(() {
+        _plannedAt = d;
+        _dirty = true;
+      });
+    }
   }
 
+  String? get _customerError =>
+      _showErrors && _customerId == null ? 'Müşteri seç' : null;
+  String? get _plannedError =>
+      _showErrors && _type == 'planned' && _plannedAt == null
+          ? 'Planlı ziyaret için tarih seç'
+          : null;
+
   Future<void> _submit() async {
-    if (_customerId == null) return _snack('Müşteri seç');
+    if (_submitting) return;
+    setState(() => _showErrors = true);
+    if (_customerError != null || _plannedError != null) return;
     final body = <String, dynamic>{
       'type': _type,
       'customer_id': _customerId,
-      if (_purpose.text.trim().isNotEmpty) 'purpose': _purpose.text.trim(),
-      if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
       if (_lat != null) 'check_in_lat': _lat,
       if (_lng != null) 'check_in_lng': _lng,
       if (_type == 'planned' && _plannedAt != null)
         'planned_at':
-            '${_plannedAt!.toIso8601String().split('T').first}T00:00:00Z',
+            '${_plannedAt!.year.toString().padLeft(4, '0')}-${_plannedAt!.month.toString().padLeft(2, '0')}-${_plannedAt!.day.toString().padLeft(2, '0')}T00:00:00Z',
     };
-    setState(() => _submitting = true);
+    putText(body, 'purpose', _purpose.text, editing: false);
+    putText(body, 'notes', _notes.text, editing: false);
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     try {
       await _repo.create(body);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
-        setState(() => _submitting = false);
-        _snack(apiErrorMessage(e));
+        setState(() {
+          _submitting = false;
+          _error = apiErrorMessage(e);
+        });
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: const Row(children: [
-        Icon(Icons.location_on_outlined, color: Color(0xFFEA580C)),
-        SizedBox(width: 10),
-        Text('Yeni ziyaret'),
-      ]),
-      content: SizedBox(
-        width: 380,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'unplanned', label: Text('Plansız')),
-                  ButtonSegment(value: 'planned', label: Text('Planlı')),
-                ],
-                selected: {_type},
-                onSelectionChanged: (s) => setState(() => _type = s.first),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _customerId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Müşteri'),
-                items: [
-                  for (final e in widget.names.entries)
-                    DropdownMenuItem(
-                        value: e.key,
-                        child: Text(e.value.isEmpty ? e.key : e.value)),
-                ],
-                onChanged: (v) => setState(() => _customerId = v),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _purpose,
-                decoration: const InputDecoration(labelText: 'Amaç'),
-              ),
-              if (_type == 'planned') ...[
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: _pickPlanned,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Planlanan tarih',
-                      suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
-                    ),
-                    child: Text(_plannedAt == null
-                        ? 'Seçilmedi'
-                        : _plannedAt!.toIso8601String().split('T').first),
-                  ),
+    final p = context.palette;
+    return PopScope(
+      canPop: !_dirty && !_submitting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_submitting) _cancel();
+      },
+      child: AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(children: [
+          Icon(Icons.location_on_outlined, color: p.accent),
+          const SizedBox(width: 10),
+          const Text('Yeni ziyaret'),
+        ]),
+        content: SizedBox(
+          width: 380,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'unplanned', label: Text('Plansız')),
+                    ButtonSegment(value: 'planned', label: Text('Planlı')),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: (s) => setState(() {
+                    _type = s.first;
+                    _dirty = true;
+                  }),
                 ),
+                const SizedBox(height: 16),
+                Text('Müşteri *',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.ink2)),
+                const SizedBox(height: 6),
+                PartnerPickerField(
+                  name: _customerName,
+                  hint: 'Müşteri ara ve seç',
+                  search: _repo.searchPartners,
+                  onPicked: (m) => setState(() {
+                    _customerId = (m['id'] ?? '').toString();
+                    _customerName = (m['name'] ?? '').toString();
+                    _dirty = true;
+                  }),
+                ),
+                if (_customerError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 4),
+                    child: Text(_customerError!,
+                        style: TextStyle(fontSize: 12, color: p.danger)),
+                  ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _purpose,
+                  maxLength: 255,
+                  textInputAction: TextInputAction.next,
+                  decoration:
+                      const InputDecoration(labelText: 'Amaç', counterText: ''),
+                ),
+                if (_type == 'planned') ...[
+                  const SizedBox(height: 12),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _pickPlanned,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: 'Planlanan tarih *',
+                        errorText: _plannedError,
+                        suffixIcon:
+                            const Icon(Icons.calendar_today_outlined, size: 18),
+                      ),
+                      child: Text(_plannedAt == null
+                          ? 'Seçilmedi'
+                          : dayText(_plannedAt)),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                LocationPickerField(
+                  label: 'Giriş konumu',
+                  lat: _lat,
+                  lng: _lng,
+                  onChanged: (lat, lng) => setState(() {
+                    _lat = lat;
+                    _lng = lng;
+                    _dirty = true;
+                  }),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _notes,
+                  maxLines: 3,
+                  maxLength: 2000,
+                  decoration:
+                      const InputDecoration(labelText: 'Not', counterText: ''),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!,
+                      style: TextStyle(color: p.danger, fontSize: 13)),
+                ],
               ],
-              const SizedBox(height: 12),
-              LocationPickerField(
-                label: 'Giriş konumu',
-                lat: _lat,
-                lng: _lng,
-                onChanged: (lat, lng) => setState(() {
-                  _lat = lat;
-                  _lng = lng;
-                }),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _notes,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Not'),
-              ),
-            ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+              onPressed: _submitting ? null : _cancel,
+              child: const Text('Vazgeç')),
+          FilledButton(
+            onPressed: _submitting ? null : _submit,
+            child: _submitting
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Kaydet'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-            onPressed: _submitting ? null : () => Navigator.pop(context, false),
-            child: const Text('İptal')),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: _submitting
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Kaydet'),
-        ),
-      ],
     );
   }
 }

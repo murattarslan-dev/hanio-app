@@ -6,6 +6,7 @@ import '../../../core/network/crud_api.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/route_reload.dart';
+import '../../../core/widgets/hanio_ui.dart';
 import '../logic/list_cubit.dart';
 import '../model/module_config.dart';
 import 'crud_module_mobile.dart';
@@ -23,7 +24,7 @@ class CrudModulePage extends StatelessWidget {
     return BlocProvider(
       create: (_) => CrudCubit(CrudApi(sl<DioClient>().dio, config.path)),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<CrudCubit>().load(),
+        onReappear: (ctx) => ctx.read<CrudCubit>().load(null, true),
         child: ResponsiveLayout(
           mobile: CrudModuleMobile(config: config),
           web: CrudModuleWeb(config: config),
@@ -43,34 +44,22 @@ class CrudList extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CrudCubit, CrudState>(
       builder: (context, state) {
+        final cubit = context.read<CrudCubit>();
         switch (state.status) {
           case CrudStatus.loading:
             return const Center(child: CircularProgressIndicator());
           case CrudStatus.error:
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(state.error ?? 'Hata'),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => context.read<CrudCubit>().load(),
-                    child: const Text('Tekrar dene'),
-                  ),
-                ],
-              ),
-            );
+            return HanioError(message: state.error, onRetry: cubit.load);
           case CrudStatus.loaded:
             if (state.items.isEmpty) {
-              return Center(
-                child: Text('Kayit yok',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.outline)),
-              );
+              return ListView(padding: const EdgeInsets.all(24), children: [
+                crudEmptyState(context, config, cubit),
+              ]);
             }
             return RefreshIndicator(
-              onRefresh: () => context.read<CrudCubit>().load(),
+              onRefresh: () => cubit.load(null, true),
               child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: state.items.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, i) {
@@ -85,9 +74,8 @@ class CrudList extends StatelessWidget {
                         ? Text(config.itemSubtitle!(item))
                         : null,
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openItemForm(
-                        context, config, context.read<CrudCubit>(),
-                        item: item),
+                    onTap: () =>
+                        openItemForm(context, config, cubit, item: item),
                   );
                 },
               ),
@@ -96,4 +84,25 @@ class CrudList extends StatelessWidget {
       },
     );
   }
+}
+
+/// Bos liste: arama aktifse "sonuc yok", degilse ekleme CTA'li bos durum.
+Widget crudEmptyState(
+    BuildContext context, ModuleConfig config, CrudCubit cubit) {
+  if (cubit.query.isNotEmpty) {
+    return HanioNoResults(
+        subtitle: 'Aramaya uyan kayıt bulunamadı.',
+        onClear: () => cubit.load(''));
+  }
+  return HanioEmptyState(
+    icon: config.icon,
+    title: 'Henüz kayıt yok',
+    subtitle: config.canWrite ? 'İlk kaydı ekleyerek başla.' : null,
+    action: config.canWrite
+        ? FilledButton.icon(
+            onPressed: () => openItemForm(context, config, cubit),
+            icon: const Icon(Icons.add),
+            label: const Text('Kayıt ekle'))
+        : null,
+  );
 }

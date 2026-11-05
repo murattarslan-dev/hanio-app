@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/network/api_error.dart';
 import '../../../../core/router/route_reload.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../payments/payments_module.dart';
+import '../../../tasks/tasks_module.dart';
 import '../../calendar_module.dart';
 import '../../data/calendar_event.dart';
 import '../../data/calendar_repository.dart';
@@ -13,10 +16,20 @@ import 'event_visuals.dart';
 /// Anasayfa karti: bugunden itibaren 7 gun, her gunde tur ikonlari; hafta
 /// ozeti (beklenen giris / odenecek / ziyaret / gorev) ve gecikenler.
 /// Gune dokununca takvim o gun secili acilir.
+/// Anasayfanin asagi cekip yenilemesi karti da yenilesin diye disaridan
+/// tetikleme.
+class CalendarWeekController {
+  Future<void> Function()? _reload;
+
+  Future<void> reload() => _reload?.call() ?? Future.value();
+}
+
 class CalendarWeekCard extends StatelessWidget {
-  const CalendarWeekCard({super.key, this.repository, this.today});
+  const CalendarWeekCard(
+      {super.key, this.repository, this.today, this.controller});
   final CalendarRepository? repository;
   final DateTime? today;
+  final CalendarWeekController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +39,7 @@ class CalendarWeekCard extends StatelessWidget {
       // RouteReloadListener Stack(expand) kullanir; anasayfa ListView'inde
       // sinirsiz yukseklikte cokerdi. Mixin yalniz yeniden yukler.
       child: _ReloadOnReveal(
+        controller: controller,
         child: BlocBuilder<_WeekCubit, _WeekState>(
             builder: (context, s) => _card(context, s, t)),
       ),
@@ -59,7 +73,7 @@ class CalendarWeekCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.calendar_month_outlined, size: 17, color: p.primaryInk),
           const SizedBox(width: 7),
-          Text('BU HAFTA',
+          Text('ÖNÜMÜZDEKİ 7 GÜN',
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -69,8 +83,10 @@ class CalendarWeekCard extends StatelessWidget {
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => context.goCalendar(),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('Takvim',
                     style: TextStyle(
@@ -119,41 +135,66 @@ class CalendarWeekCard extends StatelessWidget {
         if (s.loading && s.data.events.isEmpty) ...[
           const SizedBox(height: 8),
           const LinearProgressIndicator(minHeight: 2),
+        ] else if (s.error != null && s.data.events.isEmpty) ...[
+          // Hata "kayit yok" gibi gorunmesin.
+          const SizedBox(height: 8),
+          Row(children: [
+            Icon(Icons.error_outline, size: 16, color: p.danger),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('Takvim yüklenemedi: ${s.error}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: p.danger)),
+            ),
+            TextButton(
+                onPressed: () => context.read<_WeekCubit>().load(),
+                child: const Text('Tekrar dene')),
+          ]),
         ] else ...[
           const SizedBox(height: 10),
           Wrap(spacing: 12, runSpacing: 4, children: [
             if (inc > 0)
-              _stat(p, Icons.south_west, 'Giriş ${money(inc)}', p.primaryInk),
+              _stat(p, Icons.south_west, 'Giriş ${money(inc, currency: 'TRY')}',
+                  p.primaryInk),
             if (out > 0)
-              _stat(p, Icons.north_east, 'Ödenecek ${money(out)}', p.danger),
+              _stat(p, Icons.north_east,
+                  'Ödenecek ${money(out, currency: 'TRY')}', p.danger),
             if (visits > 0)
               _stat(p, Icons.place_outlined, '$visits ziyaret', p.ink2),
             if (tasks > 0) _stat(p, Icons.task_alt, '$tasks görev', p.ink2),
             if (inc == 0 && out == 0 && visits == 0 && tasks == 0)
-              Text('Bu hafta planlı kayıt yok',
+              Text('Önümüzdeki 7 günde planlı kayıt yok',
                   style: TextStyle(fontSize: 12.5, color: p.ink3)),
           ]),
           if (od.overdueInstallments > 0 || od.overdueTasks > 0) ...[
             const SizedBox(height: 8),
             InkWell(
-              onTap: () => context.goCalendar(),
-              child: Row(children: [
-                Icon(Icons.warning_amber_rounded, size: 15, color: p.danger),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    'Gecikmiş: ${[
-                      if (od.overdueInstallments > 0)
-                        '${od.overdueInstallments} taksit',
-                      if (od.overdueTasks > 0) '${od.overdueTasks} görev',
-                    ].join(' · ')}',
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.danger),
+              // Gecikmis taksit -> tahsilat takibi, yalniz gorev -> gecikmis gorevler.
+              onTap: () => od.overdueInstallments > 0
+                  ? context.goCollections()
+                  : context.goTasksOverdue(),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Row(children: [
+                  Icon(Icons.warning_amber_rounded, size: 15, color: p.danger),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'Gecikmiş: ${[
+                        if (od.overdueInstallments > 0)
+                          '${od.overdueInstallments} taksit',
+                        if (od.overdueTasks > 0) '${od.overdueTasks} görev',
+                      ].join(' · ')}',
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.danger),
+                    ),
                   ),
-                ),
-              ]),
+                  Icon(Icons.chevron_right, size: 18, color: p.danger),
+                ]),
+              ),
             ),
           ],
         ],
@@ -173,8 +214,9 @@ class CalendarWeekCard extends StatelessWidget {
 
 /// Ustteki sayfa (takvim, detay) kapaninca haftayi yeniden yukler.
 class _ReloadOnReveal extends StatefulWidget {
-  const _ReloadOnReveal({required this.child});
+  const _ReloadOnReveal({required this.child, this.controller});
   final Widget child;
+  final CalendarWeekController? controller;
 
   @override
   State<_ReloadOnReveal> createState() => _ReloadOnRevealState();
@@ -183,6 +225,18 @@ class _ReloadOnReveal extends StatefulWidget {
 class _ReloadOnRevealState extends State<_ReloadOnReveal>
     with RouteReloadStateMixin {
   @override
+  void initState() {
+    super.initState();
+    widget.controller?._reload = () => context.read<_WeekCubit>().load();
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._reload = null;
+    super.dispose();
+  }
+
+  @override
   void onRouteReappear() => context.read<_WeekCubit>().load();
 
   @override
@@ -190,9 +244,11 @@ class _ReloadOnRevealState extends State<_ReloadOnReveal>
 }
 
 class _WeekState {
-  const _WeekState({this.loading = true, this.data = const CalendarData()});
+  const _WeekState(
+      {this.loading = true, this.data = const CalendarData(), this.error});
   final bool loading;
   final CalendarData data;
+  final String? error;
 }
 
 class _WeekCubit extends Cubit<_WeekState> {
@@ -209,9 +265,12 @@ class _WeekCubit extends Cubit<_WeekState> {
       final data =
           await _repo.range(_today, _today.add(const Duration(days: 6)));
       if (!isClosed) emit(_WeekState(loading: false, data: data));
-    } catch (_) {
-      // Anasayfa karti: hata halinde sessizce bos kalir (takvim sayfasi hatayi gosterir).
-      if (!isClosed) emit(_WeekState(loading: false, data: state.data));
+    } catch (e) {
+      // Onceki veri varsa korunur; yoksa kart hatayi + "Tekrar dene"yi gosterir.
+      if (!isClosed) {
+        emit(_WeekState(
+            loading: false, data: state.data, error: apiErrorMessage(e)));
+      }
     }
   }
 }

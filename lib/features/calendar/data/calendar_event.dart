@@ -99,7 +99,7 @@ class CalendarEvent {
         (CalendarEventType.visit, 'done') => 'Yapıldı',
         (CalendarEventType.visit, 'missed') => 'Yapılmadı',
         (CalendarEventType.task, 'done') => 'Tamamlandı',
-        (CalendarEventType.task, 'in_progress') => 'Sürüyor',
+        (CalendarEventType.task, 'in_progress') => 'Devam ediyor',
         (CalendarEventType.pos, 'withdrawable') => 'Çekilebilir',
         (CalendarEventType.forecast, _) => 'Tahmin',
         _ when overdue => 'Gecikti',

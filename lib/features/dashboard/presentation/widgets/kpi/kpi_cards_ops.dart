@@ -471,7 +471,7 @@ List<KpiDef> opsKpis() => [
         icon: Icons.alarm_outlined,
         snapshot: true,
         sizes: const [KpiSize.s],
-        onTap: (c) => c.goTasks(),
+        onTap: (c) => c.goTasksOverdue(),
         builder: (c, s, d) => kBigBody(c,
             value: '${d.i('count')}',
             color: d.i('count') > 0 ? c.palette.danger : null,

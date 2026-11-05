@@ -221,7 +221,7 @@ void main() {
     expect(find.text('Ekim 2026'), findsOneWidget);
     expect(find.text('12 Ekim Pazartesi · Bugün'), findsOneWidget);
     expect(find.text('Akin Mobilya'), findsOneWidget);
-    expect(find.text('Sürüyor'), findsOneWidget);
+    expect(find.text('Devam ediyor'), findsOneWidget);
     expect(
         find.textContaining(
             'Gecikmiş: tahsil edilmemiş 12.250,00 TRY · 1 görev'),
@@ -260,7 +260,7 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('BU HAFTA'), findsOneWidget);
+    expect(find.text('ÖNÜMÜZDEKİ 7 GÜN'), findsOneWidget);
     expect(find.textContaining('Giriş 27.750,00'), findsOneWidget);
     expect(find.textContaining('Ödenecek 7.800,00'), findsOneWidget);
     expect(find.text('1 ziyaret'), findsOneWidget);

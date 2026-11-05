@@ -28,12 +28,16 @@ class SurveyQuestionsCubit extends Cubit<SurveyQState> {
 
   final SurveyRepository _repo;
 
-  Future<void> load() async {
-    emit(const SurveyQState(status: SurveyQStatus.loading));
+  /// [silent]: liste doluyken spinner'a donmeden yeniler.
+  Future<void> load({bool silent = false}) async {
+    final keep = silent && state.status == SurveyQStatus.loaded;
+    if (!keep) emit(const SurveyQState(status: SurveyQStatus.loading));
     try {
       final items = await _repo.questions(all: true);
+      if (isClosed) return;
       emit(SurveyQState(status: SurveyQStatus.loaded, items: items));
     } catch (e) {
+      if (isClosed || keep) return;
       emit(
           SurveyQState(status: SurveyQStatus.error, error: apiErrorMessage(e)));
     }
@@ -46,7 +50,7 @@ class SurveyQuestionsCubit extends Cubit<SurveyQState> {
       } else {
         await _repo.updateQuestion(id, body);
       }
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
@@ -56,7 +60,7 @@ class SurveyQuestionsCubit extends Cubit<SurveyQState> {
   Future<String?> remove(String id) async {
     try {
       await _repo.deleteQuestion(id);
-      await load();
+      await load(silent: true);
       return null;
     } catch (e) {
       return apiErrorMessage(e);

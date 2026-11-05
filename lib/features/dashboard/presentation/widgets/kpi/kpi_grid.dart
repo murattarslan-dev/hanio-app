@@ -166,22 +166,23 @@ class _EditableCell extends StatelessWidget {
               child: MouseRegion(
                   cursor: SystemMouseCursors.grab, child: draggable)),
           Positioned(
-            top: -8,
-            right: -8,
+            // Hucre icinde: Stack disina tasan kisim dokunma almaz.
+            top: 4,
+            right: 4,
             child: _RoundButton(
               icon: Icons.close,
-              tooltip: 'Kaldır',
+              tooltip: '${def.title} kartını kaldır',
               bg: p.danger,
               onTap: () => onRemove?.call(slot.id),
             ),
           ),
           if (def.sizes.length > 1)
             Positioned(
-              bottom: -8,
-              right: -8,
+              bottom: 4,
+              right: 4,
               child: _RoundButton(
                 icon: Icons.open_in_full,
-                tooltip: 'Boyut: ${slot.size.label}',
+                tooltip: 'Boyutu değiştir (şu an ${slot.size.label})',
                 bg: p.primary,
                 onTap: () => onResize?.call(slot.id),
               ),
@@ -213,9 +214,11 @@ class _RoundButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(icon, size: 15, color: context.palette.onPrimary)),
+            // Dokunma hedefi 40 dp.
+            child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(icon, size: 18, color: context.palette.onPrimary)),
           ),
         ),
       );

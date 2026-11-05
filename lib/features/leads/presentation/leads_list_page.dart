@@ -8,33 +8,67 @@ import '../../../core/router/route_reload.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/hanio_ui.dart';
-import '../../../core/utils/format.dart';
 import '../../crud/presentation/widgets/crud_form.dart';
 import '../data/lead_repository.dart';
 import '../leads_module.dart';
 import '../logic/lead_list_cubit.dart';
-
-const leadStatusLabels = {
-  'new': 'Yeni',
-  'contacted': 'Görüşüldü',
-  'qualified': 'Nitelikli',
-  'proposal': 'Teklif',
-  'won': 'Kazanıldı',
-  'lost': 'Kaybedildi',
-};
+import '../logic/lead_rules.dart';
 
 class LeadsListPage extends StatelessWidget {
-  const LeadsListPage({super.key});
+  const LeadsListPage({super.key, this.openNew = false});
+
+  /// true ise liste acilinca "Yeni aday" formu da acilir (LeadRoutes.create).
+  final bool openNew;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => LeadListCubit(LeadRepository()),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<LeadListCubit>().load(),
-        child: isWide(context) ? const _WebView() : const _MobileView(),
+        onReappear: (ctx) => ctx.read<LeadListCubit>().load(silent: true),
+        child: _OpenNew(
+          openNew: openNew,
+          child: isWide(context) ? const _WebView() : const _MobileView(),
+        ),
       ),
     );
   }
+}
+
+/// `?new=1` ile gelindiginde formu bir kez acar ve adresi listeye dondurur
+/// (sayfa ayni anahtarla kaldigi icin sonraki istek de calisir).
+class _OpenNew extends StatefulWidget {
+  const _OpenNew({required this.openNew, required this.child});
+  final bool openNew;
+  final Widget child;
+
+  @override
+  State<_OpenNew> createState() => _OpenNewState();
+}
+
+class _OpenNewState extends State<_OpenNew> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openNew) _schedule();
+  }
+
+  @override
+  void didUpdateWidget(_OpenNew old) {
+    super.didUpdateWidget(old);
+    if (widget.openNew && !old.openNew) _schedule();
+  }
+
+  void _schedule() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.goLeads();
+      _openCreate(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 Future<void> _openCreate(BuildContext context) async {
@@ -48,14 +82,66 @@ Future<void> _openCreate(BuildContext context) async {
       return apiErrorMessage(e);
     }
   });
-  if (context.mounted) context.read<LeadListCubit>().load();
+  if (context.mounted) context.read<LeadListCubit>().load(silent: true);
 }
 
-Widget _search(BuildContext context) => TextField(
-      onSubmitted: (q) => context.read<LeadListCubit>().search(q),
-      decoration: const InputDecoration(
-          isDense: true, hintText: 'Ara', prefixIcon: Icon(Icons.search)),
+class _Search extends StatefulWidget {
+  const _Search();
+  @override
+  State<_Search> createState() => _SearchState();
+}
+
+class _SearchState extends State<_Search> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Filtreler disaridan temizlenince kutu da bosalsin.
+    final q = context.select((LeadListCubit c) => c.state.query);
+    if (q.isEmpty && _ctrl.text.isNotEmpty) _ctrl.clear();
+    return TextField(
+      controller: _ctrl,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (q) => context.read<LeadListCubit>().search(q.trim()),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: 'Ad, firma ya da telefon ara',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: q.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Aramayı temizle',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () {
+                  _ctrl.clear();
+                  context.read<LeadListCubit>().search('');
+                },
+              ),
+      ),
     );
+  }
+}
+
+/// Bos liste: filtre/arama aktifse "sonuc yok", degilse "Aday ekle" CTA'si.
+Widget _empty(BuildContext context) {
+  final cubit = context.read<LeadListCubit>();
+  if (cubit.hasFilter) return HanioNoResults(onClear: cubit.clearFilters);
+  return HanioEmptyState(
+    icon: Icons.person_add_alt_1_outlined,
+    title: 'Henüz aday yok',
+    subtitle: 'Potansiyel müşterileri aday olarak ekle, aşamalarını takip et.',
+    action: FilledButton.icon(
+        onPressed: () => _openCreate(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Aday ekle')),
+  );
+}
 
 String _initials(String name) {
   final parts =
@@ -90,28 +176,15 @@ Widget _avatar(AppPalette p, String name,
               fontWeight: FontWeight.w800, fontSize: fontSize, color: p.ink2)),
     );
 
-Widget _statusChip(AppPalette p, String st) {
+/// Asama rozeti; liste ve detay ayni renkleri kullanir.
+Widget leadStatusChip(AppPalette p, String st) {
   final label = leadStatusLabels[st] ?? (st.isEmpty ? '—' : st);
-  Color bg;
-  Color fg;
-  switch (st) {
-    case 'won':
-    case 'qualified':
-      bg = p.primaryTint;
-      fg = p.primaryInk;
-      break;
-    case 'proposal':
-      bg = p.accentBg;
-      fg = p.accentInk;
-      break;
-    case 'lost':
-      bg = p.dangerBg;
-      fg = p.danger;
-      break;
-    default:
-      bg = p.surfaceAlt;
-      fg = p.ink2;
-  }
+  final (bg, fg) = switch (leadStatusTone(st)) {
+    LeadTone.positive => (p.primaryTint, p.primaryInk),
+    LeadTone.proposal => (p.accentBg, p.accentInk),
+    LeadTone.negative => (p.dangerBg, p.danger),
+    LeadTone.neutral => (p.surfaceAlt, p.ink2),
+  };
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
     decoration:
@@ -125,38 +198,17 @@ class _Filters extends StatelessWidget {
   const _Filters();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final cur = context.select((LeadListCubit c) => c.state.filter);
-    final entries = [const MapEntry('', 'Tümü'), ...leadStatusLabels.entries];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(children: [
-        for (final e in entries)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => context.read<LeadListCubit>().setFilter(e.key),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: cur == e.key ? p.primary : p.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: cur == e.key ? p.primary : p.line2),
-                ),
-                child: Text(
-                  e.value,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: cur == e.key ? p.onPrimary : p.ink2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
+      child: HanioFilterChips(
+        filters: [
+          const HanioFilter('', 'Tümü'),
+          for (final e in leadStatusLabels.entries) HanioFilter(e.key, e.value),
+        ],
+        selected: cur,
+        onSelect: context.read<LeadListCubit>().setFilter,
+      ),
     );
   }
 }
@@ -180,7 +232,7 @@ class _WebView extends StatelessWidget {
               builder: (_, s) => Text('· ${s.total} aday',
                   style: TextStyle(color: p.ink3, fontSize: 12))),
           const Spacer(),
-          SizedBox(width: 240, child: _search(context)),
+          const SizedBox(width: 260, child: _Search()),
           const SizedBox(width: 8),
           FilledButton.icon(
               onPressed: () => _openCreate(context),
@@ -206,7 +258,9 @@ class _Table extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (state.status == LeadListStatus.error) {
-          return _errBox(context, state.error);
+          return HanioError(
+              message: state.error,
+              onRetry: context.read<LeadListCubit>().load);
         }
         Widget head(String t, int flex, {bool r = false}) => Expanded(
             flex: flex,
@@ -241,9 +295,9 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(
-                        child:
-                            Text('Aday yok', style: TextStyle(color: p.ink3)))
+                    ? ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [_empty(context)])
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
@@ -288,16 +342,15 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 2,
               child: Align(
-                  alignment: Alignment.centerLeft, child: _statusChip(p, st))),
+                  alignment: Alignment.centerLeft,
+                  child: leadStatusChip(p, st))),
           Expanded(
               flex: 2,
               child: Text((m['source'] ?? '—').toString(),
                   style: TextStyle(fontSize: 13, color: p.ink3))),
           Expanded(
               flex: 2,
-              child: Text(
-                  money(m['estimated_value'],
-                      currency: (m['currency'] ?? '').toString()),
+              child: Text(leadValueText(m) ?? '—',
                   textAlign: TextAlign.right,
                   style: TextStyle(
                       fontWeight: FontWeight.w700, color: p.onSurface))),
@@ -319,12 +372,11 @@ class _MobileView extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: ShellAppBarActions(
         actions: () => [ShellAddAction(onPressed: () => _openCreate(context))],
-        child: Column(children: [
+        child: const Column(children: [
           Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: _search(context)),
-          const _Filters(),
-          const Expanded(child: _Cards()),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 4), child: _Search()),
+          _Filters(),
+          Expanded(child: _Cards()),
         ]),
       ),
     );
@@ -335,26 +387,38 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<LeadListCubit, LeadListState>(
       builder: (context, state) {
         if (state.status == LeadListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        final cubit = context.read<LeadListCubit>();
+        Widget scroll(List<Widget> children) => RefreshIndicator(
+              onRefresh: () => cubit.load(silent: true),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+                children: children,
+              ),
+            );
         if (state.status == LeadListStatus.error) {
-          return _errBox(context, state.error);
+          return scroll([
+            const SizedBox(height: 40),
+            HanioError(message: state.error, onRetry: cubit.load),
+          ]);
         }
-        if (state.items.isEmpty) {
-          return Center(
-              child: Text('Aday yok', style: TextStyle(color: p.ink3)));
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
-          itemCount: state.items.length + 1,
-          // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
-          itemBuilder: (_, i) => i == state.items.length
-              ? const _Pager(compact: true)
-              : _card(context, state.items[i]),
+        if (state.items.isEmpty) return scroll([_empty(context)]);
+        return RefreshIndicator(
+          onRefresh: () => cubit.load(silent: true),
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+            itemCount: state.items.length + 1,
+            // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
+            itemBuilder: (_, i) => i == state.items.length
+                ? const _Pager(compact: true)
+                : _card(context, state.items[i]),
+          ),
         );
       },
     );
@@ -365,8 +429,7 @@ class _Cards extends StatelessWidget {
     final st = (m['status'] ?? '').toString();
     final name = (m['name'] ?? '').toString();
     final sub = _leadSub(m);
-    final value =
-        money(m['estimated_value'], currency: (m['currency'] ?? '').toString());
+    final value = leadValueText(m);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -416,8 +479,8 @@ class _Cards extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _statusChip(p, st),
-                    if (value.isNotEmpty) ...[
+                    leadStatusChip(p, st),
+                    if (value != null) ...[
                       const SizedBox(height: 6),
                       Text(value,
                           style: TextStyle(
@@ -434,18 +497,6 @@ class _Cards extends StatelessWidget {
   }
 }
 
-Widget _errBox(BuildContext context, String? err) => Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.error_outline, color: context.palette.danger, size: 32),
-        const SizedBox(height: 8),
-        Text(err ?? 'Hata'),
-        const SizedBox(height: 12),
-        FilledButton(
-            onPressed: () => context.read<LeadListCubit>().load(),
-            child: const Text('Tekrar dene')),
-      ]),
-    );
-
 /// Mobilde liste sonunda kart (inline), geniste tablo altinda serit.
 class _Pager extends StatelessWidget {
   const _Pager({required this.compact});
@@ -458,6 +509,7 @@ class _Pager extends StatelessWidget {
         pageSize: s.pageSize,
         total: s.total,
         inline: compact,
+        noun: 'aday',
         onPage: context.read<LeadListCubit>().setPage,
       ),
     );

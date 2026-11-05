@@ -16,12 +16,13 @@ class _QuickItem {
 }
 
 // Path'ler ilgili modullerin Route sabitlerinden gelir (tek kaynak).
+// Ziyaret/aday formlari liste uzerinde acilir (`?new=1`).
 const _items = [
-  _QuickItem('Müşteri Öner', Icons.person_add_alt_1_outlined, LeadRoutes.list),
-  _QuickItem(
-      'Ödeme Al', Icons.account_balance_wallet_outlined, PaymentRoutes.create),
-  _QuickItem('Ziyaret Gir', Icons.location_on_outlined, VisitRoutes.list),
-  _QuickItem('Teklif Oluştur', Icons.note_add_outlined, OrderRoutes.create,
+  _QuickItem('Aday öner', Icons.person_add_alt_1_outlined, LeadRoutes.create),
+  _QuickItem('Tahsilat al', Icons.account_balance_wallet_outlined,
+      PaymentRoutes.create),
+  _QuickItem('Ziyaret gir', Icons.location_on_outlined, VisitRoutes.create),
+  _QuickItem('Teklif oluştur', Icons.note_add_outlined, OrderRoutes.create,
       accent: true),
 ];
 

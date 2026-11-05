@@ -169,6 +169,12 @@ class DashboardCubit extends Cubit<DashboardState> {
 
   void removeCard(String id) => _setLayout(removeKpiSlot(state.layout, id));
 
+  /// Kaldirmayi geri alma ("Geri al"): onceki duzeni geri yukler.
+  void restoreLayout(List<KpiSlot> layout) {
+    _setLayout(layout);
+    ensureMetrics(layout.map((s) => s.id));
+  }
+
   void moveCard(int from, int to) =>
       _setLayout(moveKpiSlot(state.layout, from, to));
 

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../logic/dashboard_cubit.dart';
 import '../../../logic/kpi_format.dart';
+import 'kpi_catalog.dart';
 import 'kpi_grid.dart';
 import 'kpi_palette_sheet.dart';
 
@@ -98,7 +99,19 @@ class KpiBoard extends StatelessWidget {
             loading: s.fetching,
             editing: s.editing,
             onMove: cubit.moveCard,
-            onRemove: cubit.removeCard,
+            onRemove: (id) {
+              final before = s.layout;
+              final title = kKpiById[id]?.title ?? 'Kart';
+              cubit.removeCard(id);
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(
+                  content: Text('"$title" kaldırıldı'),
+                  action: SnackBarAction(
+                      label: 'Geri al',
+                      onPressed: () => cubit.restoreLayout(before)),
+                ));
+            },
             onResize: cubit.cycleSize,
           );
         }

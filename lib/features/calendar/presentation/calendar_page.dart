@@ -7,6 +7,8 @@ import '../../../core/shell/hub_inset.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../payments/payments_module.dart';
+import '../../tasks/tasks_module.dart';
 import '../data/calendar_event.dart';
 import '../data/calendar_repository.dart';
 import '../logic/calendar_cubit.dart';
@@ -135,13 +137,13 @@ class _View extends StatelessWidget {
           TextSpan(children: [
             if (inc > 0)
               TextSpan(
-                  text: 'Beklenen giriş ${money(inc)}',
+                  text: 'Beklenen giriş ${money(inc, currency: 'TRY')}',
                   style: TextStyle(color: p.primaryInk)),
             if (inc > 0 && out > 0)
               TextSpan(text: '  ·  ', style: TextStyle(color: p.ink3)),
             if (out > 0)
               TextSpan(
-                  text: 'Ödenecek ${money(out)}',
+                  text: 'Ödenecek ${money(out, currency: 'TRY')}',
                   style: TextStyle(color: p.danger)),
           ]),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -211,12 +213,12 @@ class _MonthCard extends StatelessWidget {
             Expanded(
                 child: _Total(
                     label: 'Beklenen giriş',
-                    value: money(inc),
+                    value: money(inc, currency: 'TRY'),
                     color: p.primaryInk)),
             Expanded(
                 child: _Total(
                     label: 'Ödenecek',
-                    value: money(out),
+                    value: money(out, currency: 'TRY'),
                     color: out > 0 ? p.danger : p.onSurface)),
           ]),
         ),
@@ -307,7 +309,7 @@ class _DayCell extends StatelessWidget {
     final p = context.palette;
     final overdue = events.any((e) => e.overdue);
     final numColor = selected
-        ? Colors.white
+        ? p.onPrimary
         : (inMonth ? p.onSurface : p.ink3.withValues(alpha: 0.6));
     return InkWell(
       borderRadius: BorderRadius.circular(10),
@@ -340,7 +342,7 @@ class _DayCell extends StatelessWidget {
                   opacity: inMonth ? 1 : 0.45,
                   child: selected
                       ? IconTheme.merge(
-                          data: const IconThemeData(color: Colors.white),
+                          data: IconThemeData(color: p.onPrimary),
                           child: _OnPrimaryIcons(events: events),
                         )
                       : DayTypeIcons(
@@ -356,7 +358,7 @@ class _DayCell extends StatelessWidget {
                 width: 6,
                 height: 6,
                 decoration: BoxDecoration(
-                    color: selected ? Colors.white : p.danger,
+                    color: selected ? p.onPrimary : p.danger,
                     shape: BoxShape.circle),
               ),
             ),
@@ -373,6 +375,7 @@ class _OnPrimaryIcons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final on = context.palette.onPrimary;
     final types = <CalendarEventType>[
       for (final t in CalendarEventType.values)
         if (events.any((e) => e.type == t)) t,
@@ -383,15 +386,14 @@ class _OnPrimaryIcons extends StatelessWidget {
         runSpacing: 2,
         alignment: WrapAlignment.center,
         children: [
-          for (final t in shown)
-            Icon(eventIcon(t), size: 11.5, color: Colors.white),
+          for (final t in shown) Icon(eventIcon(t), size: 11.5, color: on),
           if (types.length > shown.length)
             Text('+${types.length - shown.length}',
-                style: const TextStyle(
-                    fontSize: 9.5,
+                style: TextStyle(
+                    fontSize: 11,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white)),
+                    color: on)),
         ]);
   }
 }
@@ -447,25 +449,45 @@ class _OverdueBanner extends StatelessWidget {
     final p = context.palette;
     final parts = [
       if (data.overdueReceivable > 0)
-        'tahsil edilmemiş ${money(data.overdueReceivable)} TRY',
+        'tahsil edilmemiş ${money(data.overdueReceivable, currency: 'TRY')}',
       if (data.overduePayable > 0)
-        'ödenmemiş ${money(data.overduePayable)} TRY',
+        'ödenmemiş ${money(data.overduePayable, currency: 'TRY')}',
       if (data.overdueTasks > 0) '${data.overdueTasks} görev',
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
           color: p.dangerBg, borderRadius: BorderRadius.circular(12)),
-      child: Row(children: [
-        Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text('Gecikmiş: ${parts.join(' · ')}',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.danger)),
-        ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Gecikmiş: ${parts.join(' · ')}',
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: p.danger)),
+          ),
+        ]),
+        // Gecikenlerin listesine git: alacak/borc -> tahsilat takibi,
+        // gorev -> gecikmis gorevler.
+        Wrap(spacing: 4, children: [
+          if (data.overdueReceivable > 0 || data.overduePayable > 0)
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: p.danger),
+              onPressed: () => context.goCollections(),
+              icon: const Icon(Icons.chevron_right, size: 18),
+              label: const Text('Tahsilat takibi'),
+            ),
+          if (data.overdueTasks > 0)
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: p.danger),
+              onPressed: () => context.goTasksOverdue(),
+              icon: const Icon(Icons.chevron_right, size: 18),
+              label: const Text('Gecikmiş görevler'),
+            ),
+        ]),
       ]),
     );
   }

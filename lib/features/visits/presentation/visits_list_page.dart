@@ -11,43 +11,100 @@ import '../../auth/logic/auth_cubit.dart';
 import '../../survey/survey_module.dart';
 import '../data/visit_repository.dart';
 import '../logic/visit_list_cubit.dart';
+import '../logic/visit_rules.dart';
 import '../visits_module.dart';
 import 'widgets/visit_form_dialog.dart';
-
-const _typeLabels = {'planned': 'Planlı', 'unplanned': 'Plansız'};
 
 bool _isOwner(BuildContext context) =>
     context.select((AuthCubit c) => c.state.user?.role) == 'owner';
 
 class VisitsListPage extends StatelessWidget {
-  const VisitsListPage({super.key});
+  const VisitsListPage({super.key, this.openNew = false});
+
+  /// true ise liste acilinca "Yeni ziyaret" formu da acilir (VisitRoutes.create).
+  final bool openNew;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => VisitListCubit(VisitRepository()),
       child: RouteReloadListener(
-        onReappear: (ctx) => ctx.read<VisitListCubit>().load(),
-        child: isWide(context) ? const _WebView() : const _MobileView(),
+        onReappear: (ctx) => ctx.read<VisitListCubit>().load(silent: true),
+        child: _OpenNew(
+          openNew: openNew,
+          child: isWide(context) ? const _WebView() : const _MobileView(),
+        ),
       ),
     );
   }
+}
+
+/// `?new=1` ile gelindiginde formu bir kez acar ve adresi listeye dondurur
+/// (sayfa ayni anahtarla kaldigi icin sonraki istek de calisir).
+class _OpenNew extends StatefulWidget {
+  const _OpenNew({required this.openNew, required this.child});
+  final bool openNew;
+  final Widget child;
+
+  @override
+  State<_OpenNew> createState() => _OpenNewState();
+}
+
+class _OpenNewState extends State<_OpenNew> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openNew) _schedule();
+  }
+
+  @override
+  void didUpdateWidget(_OpenNew old) {
+    super.didUpdateWidget(old);
+    if (widget.openNew && !old.openNew) _schedule();
+  }
+
+  void _schedule() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.goVisits();
+      _openCreate(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 Future<void> _openCreate(BuildContext context) async {
   final cubit = context.read<VisitListCubit>();
   final ok = await showDialog<bool>(
     context: context,
-    builder: (_) => VisitFormDialog(names: cubit.state.names),
+    barrierDismissible: false,
+    builder: (_) => const VisitFormDialog(),
   );
-  if (ok == true) cubit.load();
+  if (ok == true) cubit.load(silent: true);
 }
 
-String _fmtDate(Map<String, dynamic> m) {
-  final d = (m['check_in_at'] ?? m['planned_at'] ?? '')
-      .toString()
-      .replaceFirst('T', ' ');
-  return d.length >= 16 ? d.substring(0, 16) : d;
+/// Bos liste: filtre aktifse "sonuc yok", degilse "Ziyaret ekle" CTA'si.
+Widget _empty(BuildContext context) {
+  final cubit = context.read<VisitListCubit>();
+  if (cubit.state.filter != 'all') {
+    return HanioNoResults(onClear: () => cubit.setFilter('all'));
+  }
+  return HanioEmptyState(
+    icon: Icons.location_on_outlined,
+    title: 'Henüz ziyaret yok',
+    subtitle: 'Müşteri ziyaretlerini kaydet, sonuçlarını buradan takip et.',
+    action: FilledButton.icon(
+        onPressed: () => _openCreate(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Ziyaret ekle')),
+  );
 }
+
+/// Musteri adi yuklenemediyse (silinmis vb.) genel etiket.
+String _customerName(VisitListState state, Map<String, dynamic> m) =>
+    state.names[(m['customer_id'] ?? '').toString()] ?? '';
 
 // Durum çipi: açık = amber, kapalı = teal (palette token'ları).
 Widget _statusChip(BuildContext context, bool open) {
@@ -72,45 +129,21 @@ Widget _statusChip(BuildContext context, bool open) {
 class _Filters extends StatelessWidget {
   const _Filters();
   static const _items = [
-    ('all', 'Tümü'),
-    ('open', 'Açık'),
-    ('planned', 'Planlı'),
-    ('unplanned', 'Plansız'),
+    HanioFilter('all', 'Tümü'),
+    HanioFilter('open', 'Açık'),
+    HanioFilter('planned', 'Planlı'),
+    HanioFilter('unplanned', 'Plansız'),
   ];
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final current = context.select((VisitListCubit c) => c.state.filter);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(children: [
-        for (final f in _items)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => context.read<VisitListCubit>().setFilter(f.$1),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: current == f.$1 ? p.primary : p.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border:
-                      Border.all(color: current == f.$1 ? p.primary : p.line2),
-                ),
-                child: Text(
-                  f.$2,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: current == f.$1 ? Colors.white : p.ink2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
+      child: HanioFilterChips(
+        filters: _items,
+        selected: current,
+        onSelect: context.read<VisitListCubit>().setFilter,
+      ),
     );
   }
 }
@@ -170,7 +203,9 @@ class _Table extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (state.status == VisitListStatus.error) {
-          return _errBox(context, state.error);
+          return HanioError(
+              message: state.error,
+              onRetry: context.read<VisitListCubit>().load);
         }
         Widget head(String t, int flex, {bool r = false}) => Expanded(
             flex: flex,
@@ -204,9 +239,9 @@ class _Table extends StatelessWidget {
               ),
               Expanded(
                 child: state.items.isEmpty
-                    ? Center(
-                        child: Text('Ziyaret yok',
-                            style: TextStyle(color: p.ink3)))
+                    ? ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [_empty(context)])
                     : ListView.separated(
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
@@ -224,9 +259,9 @@ class _Table extends StatelessWidget {
   Widget _row(
       BuildContext context, VisitListState state, Map<String, dynamic> m) {
     final p = context.palette;
-    final open = (m['check_out_at'] ?? '').toString().isEmpty;
+    final open = visitIsOpen(m);
     final accent = open ? p.accent : p.primary;
-    final cust = state.names[(m['customer_id'] ?? '').toString()] ?? '';
+    final cust = _customerName(state, m);
     final title = cust.isEmpty ? (m['purpose'] ?? 'Ziyaret').toString() : cust;
     return InkWell(
       onTap: () => context.goVisitDetail('${m['id']}'),
@@ -265,11 +300,11 @@ class _Table extends StatelessWidget {
               ])),
           Expanded(
               flex: 2,
-              child: Text(_typeLabels[(m['type'] ?? '').toString()] ?? '—',
+              child: Text(visitTypeLabels[(m['type'] ?? '').toString()] ?? '—',
                   style: TextStyle(fontSize: 13, color: p.ink3))),
           Expanded(
               flex: 3,
-              child: Text(_fmtDate(m),
+              child: Text(visitWhenText(m),
                   style: TextStyle(fontSize: 12.5, color: p.ink3))),
           Expanded(
               flex: 2,
@@ -316,26 +351,38 @@ class _Cards extends StatelessWidget {
   const _Cards();
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return BlocBuilder<VisitListCubit, VisitListState>(
       builder: (context, state) {
         if (state.status == VisitListStatus.loading && state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
+        final cubit = context.read<VisitListCubit>();
+        Widget scroll(List<Widget> children) => RefreshIndicator(
+              onRefresh: () => cubit.load(silent: true),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
+                children: children,
+              ),
+            );
         if (state.status == VisitListStatus.error) {
-          return _errBox(context, state.error);
+          return scroll([
+            const SizedBox(height: 40),
+            HanioError(message: state.error, onRetry: cubit.load),
+          ]);
         }
-        if (state.items.isEmpty) {
-          return Center(
-              child: Text('Ziyaret yok', style: TextStyle(color: p.ink3)));
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
-          itemCount: state.items.length + 1,
-          // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
-          itemBuilder: (_, i) => i == state.items.length
-              ? const _Pager(compact: true)
-              : _card(context, state, state.items[i]),
+        if (state.items.isEmpty) return scroll([_empty(context)]);
+        return RefreshIndicator(
+          onRefresh: () => cubit.load(silent: true),
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
+            itemCount: state.items.length + 1,
+            // Son oge: sayfalayici (sabit alt cubuk degil; hub'in altinda kalmaz).
+            itemBuilder: (_, i) => i == state.items.length
+                ? const _Pager(compact: true)
+                : _card(context, state, state.items[i]),
+          ),
         );
       },
     );
@@ -344,14 +391,14 @@ class _Cards extends StatelessWidget {
   Widget _card(
       BuildContext context, VisitListState state, Map<String, dynamic> m) {
     final p = context.palette;
-    final open = (m['check_out_at'] ?? '').toString().isEmpty;
-    final cust = state.names[(m['customer_id'] ?? '').toString()] ?? '';
+    final open = visitIsOpen(m);
+    final cust = _customerName(state, m);
     final title = cust.isEmpty ? (m['purpose'] ?? 'Ziyaret').toString() : cust;
     final sub = [
       if (cust.isNotEmpty && (m['purpose'] ?? '').toString().isNotEmpty)
         m['purpose'],
-      _typeLabels[(m['type'] ?? '').toString()] ?? '',
-      _fmtDate(m),
+      visitTypeLabels[(m['type'] ?? '').toString()] ?? '',
+      visitWhenText(m),
     ].where((e) => (e ?? '').toString().isNotEmpty).join('  ·  ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -397,21 +444,6 @@ class _Cards extends StatelessWidget {
   }
 }
 
-Widget _errBox(BuildContext context, String? err) {
-  final p = context.palette;
-  return Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.error_outline, color: p.danger, size: 28),
-      const SizedBox(height: 8),
-      Text(err ?? 'Hata', style: TextStyle(color: p.onSurface)),
-      const SizedBox(height: 12),
-      FilledButton(
-          onPressed: () => context.read<VisitListCubit>().load(),
-          child: const Text('Tekrar dene')),
-    ]),
-  );
-}
-
 /// Mobilde liste sonunda kart (inline), geniste tablo altinda serit.
 class _Pager extends StatelessWidget {
   const _Pager({required this.compact});
@@ -424,6 +456,7 @@ class _Pager extends StatelessWidget {
         pageSize: s.pageSize,
         total: s.total,
         inline: compact,
+        noun: 'ziyaret',
         onPage: context.read<VisitListCubit>().setPage,
       ),
     );

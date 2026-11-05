@@ -9,14 +9,20 @@ import 'presentation/task_detail_page.dart';
 class TaskRoutes {
   TaskRoutes._();
   static const list = '/home/m/tasks';
+
+  /// Gecikmis (bitisi gecmis, tamamlanmamis) gorevler filtreli liste.
+  static const overdue = '/home/m/tasks?filter=overdue';
   static String detail(String id) => '/home/m/tasks/$id';
 }
 
 List<RouteBase> taskRoutes() => [
       GoRoute(
         path: 'm/tasks',
-        pageBuilder: (_, s) =>
-            fadePage(s, const TasksListPage(), key: 'm-tasks'),
+        pageBuilder: (_, s) {
+          final f = s.uri.queryParameters['filter'] ?? '';
+          return fadePage(s, TasksListPage(initialFilter: f),
+              key: 'm-tasks-$f');
+        },
         routes: [
           GoRoute(
             path: ':id',
@@ -30,5 +36,6 @@ List<RouteBase> taskRoutes() => [
 
 extension TaskNav on BuildContext {
   void goTasks() => go(TaskRoutes.list);
+  void goTasksOverdue() => go(TaskRoutes.overdue);
   void goTaskDetail(String id) => go(TaskRoutes.detail(id));
 }
