@@ -87,11 +87,7 @@ Future<void> openCrudForm(
           appBar: AppBar(
             backgroundColor: p.primary,
             foregroundColor: p.onPrimary,
-            titleTextStyle: TextStyle(
-                color: p.onPrimary,
-                fontWeight: FontWeight.w800,
-                fontSize: 19,
-                letterSpacing: -0.3),
+            titleTextStyle: context.type.headline.copyWith(color: p.onPrimary),
             title: Text(_titleFor(config, initial)),
           ),
           body: CrudFormView(
@@ -188,6 +184,7 @@ class _CrudFormViewState extends State<CrudFormView> {
           _dateTimes[f.key] = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
         case FieldType.date:
           final s = v?.toString() ?? '';
+          // Yalniz-tarih alani: saat dilimi kaymasin diye gun kismi okunur.
           final d =
               s.length >= 10 ? DateTime.tryParse(s.substring(0, 10)) : null;
           _dates[f.key] = d;
@@ -293,10 +290,8 @@ class _CrudFormViewState extends State<CrudFormView> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Text(_error!,
-                    style: TextStyle(
-                        color: p.danger,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600)),
+                    style: context.type.bodySm.copyWith(
+                        color: p.danger, fontWeight: FontWeight.w600)),
               ),
             // Kaydet her zaman gorunur (sabit alt serit).
             HanioBottomBar(child: _actions(context)),
@@ -350,11 +345,8 @@ class _CrudFormViewState extends State<CrudFormView> {
                     color: p.primary, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 8),
             Text(trUpper(title),
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .4,
-                    color: p.ink3)),
+                style: context.type.caption
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: .4)),
           ]),
           const SizedBox(height: 14),
         ],
@@ -423,7 +415,7 @@ class _CrudFormViewState extends State<CrudFormView> {
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            title: Text(f.label, style: const TextStyle(fontSize: 14)),
+            title: Text(f.label, style: context.type.body),
             value: _toggles[f.key] ?? false,
             onChanged: _readOnly
                 ? null

@@ -122,8 +122,7 @@ List<KpiDef> financeKpis() => [
                         children: [
                           FittedBox(
                             child: Text(numShort(kd(b[i]['amount'])),
-                                style: TextStyle(
-                                    fontSize: 11,
+                                style: context.type.micro.copyWith(
                                     fontWeight: FontWeight.w800,
                                     color: p.onSurface)),
                           ),
@@ -140,7 +139,8 @@ List<KpiDef> financeKpis() => [
                           Text('${b[i]['label']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: p.ink3)),
+                              style: context.type.micro
+                                  .copyWith(fontWeight: FontWeight.w400)),
                         ]);
                   }),
                 ),

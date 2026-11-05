@@ -146,15 +146,11 @@ List<KpiDef> opsKpis() => [
               children: [
                 Wrap(spacing: 12, children: [
                   Text('● Giriş ${numShort(sum(inS))}',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: p.primary)),
+                      style: c.type.micro.copyWith(
+                          fontWeight: FontWeight.w700, color: p.primary)),
                   Text('● Çıkış ${numShort(sum(outS))}',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: p.accentInk)),
+                      style: c.type.micro.copyWith(
+                          fontWeight: FontWeight.w700, color: p.accentInk)),
                 ]),
                 const SizedBox(height: 6),
                 Expanded(
@@ -236,7 +232,7 @@ List<KpiDef> opsKpis() => [
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text('${d.i('lost')} aday kaybedildi',
-                    style: TextStyle(fontSize: 11, color: c.palette.ink3)),
+                    style: c.type.micro.copyWith(fontWeight: FontWeight.w400)),
               ),
           ]);
         },
@@ -289,7 +285,7 @@ List<KpiDef> opsKpis() => [
               children: [
                 Text(
                     '${d.i('count')} müşteri ${d.i('days')}+ gündür sipariş vermedi',
-                    style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+                    style: c.type.caption.copyWith(color: c.palette.ink2)),
                 const SizedBox(height: 4),
                 Expanded(
                   child: KpiFitList(
@@ -400,11 +396,7 @@ List<KpiDef> opsKpis() => [
             fraction: f,
             color: p.primary,
             stroke: 9,
-            center: Text(pct(f),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    color: p.onSurface)),
+            center: Text(pct(f), style: c.type.subtitle),
           );
           if (s == KpiSize.s) {
             return kRingSmall(c, ring, '$done / $total tamamlandı');

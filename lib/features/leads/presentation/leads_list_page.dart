@@ -161,7 +161,7 @@ String _leadSub(Map<String, dynamic> m) {
 }
 
 Widget _avatar(AppPalette p, String name,
-        {double size = 44, double radius = 13, double fontSize = 14}) =>
+        {double size = 44, double radius = 13, bool small = false}) =>
     Container(
       width: size,
       height: size,
@@ -172,8 +172,8 @@ Widget _avatar(AppPalette p, String name,
         border: Border.all(color: p.line2),
       ),
       child: Text(_initials(name),
-          style: TextStyle(
-              fontWeight: FontWeight.w800, fontSize: fontSize, color: p.ink2)),
+          style: (small ? HanioType(p).caption : HanioType(p).body)
+              .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
     );
 
 /// Asama rozeti; liste ve detay ayni renkleri kullanir.
@@ -190,7 +190,9 @@ Widget leadStatusChip(AppPalette p, String st) {
     decoration:
         BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
     child: Text(label,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+        style: HanioType(p)
+            .caption
+            .copyWith(fontWeight: FontWeight.w800, color: fg)),
   );
 }
 
@@ -229,8 +231,8 @@ class _WebView extends StatelessWidget {
           Text('Adaylar', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(width: 6),
           BlocBuilder<LeadListCubit, LeadListState>(
-              builder: (_, s) => Text('· ${s.total} aday',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total} aday', style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 260, child: _Search()),
           const SizedBox(width: 8),
@@ -266,11 +268,8 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w800, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -323,7 +322,7 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 4,
               child: Row(children: [
-                _avatar(p, name, size: 34, radius: 10, fontSize: 12),
+                _avatar(p, name, size: 34, radius: 10, small: true),
                 const SizedBox(width: 11),
                 Flexible(
                     child: Column(
@@ -336,7 +335,7 @@ class _Table extends StatelessWidget {
                               fontWeight: FontWeight.w700, color: p.onSurface)),
                       if ((m['company_name'] ?? '').toString().isNotEmpty)
                         Text(m['company_name'].toString(),
-                            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                            style: context.type.caption),
                     ])),
               ])),
           Expanded(
@@ -347,7 +346,7 @@ class _Table extends StatelessWidget {
           Expanded(
               flex: 2,
               child: Text((m['source'] ?? '—').toString(),
-                  style: TextStyle(fontSize: 13, color: p.ink3))),
+                  style: context.type.bodySm.copyWith(color: p.ink3))),
           Expanded(
               flex: 2,
               child: Text(leadValueText(m) ?? '—',
@@ -455,10 +454,7 @@ class _Cards extends StatelessWidget {
                       Text(name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              color: p.onSurface)),
+                          style: context.type.title),
                       if (sub.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Row(children: [
@@ -468,8 +464,9 @@ class _Cards extends StatelessWidget {
                               child: Text(sub,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontSize: 12.5, color: p.ink3))),
+                                  style: context.type.label.copyWith(
+                                      color: p.ink3,
+                                      fontWeight: FontWeight.w400))),
                         ]),
                       ],
                     ]),
@@ -483,10 +480,8 @@ class _Cards extends StatelessWidget {
                     if (value != null) ...[
                       const SizedBox(height: 6),
                       Text(value,
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: p.onSurface)),
+                          style: context.type.bodySm.copyWith(
+                              fontWeight: FontWeight.w800, color: p.onSurface)),
                     ],
                   ]),
             ]),

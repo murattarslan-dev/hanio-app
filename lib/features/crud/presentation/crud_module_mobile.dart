@@ -165,11 +165,8 @@ class _CrudRowCard extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
-                        color: p.onSurface,
-                      ),
+                      style: context.type.button
+                          .copyWith(fontWeight: FontWeight.w700),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -177,7 +174,7 @@ class _CrudRowCard extends StatelessWidget {
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.ink3),
+                        style: context.type.caption,
                       ),
                     ],
                   ],

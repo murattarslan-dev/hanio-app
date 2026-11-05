@@ -124,7 +124,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
         borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: p.ink3, fontSize: 14),
+      hintStyle: context.type.body.copyWith(color: p.ink3),
       filled: true,
       fillColor: p.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -177,7 +177,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                       const SizedBox(height: 4),
                       Text(
                           'Alana dokunun, imlecin olduğu yere eklenir. Teklif imzaya gönderilirken doldurulur.',
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                          style: context.type.caption),
                       const SizedBox(height: 8),
                       Wrap(spacing: 6, runSpacing: 6, children: [
                         for (final f in _fields)
@@ -185,8 +185,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                             backgroundColor: p.primaryTint,
                             side: BorderSide.none,
                             label: Text((f['label'] ?? f['key']).toString(),
-                                style: TextStyle(
-                                    fontSize: 12,
+                                style: context.type.caption.copyWith(
                                     fontWeight: FontWeight.w700,
                                     color: p.primaryInk)),
                             onPressed: () => _insert('${f['key']}'),
@@ -201,8 +200,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                         validator: (v) =>
                             requiredText(v, message: 'Sözleşme metni girin'),
                         onChanged: (_) => setState(() {}),
-                        style: TextStyle(
-                            fontSize: 14, height: 1.5, color: p.onSurface),
+                        style: context.type.body.copyWith(height: 1.5),
                         decoration: _dec('Sözleşme maddelerini yazın...'),
                       ),
                       const SizedBox(height: 14),
@@ -221,7 +219,7 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                                   color: p.onSurface)),
                           subtitle: Text(
                               'Pasif sözleşme yeni tekliflerde seçilemez',
-                              style: TextStyle(fontSize: 12, color: p.ink3)),
+                              style: context.type.caption),
                         ),
                       ),
                     ],
@@ -249,9 +247,6 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
     );
   }
 
-  TextStyle _cap(AppPalette p) => TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 0.6,
-      color: p.ink3);
+  TextStyle _cap(AppPalette p) => context.type.caption
+      .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6);
 }

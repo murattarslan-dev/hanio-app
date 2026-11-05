@@ -214,10 +214,10 @@ class _RoundButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            // Dokunma hedefi 40 dp.
+            // Dokunma hedefi 44 dp.
             child: SizedBox(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 child: Icon(icon, size: 18, color: context.palette.onPrimary)),
           ),
         ),

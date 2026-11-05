@@ -52,15 +52,11 @@ List<KpiDef> salesKpis() => [
                 ] else
                   Wrap(spacing: 10, children: [
                     Text('● Ciro',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: p.primary)),
+                        style: c.type.micro.copyWith(
+                            fontWeight: FontWeight.w700, color: p.primary)),
                     Text('● Tahsilat',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: p.accentInk)),
+                        style: c.type.micro.copyWith(
+                            fontWeight: FontWeight.w700, color: p.accentInk)),
                   ]),
                 Expanded(
                   child: KpiLineChart(
@@ -143,11 +139,7 @@ List<KpiDef> salesKpis() => [
             fraction: d.d('rate'),
             color: p.primary,
             stroke: 9,
-            center: Text(pct(d.d('rate')),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                    fontSize: 18)),
+            center: Text(pct(d.d('rate')), style: c.type.subtitle),
           );
           if (s == KpiSize.s) {
             return kRingSmall(
@@ -186,12 +178,11 @@ List<KpiDef> salesKpis() => [
             children: [
               KpiValue(
                   value: moneyShort(d.d('value')),
-                  delta: pctDelta(d.d('value'), d.d('prev')),
-                  size: 24),
+                  delta: pctDelta(d.d('value'), d.d('prev'))),
               const SizedBox(height: 6),
               Text(
                   '${d.i('count')} sipariş · ${periodLabel(d.period).toLowerCase()}',
-                  style: TextStyle(fontSize: 11.5, color: c.palette.ink2)),
+                  style: c.type.caption.copyWith(color: c.palette.ink2)),
             ]),
       ),
       KpiDef(
@@ -334,7 +325,8 @@ List<KpiDef> salesKpis() => [
             Align(
               alignment: Alignment.centerLeft,
               child: Text('${d.i('declined')} talep reddedildi',
-                  style: TextStyle(fontSize: 11, color: c.palette.danger)),
+                  style: c.type.micro.copyWith(
+                      color: c.palette.danger, fontWeight: FontWeight.w400)),
             ),
         ]),
       ),

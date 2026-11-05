@@ -74,14 +74,11 @@ class _ContractPickerState extends State<_ContractPicker> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Sözleşme ekle',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Sözleşme ekle', style: context.type.subtitle),
           const SizedBox(height: 4),
           Text('Seçilen sözleşme teklifle birlikte imzaya gönderilir.',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              style: context.type.label
+                  .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         ]),
       ),
       Divider(height: 1, color: p.line),

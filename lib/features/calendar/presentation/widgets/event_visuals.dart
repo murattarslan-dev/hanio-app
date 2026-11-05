@@ -44,7 +44,9 @@ void openEvent(BuildContext context, CalendarEvent e) {
     CalendarCubit? cubit;
     try {
       cubit = context.read<CalendarCubit>();
-    } catch (_) {}
+    } catch (_) {
+      // Takvim disindan (ust agacta cubit yok) acildiysa yenilenecek liste yok.
+    }
     void reload() {
       final c = cubit;
       if (c != null && !c.isClosed) c.load();
@@ -118,8 +120,7 @@ class CalendarEventTile extends StatelessWidget {
               // Tahmin: yaklasik, italik ve soluk (gercek kayitlardan ayrilsin).
               Text(
                 '≈ ${e.status == 'out' ? '−' : ''}${money(e.amount, currency: e.currency)}',
-                style: TextStyle(
-                    fontSize: 14,
+                style: context.type.body.copyWith(
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w700,
                     color: p.ink3),
@@ -127,8 +128,7 @@ class CalendarEventTile extends StatelessWidget {
             else if (e.amount != null)
               Text(
                 '${e.type == CalendarEventType.payable ? '− ' : ''}${money(e.amount, currency: e.currency)}',
-                style: TextStyle(
-                    fontSize: 14,
+                style: context.type.body.copyWith(
                     fontWeight: FontWeight.w800,
                     color: e.type == CalendarEventType.payable
                         ? p.danger
@@ -136,8 +136,7 @@ class CalendarEventTile extends StatelessWidget {
               ),
             if (status.isNotEmpty)
               Text(status,
-                  style: TextStyle(
-                      fontSize: 11.5,
+                  style: context.type.caption.copyWith(
                       fontWeight: FontWeight.w800,
                       color: e.overdue || e.status == 'missed'
                           ? p.danger
@@ -173,11 +172,8 @@ class DayTypeIcons extends StatelessWidget {
           Icon(eventIcon(t), size: size, color: eventColors(p, t).$1),
         if (more > 0)
           Text('+$more',
-              style: TextStyle(
-                  fontSize: size - 2,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  color: p.ink3)),
+              style: context.type.micro
+                  .copyWith(height: 1.1, fontWeight: FontWeight.w800)),
       ],
     );
   }

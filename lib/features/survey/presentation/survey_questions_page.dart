@@ -49,11 +49,8 @@ class _View extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: fg ?? p.primaryInk,
-        ),
+        style: context.type.caption
+            .copyWith(fontWeight: FontWeight.w800, color: fg ?? p.primaryInk),
       ),
     );
   }
@@ -90,11 +87,8 @@ class _View extends StatelessWidget {
                 ),
                 child: Text(
                   '${q['sort_order'] ?? (index + 1)}',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.ink2,
-                  ),
+                  style:
+                      context.type.label.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               const SizedBox(width: 11),
@@ -104,12 +98,8 @@ class _View extends StatelessWidget {
                   children: [
                     Text(
                       (q['text'] ?? '').toString(),
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        height: 1.3,
-                        color: active ? p.onSurface : p.ink3,
-                      ),
+                      style: context.type.button.copyWith(
+                          height: 1.3, color: active ? p.onSurface : p.ink3),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -160,11 +150,8 @@ class _View extends StatelessWidget {
                     children: [
                       Text(
                         'Saha ziyaretlerinde sorulacak anket sorularını yönet.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.5,
-                          color: p.ink3,
-                        ),
+                        style: context.type.bodySm
+                            .copyWith(height: 1.5, color: p.ink3),
                       ),
                       const SizedBox(height: 12),
                       if (state.items.isEmpty)
@@ -390,7 +377,7 @@ class _QuestionFormState extends State<_QuestionForm> {
                     if (_error != null) ...[
                       const SizedBox(height: 8),
                       Text(_error!,
-                          style: TextStyle(color: p.danger, fontSize: 13)),
+                          style: context.type.bodySm.copyWith(color: p.danger)),
                     ],
                   ],
                 ),

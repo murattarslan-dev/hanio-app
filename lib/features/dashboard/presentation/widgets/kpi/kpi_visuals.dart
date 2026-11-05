@@ -70,11 +70,9 @@ class KpiFrame extends StatelessWidget {
             child: Text(trUpper(title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: compact ? 10.5 : 11,
+                style: context.type.micro.copyWith(
                     fontWeight: FontWeight.w800,
-                    letterSpacing: compact ? 0.2 : 0.5,
-                    color: p.ink3)),
+                    letterSpacing: compact ? 0.2 : 0.5)),
           ),
           if (trailing != null) trailing!,
           if (snapshot) ...[
@@ -109,8 +107,8 @@ class KpiSnapshotTag extends StatelessWidget {
         decoration: BoxDecoration(
             color: p.surfaceAlt, borderRadius: BorderRadius.circular(999)),
         child: Text('Anlık',
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: p.ink2)),
+            style: context.type.micro
+                .copyWith(fontWeight: FontWeight.w800, color: p.ink2)),
       ),
     );
   }
@@ -125,7 +123,8 @@ class KpiEmpty extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Text(text,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: context.palette.ink3)),
+            style: context.type.label.copyWith(
+                color: context.palette.ink3, fontWeight: FontWeight.w400)),
       );
 }
 
@@ -138,12 +137,14 @@ class KpiValue extends StatelessWidget {
       required this.value,
       this.delta,
       this.caption,
-      this.size = 24,
+      this.compact = false,
       this.color});
   final String value;
   final (String, bool)? delta;
   final String? caption;
-  final double size;
+
+  /// Dar kart: `kpi` olcegi (varsayilan `display`).
+  final bool compact;
   final Color? color;
 
   @override
@@ -158,11 +159,8 @@ class KpiValue extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(value,
                 maxLines: 1,
-                style: TextStyle(
-                    fontSize: size,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: color ?? p.onSurface)),
+                style: (compact ? context.type.kpi : context.type.display)
+                    .copyWith(color: color ?? p.onSurface)),
           ),
           if (delta != null || caption != null) ...[
             const SizedBox(height: 3),
@@ -176,7 +174,8 @@ class KpiValue extends StatelessWidget {
                   child: Text(caption!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: p.ink3)),
+                      style: context.type.micro
+                          .copyWith(fontWeight: FontWeight.w400)),
                 ),
             ]),
           ],
@@ -199,8 +198,7 @@ class KpiDeltaChip extends StatelessWidget {
           color: good ? p.primaryTint : p.dangerBg,
           borderRadius: BorderRadius.circular(999)),
       child: Text(delta.$1,
-          style: TextStyle(
-              fontSize: 11,
+          style: context.type.micro.copyWith(
               fontWeight: FontWeight.w800,
               color: good ? p.primaryInk : p.danger)),
     );
@@ -225,14 +223,12 @@ class KpiMini extends StatelessWidget {
           Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: p.ink3)),
+              style: context.type.micro.copyWith(fontWeight: FontWeight.w400)),
           Text(value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: color ?? p.onSurface)),
+              style: context.type.body.copyWith(
+                  fontWeight: FontWeight.w800, color: color ?? p.onSurface)),
         ]);
   }
 }
@@ -253,7 +249,8 @@ class KpiLegendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final fs = dense ? 11.5 : 12.5;
+    final t = context.type;
+    final fs = dense ? t.caption : t.label;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: dense ? 1.5 : 3),
       child: Row(children: [
@@ -267,11 +264,12 @@ class KpiLegendRow extends StatelessWidget {
             child: Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: fs, color: p.ink2))),
+                style:
+                    fs.copyWith(fontWeight: FontWeight.w400, color: p.ink2))),
         const SizedBox(width: 6),
         Text(value,
-            style: TextStyle(
-                fontSize: fs, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style:
+                fs.copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
       ]),
     );
   }
@@ -291,8 +289,8 @@ class KpiPill extends StatelessWidget {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(text,
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.micro
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 }
 
@@ -349,9 +347,9 @@ class KpiColumns extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.visible,
                                 softWrap: false,
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: i == n - 1 ? p.onSurface : p.ink3)),
+                                style: context.type.micro.copyWith(
+                                    color: i == n - 1 ? p.onSurface : p.ink3,
+                                    fontWeight: FontWeight.w400)),
                           )
                         : null,
                   ),
@@ -400,21 +398,22 @@ class KpiBarList extends StatelessWidget {
                           notes![i].isNotEmpty)
                         TextSpan(
                             text: '  ${notes![i]}',
-                            style: TextStyle(
-                                fontSize: dense ? 10.5 : 11.5, color: p.ink3)),
+                            style: (dense
+                                    ? context.type.micro
+                                    : context.type.caption)
+                                .copyWith(fontWeight: FontWeight.w400)),
                     ]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(fontSize: dense ? 11.5 : 12.5, color: p.ink2),
+                    style: (dense ? context.type.caption : context.type.label)
+                        .copyWith(color: p.ink2, fontWeight: FontWeight.w400),
                   ),
                 ),
                 const SizedBox(width: 6),
                 Text(list[i].$2,
-                    style: TextStyle(
-                        fontSize: dense ? 11.5 : 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                    style: (dense ? context.type.caption : context.type.label)
+                        .copyWith(
+                            fontWeight: FontWeight.w800, color: p.onSurface)),
               ]),
               const SizedBox(height: 3),
               KpiTrackBar(
@@ -497,7 +496,8 @@ class KpiFunnel extends StatelessWidget {
             child: Text(steps[i].$1,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: dense ? 11 : 12, color: p.ink2)),
+                style: (dense ? context.type.micro : context.type.caption)
+                    .copyWith(color: p.ink2, fontWeight: FontWeight.w400)),
           ),
           Expanded(
             child: LayoutBuilder(builder: (context, c) {
@@ -520,10 +520,8 @@ class KpiFunnel extends StatelessWidget {
             width: 34,
             child: Text('${steps[i].$2}',
                 textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: dense ? 11.5 : 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: (dense ? context.type.caption : context.type.label)
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           ),
         ]),
     ]);
@@ -667,7 +665,8 @@ class KpiLineChart extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.visible,
-                  style: TextStyle(fontSize: 11, color: p.ink3)),
+                  style:
+                      context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             ),
         ]),
       ],
@@ -779,7 +778,8 @@ class KpiHeatmap extends StatelessWidget {
             SizedBox(
                 width: 28,
                 child: Text(_days[d],
-                    style: TextStyle(fontSize: 11, color: p.ink3))),
+                    style: context.type.micro
+                        .copyWith(fontWeight: FontWeight.w400))),
             for (final h in hours)
               Expanded(
                 child: Padding(
@@ -809,7 +809,8 @@ class KpiHeatmap extends StatelessWidget {
             Expanded(
               child: Text(h % 3 == 0 ? '$h' : '',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, color: p.ink3)),
+                  style:
+                      context.type.micro.copyWith(fontWeight: FontWeight.w400)),
             ),
         ]),
       ),
@@ -883,8 +884,8 @@ class KpiListRow extends StatelessWidget {
             radius: 13,
             backgroundColor: ac.withValues(alpha: 0.16),
             child: Text(initials,
-                style: TextStyle(
-                    color: ac, fontSize: 11, fontWeight: FontWeight.w800)),
+                style: context.type.micro
+                    .copyWith(color: ac, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 9),
         ],
@@ -896,15 +897,13 @@ class KpiListRow extends StatelessWidget {
                 Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.onSurface)),
+                    style: context.type.label.copyWith(color: p.onSurface)),
                 if (subtitle != null && subtitle!.isNotEmpty)
                   Text(subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: p.ink3)),
+                      style: context.type.micro
+                          .copyWith(fontWeight: FontWeight.w400)),
               ]),
         ),
         if (badge != null) ...[const SizedBox(width: 6), badge!],
@@ -919,8 +918,7 @@ class KpiListRow extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: Text(trailing!,
                   maxLines: 1,
-                  style: TextStyle(
-                      fontSize: 12.5,
+                  style: context.type.label.copyWith(
                       fontWeight: FontWeight.w800,
                       color: trailingColor ?? p.onSurface)),
             ),

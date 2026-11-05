@@ -77,6 +77,7 @@ class _DashboardBodyState extends State<DashboardBody> {
           buildWhen: (a, b) =>
               a.status != b.status ||
               a.rates != b.rates ||
+              a.ratesFailed != b.ratesFailed ||
               a.metrics != b.metrics ||
               a.period != b.period,
           builder: (context, state) {
@@ -186,24 +187,24 @@ class _TopBar extends StatelessWidget {
                       ].join(', '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: on,
-                          fontSize: wide ? 25 : 21,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -.4)),
+                      style: (wide ? context.type.display : context.type.kpi)
+                          .copyWith(color: on, letterSpacing: -.4)),
                   const SizedBox(height: 3),
                   Text(_todayStr(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: wide ? 14 : 13,
-                          color: on.withValues(alpha: 0.78))),
+                      style: (wide ? context.type.body : context.type.bodySm)
+                          .copyWith(color: on.withValues(alpha: 0.78))),
                 ]),
           ),
           if (wide) ...[
-            _rateChip(context, 'USD', _rate('USD')),
-            const SizedBox(width: 8),
-            _rateChip(context, 'EUR', _rate('EUR')),
+            if (state.ratesFailed)
+              _ratesError(context)
+            else ...[
+              _rateChip(context, 'USD', _rate('USD')),
+              const SizedBox(width: 8),
+              _rateChip(context, 'EUR', _rate('EUR')),
+            ],
             const SizedBox(width: 12),
             _segment(context),
           ],
@@ -226,9 +227,13 @@ class _TopBar extends StatelessWidget {
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
-                  _rateChip(context, 'USD', _rate('USD')),
-                  const SizedBox(width: 8),
-                  _rateChip(context, 'EUR', _rate('EUR')),
+                  if (state.ratesFailed)
+                    _ratesError(context)
+                  else ...[
+                    _rateChip(context, 'USD', _rate('USD')),
+                    const SizedBox(width: 8),
+                    _rateChip(context, 'EUR', _rate('EUR')),
+                  ],
                 ]),
               ),
             ),
@@ -275,18 +280,49 @@ class _TopBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(label,
-                style: TextStyle(
-                    fontSize: 13,
+                style: context.type.bodySm.copyWith(
                     color: on.withValues(alpha: 0.78),
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Text(value,
-                style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: on,
-                    letterSpacing: -0.3)),
+                style:
+                    context.type.kpi.copyWith(color: on, letterSpacing: -0.3)),
           ]),
+    );
+  }
+
+  /// Kurlar alinamadiysa: dokununca yeniden dener.
+  Widget _ratesError(BuildContext c) {
+    final on = c.palette.onPrimary;
+    return Semantics(
+      button: true,
+      label: 'Kur alınamadı, tekrar dene',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => c.read<DashboardCubit>().retryRates(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              decoration: BoxDecoration(
+                color: on.withValues(alpha: 0.12),
+                border: Border.all(color: on.withValues(alpha: 0.18)),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.refresh, size: 18, color: on),
+                const SizedBox(width: 6),
+                Text('Kur alınamadı · Tekrar dene',
+                    style: c.type.bodySm
+                        .copyWith(color: on, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -307,13 +343,13 @@ class _TopBar extends StatelessWidget {
           decoration: BoxDecoration(
               color: on.withValues(alpha: 0.16), shape: BoxShape.circle),
           child: Text(label == 'USD' ? '\$' : '€',
-              style: TextStyle(
-                  color: on, fontWeight: FontWeight.w800, fontSize: 13)),
+              style: c.type.bodySm
+                  .copyWith(color: on, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: 8),
         Text(value,
-            style: TextStyle(
-                color: on, fontSize: 14, fontWeight: FontWeight.w800)),
+            style:
+                c.type.body.copyWith(color: on, fontWeight: FontWeight.w800)),
       ]),
     );
   }
@@ -331,18 +367,16 @@ class _TopBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             onTap: () => c.read<DashboardCubit>().setPeriod(key),
             child: Container(
-              // Dokunma hedefi >= 40 dp.
-              constraints: const BoxConstraints(minHeight: 40),
+              // Dokunma hedefi >= 44 dp.
+              constraints: const BoxConstraints(minHeight: 44),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                   color: sel ? on : null,
                   borderRadius: BorderRadius.circular(8)),
               child: Text(label,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: sel ? band : on.withValues(alpha: 0.8))),
+                  style: c.type.label
+                      .copyWith(color: sel ? band : on.withValues(alpha: 0.8))),
             ),
           ));
     }

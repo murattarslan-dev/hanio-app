@@ -142,7 +142,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         Padding(
           padding: const EdgeInsets.only(right: 10),
           child: Text('Kaydedilmemiş değişiklik',
-              style: TextStyle(fontSize: 12.5, color: p.ink3)),
+              style: context.type.label
+                  .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         ),
       TextButton(
         onPressed: state.saving ? null : _confirmReset,
@@ -259,14 +260,14 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         Icon(Icons.error_outline, color: p.danger, size: 20),
         const SizedBox(width: 10),
         Expanded(
-            child: Text(msg, style: TextStyle(color: p.danger, fontSize: 13))),
+            child: Text(msg,
+                style: context.type.bodySm.copyWith(color: p.danger))),
       ]),
     );
   }
 
   // ---- genel: renk + kagit ----
   Widget _generalCard(PdfTemplate tpl) {
-    final p = context.palette;
     return HanioSectionCard(
       label: 'Genel',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -326,7 +327,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         ),
         const SizedBox(height: 8),
         Text('Logo, unvan ve vergi bilgisi Ayarlar › Şirket ekranından gelir.',
-            style: TextStyle(fontSize: 12, color: p.ink3)),
+            style: context.type.caption),
       ]),
     );
   }
@@ -381,7 +382,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       label: 'Belge başlıkları',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Boş bırakılırsa varsayılan başlık kullanılır.',
-            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            style: context.type.label
+                .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         const SizedBox(height: 12),
         for (final k in DocKind.values) ...[
           HanioField(
@@ -458,7 +460,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       label: 'Bölümler',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Sıra, PDF’teki sırayı belirler. Ok tuşlarıyla taşı.',
-            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            style: context.type.label
+                .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
         const SizedBox(height: 6),
         ...rows,
       ]),
@@ -496,13 +499,11 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(SectionKeys.labels[sec.key] ?? sec.key,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface)),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(SectionKeys.hints[sec.key] ?? '',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           ),
           Switch(
@@ -560,7 +561,6 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
   }
 
   Widget _totalRows(PdfTemplate tpl, SectionConfig sec) {
-    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(left: 36, top: 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -591,7 +591,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
         const SizedBox(height: 6),
         Text(
             '“TRY karşılığı” yalnızca yabancı para birimli belgelerde basılır.',
-            style: TextStyle(fontSize: 11.5, color: p.ink3)),
+            style: context.type.caption),
       ]),
     );
   }
@@ -659,8 +659,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
       ),
       child: Row(children: [
         Expanded(
-          child:
-              Text(label, style: TextStyle(fontSize: 14, color: p.onSurface)),
+          child: Text(label, style: context.type.body),
         ),
         Switch(value: value, onChanged: onChanged),
       ]),
@@ -687,7 +686,7 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
           borderRadius: BorderRadius.circular(999),
           onTap: locked ? null : onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
+            constraints: const BoxConstraints(minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
@@ -698,8 +697,8 @@ class _TemplateEditorViewState extends State<_TemplateEditorView> {
                   size: 14, color: fg),
               const SizedBox(width: 5),
               Text(label,
-                  style: TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w600, color: fg)),
             ]),
           ),
         ),

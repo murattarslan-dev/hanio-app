@@ -212,11 +212,7 @@ class _DetailViewState extends State<_DetailView> {
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () => context.goLeads()),
                     const SizedBox(width: 6),
-                    Text('Aday',
-                        style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                    Text('Aday', style: context.type.kpi),
                     const Spacer(),
                     ...actions,
                   ]),
@@ -278,8 +274,8 @@ class _DetailViewState extends State<_DetailView> {
             context,
             'Not',
             Text(l['notes'].toString(),
-                style: TextStyle(
-                    height: 1.5, fontSize: 13.5, color: p.onSurface)));
+                style: context.type.bodySm
+                    .copyWith(height: 1.5, color: p.onSurface)));
     final locCard = (lat != null && lng != null)
         ? _sectionCard(
             context,
@@ -301,10 +297,8 @@ class _DetailViewState extends State<_DetailView> {
                         const SizedBox(width: 6),
                         Text(
                             '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: p.primaryInk)),
+                            style: context.type.label
+                                .copyWith(color: p.primaryInk)),
                       ]),
                       const SizedBox(height: 8),
                       LocationPreview(lat: lat, lng: lng),
@@ -379,8 +373,7 @@ class _DetailViewState extends State<_DetailView> {
             border: Border.all(color: p.line2),
           ),
           child: Text(_initials(name),
-              style: TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w800, color: p.ink2)),
+              style: context.type.title.copyWith(color: p.ink2)),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -389,10 +382,7 @@ class _DetailViewState extends State<_DetailView> {
             Text(name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                style: context.type.subtitle),
             const SizedBox(height: 6),
             Wrap(
                 spacing: 6,
@@ -405,7 +395,8 @@ class _DetailViewState extends State<_DetailView> {
                       Icon(Icons.person_outline, size: 13, color: p.ink3),
                       const SizedBox(width: 4),
                       Text(subtitle,
-                          style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                          style: context.type.label.copyWith(
+                              color: p.ink3, fontWeight: FontWeight.w400)),
                     ]),
                 ]),
           ]),
@@ -439,18 +430,14 @@ class _DetailViewState extends State<_DetailView> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label,
-              style: TextStyle(
-                  fontSize: 12, color: p.ink3, fontWeight: FontWeight.w600)),
+              style:
+                  context.type.caption.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(value,
-                style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface,
-                    letterSpacing: -.4)),
+                style: context.type.headline.copyWith(letterSpacing: -.4)),
           ),
         ]),
       ),
@@ -515,13 +502,9 @@ class _DetailViewState extends State<_DetailView> {
   }
 
   Widget _sectionLabel(BuildContext context, String t) {
-    final p = context.palette;
     return Text(t.toUpperCase(),
-        style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.ink3));
+        style: context.type.caption
+            .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6));
   }
 
   Widget _sectionCard(BuildContext context, String title, Widget child) {
@@ -557,16 +540,14 @@ class _DetailViewState extends State<_DetailView> {
               child:
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(visible[i].$1,
-                    style: TextStyle(color: p.ink3, fontSize: 13)),
+                    style: context.type.bodySm.copyWith(color: p.ink3)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     visible[i].$2.toString(),
                     textAlign: TextAlign.right,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: p.onSurface),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w700, color: p.onSurface),
                   ),
                 ),
               ]),

@@ -171,8 +171,9 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
             Expanded(
               child: Text(
                   _dirty ? 'Kaydedilmemiş yanıtlar var' : 'Yanıtlar kayıtlı',
-                  style: TextStyle(
-                      fontSize: 12.5, color: _dirty ? p.accentInk : p.ink3)),
+                  style: context.type.label.copyWith(
+                      color: _dirty ? p.accentInk : p.ink3,
+                      fontWeight: FontWeight.w400)),
             ),
             TextButton.icon(
               onPressed: _saving || !_dirty ? null : _save,
@@ -195,7 +196,7 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
                 Row(children: [
                   Expanded(
                       child: Text((q['text'] ?? '').toString(),
-                          style: TextStyle(fontSize: 14, color: p.onSurface))),
+                          style: context.type.body)),
                   if (q['required'] == true)
                     Text(' *', style: TextStyle(color: p.danger)),
                 ]),
@@ -205,7 +206,7 @@ class _VisitSurveySectionState extends State<VisitSurveySection> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text('Bu soru zorunlu',
-                        style: TextStyle(fontSize: 12, color: p.danger)),
+                        style: context.type.caption.copyWith(color: p.danger)),
                   ),
               ],
             ),

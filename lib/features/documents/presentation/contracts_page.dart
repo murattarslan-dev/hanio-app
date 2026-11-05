@@ -74,7 +74,8 @@ class _ContractsPageState extends State<ContractsPage> {
                 Text(
                   'Tekliflere eklenecek sözleşme metinleri. {partner_adi} gibi alanlar teklif '
                   'imzaya gönderilirken otomatik doldurulur.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.4),
+                  style: context.type.label.copyWith(
+                      color: p.ink3, height: 1.4, fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(height: 14),
                 if (_loading && _items.isEmpty)
@@ -147,10 +148,7 @@ class _ContractsPageState extends State<ContractsPage> {
                         child: Text((t['name'] ?? '').toString(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: p.onSurface)),
+                            style: context.type.title),
                       ),
                       if (!active) ...[
                         const SizedBox(width: 8),
@@ -161,10 +159,8 @@ class _ContractsPageState extends State<ContractsPage> {
                               color: p.surfaceAlt,
                               borderRadius: BorderRadius.circular(999)),
                           child: Text('Pasif',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.ink3)),
+                              style: context.type.micro
+                                  .copyWith(fontWeight: FontWeight.w800)),
                         ),
                       ],
                     ]),
@@ -172,7 +168,8 @@ class _ContractsPageState extends State<ContractsPage> {
                     Text(body,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                        style: context.type.label.copyWith(
+                            color: p.ink3, fontWeight: FontWeight.w400)),
                   ]),
             ),
             Icon(Icons.chevron_right, color: p.ink3),

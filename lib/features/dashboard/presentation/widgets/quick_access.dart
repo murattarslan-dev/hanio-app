@@ -71,11 +71,8 @@ class QuickAccess extends StatelessWidget {
                 it.label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: p.onSurface,
-                    height: 1.15),
+                style: context.type.title
+                    .copyWith(fontWeight: FontWeight.w700, height: 1.15),
               ),
             ),
           ]),

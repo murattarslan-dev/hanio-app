@@ -77,11 +77,8 @@ class CalendarWeekCard extends StatelessWidget {
             child: Text('ÖNÜMÜZDEKİ 7 GÜN',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
-                    color: p.ink3)),
+                style: context.type.caption
+                    .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6)),
           ),
           InkWell(
             borderRadius: BorderRadius.circular(8),
@@ -92,10 +89,8 @@ class CalendarWeekCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('Takvim',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: p.primaryInk)),
+                    style: context.type.bodySm.copyWith(
+                        fontWeight: FontWeight.w800, color: p.primaryInk)),
                 Icon(Icons.chevron_right, size: 18, color: p.primaryInk),
               ]),
             ),
@@ -118,14 +113,10 @@ class CalendarWeekCard extends StatelessWidget {
                   ),
                   child: Column(children: [
                     Text(trWeekdaysShort[d.weekday - 1],
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: p.ink3)),
+                        style: context.type.micro
+                            .copyWith(fontWeight: FontWeight.w700)),
                     Text('${d.day}',
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                        style: context.type.title.copyWith(
                             color: d == t ? p.primaryInk : p.onSurface)),
                     const SizedBox(height: 3),
                     DayTypeIcons(
@@ -148,7 +139,8 @@ class CalendarWeekCard extends StatelessWidget {
               child: Text('Takvim yüklenemedi: ${s.error}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: p.danger)),
+                  style: context.type.label
+                      .copyWith(color: p.danger, fontWeight: FontWeight.w400)),
             ),
             TextButton(
                 onPressed: () => context.read<_WeekCubit>().load(),
@@ -168,7 +160,8 @@ class CalendarWeekCard extends StatelessWidget {
             if (tasks > 0) _stat(p, Icons.task_alt, '$tasks görev', p.ink2),
             if (inc == 0 && out == 0 && visits == 0 && tasks == 0)
               Text('Önümüzdeki 7 günde planlı kayıt yok',
-                  style: TextStyle(fontSize: 12.5, color: p.ink3)),
+                  style: context.type.label
+                      .copyWith(color: p.ink3, fontWeight: FontWeight.w400)),
           ]),
           if (od.overdueInstallments > 0 || od.overdueTasks > 0) ...[
             const SizedBox(height: 8),
@@ -178,7 +171,7 @@ class CalendarWeekCard extends StatelessWidget {
                   ? context.goCollections()
                   : context.goTasksOverdue(),
               child: Container(
-                constraints: const BoxConstraints(minHeight: 40),
+                constraints: const BoxConstraints(minHeight: 44),
                 child: Row(children: [
                   Icon(Icons.warning_amber_rounded, size: 15, color: p.danger),
                   const SizedBox(width: 5),
@@ -189,10 +182,7 @@ class CalendarWeekCard extends StatelessWidget {
                           '${od.overdueInstallments} taksit',
                         if (od.overdueTasks > 0) '${od.overdueTasks} görev',
                       ].join(' · ')}',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: p.danger),
+                      style: context.type.label.copyWith(color: p.danger),
                     ),
                   ),
                   Icon(Icons.chevron_right, size: 18, color: p.danger),
@@ -209,9 +199,7 @@ class CalendarWeekCard extends StatelessWidget {
       Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 14, color: color),
         const SizedBox(width: 4),
-        Text(text,
-            style: TextStyle(
-                fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
+        Text(text, style: HanioType(p).label.copyWith(color: color)),
       ]);
 }
 

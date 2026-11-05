@@ -43,6 +43,7 @@ class DashboardRepository {
       final v = raw == null ? null : jsonDecode(raw);
       return v is List ? v : null;
     } catch (_) {
+      // Onbellek istege bagli: okunamazsa sunucudaki duzen beklenir.
       return null;
     }
   }
@@ -51,7 +52,9 @@ class DashboardRepository {
     try {
       await (await SharedPreferences.getInstance()).setString(
           _layoutCacheKey, jsonEncode([for (final s in slots) s.toJson()]));
-    } catch (_) {}
+    } catch (_) {
+      // Onbellek yazilamazsa yalniz ilk cizim hizlanmaz; kaynak sunucu.
+    }
   }
 
   /// Header'daki doviz kurlari.

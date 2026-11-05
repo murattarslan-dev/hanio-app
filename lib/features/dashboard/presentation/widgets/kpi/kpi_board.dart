@@ -29,16 +29,13 @@ class KpiBoard extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('GÖSTERGELER',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: p.ink3)),
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w800, letterSpacing: 0.6)),
               Text(
                 s.editing
                     ? 'Sürükleyerek sırala, köşeden boyutlandır'
                     : periodLabel(s.period),
-                style: TextStyle(fontSize: 12, color: p.ink2),
+                style: context.type.caption.copyWith(color: p.ink2),
               ),
             ]),
           ),
@@ -79,7 +76,8 @@ class KpiBoard extends StatelessWidget {
                       fontWeight: FontWeight.w700, color: p.onSurface)),
               const SizedBox(height: 4),
               Text('40 farklı karttan istediklerini ekleyebilirsin.',
-                  style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                  style:
+                      context.type.label.copyWith(fontWeight: FontWeight.w400)),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () {

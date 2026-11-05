@@ -53,15 +53,12 @@ class _KpiPalette extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Kart ekle',
-                        style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: p.onSurface)),
+                    Text('Kart ekle', style: context.type.headline),
                     const SizedBox(height: 2),
                     Text(
                         'Her kart panelde bir kez yer alır. Boyutu sonradan da değiştirebilirsin.',
-                        style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                        style: context.type.label
+                            .copyWith(fontWeight: FontWeight.w400)),
                   ]),
             ),
             IconButton(
@@ -173,11 +170,7 @@ class _PaletteTileState extends State<_PaletteTile> {
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
-            child: Text(def.title,
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            child: Text(def.title, style: context.type.button),
           ),
           if (def.snapshot) const KpiSnapshotTag(),
         ]),
@@ -185,7 +178,7 @@ class _PaletteTileState extends State<_PaletteTile> {
         Text(def.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: p.ink2)),
+            style: context.type.caption.copyWith(color: p.ink2)),
         const SizedBox(height: 10),
         Row(children: [
           if (def.sizes.length > 1)
@@ -202,9 +195,7 @@ class _PaletteTileState extends State<_PaletteTile> {
               ]),
             )
           else
-            Expanded(
-                child: Text(_size.label,
-                    style: TextStyle(fontSize: 12, color: p.ink3))),
+            Expanded(child: Text(_size.label, style: context.type.caption)),
           const SizedBox(width: 8),
           added
               ? OutlinedButton.icon(

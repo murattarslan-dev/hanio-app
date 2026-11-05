@@ -123,13 +123,12 @@ class _View extends StatelessWidget {
         Expanded(
           child: Text(
             '${d.day} ${trMonths[d.month - 1]} ${trWeekdays[d.weekday - 1]}${isToday ? ' · Bugün' : ''}',
-            style: TextStyle(
-                fontSize: 16, fontWeight: FontWeight.w800, color: p.onSurface),
+            style: context.type.title,
           ),
         ),
         Text('${events.length} kayıt',
-            style: TextStyle(
-                fontSize: 12.5, color: p.ink3, fontWeight: FontWeight.w600)),
+            style: context.type.label
+                .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
       ]),
       if (inc > 0 || out > 0) ...[
         const SizedBox(height: 4),
@@ -146,7 +145,7 @@ class _View extends StatelessWidget {
                   text: 'Ödenecek ${money(out, currency: 'TRY')}',
                   style: TextStyle(color: p.danger)),
           ]),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: context.type.bodySm.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
       const SizedBox(height: 10),
@@ -192,11 +191,7 @@ class _MonthCard extends StatelessWidget {
               icon: const Icon(Icons.chevron_left)),
           Expanded(
             child: Text('${trMonths[s.month.month - 1]} ${s.month.year}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+                textAlign: TextAlign.center, style: context.type.subtitle),
           ),
           IconButton(
               tooltip: 'Sonraki ay',
@@ -227,10 +222,8 @@ class _MonthCard extends StatelessWidget {
             Expanded(
               child: Text(w,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.ink3)),
+                  style: context.type.caption
+                      .copyWith(fontWeight: FontWeight.w800)),
             ),
         ]),
         const SizedBox(height: 4),
@@ -269,17 +262,13 @@ class _Total extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Column(children: [
       Text('Bu ay · $label',
-          style: TextStyle(
-              fontSize: 11.5, color: p.ink3, fontWeight: FontWeight.w600)),
+          style: context.type.caption.copyWith(fontWeight: FontWeight.w600)),
       const SizedBox(height: 2),
       FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(value,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: color)),
+        child: Text(value, style: context.type.title.copyWith(color: color)),
       ),
     ]);
   }
@@ -331,8 +320,7 @@ class _DayCell extends StatelessWidget {
             width: double.infinity,
             child: Column(children: [
               Text('${day.day}',
-                  style: TextStyle(
-                      fontSize: 13.5,
+                  style: context.type.bodySm.copyWith(
                       fontWeight:
                           today || selected ? FontWeight.w800 : FontWeight.w600,
                       color: numColor)),
@@ -389,11 +377,8 @@ class _OnPrimaryIcons extends StatelessWidget {
           for (final t in shown) Icon(eventIcon(t), size: 11.5, color: on),
           if (types.length > shown.length)
             Text('+${types.length - shown.length}',
-                style: TextStyle(
-                    fontSize: 11,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                    color: on)),
+                style: context.type.micro.copyWith(
+                    height: 1.1, fontWeight: FontWeight.w800, color: on)),
         ]);
   }
 }
@@ -426,9 +411,7 @@ class _TypeFilter extends StatelessWidget {
                 Icon(eventIcon(t), size: 14, color: on ? fg : p.ink3),
                 const SizedBox(width: 5),
                 Text(t.label,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                    style: context.type.label.copyWith(
                         color: on ? fg : p.ink3,
                         decoration: on ? null : TextDecoration.lineThrough)),
               ]),
@@ -464,10 +447,7 @@ class _OverdueBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text('Gecikmiş: ${parts.join(' · ')}',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.danger)),
+                style: context.type.label.copyWith(color: p.danger)),
           ),
         ]),
         // Gecikenlerin listesine git: alacak/borc -> tahsilat takibi,
