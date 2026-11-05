@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import 'confirm_dialog.dart';
 
@@ -55,8 +54,11 @@ class UnsavedChangesGuard extends StatefulWidget {
       }
     }
     if (!context.mounted) return;
-    if (context.canPop()) {
-      context.pop();
+    // En yakin Navigator: kok navigatore itilen sayfa ve diyaloglarda da dogru
+    // olani kapatir (go_router'in context.pop'u ust yigini secebilir).
+    final nav = Navigator.maybeOf(context);
+    if (nav != null && nav.canPop()) {
+      nav.pop();
     } else {
       fallback?.call();
     }

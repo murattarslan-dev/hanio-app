@@ -379,7 +379,7 @@ class _MenuSheet extends StatelessWidget {
   final void Function(String route) onGo;
 
   static const _quick = [
-    (Icons.location_on_outlined, 'Ziyaret gir', VisitRoutes.list),
+    (Icons.location_on_outlined, 'Ziyaret gir', VisitRoutes.create),
     (
       Icons.account_balance_wallet_outlined,
       'Tahsilat al',
@@ -387,7 +387,7 @@ class _MenuSheet extends StatelessWidget {
     ),
     (Icons.event_note_outlined, 'Tahsilat takibi', PaymentRoutes.collections),
     (Icons.receipt_outlined, 'Gider gir', PaymentRoutes.createExpense),
-    (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.list),
+    (Icons.person_add_alt_1_outlined, 'Aday öner', LeadRoutes.create),
     (Icons.receipt_long_outlined, 'Teklif oluştur', OrderRoutes.create),
     (Icons.assignment_return_outlined, 'İade oluştur', ReturnRoutes.create),
     (Icons.swap_horiz, 'Değişim gir', ReturnRoutes.exchange),

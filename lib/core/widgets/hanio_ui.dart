@@ -567,7 +567,7 @@ class HanioFilterChips extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           onTap: () => onSelect(f.value),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
             decoration: BoxDecoration(
               color: on ? p.primary : p.surface,
               borderRadius: BorderRadius.circular(999),
