@@ -404,8 +404,10 @@ class AppTheme {
 /// `context.type.caption.copyWith(color: p.danger)`.
 ///
 /// Olcek (pt): micro 11 · caption 12 · label 12.5 (kalin) · bodySm 13 ·
-/// body 14 · button 14.5 · title 15.5 · headline 19 · kpi 20. 11'in altina
-/// inilmez (`ux_rules_test`); yazi buyutme (textScaler) her token'a uygulanir.
+/// body 14 · button 14.5 · title 15.5 · subtitle 17 · headline 19 · kpi 20 ·
+/// display 24. 11'in altina inilmez; ekranlarda `fontSize:` yazilmaz
+/// (`ux_rules_test`). Yazi buyutme (textScaler) her token'a uygulanir.
+/// Context olmayan yerde (CustomPainter) `HanioType(palette)`.
 class HanioType {
   const HanioType(this._p);
   final AppPalette _p;
@@ -435,6 +437,13 @@ class HanioType {
   TextStyle get title => TextStyle(
       fontSize: 15.5, fontWeight: FontWeight.w800, color: _p.onSurface);
 
+  /// Bolum / diyalog basligi.
+  TextStyle get subtitle => TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.2,
+      color: _p.onSurface);
+
   /// Sayfa ici buyuk baslik.
   TextStyle get headline => TextStyle(
       fontSize: 19,
@@ -447,6 +456,13 @@ class HanioType {
       fontSize: 20,
       fontWeight: FontWeight.w800,
       letterSpacing: -0.4,
+      color: _p.onSurface);
+
+  /// Karsilama / pazarlama basligi (onboarding, giris paneli, buyuk tutar).
+  TextStyle get display => TextStyle(
+      fontSize: 24,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.5,
       color: _p.onSurface);
 }
 
