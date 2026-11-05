@@ -183,10 +183,8 @@ class _DetailViewState extends State<_DetailView> {
                         ),
                         Expanded(
                             child: Text(l,
-                                style: TextStyle(
-                                    fontSize: 13.5,
-                                    height: 1.4,
-                                    color: p.ink2))),
+                                style:
+                                    context.type.bodySm.copyWith(height: 1.4))),
                       ]),
                 ),
             ]),
@@ -453,17 +451,14 @@ class _DetailViewState extends State<_DetailView> {
                 Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: p.onSurface)),
+                    style: context.type.subtitle),
                 if (code.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(code,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.ink3)),
+                        style: context.type.caption),
                   ),
                 if (state.contact != null) _contactLine(p, state.contact!),
               ]),
@@ -548,8 +543,8 @@ class _DetailViewState extends State<_DetailView> {
                   purchase
                       ? 'Taslak — ödeme ve teslimat için önce onaylayın.'
                       : 'Taslak teklif — müşteri imzaladığında onaylanır; ödeme ve teslimat ondan sonra başlar.',
-                  style:
-                      TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35))),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, height: 1.35))),
         ]),
       ));
       children.add(const SizedBox(height: 12));
@@ -663,7 +658,8 @@ class _DetailViewState extends State<_DetailView> {
         p,
         pad: const EdgeInsets.all(16),
         child: Text(notes,
-            style: TextStyle(height: 1.5, color: p.onSurface, fontSize: 13.5)),
+            style:
+                context.type.bodySm.copyWith(height: 1.5, color: p.onSurface)),
       ));
     }
 
@@ -712,16 +708,14 @@ class _DetailViewState extends State<_DetailView> {
                 ],
                 Flexible(
                   child: Text((it['name_snapshot'] ?? 'Ürün').toString(),
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: p.onSurface)),
+                      style: context.type.body
+                          .copyWith(fontWeight: FontWeight.w800)),
                 ),
               ]),
               const SizedBox(height: 2),
               Text(
                   '${qty(it['delivered_quantity'] ?? 0)} / ${qty(it['quantity'])} teslim  ·  ${money(it['line_total'], currency: cur)}',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           ),
           if (full)
@@ -798,16 +792,12 @@ class _DetailViewState extends State<_DetailView> {
                   : '${b.groupName}  ×${qty(b.groupQty)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13.5,
-                  color: p.onSurface),
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w800, color: p.onSurface),
             ),
           ),
           const SizedBox(width: 8),
-          Text(money(b.groupTotal, currency: cur),
-              style: TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 12.5, color: p.ink2)),
+          Text(money(b.groupTotal, currency: cur), style: context.type.label),
         ]),
       );
 
@@ -835,12 +825,13 @@ class _DetailViewState extends State<_DetailView> {
                   '${(it['discount'] ?? 0) != 0 ? ' - ${money(it['discount'], currency: cur)}' : ''}'
                   '${(it['discount'] ?? 0) != 0 && it['discount_qty'] != null ? ' (${qty(it['discount_qty'])} adet)' : ''}'
                   '${(it['tax_rate'] ?? 0) != 0 ? '  ·  KDV %${qty(it['tax_rate'])}' : ''}',
-                  style: TextStyle(fontSize: 12, color: p.ink3),
+                  style: context.type.caption,
                 ),
                 if ((it['delivered_quantity'] ?? 0) != 0)
                   Text(
                       'Teslim: ${qty(it['delivered_quantity'])} / ${qty(it['quantity'])}',
-                      style: TextStyle(fontSize: 12, color: p.primaryInk)),
+                      style:
+                          context.type.caption.copyWith(color: p.primaryInk)),
               ])),
           Text(money(it['line_total'], currency: cur),
               style:
@@ -860,8 +851,7 @@ class _DetailViewState extends State<_DetailView> {
         Expanded(
           child: Text(
               'İade ile borçtan düşülen: ${money(_returned(o), currency: cur)}',
-              style: TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+              style: context.type.label),
         ),
       ]);
 
@@ -890,20 +880,17 @@ class _DetailViewState extends State<_DetailView> {
           decoration: BoxDecoration(
               color: p.surfaceAlt, borderRadius: BorderRadius.circular(9)),
           child: Text('${t['seq'] ?? ''}',
-              style: TextStyle(
-                  fontWeight: FontWeight.w800, fontSize: 12.5, color: p.ink2)),
+              style: context.type.label.copyWith(fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(money(t['amount'], currency: cur),
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
             Text('Vade: ${dayText(t['due_date'])}',
-                style: TextStyle(fontSize: 12, color: p.ink3)),
+                style: context.type.caption),
           ]),
         ),
         if (inactive != null)
@@ -1035,7 +1022,7 @@ class _DetailViewState extends State<_DetailView> {
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Tarih: ${dayText(o['order_date'])}',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
           const SizedBox(height: 12),
           if (ds != 'delivered' &&
               items.isNotEmpty &&
@@ -1128,9 +1115,7 @@ class _DetailViewState extends State<_DetailView> {
   // ------------------------------------------------------------------
   Widget _sectionTitle(AppPalette p, String t) => Padding(
         padding: const EdgeInsets.only(left: 2),
-        child: Text(t,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w800, color: p.onSurface)),
+        child: Text(t, style: context.type.title),
       );
 
   Widget _softCard(AppPalette p,
@@ -1160,10 +1145,8 @@ class _DetailViewState extends State<_DetailView> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13.5,
-                  color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           const SizedBox(height: 10),
           child,
         ]),
@@ -1180,19 +1163,14 @@ class _DetailViewState extends State<_DetailView> {
           ),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l,
-                style: TextStyle(
-                    fontSize: 11, color: p.ink3, fontWeight: FontWeight.w600)),
+            Text(l, style: context.type.micro),
             const SizedBox(height: 2),
             FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(v,
-                    style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: c,
-                        letterSpacing: -.3))),
+                    style: context.type.button
+                        .copyWith(color: c, letterSpacing: -.3))),
           ]),
         ),
       );
@@ -1204,14 +1182,13 @@ class _DetailViewState extends State<_DetailView> {
         child:
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(label,
-              style: TextStyle(
-                  fontSize: muted ? 12 : 13.5,
-                  color: bold ? p.onSurface : p.ink2)),
+              style: (muted ? context.type.caption : context.type.bodySm)
+                  .copyWith(color: bold ? p.onSurface : p.ink2)),
           Text(money(value, currency: cur),
-              style: TextStyle(
-                  fontSize: muted ? 12 : 13.5,
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                  color: p.onSurface)),
+              style: (muted ? context.type.caption : context.type.bodySm)
+                  .copyWith(
+                      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+                      color: p.onSurface)),
         ]),
       );
 
@@ -1222,8 +1199,8 @@ class _DetailViewState extends State<_DetailView> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.caption
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   Widget _iconChip(AppPalette p, IconData icon, String t,
@@ -1236,8 +1213,8 @@ class _DetailViewState extends State<_DetailView> {
           Icon(icon, size: 13, color: fg),
           const SizedBox(width: 5),
           Text(t,
-              style: TextStyle(
-                  fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+              style: context.type.caption
+                  .copyWith(fontWeight: FontWeight.w800, color: fg)),
         ]),
       );
 
@@ -1304,15 +1281,12 @@ class _DetailViewState extends State<_DetailView> {
             Text('Yetkili: $head',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.ink2)),
+                style: context.type.label),
             if (reach.isNotEmpty)
               Text(reach,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
           ]),
         ),
       ]),

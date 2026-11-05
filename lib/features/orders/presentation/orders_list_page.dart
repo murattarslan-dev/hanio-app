@@ -217,15 +217,16 @@ Widget _emptyBox(BuildContext context, OrderFilter f) {
   }
 }
 
-Widget _chip(String text, Color bg, Color fg) => Container(
+Widget _chip(BuildContext context, String text, Color bg, Color fg) =>
+    Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, color: fg)),
     );
 
 class _Filters extends StatelessWidget {
@@ -325,15 +326,11 @@ class _WebView extends StatelessWidget {
             color: p.surface,
             border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
-          Text('Siparişler',
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Siparişler', style: context.type.kpi),
           const SizedBox(width: 6),
           BlocBuilder<OrderListCubit, OrderListState>(
-              builder: (_, s) => Text('· ${s.total} sipariş',
-                  style: TextStyle(color: p.ink3, fontSize: 12))),
+              builder: (_, s) =>
+                  Text('· ${s.total} sipariş', style: context.type.caption)),
           const Spacer(),
           const SizedBox(width: 340, child: _SearchBox()),
           const SizedBox(width: 12),
@@ -367,11 +364,8 @@ class _Table extends StatelessWidget {
             flex: flex,
             child: Text(t,
                 textAlign: r ? TextAlign.right : TextAlign.left,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: p.ink3,
-                    letterSpacing: .4)));
+                style: context.type.micro
+                    .copyWith(fontWeight: FontWeight.w800, letterSpacing: .4)));
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
           child: Container(
@@ -441,18 +435,19 @@ class _Table extends StatelessWidget {
                         style: TextStyle(
                             fontWeight: FontWeight.w700, color: p.onSurface)),
                     if (code.isNotEmpty && cust.isNotEmpty)
-                      Text(code,
-                          style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                      Text(code, style: context.type.caption),
                   ])),
           Expanded(
               flex: 2,
               child: Text(dayText(m['order_date']),
-                  style: TextStyle(fontSize: 12.5, color: p.ink3))),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, color: p.ink3))),
           Expanded(
               flex: 2,
               child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _chip(orderStatusLabels[st] ?? st, sv.$1, sv.$2))),
+                  child: _chip(
+                      context, orderStatusLabels[st] ?? st, sv.$1, sv.$2))),
           // Taslak teklif ve iptal siparis borc degildir: odeme durumu gosterilmez.
           Expanded(
               flex: 2,
@@ -460,7 +455,7 @@ class _Table extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: !orderOwesPayment(st)
                       ? Text('—', style: TextStyle(color: p.ink3))
-                      : _chip(paymentLabels[ps] ?? ps, pv.$1, pv.$2))),
+                      : _chip(context, paymentLabels[ps] ?? ps, pv.$1, pv.$2))),
           Expanded(
               flex: 2,
               child: Text(
@@ -576,18 +571,15 @@ class _Cards extends StatelessWidget {
                               : cust,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              color: p.onSurface)),
+                          style: context.type.title),
                       const SizedBox(height: 2),
                       Text(sub,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: p.ink3)),
+                          style: context.type.caption),
                     ])),
                 const SizedBox(width: 10),
-                _chip(orderStatusLabels[st] ?? st, sv.$1, sv.$2),
+                _chip(context, orderStatusLabels[st] ?? st, sv.$1, sv.$2),
               ]),
               const SizedBox(height: 11),
               Container(
@@ -598,18 +590,20 @@ class _Cards extends StatelessWidget {
                   if (!orderOwesPayment(st)) ...[
                     // Taslak teklif ve iptal siparis borc degildir: odenecek yok.
                     _amountCol(
+                        context,
                         p,
                         st == 'draft' ? 'Teklif tutarı' : 'Tutar',
                         money(m['grand_total'], currency: cur),
                         st == 'draft' ? p.onSurface : p.ink3),
-                    _amountCol(
-                        p, 'Ödeme', orderNoPaymentNote(st) ?? '', p.ink3),
+                    _amountCol(context, p, 'Ödeme',
+                        orderNoPaymentNote(st) ?? '', p.ink3),
                   ] else ...[
-                    _amountCol(p, 'Genel toplam',
+                    _amountCol(context, p, 'Genel toplam',
                         money(m['grand_total'], currency: cur), p.onSurface),
-                    _amountCol(p, 'Ödenen',
+                    _amountCol(context, p, 'Ödenen',
                         money(m['paid_amount'], currency: cur), p.primaryInk),
                     _amountCol(
+                        context,
                         p,
                         'Ödenecek',
                         money(m['remaining_amount'], currency: cur),
@@ -627,20 +621,17 @@ class _Cards extends StatelessWidget {
 
 // ------------------------------------------------------------- shared
 
-Widget _amountCol(AppPalette p, String label, String value, Color valueColor) =>
+Widget _amountCol(BuildContext context, AppPalette p, String label,
+        String value, Color valueColor) =>
     Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label,
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w600, color: p.ink3)),
+        Text(label, style: context.type.micro),
         const SizedBox(height: 1),
         Text(value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: valueColor)),
+            style: context.type.bodySm
+                .copyWith(fontWeight: FontWeight.w800, color: valueColor)),
       ]),
     );
 

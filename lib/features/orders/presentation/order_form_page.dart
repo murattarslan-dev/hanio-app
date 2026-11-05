@@ -1195,8 +1195,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 : (_direction == 'purchase'
                     ? 'Yeni alış siparişi'
                     : 'Yeni satış siparişi'),
-            style: TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.kpi),
         const Spacer(),
         IconButton(
             tooltip: 'Vazgeç',
@@ -1207,19 +1206,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   Widget _footer(BuildContext context) {
-    final p = context.palette;
     return HanioBottomBar(
       key: _barKey,
       child: Row(children: [
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Genel toplam', style: TextStyle(color: p.ink3, fontSize: 12)),
-            Text(money(_grand, currency: _currency),
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Text('Genel toplam', style: context.type.caption),
+            Text(money(_grand, currency: _currency), style: context.type.kpi),
           ]),
         ),
         TextButton(
@@ -1299,9 +1293,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     if (_fxRate > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Text('TRY karşılığı: ${money(_grand * _fxRate)}',
-                            style: TextStyle(
-                                fontSize: 12, color: context.palette.ink3)),
+                        child: Text(
+                            'Karşılığı: ${money(_grand * _fxRate, currency: 'TRY')}',
+                            style: context.type.caption),
                       ),
                   ],
                   SizedBox(key: _productsKey, height: 12),
@@ -1370,8 +1364,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                           'Sonraki taksitler her ay aynı güne düşer. Tarih ve tutarları aşağıdan tek tek değiştirebilirsin.',
-                          style: TextStyle(
-                              fontSize: 11.5, color: context.palette.ink3)),
+                          style: context.type.caption),
                     ),
                   const SizedBox(height: 14),
 
@@ -1379,10 +1372,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   Row(children: [
                     Expanded(
                       child: Text('Ödeme takvimi',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: context.palette.ink3)),
+                          style: context.type.caption
+                              .copyWith(fontWeight: FontWeight.w700)),
                     ),
                     if (_dueOverrides.isNotEmpty || _amountOverrides.isNotEmpty)
                       TextButton.icon(
@@ -1463,9 +1454,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           Icon(icon, size: 17, color: sel ? p.onPrimary : p.ink2),
           const SizedBox(width: 8),
           Text(label,
-              style: TextStyle(
+              style: context.type.body.copyWith(
                   fontWeight: FontWeight.w800,
-                  fontSize: 14,
                   color: sel ? p.onPrimary : p.ink2)),
         ]),
       ),
@@ -1490,7 +1480,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         Padding(
           padding: const EdgeInsets.only(top: 6, left: 4),
           child: Text(_partnerError!,
-              style: TextStyle(fontSize: 12, color: p.danger)),
+              style: context.type.caption.copyWith(color: p.danger)),
         ),
     ]);
   }
@@ -1506,7 +1496,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           border: Border.all(color: p.line2, style: BorderStyle.solid),
         ),
         child: Text('Önce firma seçin',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
     if (_contactsLoading) {
@@ -1523,7 +1513,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               width: 15,
               child: CircularProgressIndicator(strokeWidth: 2, color: p.ink3)),
           const SizedBox(width: 10),
-          Text('Yükleniyor…', style: TextStyle(fontSize: 13, color: p.ink3)),
+          Text('Yükleniyor…',
+              style: context.type.bodySm.copyWith(color: p.ink3)),
         ]),
       );
     }
@@ -1531,7 +1522,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       return Row(children: [
         Expanded(
           child: Text('Yetkililer yüklenemedi: $_contactsError',
-              style: TextStyle(fontSize: 13, color: p.danger)),
+              style: context.type.bodySm.copyWith(color: p.danger)),
         ),
         TextButton(
             onPressed: () => _loadContacts(_customerId!),
@@ -1547,7 +1538,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           border: Border.all(color: p.line2),
         ),
         child: Text('Kayıtlı yetkili yok',
-            style: TextStyle(fontSize: 13, color: p.ink3)),
+            style: context.type.bodySm.copyWith(color: p.ink3)),
       );
     }
     // '' = Belirtilmedi (yetkili secmeden de teklif kaydedilebilir).
@@ -1592,8 +1583,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         ),
         child: Row(children: [
           Expanded(
-            child: Text(_planDate(_orderDate),
-                style: TextStyle(fontSize: 14, color: p.onSurface)),
+            child: Text(_planDate(_orderDate), style: context.type.body),
           ),
           Icon(Icons.calendar_today_outlined, size: 17, color: p.ink3),
         ]),
@@ -1612,10 +1602,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         color: sel ? p.primaryTint : p.surface,
         border: sel ? p.primary : p.line2,
         child: Text(c,
-            style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: sel ? p.primaryInk : p.ink2)));
+            style: context.type.label.copyWith(fontWeight: FontWeight.w800)));
   }
 
   /// Kalem/paket kaldirma: hemen kalkar, SnackBar'daki "Geri al" ile doner.
@@ -1649,7 +1636,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Text('Henüz ürün eklenmedi',
-          style: TextStyle(fontSize: 13, color: p.ink3)),
+          style: context.type.bodySm.copyWith(color: p.ink3)),
     );
   }
 
@@ -1689,28 +1676,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Birim fiyat',
-                style: TextStyle(
-                    fontSize: 12.5,
-                    color: p.ink3,
-                    fontWeight: FontWeight.w600)),
+                style: context.type.label
+                    .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
             Row(children: [
               if (hasCampaign)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     money(_unit(row), currency: _currency),
-                    style: TextStyle(
-                        fontSize: 13,
+                    style: context.type.bodySm.copyWith(
                         color: p.ink3,
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.lineThrough),
                   ),
                 ),
               Text(money(_discountedUnit(row), currency: _currency),
-                  style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.button),
             ]),
           ]),
         ],
@@ -1741,10 +1722,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
             alignment: Alignment.centerLeft,
             child: Text(
               '${qty(row.qty)} adetin ${qty(row.discQty)} tanesine %${qty(row.lineDisc)} iskonto',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  color: p.accentInk,
-                  fontWeight: FontWeight.w600),
+              style: context.type.caption
+                  .copyWith(color: p.accentInk, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -1756,12 +1735,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
               BoxDecoration(border: Border(top: BorderSide(color: p.line))),
           child:
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Satır tutarı', style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text('Satır tutarı', style: context.type.caption),
             Text(money(_base(row) + _tax(row), currency: _currency),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: p.onSurface)),
+                style: context.type.title),
           ]),
         ),
       ]),
@@ -1792,7 +1768,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               has ? name : 'Ürün ara veya seç',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: has ? p.onSurface : p.ink3),
+              style:
+                  context.type.body.copyWith(color: has ? p.onSurface : p.ink3),
             ),
           ),
           Icon(Icons.expand_more, size: 20, color: p.ink3),
@@ -1811,8 +1788,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         Icon(Icons.sell_outlined, size: 12, color: p.accentInk),
         const SizedBox(width: 4),
         Text('%${qty(rate)} kampanya',
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: p.accentInk)),
+            style: context.type.micro
+                .copyWith(fontWeight: FontWeight.w800, color: p.accentInk)),
       ]),
     );
   }
@@ -1830,10 +1807,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         Flexible(
           child: Text('Ürün ekle',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: p.primaryInk)),
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w800, color: p.primaryInk)),
         ),
       ]),
     );
@@ -1852,10 +1827,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         Flexible(
           child: Text('Paket ekle',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: p.accentInk)),
+              style: context.type.bodySm
+                  .copyWith(fontWeight: FontWeight.w800, color: p.accentInk)),
         ),
       ]),
     );
@@ -1926,10 +1899,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     Text(g.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: p.onSurface)),
+                        style: context.type.button),
                     const SizedBox(height: 2),
                     Wrap(
                         spacing: 6,
@@ -1937,8 +1907,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text('Paket · ${g.lines.length} ürün',
-                              style: TextStyle(
-                                  fontSize: 11.5,
+                              style: context.type.caption.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: p.accentInk)),
                           if (g.customized)
@@ -2006,20 +1975,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [ThousandsInputFormatter()],
                   onChanged: (t) => _groupSetPrice(g, t),
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: p.onSurface),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700),
                   decoration: _inputDec(
                           money(g.vat == VatMode.incl
                               ? vatInclusive(price, _groupVatRate(g))
                               : price),
                           fill: p.surface)
                       .copyWith(
-                    hintStyle: TextStyle(
-                        color: p.onSurface,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700),
+                    hintStyle:
+                        context.type.body.copyWith(fontWeight: FontWeight.w700),
                     suffixText: _currency,
                   ),
                 ),
@@ -2037,9 +2002,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 g.vat == VatMode.incl
                     ? 'KDV hariç ${money(price, currency: _currency)} kaydedilir'
                     : 'KDV dahil ${money(vatInclusive(price, _groupVatRate(g)), currency: _currency)}',
-                style: TextStyle(
-                    fontSize: 11.5,
-                    color: g.vat == VatMode.incl ? p.primaryInk : p.ink3),
+                style: context.type.caption,
               ),
             ),
           ]),
@@ -2050,7 +2013,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
             Expanded(
               child: Text(
                 '${priceNote()} · Liste ${money(list, currency: _currency)}',
-                style: TextStyle(fontSize: 11.5, color: p.ink3),
+                style: context.type.caption,
               ),
             ),
             if (saving.abs() >= 0.05)
@@ -2077,16 +2040,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
         InkWell(
           onTap: () => setState(() => g.expanded = !g.expanded),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(children: [
               Icon(g.expanded ? Icons.expand_less : Icons.expand_more,
                   size: 20, color: p.primary),
               const SizedBox(width: 6),
               Text(g.expanded ? 'İçeriği gizle' : 'İçeriği göster ve düzenle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: p.primary)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w800, color: p.primary)),
               const Spacer(),
               if (!g.expanded)
                 Flexible(
@@ -2098,7 +2059,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 11.5, color: p.ink3),
+                    style: context.type.caption,
                   ),
                 ),
             ]),
@@ -2113,12 +2074,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               BoxDecoration(border: Border(top: BorderSide(color: p.line))),
           child:
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Paket tutarı', style: TextStyle(fontSize: 12, color: p.ink3)),
-            Text(money(total, currency: _currency),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: p.onSurface)),
+            Text('Paket tutarı', style: context.type.caption),
+            Text(money(total, currency: _currency), style: context.type.title),
           ]),
         ),
       ]),
@@ -2154,8 +2111,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           child: Text(g.lines[i].name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
+                              style: context.type.bodySm.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: p.onSurface)),
                         ),
@@ -2165,7 +2121,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         g.count == 1
                             ? '${money(_lineUnit(g.lines[i]), currency: _currency)} / ${g.lines[i].unit}'
                             : 'Paket başına · toplam ${qty(g.lines[i].perPackage * g.count)} ${g.lines[i].unit}',
-                        style: TextStyle(fontSize: 11.5, color: p.ink3),
+                        style: context.type.caption,
                       ),
                     ]),
               ),
@@ -2213,13 +2169,18 @@ class _OrderFormPageState extends State<OrderFormPage> {
   Widget _stepper(double value,
       {required ValueChanged<double> onChanged, VoidCallback? onTap}) {
     final p = context.palette;
-    Widget btn(IconData ic, VoidCallback? on) => InkWell(
-          onTap: on,
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-              width: 32,
-              height: 34,
-              child: Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+    // Dokunma hedefi >= 44 dp; ikon-yalniz dugme tooltip tasir.
+    Widget btn(IconData ic, String tip, VoidCallback? on) => Tooltip(
+          message: tip,
+          child: InkWell(
+            onTap: on,
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+                width: 44,
+                height: 44,
+                child:
+                    Icon(ic, size: 16, color: on == null ? p.line2 : p.ink2)),
+          ),
         );
     return Container(
       decoration: BoxDecoration(
@@ -2228,7 +2189,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         border: Border.all(color: p.line2),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        btn(Icons.remove, value > 1 ? () => onChanged(value - 1) : null),
+        btn(Icons.remove, 'Azalt',
+            value > 1 ? () => onChanged(value - 1) : null),
         InkWell(
           onTap: onTap,
           child: Container(
@@ -2236,13 +2198,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(qty(value),
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
           ),
         ),
-        btn(Icons.add, () => onChanged(value + 1)),
+        btn(Icons.add, 'Artır', () => onChanged(value + 1)),
       ]),
     );
   }
@@ -2252,8 +2212,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         decoration:
             BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t,
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
+            style: context.type.micro
+                .copyWith(fontWeight: FontWeight.w800, color: fg)),
       );
 
   Widget _totalsCard() {
@@ -2281,20 +2241,19 @@ class _OrderFormPageState extends State<OrderFormPage> {
     // Buyuk tutar + dar ekranda tutar kucultulerek sigdirilir (tasma yok).
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Text(label,
-          style: TextStyle(
-              color: bold ? p.onSurface : p.ink3,
-              fontSize: bold ? 14.5 : 13.5,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w400)),
+          style: bold
+              ? context.type.button
+              : context.type.bodySm.copyWith(color: p.ink3)),
       const SizedBox(width: 12),
       Flexible(
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerRight,
           child: Text(money(value, currency: _currency),
-              style: TextStyle(
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
-                  fontSize: bold ? 19 : 14,
-                  color: bold ? p.primaryInk : p.onSurface)),
+              style: bold
+                  ? context.type.headline
+                      .copyWith(letterSpacing: 0, color: p.primaryInk)
+                  : context.type.body.copyWith(fontWeight: FontWeight.w700)),
         ),
       ),
     ]);
@@ -2319,22 +2278,18 @@ class _OrderFormPageState extends State<OrderFormPage> {
           Icon(icon, size: 16, color: sel ? p.onPrimary : p.ink2),
           const SizedBox(width: 7),
           Text(label,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: sel ? p.onPrimary : p.ink2)),
+              style: context.type.bodySm.copyWith(fontWeight: FontWeight.w800)),
         ]),
       ),
     );
   }
 
   Widget _installmentField() {
-    final p = context.palette;
     return TextField(
       controller: _instC,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       decoration: _inputDec('Taksit sayısı'),
       onChanged: (v) => setState(() {
         _installments = int.tryParse(v) ?? 1;
@@ -2368,11 +2323,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       padding: const EdgeInsets.symmetric(horizontal: 13),
       color: sel ? p.primary : p.surface,
       border: sel ? p.primary : p.line2,
-      child: Text('$n taksit',
-          style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: sel ? p.onPrimary : p.ink2)),
+      child: Text('$n taksit', style: context.type.label),
     );
   }
 
@@ -2411,10 +2362,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       color: p.primaryTint,
                       borderRadius: BorderRadius.circular(8)),
                   child: Text('${rows[i].no}',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
-                          color: p.primaryInk)),
+                      style: context.type.caption.copyWith(
+                          fontWeight: FontWeight.w800, color: p.primaryInk)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -2426,17 +2375,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
                       setState(() =>
                           i == 0 ? (_firstDue = d) : (_dueOverrides[i] = d));
                     },
-                    child: Padding(
+                    // Dokunma hedefi >= 44 dp.
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.symmetric(
                           vertical: 6, horizontal: 4),
                       child: Row(children: [
                         Flexible(
                           child: Text(_planDate(rows[i].due),
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: rows[i].customDate
-                                      ? p.primaryInk
-                                      : p.ink2,
+                              style: context.type.bodySm.copyWith(
                                   fontWeight: rows[i].customDate
                                       ? FontWeight.w700
                                       : FontWeight.w400)),
@@ -2459,8 +2407,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: [ThousandsInputFormatter()],
                       textAlign: TextAlign.right,
-                      style: TextStyle(
-                          fontSize: 13.5,
+                      style: context.type.bodySm.copyWith(
                           fontWeight: FontWeight.w800,
                           color: rows[i].customAmount
                               ? p.primaryInk
@@ -2472,8 +2419,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           .copyWith(
                               isDense: true,
                               suffixText: _currency,
-                              suffixStyle:
-                                  TextStyle(fontSize: 11, color: p.ink3)),
+                              suffixStyle: context.type.micro
+                                  .copyWith(fontWeight: FontWeight.w400)),
                       onChanged: (v) => setState(() {
                         final n = double.tryParse(unformatInput(v));
                         if (n == null) {
@@ -2486,10 +2433,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   )
                 else
                   Text(money(rows[i].amount, currency: _currency),
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                          color: p.onSurface)),
+                      style: context.type.bodySm.copyWith(
+                          fontWeight: FontWeight.w800, color: p.onSurface)),
               ]),
             ),
         ]),
@@ -2502,10 +2447,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           Expanded(
             child: Text(
                 '$err (${money(plan.scheduledTotal, currency: _currency)} / ${money(_grand, currency: _currency)})',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: p.danger,
-                    fontWeight: FontWeight.w600)),
+                style: context.type.caption
+                    .copyWith(color: p.danger, fontWeight: FontWeight.w600)),
           ),
           if (_amountOverrides.isNotEmpty)
             TextButton(
@@ -2543,9 +2486,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           border: Border.all(color: p.line2),
         ),
         child: Row(children: [
-          Expanded(
-              child: Text(_planDate(d),
-                  style: TextStyle(fontSize: 14, color: p.onSurface))),
+          Expanded(child: Text(_planDate(d), style: context.type.body)),
           Icon(Icons.calendar_today_outlined, size: 17, color: p.ink3),
         ]),
       ),
@@ -2589,10 +2530,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Icon(Icons.description_outlined, size: 15, color: p.ink2),
               const SizedBox(width: 8),
               Text('Sözleşme ekle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink2)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700)),
             ])),
       );
     }
@@ -2613,12 +2552,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_contractName.isEmpty ? 'Sözleşme' : _contractName,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w800)),
               Text('Teklifle birlikte imzaya gönderilir',
-                  style: TextStyle(fontSize: 12, color: p.ink3)),
+                  style: context.type.caption),
             ]),
           ),
           TextButton(onPressed: _pickContract, child: const Text('Değiştir')),
@@ -2650,10 +2587,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
               Icon(Icons.add, size: 15, color: p.ink2),
               const SizedBox(width: 8),
               Text('Açıklama ekle',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink2)),
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700)),
             ])),
       );
     }
@@ -2670,7 +2605,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       TextField(
         controller: _notes,
         maxLines: 3,
-        style: TextStyle(fontSize: 14, color: p.onSurface),
+        style: context.type.body,
         decoration: _inputDec('Sipariş için açıklama'),
         onChanged: (_) => setState(() {}),
       ),
@@ -2704,36 +2639,27 @@ class _OrderFormPageState extends State<OrderFormPage> {
   // ---------- ortak küçük parçalar ----------
 
   Widget _sectionLabel(String t) {
-    final p = context.palette;
     return Text(t.toUpperCase(),
-        style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.ink3));
+        style: context.type.caption
+            .copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6));
   }
 
   Widget _labeled(String label, Widget field) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 12.5, fontWeight: FontWeight.w700, color: p.ink2)),
+        child: Text(label, style: context.type.label),
       ),
       field,
     ]);
   }
 
   Widget _labeledSm(String label, Widget field) {
-    final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 5),
         child: Text(label,
-            style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w700, color: p.ink3)),
+            style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
       ),
       field,
     ]);
@@ -2746,7 +2672,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         borderSide: BorderSide(color: c));
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: p.ink3, fontSize: 14),
+      hintStyle: context.type.body.copyWith(color: p.ink3),
       filled: true,
       fillColor: fill ?? p.surfaceAlt,
       isDense: true,
@@ -2769,12 +2695,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
       initialValue: value,
       isExpanded: true,
       icon: Icon(Icons.expand_more, size: 20, color: p.ink3),
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       dropdownColor: p.surface,
       decoration: _inputDec(null, fill: filled),
       hint: hint == null
           ? null
-          : Text(hint, style: TextStyle(color: p.ink3, fontSize: 14)),
+          : Text(hint, style: context.type.body.copyWith(color: p.ink3)),
       items: items,
       onChanged: onChanged,
     );
@@ -2790,7 +2716,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       textInputAction: TextInputAction.next,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [ThousandsInputFormatter()],
-      style: TextStyle(fontSize: 14, color: p.onSurface),
+      style: context.type.body,
       decoration: _inputDec(hint, fill: dense ? p.surface : null),
       onChanged: (_) => setState(() {}),
     );

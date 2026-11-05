@@ -264,25 +264,20 @@ class _ShareSheetState extends State<_ShareSheet> {
                   child: Icon(icon, color: p.primaryInk),
                 ),
                 const SizedBox(height: 10),
-                Text(title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        color: p.onSurface)),
+                Text(title, style: context.type.button),
                 const SizedBox(height: 3),
                 Text(sub,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11.5, color: p.ink3)),
+                    textAlign: TextAlign.center, style: context.type.caption),
               ]),
             ),
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('${d.kind.screenTitle} gönder',
-          style: TextStyle(
-              fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+      Text('${d.kind.screenTitle} gönder', style: context.type.subtitle),
       const SizedBox(height: 3),
-      Text(d.fileName, style: TextStyle(fontSize: 12.5, color: p.ink3)),
+      Text(d.fileName,
+          style: context.type.label
+              .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 16),
       IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -309,16 +304,12 @@ class _ShareSheetState extends State<_ShareSheet> {
             size: 20, color: p.primary),
         const SizedBox(width: 6),
         Text(email ? 'E-posta ile gönder' : 'WhatsApp ile gönder',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: p.onSurface)),
+            style: context.type.subtitle),
       ]),
       const SizedBox(height: 8),
       Text('KİME',
-          style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .6,
-              color: p.ink3)),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6)),
       const SizedBox(height: 4),
       RadioGroup<int>(
         groupValue: _selected,
@@ -412,8 +403,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(r.tag!,
-                    style: TextStyle(
-                        fontSize: 11,
+                    style: context.type.micro.copyWith(
                         fontWeight: FontWeight.w800,
                         color: r.tag == 'Teklifteki yetkili'
                             ? p.primaryInk
@@ -426,7 +416,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             : (_channel == _Channel.email
                 ? 'E-posta adresi kayıtlı değil'
                 : 'Telefon kayıtlı değil'),
-        style: TextStyle(fontSize: 12, color: p.ink3),
+        style: context.type.caption,
       ),
     );
   }

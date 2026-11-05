@@ -290,7 +290,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
         Text(
             'Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.45)),
+            style: context.type.label.copyWith(
+                fontWeight: FontWeight.w400, color: p.ink3, height: 1.45)),
       if (retry) ...[
         const SizedBox(height: 18),
         Center(
@@ -351,14 +352,11 @@ class _PublicSignPageState extends State<PublicSignPage> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Yeni bağlantı için iletişime geçin',
-            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            style: context.type.label
+                .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         const SizedBox(height: 6),
         if (c.companyName.isNotEmpty)
-          Text(c.companyName,
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text(c.companyName, style: context.type.title),
         if (c.senderLine.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -395,8 +393,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
         child: Text(company,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: _brand.ink)),
+            style: context.type.subtitle.copyWith(color: _brand.ink)),
       ),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -406,10 +403,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
           Icon(Icons.lock_outline, size: 13, color: _brand.ink),
           const SizedBox(width: 4),
           Text('Güvenli imza · hanio',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: _brand.ink)),
+              style: context.type.caption
+                  .copyWith(fontWeight: FontWeight.w800, color: _brand.ink)),
         ]),
       ),
     ]);
@@ -431,11 +426,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
   }
 
   Widget _cap(String t) => Text(trUpper(t),
-      style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: .6,
-          color: context.palette.ink3));
+      style: context.type.caption
+          .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6));
 
   Widget _kv(String k, String v, {bool strong = false}) {
     final p = context.palette;
@@ -445,16 +437,16 @@ class _PublicSignPageState extends State<PublicSignPage> {
         // Dar ekranda sabit 150 px etiket degeri sikistirmasin.
         Flexible(
             flex: 2,
-            child: Text(k, style: TextStyle(fontSize: 13, color: p.ink3))),
+            child: Text(k, style: context.type.bodySm.copyWith(color: p.ink3))),
         const SizedBox(width: 12),
         Expanded(
           flex: 3,
           child: Text(v,
               textAlign: TextAlign.right,
-              style: TextStyle(
-                  fontSize: strong ? 16 : 13.5,
-                  fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
-                  color: p.onSurface)),
+              style: strong
+                  ? context.type.title
+                  : context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w600, color: p.onSurface)),
         ),
       ]),
     );
@@ -483,17 +475,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
               ? 'Teklif imzanızı bekliyor'
               : 'Teklif ve sözleşme imzanızı bekliyor',
         },
-        style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.3,
-            color: p.onSurface),
+        style: context.type.display.copyWith(letterSpacing: -.3),
       ),
       const SizedBox(height: 6),
       Text(
         '$sender${senderTitle.isEmpty ? '' : ' ($senderTitle)'} · ${d.companyName}, $orderDate tarihli '
         '${contract == null ? 'teklifi' : 'teklifi ve ekindeki sözleşmeyi (${contract.name})'} imzanıza sundu.',
-        style: TextStyle(fontSize: 14, color: p.ink2, height: 1.45),
+        style: context.type.body.copyWith(color: p.ink2, height: 1.45),
       ),
       const SizedBox(height: 16),
       if (status == 'signed') ...[_signedBanner(d), const SizedBox(height: 14)],
@@ -526,16 +514,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
           _cap('Sözleşme'),
           const SizedBox(height: 6),
           Text(contract.name,
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: _brand.ink)),
+              style: context.type.title.copyWith(color: _brand.ink)),
           const SizedBox(height: 8),
           Container(height: 2, color: _brand.accent),
           const SizedBox(height: 10),
           SelectableText(contract.body,
-              style:
-                  TextStyle(fontSize: 13.5, height: 1.6, color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(height: 1.6, color: p.onSurface)),
         ])),
       ],
       const SizedBox(height: 12),
@@ -556,7 +541,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
       Text(
         '${hash.isEmpty ? '' : 'Belge parmak izi (SHA-256): ${hash.length > 16 ? '${hash.substring(0, 16)}…' : hash} · '}'
         'Bu sayfadaki belge gönderildiği anki haliyle sabitlenmiştir.',
-        style: TextStyle(fontSize: 11, color: p.ink3, height: 1.4),
+        style: context.type.micro
+            .copyWith(fontWeight: FontWeight.w400, height: 1.4),
       ),
     ];
     return ListView(
@@ -573,17 +559,13 @@ class _PublicSignPageState extends State<PublicSignPage> {
           children: [
             _cap(role),
             const SizedBox(height: 6),
-            Text(name,
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: p.onSurface)),
+            Text(name, style: context.type.title),
             for (final l in lines)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(l,
-                    style:
-                        TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+                    style: context.type.label
+                        .copyWith(fontWeight: FontWeight.w400, height: 1.35)),
               ),
           ],
         );
@@ -615,7 +597,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
       Row(children: [
         Expanded(child: _cap('Teklif detayı')),
         Text('Tutarlar KDV hariç',
-            style: TextStyle(fontSize: 11, color: p.ink3)),
+            style: context.type.micro.copyWith(fontWeight: FontWeight.w400)),
       ]),
       const SizedBox(height: 6),
       for (var i = 0; i < lines.length; i++) ...[
@@ -648,8 +630,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
           decoration:
               BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
           child: Text(t,
-              style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+              style: context.type.micro
+                  .copyWith(fontWeight: FontWeight.w700, color: fg)),
         );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
@@ -658,12 +640,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(l.name,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
             const SizedBox(height: 2),
-            Text(l.detail, style: TextStyle(fontSize: 12, color: p.ink3)),
+            Text(l.detail, style: context.type.caption),
             if (l.discount.isNotEmpty || l.tax.isNotEmpty)
               Wrap(children: [
                 if (l.discount.isNotEmpty)
@@ -673,17 +653,15 @@ class _PublicSignPageState extends State<PublicSignPage> {
             for (final c in l.components)
               Padding(
                 padding: const EdgeInsets.only(top: 3, left: 8),
-                child:
-                    Text('• $c', style: TextStyle(fontSize: 12, color: p.ink2)),
+                child: Text('• $c',
+                    style: context.type.caption.copyWith(color: p.ink2)),
               ),
           ]),
         ),
         const SizedBox(width: 10),
         Text(l.total,
-            style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: p.onSurface)),
+            style: context.type.bodySm
+                .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
       ]),
     );
   }
@@ -710,10 +688,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
               decoration: BoxDecoration(
                   color: _brand.tint, borderRadius: BorderRadius.circular(8)),
               child: Text('${i + 1}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: _brand.ink)),
+                  style: context.type.caption.copyWith(
+                      fontWeight: FontWeight.w800, color: _brand.ink)),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -721,19 +697,14 @@ class _PublicSignPageState extends State<PublicSignPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(rows[i].label,
-                        style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: p.onSurface)),
-                    Text('Vade: ${rows[i].due}',
-                        style: TextStyle(fontSize: 12, color: p.ink3)),
+                        style: context.type.bodySm.copyWith(
+                            fontWeight: FontWeight.w700, color: p.onSurface)),
+                    Text('Vade: ${rows[i].due}', style: context.type.caption),
                   ]),
             ),
             Text(rows[i].amount,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.onSurface)),
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
           ]),
         ),
       Divider(height: 14, color: p.line),
@@ -766,12 +737,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
           _cap('Firma adına imzalandı'),
           const SizedBox(height: 4),
           Text((_req!['sender_name'] ?? '').toString(),
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+              style: context.type.button),
           Text('${d.companyName} · ${trDateTime(_req!['sent_at'])}',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ]),
       ),
     ]));
@@ -790,14 +758,12 @@ class _PublicSignPageState extends State<PublicSignPage> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Teşekkürler, teklif onaylandı',
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: _brand.ink)),
+                style: context.type.title.copyWith(color: _brand.ink)),
             const SizedBox(height: 2),
             Text(
                 '${_req!['signer_name'] ?? ''} · ${trDateTime(_req!['signed_at'])}. İmzalı belge e-postanıza da gönderildi.',
-                style: TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+                style: context.type.label
+                    .copyWith(fontWeight: FontWeight.w400, height: 1.35)),
           ]),
         ),
         if (img != null)
@@ -821,7 +787,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
       border: p.danger.withValues(alpha: .3),
       Text(
           'Teklifi reddettiniz; firmaya bilgi verildi. Fikriniz değişirse firmadan yeni bağlantı isteyebilirsiniz.',
-          style: TextStyle(fontSize: 13, color: p.onSurface, height: 1.4)),
+          style: context.type.bodySm.copyWith(color: p.onSurface, height: 1.4)),
     );
   }
 
@@ -843,7 +809,6 @@ class _PublicSignPageState extends State<PublicSignPage> {
 
   Widget _check(bool v, ValueChanged<bool> on, String text,
       {Widget? trailing}) {
-    final p = context.palette;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: () => on(!v),
@@ -862,8 +827,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(text,
-                        style: TextStyle(
-                            fontSize: 12.8, color: p.ink2, height: 1.4)),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w400, height: 1.4)),
                     if (trailing != null) trailing,
                   ]),
             ),
@@ -878,13 +843,12 @@ class _PublicSignPageState extends State<PublicSignPage> {
     return _card(
       border: _brand.accent.withValues(alpha: .45),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('İmzanız',
-            style: TextStyle(
-                fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+        Text('İmzanız', style: context.type.subtitle),
         const SizedBox(height: 4),
         Text(
             'Belgeyi okuduktan sonra bilgilerinizi girin ve aşağıdaki alana parmağınızla imzalayın.',
-            style: TextStyle(fontSize: 12.5, color: p.ink3)),
+            style: context.type.label
+                .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
         const SizedBox(height: 14),
         TextField(
             controller: _name,
@@ -933,15 +897,17 @@ class _PublicSignPageState extends State<PublicSignPage> {
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _busy ? null : _sign,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          // Metin rengi dugmenin foregroundColor'indan gelir (textStyle).
+          style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              textStyle: context.type.title),
           icon: _busy
               ? const SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.draw_outlined),
-          label: const Text('İmzala ve onayla',
-              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+          label: const Text('İmzala ve onayla'),
         ),
         const SizedBox(height: 6),
         TextButton(

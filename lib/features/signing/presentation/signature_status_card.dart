@@ -291,16 +291,9 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(link ? 'UZAKTAN İMZA' : 'ISLAK İMZA',
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .6,
-                      color: p.ink3)),
-              Text(signatureStatusLabel(r),
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: p.onSurface)),
+                  style: context.type.micro.copyWith(
+                      fontWeight: FontWeight.w800, letterSpacing: .6)),
+              Text(signatureStatusLabel(r), style: context.type.title),
             ]),
           ),
           if (_busy)
@@ -315,8 +308,8 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
               child: Text(l,
-                  style:
-                      TextStyle(fontSize: 12.5, color: p.ink2, height: 1.35)),
+                  style: context.type.label
+                      .copyWith(fontWeight: FontWeight.w400, height: 1.35)),
             ),
         ],
         if (actions.isNotEmpty) ...[
@@ -340,7 +333,8 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
           const SizedBox(width: 10),
           Expanded(
             child: Text('İmza durumu alınamadı: $_loadError',
-                style: TextStyle(fontSize: 12.5, color: p.ink2)),
+                style:
+                    context.type.label.copyWith(fontWeight: FontWeight.w400)),
           ),
           TextButton(onPressed: _load, child: const Text('Tekrar dene')),
         ]),

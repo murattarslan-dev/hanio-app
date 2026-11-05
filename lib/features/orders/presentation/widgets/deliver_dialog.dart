@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../entitlements/entitlements_module.dart';
 import '../../../stock/stock_module.dart';
@@ -326,15 +327,13 @@ class _DeliverDialogState extends State<DeliverDialog> {
           // Paket bileseni ise paket adi (detay sayfasi '_group_name' ekler).
           if ((l.item['_group_name'] ?? '').toString().isNotEmpty)
             Text('Paket: ${l.item['_group_name']}',
-                style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.tertiary)),
+                style: context.type.caption.copyWith(
+                    fontWeight: FontWeight.w700, color: scheme.tertiary)),
           Text((l.item['name_snapshot'] ?? 'Ürün').toString(),
               style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(
               'Sipariş: ${qty(l.ordered)}  ·  Teslim: ${qty(l.delivered)}  ·  Kalan: ${qty(l.remaining)}',
-              style: TextStyle(fontSize: 12, color: scheme.outline)),
+              style: context.type.caption.copyWith(color: scheme.outline)),
           if (l.isCategory) ...[
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(

@@ -101,8 +101,10 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         const SizedBox(width: 8),
         Expanded(
             child: Text(_error!,
-                style:
-                    TextStyle(fontSize: 12.5, color: p.danger, height: 1.4))),
+                style: context.type.label.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: p.danger,
+                    height: 1.4))),
       ]),
     );
   }
@@ -126,8 +128,13 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         }
       }
       if (mounted) setState(() => _signature = sig);
-    } catch (_) {
-      // Alanlar elle doldurulabilir.
+    } catch (e) {
+      // Alanlar elle doldurulabilir; ama kayitli imza yokmus gibi
+      // gorunmesin diye hata sheet icinde gosterilir.
+      if (mounted) {
+        setState(() => _error = 'Kayıtlı imzanız alınamadı: '
+            '${apiErrorMessage(e)}');
+      }
     } finally {
       if (mounted) setState(() => _loadingLink = false);
     }
@@ -226,11 +233,11 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
   Widget _title(String t, String sub) {
     final p = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t,
-          style: TextStyle(
-              fontSize: 18, fontWeight: FontWeight.w800, color: p.onSurface)),
+      Text(t, style: context.type.subtitle),
       const SizedBox(height: 4),
-      Text(sub, style: TextStyle(fontSize: 12.5, color: p.ink3, height: 1.35)),
+      Text(sub,
+          style: context.type.label.copyWith(
+              fontWeight: FontWeight.w400, color: p.ink3, height: 1.35)),
       const SizedBox(height: 16),
     ]);
   }
@@ -250,7 +257,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                 ? 'Bu teklif için ${_open!['recipient_email'] ?? ''} adresine gönderilmiş açık bir imza linki var. '
                     'Yeni gönderim eski linki iptal eder.'
                 : 'Bu teklif için ıslak imza bekleniyor. Yeni gönderim önceki belgeyi geçersiz kılar.',
-            style: TextStyle(fontSize: 12.5, color: p.accentInk, height: 1.4),
+            style: context.type.label.copyWith(
+                fontWeight: FontWeight.w400, color: p.accentInk, height: 1.4),
           ),
         ),
         const SizedBox(height: 12),
@@ -279,7 +287,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         const SizedBox(width: 6),
         Expanded(
           child: Text('Uzaktan imza kâğıt kullanmaz.',
-              style: TextStyle(fontSize: 12, color: p.ink3)),
+              style: context.type.caption),
         ),
       ]),
     ]);
@@ -324,11 +332,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                   children: [
                     Row(children: [
                       Flexible(
-                        child: Text(title,
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: p.onSurface)),
+                        child: Text(title, style: context.type.title),
                       ),
                       if (badge != null) ...[
                         const SizedBox(width: 8),
@@ -339,8 +343,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                               color: p.primary,
                               borderRadius: BorderRadius.circular(999)),
                           child: Text(badge,
-                              style: TextStyle(
-                                  fontSize: 11,
+                              style: context.type.micro.copyWith(
                                   fontWeight: FontWeight.w800,
                                   color: p.onPrimary)),
                         ),
@@ -348,8 +351,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                     ]),
                     const SizedBox(height: 4),
                     Text(sub,
-                        style: TextStyle(
-                            fontSize: 12.5, color: p.ink2, height: 1.35)),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w400, height: 1.35)),
                   ]),
             ),
           ]),
@@ -401,11 +404,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       _title('Uzaktan imza linki',
           'Müşteri linke tıkladığında teklifi ve sözleşmeyi görür, ekranda imzalar.'),
       Text('FİRMA ADINA İMZANIZ',
-          style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .6,
-              color: p.ink3)),
+          style: context.type.caption
+              .copyWith(fontWeight: FontWeight.w800, letterSpacing: .6)),
       const SizedBox(height: 6),
       Container(
         height: 84,
@@ -461,7 +461,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
               'Mail contract@hanio.app adresinden sizin adınızla yalnızca müşteriye gider; '
               'müşterinin yanıtları doğrudan size ulaşır. İmza durumunu teklif detayından izleyebilirsiniz. '
               'Link 30 gün geçerlidir; teklifi düzenlerseniz iptal olur.',
-              style: TextStyle(fontSize: 12, color: p.ink2, height: 1.4),
+              style: context.type.caption.copyWith(color: p.ink2, height: 1.4),
             ),
           ),
         ]),
@@ -500,7 +500,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
           Expanded(
             child: Text(
                 'Daha önce gönderilmiş açık bir imza linki varsa iptal edilir.',
-                style: TextStyle(fontSize: 12, color: p.ink2)),
+                style: context.type.caption.copyWith(color: p.ink2)),
           ),
         ]),
       ),

@@ -225,7 +225,9 @@ class OrderListCubit extends Cubit<OrderListState> {
     if (name.isEmpty) {
       try {
         name = '${(await _repo.customerDetail(id))['name'] ?? ''}';
-      } catch (_) {}
+      } catch (_) {
+        // Yalniz filtre cipinin etiketi; ad cozulemezse filtre yine uygulanir.
+      }
     }
     return name.isEmpty ? f : f.copyWith(customerName: name);
   }

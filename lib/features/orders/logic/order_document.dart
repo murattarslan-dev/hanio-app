@@ -107,6 +107,7 @@ class OrderDocument {
     try {
       return await run();
     } catch (_) {
+      // Istege bagli belge alani; hata belgeyi durdurmaz, alan bos kalir.
       return null;
     }
   }

@@ -98,21 +98,14 @@ class _NoticeLoaderState extends State<_NoticeLoader> {
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (company.isNotEmpty)
             Text(trUpper(company),
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
-                    color: p.ink3)),
+                style: context.type.caption
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.1)),
           const SizedBox(height: 4),
-          Text('Aydınlatma Metni',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSurface)),
+          Text('Aydınlatma Metni', style: context.type.subtitle),
           const SizedBox(height: 10),
           SelectableText((d['text'] ?? '').toString(),
-              style:
-                  TextStyle(fontSize: 13.5, height: 1.55, color: p.onSurface)),
+              style: context.type.bodySm
+                  .copyWith(height: 1.55, color: p.onSurface)),
         ]);
         return SingleChildScrollView(
           padding: widget.padding,
