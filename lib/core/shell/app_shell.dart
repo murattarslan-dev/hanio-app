@@ -10,6 +10,8 @@ import '../../features/dashboard/presentation/widgets/profile_menu.dart'
 import '../responsive/responsive_layout.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hanio_logo.dart';
+import '../widgets/unsaved_changes_guard.dart';
+import 'global_search.dart';
 import 'hub_inset.dart';
 import 'shell_actions.dart';
 import '../../features/calendar/calendar_module.dart';
@@ -40,12 +42,23 @@ class AppShell extends StatelessWidget {
     // GoRouterState.of(context) reaktif oldugu icin pop'ta da appbar
     // (home'da logo, digerlerinde geri+baslik) dogru guncellenir.
     final location = GoRouterState.of(context).uri.path;
-    if (!isWide(context)) return _MobileShell(location: location, child: child);
-    return Scaffold(
-      body: Column(children: [
-        _TopBand(location: location),
-        Expanded(child: child),
-      ]),
+    final Widget shell = !isWide(context)
+        ? _MobileShell(location: location, child: child)
+        : Scaffold(
+            body: Column(children: [
+              _TopBand(location: location),
+              Expanded(child: child),
+            ]),
+          );
+    // Ctrl+K / Cmd+K: global arama (web ve klavyeli cihazlar).
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            showGlobalSearch(context),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            showGlobalSearch(context),
+      },
+      child: Focus(autofocus: true, child: shell),
     );
   }
 }
@@ -75,6 +88,11 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
       systemOverlayStyle: overlay,
       titleSpacing: 16,
       actions: [
+        IconButton(
+          tooltip: 'Ara',
+          icon: const Icon(Icons.search),
+          onPressed: () => showGlobalSearch(context),
+        ),
         _BellBadge(
           child: IconButton(
             tooltip: 'Bildirimler',
@@ -110,8 +128,10 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
     foregroundColor: fg,
     systemOverlayStyle: overlay,
     leading: IconButton(
+      tooltip: 'Geri',
       icon: const Icon(Icons.arrow_back),
-      onPressed: () => context.canPop() ? context.pop() : context.goHome(),
+      // maybePop: sayfanin PopScope'u (kaydedilmemis degisiklik) devreye girer.
+      onPressed: () => shellBack(context),
     ),
     // Ekranin kaydettigi eylemler (orn. liste "Ekle"); bkz. ShellAppBarActions.
     actions: [...actions, if (actions.isNotEmpty) const SizedBox(width: 4)],
@@ -125,6 +145,18 @@ PreferredSizeWidget _shellAppBar(BuildContext context, String location,
             fontSize: 19,
             letterSpacing: -0.3)),
   );
+}
+
+/// Kabuk geri oku: once sayfanin PopScope'una sorar (maybePop); yigin bossa
+/// (derin linkle acilmis sayfa) kirli form onayindan sonra ana sayfaya.
+Future<void> shellBack(BuildContext context) async {
+  final router = GoRouter.of(context);
+  if (router.canPop()) {
+    await router.routerDelegate.popRoute();
+    return;
+  }
+  if (!await UnsavedChangesGuard.allowLeave(context)) return;
+  if (context.mounted) context.goHome();
 }
 
 /// Konumdan baslik uretir (sayfalar artik kendi appbar'ini tasimaz).
@@ -205,7 +237,10 @@ class _MobileShellState extends State<_MobileShell> {
     super.dispose();
   }
 
-  void _go(String route) => context.go(route);
+  Future<void> _go(String route) async {
+    if (!await UnsavedChangesGuard.allowLeave(context)) return;
+    if (mounted) context.go(route);
+  }
 
   /// Izgara butonu: modul + hizli islem menusunu gercek bir modal bottom
   /// sheet olarak acar (drag handle ile asagi surukleyerek kapatilabilir).
@@ -237,7 +272,7 @@ class _MobileShellState extends State<_MobileShell> {
           child: _MenuSheet(
             onGo: (route) {
               Navigator.of(sheetCtx).pop();
-              context.go(route);
+              _go(route);
             },
           ),
         ),
@@ -322,11 +357,15 @@ class _MobileShellState extends State<_MobileShell> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => _openMenu(context),
-              child: const SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(Icons.grid_view_rounded,
-                      color: Colors.white, size: 20)),
+              // Ikon-yalniz dugme: ekran okuyucu ve uzun basma icin etiket.
+              child: const Tooltip(
+                message: 'Menü',
+                child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(Icons.grid_view_rounded,
+                        color: Colors.white, size: 20, semanticLabel: 'Menü')),
+              ),
             ),
           ),
         ]),
@@ -552,7 +591,10 @@ class _TopBand extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => context.go(route),
+            onTap: () async {
+              if (!await UnsavedChangesGuard.allowLeave(context)) return;
+              if (context.mounted) context.go(route);
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -572,18 +614,22 @@ class _TopBand extends StatelessWidget {
       );
     }
 
-    Widget iconBtn(IconData icon, VoidCallback onTap) => Container(
+    Widget iconBtn(IconData icon, String tip, VoidCallback onTap) => Container(
           margin: const EdgeInsets.only(left: 8),
-          child: Material(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
+          child: Tooltip(
+            message: tip,
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              onTap: onTap,
-              child: SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Icon(icon, color: Colors.white, size: 18)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onTap,
+                child: SizedBox(
+                    width: 42,
+                    height: 42,
+                    child: Icon(icon,
+                        color: Colors.white, size: 18, semanticLabel: tip)),
+              ),
             ),
           ),
         );
@@ -617,10 +663,10 @@ class _TopBand extends StatelessWidget {
             ]),
           ),
         ),
-        iconBtn(Icons.search, () {}),
+        iconBtn(Icons.search, 'Ara (Ctrl+K)', () => showGlobalSearch(context)),
         _BellBadge(
-            child: iconBtn(
-                Icons.notifications_outlined, () => context.goNotifications())),
+            child: iconBtn(Icons.notifications_outlined, 'Bildirimler',
+                () => context.goNotifications())),
         Container(
           margin: const EdgeInsets.only(left: 8),
           child: Material(
@@ -628,7 +674,10 @@ class _TopBand extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: () => context.goSettings(),
+              onTap: () async {
+                if (!await UnsavedChangesGuard.allowLeave(context)) return;
+                if (context.mounted) context.goSettings();
+              },
               child: SizedBox(
                 width: 42,
                 height: 42,

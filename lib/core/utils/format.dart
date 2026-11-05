@@ -116,3 +116,21 @@ String dayText(dynamic v) {
   final l = dateOnly ? d : d.toLocal();
   return '${l.day.toString().padLeft(2, '0')}.${l.month.toString().padLeft(2, '0')}.${l.year}';
 }
+
+/// Tarih + saat, yerel saatle: "28.10.2026 14:05". API zaman damgalari UTC
+/// gelir; ISO metni kesip gostermek (split('T')) saati 3 saat kaydirir.
+String dateTimeText(dynamic v) {
+  final d = v is DateTime ? v : DateTime.tryParse('${v ?? ''}');
+  if (d == null) return '';
+  final l = d.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(l.day)}.${two(l.month)}.${l.year} ${two(l.hour)}:${two(l.minute)}';
+}
+
+/// Yalniz saat, yerel: "14:05".
+String timeText(dynamic v) {
+  final d = v is DateTime ? v : DateTime.tryParse('${v ?? ''}');
+  if (d == null) return '';
+  final l = d.toLocal();
+  return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+}

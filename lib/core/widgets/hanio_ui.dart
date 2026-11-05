@@ -551,35 +551,39 @@ class HanioFilterChips extends StatelessWidget {
 
   Widget _chip(BuildContext context, AppPalette p, HanioFilter f) {
     final on = f.value == selected;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => onSelect(f.value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-          decoration: BoxDecoration(
-            color: on ? p.primary : p.surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? p.primary : p.line2),
-            boxShadow: on ? null : p.shadowSm,
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(f.label,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: on ? Colors.white : p.ink2)),
-            if (f.count != null) ...[
-              const SizedBox(width: 6),
-              Text('${f.count}',
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => onSelect(f.value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+            decoration: BoxDecoration(
+              color: on ? p.primary : p.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: on ? p.primary : p.line2),
+              boxShadow: on ? null : p.shadowSm,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(f.label,
                   style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color:
-                          on ? Colors.white.withValues(alpha: 0.85) : p.ink3)),
-            ],
-          ]),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: on ? p.onPrimary : p.ink2)),
+              if (f.count != null) ...[
+                const SizedBox(width: 6),
+                Text('${f.count}',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color:
+                            on ? p.onPrimary.withValues(alpha: 0.85) : p.ink3)),
+              ],
+            ]),
+          ),
         ),
       ),
     );
@@ -595,25 +599,39 @@ class HanioButton extends StatelessWidget {
       this.icon,
       this.onPressed,
       this.tone = HanioTone.teal,
-      this.expand = false});
+      this.expand = false,
+      this.loading = false});
 
   final String label;
   final IconData? icon;
+
+  /// null ise dugme pasif gorunur (soluk) ve dokunulmaz.
   final VoidCallback? onPressed;
   final HanioTone tone;
   final bool expand;
+
+  /// true iken dugme kilitlenir ve ikon yerine ilerleme gostergesi cikar:
+  /// kaydetme/istek surerken cift gonderimi engeller.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final teal = tone == HanioTone.teal;
+    final enabled = onPressed != null && !loading;
     final bg = teal ? p.primary : p.surfaceAlt;
-    final fg = teal ? Colors.white : p.ink2;
+    final fg = teal ? p.onPrimary : p.ink2;
     final child = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[
+        if (loading) ...[
+          SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: fg)),
+          const SizedBox(width: 9)
+        ] else if (icon != null) ...[
           Icon(icon, size: 17, color: fg),
           const SizedBox(width: 7)
         ],
@@ -626,23 +644,59 @@ class HanioButton extends StatelessWidget {
         ),
       ],
     );
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          decoration: BoxDecoration(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Opacity(
+        opacity: enabled || loading ? 1 : 0.45,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            border: teal ? null : Border.all(color: p.line2),
+            onTap: enabled ? onPressed : null,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: teal ? null : Border.all(color: p.line2),
+              ),
+              child: child,
+            ),
           ),
-          child: child,
         ),
       ),
     );
   }
+}
+
+/// Filtre/arama aktifken sonuc yoksa: "ilk kaydi ekle" yerine bunu goster.
+class HanioNoResults extends StatelessWidget {
+  const HanioNoResults(
+      {super.key,
+      this.title = 'Sonuç yok',
+      this.subtitle = 'Arama ya da filtrelere uyan kayıt bulunamadı.',
+      this.onClear});
+
+  final String title;
+  final String subtitle;
+
+  /// "Filtreleri temizle" eylemi; null ise dugme cikmaz.
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => HanioEmptyState(
+        icon: Icons.search_off,
+        title: title,
+        subtitle: subtitle,
+        action: onClear == null
+            ? null
+            : OutlinedButton.icon(
+                onPressed: onClear,
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                label: const Text('Filtreleri temizle')),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -736,8 +790,8 @@ class HanioPager extends StatelessWidget {
     final p = context.palette;
     final from = (page - 1) * pageSize + 1;
     final to = (page * pageSize).clamp(0, total);
-    Widget nav(IconData ic, bool on, int target) => IconButton(
-          visualDensity: VisualDensity.compact,
+    Widget nav(IconData ic, bool on, int target, String tip) => IconButton(
+          tooltip: tip,
           onPressed: on ? () => onPage(target) : null,
           icon: Icon(ic, size: 20),
         );
@@ -745,10 +799,10 @@ class HanioPager extends StatelessWidget {
       Text('$from–$to / $total${noun.isEmpty ? '' : ' $noun'}',
           style: TextStyle(fontSize: 12, color: p.ink3)),
       const Spacer(),
-      nav(Icons.chevron_left, page > 1, page - 1),
+      nav(Icons.chevron_left, page > 1, page - 1, 'Önceki sayfa'),
       Text('$page / $totalPages',
           style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
-      nav(Icons.chevron_right, page < totalPages, page + 1),
+      nav(Icons.chevron_right, page < totalPages, page + 1, 'Sonraki sayfa'),
     ]);
     if (inline) {
       return Container(

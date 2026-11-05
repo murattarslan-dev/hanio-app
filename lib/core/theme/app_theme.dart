@@ -93,7 +93,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onPrimary: Colors.white,
     onSurface: Color(0xFF23201A),
     ink2: Color(0xFF6B6455),
-    ink3: Color(0xFF9A917C),
+    // ink3: kagit zeminde >= 4.5:1 kontrast (WCAG AA); eskisi 9A917C (2.9:1).
+    ink3: Color(0xFF736B5B),
     line: Color(0x1E786E50),
     line2: Color(0x33786E50),
     primaryTint: Color(0xFFE1F0EC),
@@ -281,7 +282,7 @@ class AppTheme {
       surface: Color(0xFFFFFFFF),
       onSurface: Color(0xFF23201A),
       onSurfaceVariant: Color(0xFF6B6455),
-      outline: Color(0xFF9A917C),
+      outline: Color(0xFF736B5B), // palette.ink3 ile ayni (AA kontrast)
       outlineVariant: Color(0x1F786E50),
       surfaceContainerHighest: Color(0xFFF1ECDE),
     );
