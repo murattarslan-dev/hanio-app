@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../analytics/ux_metrics.dart';
 import '../shell/hub_inset.dart';
 import '../theme/app_theme.dart';
 
@@ -513,7 +514,12 @@ class HanioError extends StatelessWidget {
             textAlign: TextAlign.center, style: TextStyle(color: p.ink2)),
         if (onRetry != null) ...[
           const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Tekrar dene')),
+          FilledButton(
+              onPressed: () {
+                UxMetrics.errorRetry();
+                onRetry!();
+              },
+              child: const Text('Tekrar dene')),
         ],
       ]),
     );
@@ -700,7 +706,10 @@ class HanioNoResults extends StatelessWidget {
         action: onClear == null
             ? null
             : OutlinedButton.icon(
-                onPressed: onClear,
+                onPressed: () {
+                  UxMetrics.clearFilters();
+                  onClear!();
+                },
                 icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
                 label: const Text('Filtreleri temizle')),
       );

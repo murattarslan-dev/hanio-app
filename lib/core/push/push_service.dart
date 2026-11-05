@@ -44,6 +44,15 @@ class PushService {
   /// Onplanda gelen bildirimin data alanlari (rozet yenileme icin).
   Stream<Map<String, String>> get foreground => _foreground.stream;
 
+  /// Bu cihazin API'ye kaydedilmis Firebase Installation ID'si (yoksa null).
+  /// "Bu cihazdan cik" yalniz bu kaydi sildirmek icin gonderir.
+  String? get currentFid {
+    final r = _registered;
+    if (r == null) return null;
+    final i = r.indexOf('|');
+    return i < 0 || i == r.length - 1 ? null : r.substring(i + 1);
+  }
+
   /// main()'de bir kez. Ayar yoksa ya da Firebase baslamazsa sessizce kapali kalir.
   Future<void> init() async {
     final options = FirebaseConfig.current;

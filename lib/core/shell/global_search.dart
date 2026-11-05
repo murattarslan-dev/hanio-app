@@ -7,6 +7,7 @@ import '../../features/orders/orders_module.dart';
 import '../../features/partners/partners_module.dart';
 import '../../features/payments/payments_module.dart';
 import '../../features/products/products_module.dart';
+import '../analytics/ux_metrics.dart';
 import '../di/locator.dart';
 import '../network/api_error.dart';
 import '../network/dio_client.dart';
@@ -147,6 +148,9 @@ class _GlobalSearchDialogState extends State<_GlobalSearchDialog> {
         }
       }));
       if (!mounted || seq != _seq) return;
+      UxMetrics.search(
+          queryLength: q.length,
+          results: lists.fold(0, (n, l) => n + l.length));
       setState(() {
         _results = {
           for (var i = 0; i < _groups.length; i++)

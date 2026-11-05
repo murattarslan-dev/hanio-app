@@ -79,6 +79,12 @@ Kısa özet (bunları bozma):
     `tooltip`; `GestureDetector` ile düğme yapma (InkWell + Semantics); dokunma hedefi ≥ 44 dp. Metin rengi `ink3`
     kontrastı AA'ya göre ayarlı, yeni metin rengi ekleme. Barkodla çok kalem giriliyorsa `showContinuousScanner`.
   - Global arama `core/shell/global_search.dart` (Ctrl+K): müşteri, sipariş, ürün, tahsilat.
+  - Terimler `docs/terimler.md` (Vazgeç/İptal et, Tahsilat/Ödeme, İsteğe bağlı ...); kural ihlalleri
+    `test/core/ux_rules_test.dart`'ta yakalanır (Material renk sabiti, modülde hex, ISO tarih kesme, ASCII Türkçe,
+    yasak terim varyantı).
+  - Kullanılabilirlik ölçümü `core/analytics/ux_metrics.dart` (form terk, tekrar dene, onay sonucu, arama): varsayılan
+    KAPALI (yalnız debug konsolu). Bir hedefe bağlamadan önce KVKK aydınlatma metni güncellenir; olaylara kişisel veri
+    konmaz.
 - İş kuralı içeren mantığı (fiyat, KDV, paket, sıralama vb.) saf fonksiyonlara
   ayır ve `test/` altına test yaz. Mevcut örnekler: `bundle_pricing_test.dart`,
   `vat_mode_test.dart`, `test/features/...`.

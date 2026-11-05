@@ -77,4 +77,15 @@ void main() {
     ];
     expect(hits, isEmpty, reason: 'Turkce karakterle yaz: $hits');
   });
+
+  test('terim sozlugundeki yasak varyantlar kullanilmaz', () {
+    // docs/terimler.md: ayni kavram her ekranda ayni kelimeyle.
+    final re = RegExp(
+        r"'[^']*\b(Opsiyonel|opsiyonel|Ödeme Al|Ödeme al|Sürüyor)\b[^']*'");
+    final hits = [
+      for (final (p, l, t) in _codeLines('lib'))
+        if (re.hasMatch(t)) '$p:$l: ${t.trim()}',
+    ];
+    expect(hits, isEmpty, reason: 'docs/terimler.md: $hits');
+  });
 }

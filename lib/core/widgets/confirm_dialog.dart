@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../analytics/ux_metrics.dart';
 import '../theme/app_theme.dart';
 
 /// Tek onay diyalogu. Geri donussuz / yikici islemler (iptal, silme, cikis,
@@ -48,14 +49,19 @@ Future<bool> confirmAction(
       ],
     ),
   );
+  UxMetrics.confirm(destructive: destructive, confirmed: ok == true);
   return ok == true;
 }
 
 /// Kaydedilmemis degisiklikleri atma onayi (form "Vazgeç"/geri).
-Future<bool> confirmDiscardChanges(BuildContext context) => confirmAction(
-      context,
-      title: 'Değişiklikler kaydedilmedi',
-      message: 'Girdiğin bilgiler kaybolacak. Çıkmak istiyor musun?',
-      confirmLabel: 'Çık',
-      cancelLabel: 'Düzenlemeye dön',
-    );
+Future<bool> confirmDiscardChanges(BuildContext context) async {
+  final left = await confirmAction(
+    context,
+    title: 'Değişiklikler kaydedilmedi',
+    message: 'Girdiğin bilgiler kaybolacak. Çıkmak istiyor musun?',
+    confirmLabel: 'Çık',
+    cancelLabel: 'Düzenlemeye dön',
+  );
+  UxMetrics.formDiscard(left: left);
+  return left;
+}
