@@ -292,5 +292,21 @@
     }
   },
   "settingsCreditsEmpty": "Henüz hareket yok",
-  "settingsCreditsMore": "Daha fazla göster"
+  "settingsCreditsMore": "Daha fazla göster",
+  "settingsNationalIdLength": "TC kimlik no 11 haneli olmalı",
+  "settingsNationalIdInvalid": "Geçerli bir TC kimlik no yaz",
+  "settingsPostalCodeLength": "Posta kodu 5 haneli olmalı",
+  "settingsCreditKindWelcome": "Hoş geldin hakkı",
+  "settingsCreditKindPurchase": "Paket alımı",
+  "settingsCreditKindManual": "Hak düzeltmesi",
+  "settingsCreditKindUsage": "Teklif",
+  "@settingsCreditKindUsage": {"description": "Teklif hakki kullanimi (satis teklifi olusturma)"},
+  "settingsCreditKindRefund": "İptal iadesi",
+  "settingsCreditKindOther": "Hareket",
+  "@settingsCreditKindOther": {"description": "Bilinmeyen hak hareketi turu"},
+  "settingsCreditQuoteCode": "Teklif {code}",
+  "@settingsCreditQuoteCode": {"placeholders": {"code": {"type": "String"}}},
+  "settingsCreditQuoteCustomer": "Teklif · {customer}",
+  "@settingsCreditQuoteCustomer": {"placeholders": {"customer": {"type": "String"}}},
+  "settingsCreditQuoteDeleted": "Teklif (silinmiş)"
 }

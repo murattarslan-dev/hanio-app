@@ -38,7 +38,7 @@ List<String> missingRequiredAnswers(
 String? surveyOptionsError(String type, String raw) {
   if (type != 'select') return null;
   final n = surveyOptions(raw).length;
-  if (n == 0) return 'Seçenekleri yaz (her satıra bir seçenek)';
-  if (n < 2) return 'En az iki seçenek gerekli';
+  if (n == 0) return l10nCurrent.surveyOptionsRequired;
+  if (n < 2) return l10nCurrent.surveyOptionsMinTwo;
   return null;
 }

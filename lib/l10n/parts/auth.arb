@@ -156,5 +156,9 @@
   "authSessionThisDevice": "Bu cihaz",
   "@authSessionThisDevice": {
     "description": "Kullanilan cihazin oturum rozeti"
-  }
+  },
+  "authInviteEmailRequired": "Davet edilen e-posta adresini gir.",
+  "authInviteEmailInvalid": "Geçerli bir e-posta adresi gir.",
+  "authInviteCodeRequired": "E-postadaki davet kodunu gir.",
+  "authInviteCodeShort": "Davet kodu eksik görünüyor."
 }

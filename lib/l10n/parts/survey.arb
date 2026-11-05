@@ -33,5 +33,7 @@
   "@surveyRatingTooltip": {"placeholders": {"rating": {"type": "int"}}},
   "surveyYes": "Evet",
   "surveyNo": "Hayır",
-  "surveySelectHint": "Seçin"
+  "surveySelectHint": "Seçin",
+  "surveyOptionsRequired": "Seçenekleri yaz (her satıra bir seçenek)",
+  "surveyOptionsMinTwo": "En az iki seçenek gerekli"
 }

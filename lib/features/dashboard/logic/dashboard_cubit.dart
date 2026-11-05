@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../l10n/l10n.dart';
 import '../data/dashboard_repository.dart';
 import 'kpi_layout.dart';
 
@@ -228,7 +229,7 @@ class DashboardCubit extends Cubit<DashboardState> {
       _dirty = true;
       if (!isClosed) {
         emit(state.copyWith(
-            error: 'Düzen kaydedilemedi: ${apiErrorMessage(e)}'));
+            error: l10nCurrent.dashboardLayoutSaveError(apiErrorMessage(e))));
       }
     }
   }

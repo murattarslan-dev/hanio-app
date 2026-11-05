@@ -47,5 +47,7 @@
   "@onboardingStatFirstOrderValue": {
     "description": "Ilk siparise kadar gecen sure (kisaltma)"
   },
-  "onboardingStatFirstOrder": "İlk sipariş"
+  "onboardingStatFirstOrder": "İlk sipariş",
+  "onboardingLoadError": "Tanıtım durumu okunamadı.",
+  "onboardingSaveError": "Tanıtımın tamamlandığı kaydedilemedi; uygulama bir sonraki açılışta tanıtımı yeniden gösterebilir."
 }

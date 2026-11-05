@@ -9,7 +9,7 @@ class ModuleConfig {
   const ModuleConfig({
     required this.key,
     required this.path,
-    required this.title,
+    this.title,
     required this.icon,
     required this.color,
     required this.itemTitle,
@@ -20,9 +20,10 @@ class ModuleConfig {
 
   final String key; // route anahtari, orn: customers
   final String path; // API yolu, orn: customers
-  /// Turkce yedek baslik (BuildContext'siz kullanimlar). Ekranda
-  /// `moduleTitle(l, config)` (config/module_registry.dart) kullanilir.
-  final String title;
+  /// Kayit disi modul icin baslik (kayitli modullerde bos). Ekranda her zaman
+  /// `moduleTitle(l, config)` (config/module_registry.dart) kullanilir;
+  /// kayitli modulun basligi config.arb'den gelir.
+  final String? title;
   final IconData icon;
   final Color color;
   final String Function(Map<String, dynamic> item, AppLocalizations l)

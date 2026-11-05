@@ -2,15 +2,20 @@
 /// Saf fonksiyonlar; test/features/settings/credit_entry_test.dart.
 library;
 
+import '../../../l10n/l10n.dart';
+
 /// Hareket turunun kullaniciya gorunen adi.
-String creditKindLabel(String? kind) => switch (kind) {
-      'welcome' => 'Hoş geldin hakkı',
-      'purchase' => 'Paket alımı',
-      'manual' => 'Hak düzeltmesi',
-      'usage' => 'Teklif',
-      'refund' => 'İptal iadesi',
-      _ => 'Hareket',
-    };
+String creditKindLabel(String? kind) {
+  final l = l10nCurrent;
+  return switch (kind) {
+    'welcome' => l.settingsCreditKindWelcome,
+    'purchase' => l.settingsCreditKindPurchase,
+    'manual' => l.settingsCreditKindManual,
+    'usage' => l.settingsCreditKindUsage,
+    'refund' => l.settingsCreditKindRefund,
+    _ => l.settingsCreditKindOther,
+  };
+}
 
 /// Teklife bagli hareketler: kullanim (-1) ve iptal iadesi (+1); ikisi de
 /// order_id tasir ve satirda teklif kodu / partner adi gosterilir.
@@ -24,9 +29,12 @@ String creditEntryTitle(Map<String, dynamic> m) {
   final code = (m['order_code'] ?? '').toString();
   final customer = (m['customer_name'] ?? '').toString();
   if (code.isNotEmpty && customer.isNotEmpty) return '$code · $customer';
-  if (code.isNotEmpty) return 'Teklif $code';
-  if (customer.isNotEmpty) return 'Teklif · $customer';
-  return m['order_id'] == null ? 'Teklif (silinmiş)' : 'Teklif';
+  final l = l10nCurrent;
+  if (code.isNotEmpty) return l.settingsCreditQuoteCode(code);
+  if (customer.isNotEmpty) return l.settingsCreditQuoteCustomer(customer);
+  return m['order_id'] == null
+      ? l.settingsCreditQuoteDeleted
+      : l.settingsCreditKindUsage;
 }
 
 /// Isaretli miktar: +200 / -1.

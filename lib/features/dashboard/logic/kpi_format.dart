@@ -2,6 +2,7 @@
 library;
 
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
 /// Dar kartlar icin kisa tutar: 9.850 -> "9.850 TRY", 12.340 -> "12,3 B TRY",
 /// 1.234.567 -> "1,23 Mn TRY", 2.500.000.000 -> "2,5 Mr TRY". [symbol] TRY disi
@@ -19,10 +20,15 @@ String moneyShort(num? v, {String symbol = 'TRY'}) {
     return s.replaceAll('.', ',');
   }
 
+  final l = l10nCurrent;
   if (a < 10000) return '$sign${qty(a.round())} $symbol';
-  if (a < 1e6) return '$sign${dec(a / 1e3, 1)} B $symbol';
-  if (a < 1e9) return '$sign${dec(a / 1e6, 2)} Mn $symbol';
-  return '$sign${dec(a / 1e9, 2)} Mr $symbol';
+  if (a < 1e6) {
+    return '$sign${dec(a / 1e3, 1)} ${l.dashboardUnitThousand} $symbol';
+  }
+  if (a < 1e9) {
+    return '$sign${dec(a / 1e6, 2)} ${l.dashboardUnitMillion} $symbol';
+  }
+  return '$sign${dec(a / 1e9, 2)} ${l.dashboardUnitBillion} $symbol';
 }
 
 /// Para birimi koduna gore kisa tutar (bos -> TRY).
@@ -35,26 +41,11 @@ String numShort(num? v) {
   return s.trimRight();
 }
 
-const _shortMonthsTr = [
-  'Oca',
-  'Şub',
-  'Mar',
-  'Nis',
-  'May',
-  'Haz',
-  'Tem',
-  'Ağu',
-  'Eyl',
-  'Eki',
-  'Kas',
-  'Ara'
-];
-
 /// ISO tarih -> "15 Eki" (yerel saat). Gecersizse bos.
 String shortDate(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
   if (d == null) return '';
-  return '${d.day} ${_shortMonthsTr[d.month - 1]}';
+  return '${d.day} ${l10nCurrent.calendarMonthShort('${d.month}')}';
 }
 
 /// ISO tarihten bugune gecen tam gun (gelecek icin negatif).
@@ -84,15 +75,15 @@ String pct(num? f) => '%${(((f ?? 0).toDouble()) * 100).round()}';
 
 /// Donem etiketleri (genel filtre: today | month | year).
 String periodLabel(String period) => switch (period) {
-      'today' => 'Bugün',
-      'year' => 'Bu yıl',
-      _ => 'Bu ay',
+      'today' => l10nCurrent.dashboardPeriodToday,
+      'year' => l10nCurrent.dashboardPeriodLabelYear,
+      _ => l10nCurrent.dashboardPeriodLabelMonth,
     };
 
 String periodCompareLabel(String period) => switch (period) {
-      'today' => 'düne göre',
-      'year' => 'geçen yıla göre',
-      _ => 'geçen aya göre',
+      'today' => l10nCurrent.dashboardCompareToday,
+      'year' => l10nCurrent.dashboardCompareYear,
+      _ => l10nCurrent.dashboardCompareMonth,
     };
 
 /// Kova degerlerinden kumulatif seri (trend cizgisi icin).
@@ -102,12 +93,16 @@ List<double> cumulative(List<double> v) {
 }
 
 /// Turkce buyuk harf: "ziyaret" -> "ZİYARET", "kısmi" -> "KISMİ"
-/// (Dart'in toUpperCase'i i -> I yapar).
-String trUpper(String s) =>
-    s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+/// (Dart'in toUpperCase'i i -> I yapar). Etkin dil Turkce degilse duz
+/// toUpperCase (ingilizcede "income" -> "INCOME").
+String trUpper(String s) => l10nCurrent.localeName.startsWith('tr')
+    ? s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase()
+    : s.toUpperCase();
 
 /// En cok satanlar notu: "12 satış · 2 iade" (iade yoksa yalniz satis).
 String soldReturnedNote(num sold, num returned) {
-  final s = '${qty(sold)} satış';
-  return returned > 0 ? '$s · ${qty(returned)} iade' : s;
+  final l = l10nCurrent;
+  return returned > 0
+      ? l.dashboardSoldReturnedNote(qty(sold), qty(returned))
+      : l.dashboardSoldNote(qty(sold));
 }

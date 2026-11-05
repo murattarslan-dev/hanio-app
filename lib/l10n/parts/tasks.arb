@@ -90,5 +90,9 @@
   "tasksSectionComments": "Yorumlar",
   "tasksNoComments": "Henüz yorum yok.",
   "tasksCommentHint": "Yorum yaz…",
-  "tasksCommentSend": "Yorumu gönder"
+  "tasksCommentSend": "Yorumu gönder",
+  "tasksDueToday": "Bugün",
+  "@tasksDueToday": {"description": "Gorev bitisi bugun (saat eklenebilir: Bugun 14:30)"},
+  "tasksDueTomorrow": "Yarın",
+  "tasksDueYesterday": "Dün"
 }

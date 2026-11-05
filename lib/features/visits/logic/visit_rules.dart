@@ -1,7 +1,11 @@
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 
-/// Ziyaret tipi (API `type`) -> Turkce etiket.
-const visitTypeLabels = {'planned': 'Planlı', 'unplanned': 'Plansız'};
+/// Ziyaret tipi (API `type`) -> etiket (etkin dil).
+Map<String, String> get visitTypeLabels => {
+      'planned': l10nCurrent.visitsTypePlanned,
+      'unplanned': l10nCurrent.visitsTypeUnplanned,
+    };
 
 /// API satirlarindaki `customer_name` alanlarini [known]'a ekler (id -> ad).
 Map<String, String> visitNamesFromRows(

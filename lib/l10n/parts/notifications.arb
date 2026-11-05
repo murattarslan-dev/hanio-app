@@ -178,5 +178,21 @@
       }
     }
   },
-  "notificationsReportAllExpiring": "Tüm SKT listesi"
+  "notificationsReportAllExpiring": "Tüm SKT listesi",
+  "notificationsKindSignSigned": "Teklif imzalandı",
+  "notificationsKindSignDeclined": "Teklif reddedildi",
+  "notificationsKindReportDaily": "Günlük rapor",
+  "notificationsKindCollectionReminder": "Tahsilat hatırlatması",
+  "notificationsKindTaxVat": "KDV ödemesi",
+  "notificationsKindHintSignSigned": "Müşteri teklifi uzaktan imzaladığında",
+  "notificationsKindHintSignDeclined": "Müşteri teklifi reddettiğinde",
+  "notificationsKindHintReportDaily": "Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler",
+  "notificationsKindHintCollectionReminder": "Her gün 14:00: bugünkü / geçmiş ödeme sözleri ve vadesi gelen çek/senetler (varsa)",
+  "notificationsKindHintTaxVat": "Ay kapanınca hesaplanan KDV taslağı ve son güne 3 gün kala hatırlatma (şirket sahibi)",
+  "notificationsTimeJustNow": "Az önce",
+  "notificationsTimeMinutesAgo": "{minutes} dk önce",
+  "@notificationsTimeMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+  "notificationsTimeHoursAgo": "{hours} sa önce",
+  "@notificationsTimeHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+  "notificationsTimeYesterday": "Dün"
 }

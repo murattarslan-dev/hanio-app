@@ -19,7 +19,11 @@
   "authEmailLabel": "E-posta",
   "authInviteBackToLogin": "Normal girişe dön",
   "authInviteCodeLabel": "Davet kodu",
+  "authInviteCodeRequired": "E-postadaki davet kodunu gir.",
+  "authInviteCodeShort": "Davet kodu eksik görünüyor.",
+  "authInviteEmailInvalid": "Geçerli bir e-posta adresi gir.",
   "authInviteEmailLabel": "Davet edilen e-posta",
+  "authInviteEmailRequired": "Davet edilen e-posta adresini gir.",
   "authInviteHelp": "Kod, ekip arkadaşının gönderdiği davet e-postasındadır. Giriş yapınca davet eden şirketin hesabına katılırsın.",
   "authInviteJoinButton": "Ekibe katıl",
   "authInviteResend": "Kodun süresi mi doldu? Yeni kod gönder",
@@ -601,6 +605,15 @@
   "calendarMonthNovember": "Kasım",
   "calendarMonthOctober": "Ekim",
   "calendarMonthSeptember": "Eylül",
+  "calendarMonthShort": "{month, select, 1{Oca} 2{Şub} 3{Mar} 4{Nis} 5{May} 6{Haz} 7{Tem} 8{Ağu} 9{Eyl} 10{Eki} 11{Kas} 12{Ara} other{}}",
+  "@calendarMonthShort": {
+    "description": "Kisa ay adi (month 1-12); kisa tarihlerde kullanilir: 15 Eki",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "calendarMonthTitle": "{month} {year}",
   "@calendarMonthTitle": {
     "placeholders": {
@@ -657,6 +670,17 @@
       }
     }
   },
+  "calendarStatusForecast": "Tahmin",
+  "calendarStatusOverdue": "Gecikti",
+  "calendarStatusPartial": "Kısmi ödendi",
+  "calendarStatusPosWithdrawable": "Çekilebilir",
+  "@calendarStatusPosWithdrawable": {
+    "description": "POS vadesi dolmus, hesaba aktarilabilir"
+  },
+  "calendarStatusTaskDone": "Tamamlandı",
+  "calendarStatusTaskInProgress": "Devam ediyor",
+  "calendarStatusVisitDone": "Yapıldı",
+  "calendarStatusVisitMissed": "Yapılmadı",
   "calendarTaskCount": "{count} görev",
   "@calendarTaskCount": {
     "placeholders": {
@@ -1263,6 +1287,16 @@
       }
     }
   },
+  "dashboardCompareMonth": "geçen aya göre",
+  "dashboardCompareToday": "düne göre",
+  "@dashboardCompareToday": {
+    "description": "Degisim yuzdesinin karsilastirma donemi"
+  },
+  "dashboardCompareYear": "geçen yıla göre",
+  "dashboardGreetingDay": "İyi günler",
+  "dashboardGreetingEvening": "İyi akşamlar",
+  "dashboardGreetingMorning": "Günaydın",
+  "dashboardGreetingNight": "İyi geceler",
   "dashboardKpiAccountBank": "Banka",
   "dashboardKpiAccountCash": "Kasa",
   "dashboardKpiAccountCheckPortfolio": "Çek portföyü",
@@ -1851,7 +1885,20 @@
     }
   },
   "dashboardKpiWithin7Days": "7 gün içinde",
+  "dashboardLayoutSaveError": "Düzen kaydedilemedi: {error}",
+  "@dashboardLayoutSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "dashboardMenuTooltip": "Menü",
+  "dashboardPeriodLabelMonth": "Bu ay",
+  "@dashboardPeriodLabelMonth": {
+    "description": "Donem etiketi (cumle icinde, kucuk harf): Ciro · Bu ay"
+  },
+  "dashboardPeriodLabelYear": "Bu yıl",
   "dashboardPeriodMonth": "Bu Ay",
   "dashboardPeriodToday": "Bugün",
   "dashboardPeriodYear": "Yıl",
@@ -1862,6 +1909,26 @@
   "dashboardRatesError": "Kur alınamadı · Tekrar dene",
   "dashboardRatesErrorSemantics": "Kur alınamadı, tekrar dene",
   "dashboardSettingsSemantics": "Ayarlar",
+  "dashboardSoldNote": "{sold} satış",
+  "@dashboardSoldNote": {
+    "description": "En cok satanlar notu; sold bicimli adet",
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardSoldReturnedNote": "{sold} satış · {returned} iade",
+  "@dashboardSoldReturnedNote": {
+    "placeholders": {
+      "sold": {
+        "type": "String"
+      },
+      "returned": {
+        "type": "String"
+      }
+    }
+  },
   "dashboardTodayLine": "{day} {month} {weekday}",
   "@dashboardTodayLine": {
     "description": "Ust bantta bugunun tarihi: 5 Kasim Persembe",
@@ -1876,6 +1943,18 @@
         "type": "String"
       }
     }
+  },
+  "dashboardUnitBillion": "Mr",
+  "@dashboardUnitBillion": {
+    "description": "Kisa tutar birimi: milyar (2,5 Mr TRY)"
+  },
+  "dashboardUnitMillion": "Mn",
+  "@dashboardUnitMillion": {
+    "description": "Kisa tutar birimi: milyon (1,23 Mn TRY)"
+  },
+  "dashboardUnitThousand": "B",
+  "@dashboardUnitThousand": {
+    "description": "Kisa tutar birimi: bin (12,3 B TRY)"
   },
   "documentsColDiscount": "İSKONTO",
   "@documentsColDiscount": {
@@ -2643,6 +2722,16 @@
   "notificationsBackToList": "Bildirimlere dön",
   "notificationsEmptySubtitle": "Teklif imzaları, hafta içi 10:00 günlük rapor, 14:00 tahsilat hatırlatması ve KDV taslakları burada görünür.",
   "notificationsEmptyTitle": "Henüz bildirim yok",
+  "notificationsKindCollectionReminder": "Tahsilat hatırlatması",
+  "notificationsKindHintCollectionReminder": "Her gün 14:00: bugünkü / geçmiş ödeme sözleri ve vadesi gelen çek/senetler (varsa)",
+  "notificationsKindHintReportDaily": "Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler",
+  "notificationsKindHintSignDeclined": "Müşteri teklifi reddettiğinde",
+  "notificationsKindHintSignSigned": "Müşteri teklifi uzaktan imzaladığında",
+  "notificationsKindHintTaxVat": "Ay kapanınca hesaplanan KDV taslağı ve son güne 3 gün kala hatırlatma (şirket sahibi)",
+  "notificationsKindReportDaily": "Günlük rapor",
+  "notificationsKindSignDeclined": "Teklif reddedildi",
+  "notificationsKindSignSigned": "Teklif imzalandı",
+  "notificationsKindTaxVat": "KDV ödemesi",
   "notificationsLoadError": "Bildirimler yüklenemedi",
   "notificationsLoadMoreError": "Devamı yüklenemedi. {error}",
   "@notificationsLoadMoreError": {
@@ -2810,6 +2899,24 @@
   },
   "notificationsReportVisitsEmpty": "Bugün planlı ziyaret yok",
   "notificationsReportVisitsTitle": "Bugünün ziyaretleri",
+  "notificationsTimeHoursAgo": "{hours} sa önce",
+  "@notificationsTimeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsTimeJustNow": "Az önce",
+  "notificationsTimeMinutesAgo": "{minutes} dk önce",
+  "@notificationsTimeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsTimeYesterday": "Dün",
   "notificationsTitle": "Bildirimler",
   "notificationsUnreadCount": "· {count} okunmamış",
   "@notificationsUnreadCount": {
@@ -2831,6 +2938,7 @@
   "onboardingFieldBullet3": "Görevler ve hatırlatmalar",
   "onboardingFieldEyebrow": "Saha ekibin için",
   "onboardingFieldTitle": "Müşteriye giderken\nher şey cebinde.",
+  "onboardingLoadError": "Tanıtım durumu okunamadı.",
   "onboardingNext": "İleri",
   "@onboardingNext": {
     "description": "Sonraki slayt dugmesi"
@@ -2847,6 +2955,7 @@
   "onboardingOverviewBullet3": "USD / EUR kurları her sabah güncel",
   "onboardingOverviewEyebrow": "Genel bakış",
   "onboardingOverviewTitle": "Günün özeti\ntek bakışta.",
+  "onboardingSaveError": "Tanıtımın tamamlandığı kaydedilemedi; uygulama bir sonraki açılışta tanıtımı yeniden gösterebilir.",
   "onboardingSkip": "Atla",
   "@onboardingSkip": {
     "description": "Tanitimi atlama dugmesi"
@@ -3955,6 +4064,28 @@
   "@partnersNewShort": {
     "description": "Mobil listede yeni partner dugmesi"
   },
+  "partnersOrderFallback": "Sipariş",
+  "@partnersOrderFallback": {
+    "description": "Kodu olmayan siparisin satir basligi"
+  },
+  "partnersOrderStatusCancelled": "İptal",
+  "@partnersOrderStatusCancelled": {
+    "description": "Siparis durumu: iptal edildi"
+  },
+  "partnersOrderStatusConfirmed": "Onaylandı",
+  "partnersOrderStatusDelivered": "Teslim",
+  "@partnersOrderStatusDelivered": {
+    "description": "Son siparisler satirindaki kisa durum"
+  },
+  "partnersOrderStatusDraft": "Taslak",
+  "partnersOverdueDays": "{days} gün gecikti",
+  "@partnersOverdueDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "partnersOverdueDue": "Vade {date}",
   "@partnersOverdueDue": {
     "placeholders": {
@@ -3977,6 +4108,7 @@
     "description": "Musteriye odeme hatirlatmasi gonderme dugmesi"
   },
   "partnersOverdueTitle": "Vadesi Geçen Ödemeler",
+  "partnersOverdueToday": "vadesi bugün",
   "partnersPagerNoun": "partner",
   "@partnersPagerNoun": {
     "description": "Sayfalayici sayisinin arkasindaki isim (1-20 / 54 partner)"
@@ -4010,6 +4142,140 @@
   },
   "partnersRecentOrdersEmpty": "Sipariş kaydı yok.",
   "partnersRecentOrdersTitle": "Son Siparişler",
+  "partnersReminderClosing": "Ödemenizi en kısa sürede yapmanızı rica ederiz. Ödemeyi yaptıysanız dekontu bize iletmeniz yeterlidir.",
+  "partnersReminderCodePart": " {code} numaralı",
+  "@partnersReminderCodePart": {
+    "description": "Hatirlatma giris cumlesinin parcasi (basinda bosluk)",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderDatePart": " ({date} tarihli)",
+  "@partnersReminderDatePart": {
+    "description": "Hatirlatma giris cumlesinin parcasi (basinda bosluk)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderDuePart": " · vade {date}",
+  "@partnersReminderDuePart": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderFromPart": "{company} olarak ",
+  "@partnersReminderFromPart": {
+    "description": "Hatirlatma giris cumlesinin parcasi (sonunda bosluk)",
+    "placeholders": {
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderGreeting": "Merhaba,",
+  "partnersReminderGreetingNamed": "Merhaba {name},",
+  "@partnersReminderGreetingNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderInstallment": "- {seq}. taksit{due} · {amount} ({overdue})",
+  "@partnersReminderInstallment": {
+    "description": "due: partnersReminderDuePart ya da bos; overdue: partnersOverdueDays/partnersOverdueToday",
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      },
+      "due": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "overdue": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderIntro": "{from}{partner} adına düzenlenen{code}{date} siparişe ait ödeme hatırlatmamızı iletiyoruz.",
+  "@partnersReminderIntro": {
+    "description": "from/code/date: partnersReminderFromPart/CodePart/DatePart ya da bos",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "partner": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderOrderTotal": "Sipariş toplamı: {amount}",
+  "@partnersReminderOrderTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderOverdueHeader": "{count, plural, =1{Vadesi geçen ödeme:} other{Vadesi geçen ödemeler:}}",
+  "@partnersReminderOverdueHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partnersReminderOverdueTotal": "Toplam gecikmiş tutar: {amount}",
+  "@partnersReminderOverdueTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderPaid": "Ödenen: {amount}",
+  "@partnersReminderPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderRemaining": "Kalan: {amount}",
+  "@partnersReminderRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "partnersReminderSignOff": "İyi çalışmalar",
+  "partnersReminderSubject": "Ödeme hatırlatması",
+  "@partnersReminderSubject": {
+    "description": "Musteriye gonderilen odeme hatirlatmasi e-posta konusu"
+  },
+  "partnersReminderSubjectCode": "Ödeme hatırlatması {code}",
+  "@partnersReminderSubjectCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "partnersRequestChannel": "KANAL",
   "@partnersRequestChannel": {
     "description": "Bolum etiketi (buyuk harf)"
@@ -6663,6 +6929,35 @@
   "settingsContracts": "Sözleşmeler",
   "settingsContractsHint": "Tekliflere eklenecek sözleşme metinleri",
   "settingsCreditHistory": "Teklif hakkı geçmişi",
+  "settingsCreditKindManual": "Hak düzeltmesi",
+  "settingsCreditKindOther": "Hareket",
+  "@settingsCreditKindOther": {
+    "description": "Bilinmeyen hak hareketi turu"
+  },
+  "settingsCreditKindPurchase": "Paket alımı",
+  "settingsCreditKindRefund": "İptal iadesi",
+  "settingsCreditKindUsage": "Teklif",
+  "@settingsCreditKindUsage": {
+    "description": "Teklif hakki kullanimi (satis teklifi olusturma)"
+  },
+  "settingsCreditKindWelcome": "Hoş geldin hakkı",
+  "settingsCreditQuoteCode": "Teklif {code}",
+  "@settingsCreditQuoteCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCreditQuoteCustomer": "Teklif · {customer}",
+  "@settingsCreditQuoteCustomer": {
+    "placeholders": {
+      "customer": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCreditQuoteDeleted": "Teklif (silinmiş)",
   "settingsCreditsBalance": "Kalan: {count} teklif · her yeni satış teklifi 1 hak kullanır",
   "@settingsCreditsBalance": {
     "placeholders": {
@@ -6775,6 +7070,8 @@
   "settingsLoginInfoHint": "E-posta + tek kullanımlık kod",
   "settingsLoginInfoOk": "Anladım",
   "settingsLogout": "Çıkış Yap",
+  "settingsNationalIdInvalid": "Geçerli bir TC kimlik no yaz",
+  "settingsNationalIdLength": "TC kimlik no 11 haneli olmalı",
   "settingsNotSpecified": "Belirtilmedi",
   "@settingsNotSpecified": {
     "description": "Bos secim secenegi"
@@ -6785,6 +7082,7 @@
   "settingsNotificationsHint": "Teklif imzaları, günlük rapor, tahsilat hatırlatması ve KDV taslağı",
   "settingsPdfTemplate": "PDF şablonu",
   "settingsPdfTemplateHint": "Renk, bölümler, başlıklar",
+  "settingsPostalCodeLength": "Posta kodu 5 haneli olmalı",
   "settingsPrivacyCopy": "Kopyala",
   "settingsPrivacyCustom": "Özel metin",
   "settingsPrivacyDefault": "Varsayılan şablon",
@@ -8020,6 +8318,8 @@
   "surveyFormTextRequired": "Soru metnini yaz",
   "surveyFormTypeLabel": "Cevap tipi",
   "surveyNo": "Hayır",
+  "surveyOptionsMinTwo": "En az iki seçenek gerekli",
+  "surveyOptionsRequired": "Seçenekleri yaz (her satıra bir seçenek)",
   "surveyPassiveChip": "Pasif",
   "surveyQuestionsAdd": "Yeni anket sorusu ekle",
   "surveyQuestionsEmptySubtitle": "Eklediğin sorular ziyaret detayında anket olarak sorulur.",
@@ -8078,6 +8378,12 @@
   "tasksDetailMediaRequired": "Bu görevi tamamlamak için önce en az bir fotoğraf ekle.",
   "tasksDetailTitle": "Görev",
   "tasksDueNotSet": "Belirtilmedi",
+  "tasksDueToday": "Bugün",
+  "@tasksDueToday": {
+    "description": "Gorev bitisi bugun (saat eklenebilir: Bugun 14:30)"
+  },
+  "tasksDueTomorrow": "Yarın",
+  "tasksDueYesterday": "Dün",
   "tasksEdit": "Düzenle",
   "tasksEmptySubtitle": "Yapılacak işleri görev olarak ekle, takibini buradan yap.",
   "tasksEmptyTitle": "Henüz görev yok",

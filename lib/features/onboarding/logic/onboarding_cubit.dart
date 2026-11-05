@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../l10n/l10n.dart';
 import '../data/onboarding_repository.dart';
 
 part 'onboarding_state.dart';
@@ -19,7 +20,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         emit(const OnboardingNotSeen());
       }
     } catch (e) {
-      emit(const OnboardingError('Tanıtım durumu okunamadı.'));
+      emit(OnboardingError(l10nCurrent.onboardingLoadError));
     }
   }
 
@@ -28,8 +29,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       await _repository.markOnboardingAsComplete();
       emit(const OnboardingCompleted());
     } catch (e) {
-      emit(const OnboardingError(
-          'Tanıtımın tamamlandığı kaydedilemedi; uygulama bir sonraki açılışta tanıtımı yeniden gösterebilir.'));
+      emit(OnboardingError(l10nCurrent.onboardingSaveError));
     }
   }
 }

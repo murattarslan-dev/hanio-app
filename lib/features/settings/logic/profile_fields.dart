@@ -1,20 +1,24 @@
 // Profil / sirket formu alan kurallari (saf, testli).
 
-/// Cinsiyet secenekleri: API degeri -> ekranda gorunen etiket. Degerler
-/// API'ye oldugu gibi gider (degistirme).
-const kGenderLabels = {
-  'erkek': 'Erkek',
-  'kadin': 'Kadın',
-  'diger': 'Diğer',
-};
+import '../../../l10n/l10n.dart';
+
+/// Cinsiyet secenekleri: API degeri -> ekranda gorunen etiket (etkin dil).
+/// Degerler API'ye oldugu gibi gider (degistirme).
+Map<String, String> get kGenderLabels => {
+      'erkek': l10nCurrent.settingsGenderMale,
+      'kadin': l10nCurrent.settingsGenderFemale,
+      'diger': l10nCurrent.settingsGenderOther,
+    };
 
 /// TC kimlik no: 11 hane, 0 ile baslamaz ve iki kontrol hanesi tutar.
 /// Bos gecilebilir (zorunlu degil).
 String? nationalIdText(String? v) {
   final t = (v ?? '').trim();
   if (t.isEmpty) return null;
-  if (!RegExp(r'^\d{11}$').hasMatch(t)) return 'TC kimlik no 11 haneli olmalı';
-  if (!isValidTcKimlik(t)) return 'Geçerli bir TC kimlik no yaz';
+  if (!RegExp(r'^\d{11}$').hasMatch(t)) {
+    return l10nCurrent.settingsNationalIdLength;
+  }
+  if (!isValidTcKimlik(t)) return l10nCurrent.settingsNationalIdInvalid;
   return null;
 }
 
@@ -35,7 +39,9 @@ bool isValidTcKimlik(String t) {
 String? postalCodeText(String? v) {
   final t = (v ?? '').trim();
   if (t.isEmpty) return null;
-  return RegExp(r'^\d{5}$').hasMatch(t) ? null : 'Posta kodu 5 haneli olmalı';
+  return RegExp(r'^\d{5}$').hasMatch(t)
+      ? null
+      : l10nCurrent.settingsPostalCodeLength;
 }
 
 /// Tarih alaninin API degeri (YYYY-MM-DD). Saat kismi atilir.

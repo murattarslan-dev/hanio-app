@@ -5,30 +5,8 @@ import '../../../core/network/api_error.dart';
 import '../data/calendar_event.dart';
 import '../data/calendar_repository.dart';
 
-const trMonths = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık'
-];
-const trWeekdaysShort = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const trWeekdays = [
-  'Pazartesi',
-  'Salı',
-  'Çarşamba',
-  'Perşembe',
-  'Cuma',
-  'Cumartesi',
-  'Pazar'
-];
+// Ay/gun adlari: presentation/calendar_l10n.dart (monthName, weekdayName,
+// weekdayShort, monthShort).
 
 /// Ay gorunumu izgarasi: ayin 1'ini iceren haftanin pazartesisinden, son
 /// gununu iceren haftanin pazarina kadar (35 ya da 42 gun).

@@ -17,6 +17,10 @@ String monthName(AppLocalizations l, int month) => switch (month) {
       _ => l.calendarMonthDecember,
     };
 
+/// Kisa ay adi (1 = Oca): "15 Eki" gibi kisa tarihler.
+String monthShort(AppLocalizations l, int month) =>
+    l.calendarMonthShort('$month');
+
 /// Gun adi (DateTime.weekday: 1 = Pazartesi).
 String weekdayName(AppLocalizations l, int weekday) => switch (weekday) {
       1 => l.calendarWeekdayMonday,

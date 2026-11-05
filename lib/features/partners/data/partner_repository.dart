@@ -6,6 +6,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/format.dart';
+import '../../../l10n/l10n.dart';
 import '../logic/partner_revenue.dart';
 import 'partner_insights.dart';
 import 'partner_overdue.dart';
@@ -159,20 +160,6 @@ class PartnerRepository {
     ];
 
     // --- odemeler: son 7 ay + son 3 hareket
-    const monthNames = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara'
-    ];
     final buckets = <String, double>{};
     for (final p in payments) {
       final d = DateTime.tryParse((p['received_at'] ?? '').toString());
@@ -185,7 +172,7 @@ class PartnerRepository {
     for (var i = 6; i >= 0; i--) {
       final m = DateTime(now.year, now.month - i, 1);
       months.add(PartnerMonthBar(
-        label: monthNames[m.month - 1],
+        label: l10nCurrent.calendarMonthShort('${m.month}'),
         value: buckets['${m.year}-${m.month}'] ?? 0,
         tone: i == 0 ? BarTone.strong : (i <= 2 ? BarTone.mid : BarTone.soft),
       ));
@@ -279,12 +266,16 @@ class PartnerRepository {
     return a * (r <= 0 ? 1 : r);
   }
 
-  static const _orderStatusLabels = {
-    'draft': 'Taslak',
-    'confirmed': 'Onaylandı',
-    'delivered': 'Teslim',
-    'cancelled': 'İptal',
-  };
+  static String _orderStatusLabel(String status) {
+    final l = l10nCurrent;
+    return switch (status) {
+      'draft' => l.partnersOrderStatusDraft,
+      'confirmed' => l.partnersOrderStatusConfirmed,
+      'delivered' => l.partnersOrderStatusDelivered,
+      'cancelled' => l.partnersOrderStatusCancelled,
+      _ => status,
+    };
+  }
 
   static PartnerRecentOrder _toRecentOrder(Map<String, dynamic> o) {
     final status = (o['status'] ?? '').toString();
@@ -292,10 +283,10 @@ class PartnerRepository {
     final code = (o['code'] ?? '').toString();
     return PartnerRecentOrder(
       id: (o['id'] ?? '').toString(),
-      title: code.isEmpty ? 'Sipariş' : code,
+      title: code.isEmpty ? l10nCurrent.partnersOrderFallback : code,
       subtitle: date == null ? '' : dayText(date),
       amount: _try(o['grand_total'], o['fx_rate_to_try']),
-      status: _orderStatusLabels[status] ?? status,
+      status: _orderStatusLabel(status),
       tone: switch (status) {
         'confirmed' || 'delivered' => OrderTone.teal,
         'cancelled' => OrderTone.danger,

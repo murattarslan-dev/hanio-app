@@ -16,11 +16,12 @@ ModuleConfig _cfg({bool canWrite = true}) => ModuleConfig(
       canWrite: canWrite,
       itemTitle: (m, _) => '${m['name']}',
       fields: const [
-        FieldDef('name', 'Ad', required: true),
-        FieldDef('email', 'E-posta', type: FieldType.email),
-        FieldDef('note', 'Not', type: FieldType.multiline),
-        FieldDef('kind', 'Tip', type: FieldType.select, options: ['a', 'b']),
-        FieldDef('prob', 'Olasılık', type: FieldType.number, max: 100),
+        FieldDef('name', label: 'Ad', required: true),
+        FieldDef('email', label: 'E-posta', type: FieldType.email),
+        FieldDef('note', label: 'Not', type: FieldType.multiline),
+        FieldDef('kind',
+            label: 'Tip', type: FieldType.select, options: ['a', 'b']),
+        FieldDef('prob', label: 'Olasılık', type: FieldType.number, max: 100),
       ],
     );
 

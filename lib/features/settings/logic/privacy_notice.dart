@@ -1,5 +1,7 @@
 // KVKK aydinlatma metni ekraninin saf mantigi (bkz. hanio-api modules/privacy).
 
+import '../../../l10n/l10n.dart';
+
 /// API ile ayni ust sinir (karakter).
 const kPrivacyNoticeMaxChars = 20000;
 
@@ -54,9 +56,9 @@ String? customToSave(String edited, String template) {
 List<String> missingFieldLabels(List<String> fields) => [
       for (final f in fields)
         switch (f) {
-          'address' => 'Adres',
-          'email' => 'E-posta',
-          'phone' => 'Telefon',
+          'address' => l10nCurrent.settingsFieldAddress,
+          'email' => l10nCurrent.settingsFieldEmail,
+          'phone' => l10nCurrent.settingsFieldPhone,
           _ => f,
         },
     ];

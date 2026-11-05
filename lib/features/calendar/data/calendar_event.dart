@@ -1,19 +1,22 @@
+import '../../../l10n/l10n.dart';
+
 /// Takvim olayi turleri (API `type`).
 enum CalendarEventType {
-  visit('visit', 'Ziyaret'),
-  task('task', 'Görev'),
-  receivable('receivable', 'Alacak'),
-  payable('payable', 'Borç'),
-  check('check', 'Çek'),
-  note('promissory_note', 'Senet'),
-  pos('pos', 'POS vadesi'),
+  visit('visit'),
+  task('task'),
+  receivable('receivable'),
+  payable('payable'),
+  check('check'),
+  note('promissory_note'),
+  pos('pos'),
 
   /// Tahmini duzenli odeme/tahsilat (API status: in | out). Kayit degil.
-  forecast('forecast', 'Tahmin');
+  forecast('forecast');
 
-  const CalendarEventType(this.api, this.label);
+  const CalendarEventType(this.api);
   final String api;
-  final String label;
+
+  // Kullaniciya gorunen ad: presentation/calendar_l10n.dart eventTypeLabel.
 
   static CalendarEventType? parse(String? s) {
     for (final t in values) {
@@ -95,15 +98,19 @@ class CalendarEvent {
   }
 
   /// Kullaniciya gosterilen durum; bossa gosterilmez.
-  String get statusLabel => switch ((type, status)) {
-        (CalendarEventType.visit, 'done') => 'Yapıldı',
-        (CalendarEventType.visit, 'missed') => 'Yapılmadı',
-        (CalendarEventType.task, 'done') => 'Tamamlandı',
-        (CalendarEventType.task, 'in_progress') => 'Devam ediyor',
-        (CalendarEventType.pos, 'withdrawable') => 'Çekilebilir',
-        (CalendarEventType.forecast, _) => 'Tahmin',
-        _ when overdue => 'Gecikti',
-        (_, 'partial') => 'Kısmi ödendi',
-        _ => '',
-      };
+  String get statusLabel {
+    final l = l10nCurrent;
+    return switch ((type, status)) {
+      (CalendarEventType.visit, 'done') => l.calendarStatusVisitDone,
+      (CalendarEventType.visit, 'missed') => l.calendarStatusVisitMissed,
+      (CalendarEventType.task, 'done') => l.calendarStatusTaskDone,
+      (CalendarEventType.task, 'in_progress') => l.calendarStatusTaskInProgress,
+      (CalendarEventType.pos, 'withdrawable') =>
+        l.calendarStatusPosWithdrawable,
+      (CalendarEventType.forecast, _) => l.calendarStatusForecast,
+      _ when overdue => l.calendarStatusOverdue,
+      (_, 'partial') => l.calendarStatusPartial,
+      _ => '',
+    };
+  }
 }

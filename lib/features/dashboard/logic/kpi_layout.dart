@@ -13,11 +13,7 @@ extension KpiSizeX on KpiSize {
   String get code =>
       switch (this) { KpiSize.s => 'S', KpiSize.w => 'W', KpiSize.l => 'L' };
 
-  String get label => switch (this) {
-        KpiSize.s => 'Dar',
-        KpiSize.w => 'Geniş',
-        KpiSize.l => 'Büyük'
-      };
+  // Kullaniciya gorunen ad: presentation/widgets/kpi/kpi_def.dart kpiSizeLabel.
 
   static KpiSize? fromCode(Object? code) => switch (code) {
         'S' => KpiSize.s,
