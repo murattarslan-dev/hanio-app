@@ -188,6 +188,12 @@ Kısa özet (bunları bozma):
   stoğa işlenir), SKT listesi `/home/stock-expiring`, parti paneli `showLotsSheet`. Ortalama maliyet,
   rezerve ve SKT özetleri API'den gelir; app yeniden hesaplamaz. Stok kodu boşsa API `STK-00001`
   sırasıyla verir, tekrar eden kod `sku_taken`.
+- Ziyaret/görev zaman aralığı (API `shared.CheckTimeRange`): ziyarette `planned_at` + `planned_end_at`, görevde
+  `start_at` + `due_date` (bitiş). Yeni ziyaret formunda gün + isteğe bağlı başlangıç/bitiş saati (`visitPlanBody`,
+  `visitTimeIssue`; saatsiz plan UTC gece yarısı kalır), düzenleme formunda ve görev formunda `FieldDef.notBefore`
+  ile "Bitiş, başlangıçtan önce olamaz". Metin `visitPlannedText` (testli). Takvim olayı `endTime`/`endDate` taşır;
+  gün detayında saatli ziyaret/görevler "Gün programı" saat çizelgesinde (`logic/day_timeline.dart` yerleşim +
+  çakışma sütunları, testli; `widgets/day_timeline_view.dart`). CRUD formu UTC gece yarısı kaydı gün olarak açar.
 - Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
   `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
   dashboard `validSale` tanımıyla aynı.

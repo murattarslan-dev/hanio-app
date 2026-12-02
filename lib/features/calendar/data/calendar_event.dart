@@ -46,6 +46,8 @@ class CalendarEvent {
     required this.type,
     required this.title,
     this.time,
+    this.endTime,
+    this.endDate,
     this.subtitle = '',
     this.amount,
     this.currency = 'TRY',
@@ -61,6 +63,10 @@ class CalendarEvent {
   final CalendarEventType type;
   final String title;
   final String? time;
+
+  /// Bitis saati (HH:MM); [endDate] yalniz bitis baska gundeyse (YYYY-MM-DD).
+  final String? endTime;
+  final String? endDate;
   final String subtitle;
   final double? amount;
   final String currency;
@@ -83,6 +89,8 @@ class CalendarEvent {
       type: type,
       title: (j['title'] ?? '').toString(),
       time: j['time'] as String?,
+      endTime: j['end_time'] as String?,
+      endDate: j['end_date'] as String?,
       subtitle: (j['subtitle'] ?? '').toString(),
       amount: (j['amount'] as num?)?.toDouble(),
       currency: (j['currency'] ?? 'TRY').toString(),
