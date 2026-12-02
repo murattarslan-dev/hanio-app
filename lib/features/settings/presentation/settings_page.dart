@@ -19,7 +19,6 @@ import '../data/settings_repository.dart';
 import '../logic/profile_fields.dart';
 import '../logic/settings_cubit.dart';
 import '../settings_module.dart';
-import 'credit_history_sheet.dart';
 import 'entity_form.dart';
 import '../../../l10n/l10n.dart';
 
@@ -568,9 +567,9 @@ class _SettingsPageState extends State<SettingsPage> {
             // Dokunma hedefi 44 dp; cip gorunumu ayni kalir.
             _tap(
               radius: 999,
-              label: context.l10n.settingsCreditHistory,
-              onTap: () => showCreditHistory(context, balance: _credits)
-                  .then((_) => _load()),
+              label: context.l10n.coreShellTitleCredits,
+              // Bakiye + hak paketleri + gecmis (credits_page.dart).
+              onTap: () => context.pushCredits().then((_) => _load()),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
                 child: Align(

@@ -260,4 +260,11 @@ void main() {
       expect(pr.date, DateTime(2026, 10, 28));
     });
   });
+
+  test('credits.low -> hak paketi sayfasi', () {
+    final t = notificationTargetFromData(
+        {'target_type': 'credits', 'notification_id': 'n1'});
+    expect(t, const NotificationTarget('credits', ''));
+    expect(notificationLocation(t), '/home/credits');
+  });
 }

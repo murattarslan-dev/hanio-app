@@ -4,6 +4,8 @@ import 'package:hanio_app/features/auth/presentation/pages/login_page.dart';
 import 'package:hanio_app/features/auth/presentation/pages/otp_page.dart';
 import 'package:hanio_app/features/dashboard/presentation/pages/home_page.dart';
 import 'package:hanio_app/features/notifications/presentation/notifications_page.dart';
+import 'package:hanio_app/features/settings/data/credit_store.dart';
+import 'package:hanio_app/features/settings/presentation/credits_page.dart';
 import 'package:hanio_app/features/settings/presentation/settings_page.dart';
 import 'package:hanio_app/features/signing/presentation/public_sign_page.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -170,6 +172,47 @@ FakeApi _signApi({String status = 'pending'}) =>
       },
     });
 
+/// Teklif hakki sayfasi: Android'de satin alinabilir paketler (Play hazir).
+class _LayoutStore implements CreditStore {
+  @override
+  Stream<List<StorePurchase>> get purchases => const Stream.empty();
+  @override
+  Future<bool> available() async => true;
+  @override
+  Future<Map<String, String>> prices(Set<String> ids) async => {};
+  @override
+  Future<bool> buy(String productId, String accountId) async => true;
+  @override
+  Future<void> complete(StorePurchase p) async {}
+  @override
+  Future<void> restore() async {}
+}
+
+FakeApi _creditsApi() => FakeApi().on('/auth/me', {
+      'user': {'id': 'u1', 'name': kLongUser, 'role': 'owner'},
+      'company': {'id': 'c1', 'name': kLongName},
+      'credits': 1234,
+    }).on('/credits/packages', {
+      'packages': [
+        for (final (id, n, price) in [
+          ('credits_50', 50, 199.99),
+          ('credits_200', 200, 499.99),
+          ('credits_500', 500, 999.99),
+          ('credits_1500', 1500, 2499.99),
+        ])
+          {
+            'product_id': id,
+            'credits': n,
+            'price': price,
+            'currency': 'TRY',
+            'highlight': n == 200,
+          }
+      ],
+      'billing_enabled': true,
+      'can_purchase': true,
+      'store_url': 'https://play.google.com/store/apps/details?id=x',
+    });
+
 void main() {
   // HATA (lib/features/calendar/presentation/widgets/calendar_week_card.dart:73):
   // "ÖNÜMÜZDEKİ 7 GÜN" basligi 320 px + 1.3'te tasiyordu; artik esnek.
@@ -186,6 +229,13 @@ void main() {
     layoutMatrix('ayarlar', () => const SettingsPage(),
         api: _settingsApi, hub: false, expectText: kLongUser);
   });
+
+  layoutMatrix('teklif hakki (Android)',
+      () => CreditsPage(store: _LayoutStore(), isWeb: false, isAndroid: true),
+      api: _creditsApi, expectText: '1500 teklif');
+  layoutMatrix('teklif hakki (web)',
+      () => const CreditsPage(isWeb: true, isAndroid: false),
+      api: _creditsApi, expectText: "Google Play'de aç");
 
   layoutMatrix('bildirimler', () => const NotificationsPage(),
       api: _notificationsApi, expectText: 'ORD-2026-0000042');

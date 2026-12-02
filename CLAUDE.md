@@ -175,6 +175,17 @@ Kısa özet (bunları bozma):
   Satış siparişi iptal edilince API hakkı iade eder (`kind=refund`, +1); iptal kesindir,
   iptal edilen sipariş yeniden açılamaz. Hak geçmişi etiketleri `settings/logic/credit_entry.dart`.
   Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
+- **Hak paketi satın alma** (`settings/presentation/credits_page.dart`, `SettingsRoutes.credits` = `/home/credits`;
+  ayarlardaki "Kalan hak" çipi ve teklif formundaki `402 no_credits` SnackBar'ı "Hak paketi al" buraya `pushCredits` ile
+  gelir, form korunur). Paketler API'den (`GET /credits/packages`), fiyat metni Play'den (`in_app_purchase`,
+  `data/credit_store.dart` → `PlayCreditStore`). Yalnız Android + owner satın alır; web'de Play Store linki, owner
+  olmayana bilgi (`creditBuyMode`, `logic/credit_packages.dart`, testli). `buyConsumable(autoConsume: false,
+  applicationUserName: şirket id)`; akıştan gelen satın alma `POST /credits/play/verify` ile doğrulanır, hak API'de
+  yazılır ve tüketilir. `completePurchase` yalnız hak yazılınca ya da kalıcı redde (400/409) çağrılır
+  (`shouldCompletePurchase`); bekleyen ödeme ve geçici hatada Play satın almayı yeniden teslim eder (sayfa açılışında
+  `restorePurchases`), API idempotent olduğu için hak çift yazılmaz. Bildirim `credits.low` → `target_type = credits`.
+  **Not:** `in_app_purchase_android` 0.4.x Play Billing Library 7 kullanır; Play 31.08.2026'dan beri yeni sürümde
+  Billing 8+ ister (0.5.x, Dart 3.10 / Flutter 3.38+ gerekir). Flutter yükseltilmeden Play'e sürüm yüklenemez.
 - Depo/stok (`features/warehouses`, `features/stock`): depo silinmez, pasife alınır (`setActive`;
   stoğu olan depo pasife alınamaz). Pasif depolar teslimat/iade/transfer seçicilerinde listelenmez.
   Stok girişi çok satırlı **giriş belgesiyle** (`/home/stock-receipts/new`, SGF-0001; GS1 karekod
@@ -253,7 +264,7 @@ Kısa özet (bunları bozma):
   cihazlarına başlık + mesaj). Ayrıntı: `hanio-api/CLAUDE.md` → "Elle push bildirimi gönderme".
 - **Bildirim kutusu** `features/notifications` (`/home/notifications`, tercihler
   `/home/notifications/prefs`). API olay bildirimlerini (teklif imzalandı/reddedildi, günlük rapor,
-  her gün 14:00 tahsilat hatırlatması `collection.reminder`, KDV taslağı `tax.vat`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
+  her gün 14:00 tahsilat hatırlatması `collection.reminder`, KDV taslağı `tax.vat`, hak azalıyor `credits.low`) kutuya yazar ve push `data`'sına `target_type` + `target_id` koyar.
 - **Dokununca yönlendirme:** `PushService.opened` (Android `onMessageOpenedApp` /
   `getInitialMessage`, ön planda SnackBar "Aç") `main.dart`'ta dinlenir ve
   `notificationLocation(...)` ile hedefe gidilir. Kutudaki kayıt da aynı fonksiyonu
