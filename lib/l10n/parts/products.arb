@@ -254,5 +254,40 @@
   "productsFormTrackingLot": "Lot / parti no + miktar",
   "productsFormImageAdd": "Görsel ekle",
   "productsFormImage": "Görsel",
-  "productsFormDescriptionHint": "Ürün hakkında kısa açıklama…"
+  "productsFormDescriptionHint": "Ürün hakkında kısa açıklama…",
+  "productsTiersTitle": "Kademeli fiyat",
+  "productsTiersHint": "Satırdaki miktar eşiğe ulaşınca liste fiyatı yerine bu birim fiyat (KDV hariç, {currency}) uygulanır; kampanya iskontosu uygulanmaz.",
+  "@productsTiersHint": {
+    "placeholders": {
+      "currency": {"type": "String"}
+    }
+  },
+  "productsTiersMinQty": "En az miktar",
+  "productsTiersPrice": "Birim fiyat",
+  "productsTiersPriceMin": "En az {amount}",
+  "@productsTiersPriceMin": {
+    "description": "Kademe fiyat alaninin ipucu: maliyetin altina dusmeyen en dusuk birim fiyat",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "productsTiersBreakEven": "Gri değer, maliyete göre zarar etmeyeceğin en düşük birim fiyat ({amount}).",
+  "@productsTiersBreakEven": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "productsTiersBelowCost": "Maliyetin altında: bu miktarda zarar edersin",
+  "productsTiersAdd": "Kademe ekle",
+  "productsTiersRemove": "Kademeyi sil",
+  "productsTiersDuplicate": "Bu miktar için zaten kademe var",
+  "productsTiersItem": "{qty} {unit} ve üzeri: {price}",
+  "@productsTiersItem": {
+    "description": "Urun detayinda kademe satiri (ornek: 100 adet ve uzeri: 90,00 TRY)",
+    "placeholders": {
+      "qty": {"type": "String"},
+      "unit": {"type": "String"},
+      "price": {"type": "String"}
+    }
+  }
 }
