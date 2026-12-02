@@ -92,11 +92,13 @@ class ReportVisit {
   const ReportVisit(
       {required this.id,
       this.time = '',
+      this.endTime = '',
       this.customer = '',
       this.user = '',
       this.done = false});
   final String id;
   final String time; // HH:MM
+  final String endTime; // planlanan bitis HH:MM (yoksa bos)
   final String customer;
   final String user;
   final bool done;
@@ -104,6 +106,7 @@ class ReportVisit {
   factory ReportVisit.fromJson(Map<String, dynamic> j) => ReportVisit(
         id: '${j['id'] ?? ''}',
         time: '${j['time'] ?? ''}',
+        endTime: '${j['end_time'] ?? ''}',
         customer: '${j['customer'] ?? ''}',
         user: '${j['user'] ?? ''}',
         done: j['done'] == true,

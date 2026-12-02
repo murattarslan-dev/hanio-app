@@ -113,5 +113,92 @@ void main() {
       expect(repo.countOf('detail'), 2);
       await cubit.close();
     });
+
+    test('satis teklifinde musterinin diger acik teklifleri yuklenir',
+        () async {
+      final repo = MockOrderRepository(order: {
+        'customer_id': 'c1',
+        'direction': 'sale',
+        'status': 'confirmed'
+      })
+        ..openQuoteList = [
+          {
+            'id': 'o1',
+            'customer_id': 'c1',
+            'direction': 'sale',
+            'status': 'draft'
+          },
+          {
+            'id': 'o2',
+            'customer_id': 'c1',
+            'direction': 'sale',
+            'status': 'draft'
+          },
+        ];
+      final cubit = OrderDetailCubit(repo, 'o1');
+      await _settle();
+
+      expect(repo.calls['openQuotes'], ['c1']);
+      expect(cubit.state.otherQuotes.map((o) => o['id']), ['o2']);
+      await cubit.close();
+    });
+
+    test('iptal edilmis ya da alis sipariste oneri istenmez', () async {
+      for (final o in [
+        {'customer_id': 'c1', 'direction': 'sale', 'status': 'cancelled'},
+        {'customer_id': 'c1', 'direction': 'purchase', 'status': 'draft'},
+      ]) {
+        final repo = MockOrderRepository(order: o);
+        final cubit = OrderDetailCubit(repo, 'o1');
+        await _settle();
+        expect(repo.countOf('openQuotes'), 0);
+        expect(cubit.state.otherQuotes, isEmpty);
+        await cubit.close();
+      }
+    });
+
+    test('oneri yuklenemezse detay yine acilir', () async {
+      final repo = MockOrderRepository(
+          order: {'customer_id': 'c1', 'direction': 'sale', 'status': 'draft'})
+        ..failOn.add('openQuotes');
+      final cubit = OrderDetailCubit(repo, 'o1');
+      await _settle();
+      expect(cubit.state.status, OrderDetailStatus.loaded);
+      expect(cubit.state.otherQuotes, isEmpty);
+      await cubit.close();
+    });
+
+    test('cancelQuotes secilenleri gonderir ve sessiz yeniler', () async {
+      final repo = MockOrderRepository(
+          order: {'customer_id': 'c1', 'direction': 'sale', 'status': 'draft'});
+      final cubit = OrderDetailCubit(repo, 'o1');
+      await _settle();
+      final before = repo.countOf('detail');
+
+      expect(await cubit.cancelQuotes(['o2', 'o3']), isNull);
+      expect(repo.calls['cancelQuotes'], [
+        ['o2', 'o3']
+      ]);
+      expect(repo.countOf('detail'), before + 1);
+
+      repo.failOn.add('cancelQuotes');
+      expect(await cubit.cancelQuotes(['o2']), isNotNull);
+      await cubit.close();
+    });
+
+    test('deleteQuote bu teklifi siler', () async {
+      final repo = MockOrderRepository(order: {
+        'customer_id': 'c1',
+        'direction': 'sale',
+        'status': 'cancelled'
+      });
+      final cubit = OrderDetailCubit(repo, 'o1');
+      await _settle();
+      expect(await cubit.deleteQuote(), isNull);
+      expect(repo.calls['deleteQuotes'], [
+        ['o1']
+      ]);
+      await cubit.close();
+    });
   });
 }

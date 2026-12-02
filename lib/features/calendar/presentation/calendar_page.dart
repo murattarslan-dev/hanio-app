@@ -13,7 +13,9 @@ import '../../tasks/tasks_module.dart';
 import '../data/calendar_event.dart';
 import '../data/calendar_repository.dart';
 import '../logic/calendar_cubit.dart';
+import '../logic/day_timeline.dart';
 import 'calendar_l10n.dart';
+import 'widgets/day_timeline_view.dart';
 import 'widgets/event_visuals.dart';
 
 /// Takvim: ay izgarasi (her gunde tur ikonlari), tur filtresi, ay ozeti,
@@ -121,6 +123,7 @@ class _View extends StatelessWidget {
     final events = s.selectedEvents;
     final (inc, out) = moneyTotals(events);
     final isToday = d == today;
+    final timeline = layoutDayTimeline(events);
     return [
       Row(children: [
         Expanded(
@@ -156,6 +159,10 @@ class _View extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 10),
+      if (!timeline.isEmpty) ...[
+        DayTimelineView(layout: timeline),
+        const SizedBox(height: 10),
+      ],
       if (events.isEmpty)
         HanioEmptyState(
             icon: Icons.event_available_outlined, title: l.calendarDayEmpty)

@@ -101,5 +101,12 @@
   "visitsFormNotSelected": "Seçilmedi",
   "visitsCheckOutTitle": "Ziyaretten çıkış",
   "visitsCheckOutMessage": "Çıkış yapılınca ziyaret kapanır ve anket yanıtları kilitlenir.",
-  "visitsCheckOutSubmit": "Çıkışı tamamla"
+  "visitsCheckOutSubmit": "Çıkışı tamamla",
+  "visitsFieldPlanned": "Planlanan",
+  "visitsFormStartTime": "Başlangıç saati",
+  "visitsFormEndTime": "Bitiş saati",
+  "visitsFormTimeOptional": "İsteğe bağlı",
+  "visitsFormClearTime": "Saati temizle",
+  "visitsFormEndNeedsStart": "Bitiş için önce başlangıç saatini seç",
+  "visitsFormEndBeforeStart": "Bitiş saati başlangıçtan sonra olmalı"
 }

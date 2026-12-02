@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/format.dart';
 import '../../data/payment_repository.dart';
+import '../../logic/supplier_account.dart';
 import '../../../../l10n/l10n.dart';
 
 /// Taslak (otomatik KDV) odemeyi onaylama: kasa/hesap, yontem, tarih, tutar ve
@@ -59,7 +60,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       final list = await widget.repo.cashAccounts();
       if (!mounted) return;
       setState(() {
-        _accounts = list
+        _accounts = withoutSupplierLinked(list)
             .where((a) =>
                 a['type'] != 'check_portfolio' && a['is_active'] != false)
             .toList();

@@ -211,6 +211,18 @@ class OrderListCubit extends Cubit<OrderListState> {
 
   /// Secili musterinin adi yoksa (rota parametresiyle acilis) once listedeki
   /// satirlardan/ad haritasindan, olmazsa sunucudan cozer.
+  /// Iptal edilmis teklifleri toplu siler, sonra listeyi yeniler.
+  /// Basarida null, hatada Turkce mesaj.
+  Future<String?> deleteQuotes(List<String> ids) async {
+    try {
+      await _repo.deleteQuotes(ids);
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+    await load();
+    return null;
+  }
+
   Future<OrderFilter> _withCustomerName(OrderFilter f,
       List<Map<String, dynamic>> items, Map<String, String> names) async {
     final id = f.customerId;

@@ -4,16 +4,17 @@ import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/check_lifecycle.dart';
+import '../../logic/supplier_account.dart';
 import '../../../../l10n/l10n.dart';
 import '../../logic/checks_cubit.dart' show checkDate;
 
 /// Cek/senet aksiyonu icin kullanicidan alinan bilgiler.
 typedef CheckActionInput = ({String? accountId, DateTime date, String? note});
 
-/// Aksiyon icin hesaba uygun kasalar: aktif, portfoy olmayan.
+/// Aksiyon icin hesaba uygun kasalar: aktif, portfoy ve tedarikciye bagli olmayan.
 List<Map<String, dynamic>> checkActionAccounts(
         List<Map<String, dynamic>> all) =>
-    all
+    withoutSupplierLinked(all)
         .where((a) => a['type'] != 'check_portfolio' && a['is_active'] != false)
         .toList();
 

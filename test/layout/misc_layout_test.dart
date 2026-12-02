@@ -40,6 +40,8 @@ FakeApi _dashboardApi() {
           'type': t,
           'date': today,
           'time': '09:30',
+          if (t == 'visit') 'end_time': '09:45',
+          if (t == 'task') ...{'end_time': '08:00', 'end_date': '2099-12-31'},
           'title': kLongName,
           'subtitle': 'ORD-2026-0000042 · 12. taksit',
           'amount': kAmount,

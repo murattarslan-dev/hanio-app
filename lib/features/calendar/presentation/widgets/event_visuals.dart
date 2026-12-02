@@ -11,6 +11,7 @@ import '../../../tasks/tasks_module.dart';
 import '../../../visits/visits_module.dart';
 import '../../data/calendar_event.dart';
 import '../../logic/calendar_cubit.dart';
+import '../../logic/day_timeline.dart';
 import '../calendar_l10n.dart';
 
 /// Tur ikonu. Takvim hucresinde kucuk, gun detayinda kutu icinde kullanilir.
@@ -88,7 +89,7 @@ class CalendarEventTile extends StatelessWidget {
     final (fg, bg) = eventColors(p, e.type);
     final done = e.status == 'done';
     final sub = [
-      if (e.time != null) e.time!,
+      if (e.time != null) eventTimeText(e, (d) => dayText(d)),
       eventTypeLabel(context.l10n, e.type),
       if (e.subtitle.isNotEmpty) e.subtitle,
     ].join(' · ');

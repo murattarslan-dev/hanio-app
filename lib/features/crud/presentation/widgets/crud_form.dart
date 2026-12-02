@@ -186,7 +186,14 @@ class _CrudFormViewState extends State<CrudFormView> {
           _locLat[f.key] = _toDouble(widget.initial?[f.latKey]);
           _locLng[f.key] = _toDouble(widget.initial?[f.lngKey]);
         case FieldType.dateTime:
-          _dateTimes[f.key] = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+          final d = DateTime.tryParse(v?.toString() ?? '');
+          // UTC gece yarisi saatsiz (gun) kayittir: yerel gunun 00:00'i olarak
+          // acilir (03:00 gibi kaymis saat gosterilmez).
+          _dateTimes[f.key] = d == null
+              ? null
+              : (d.isUtc && d.hour == 0 && d.minute == 0 && d.second == 0)
+                  ? DateTime(d.year, d.month, d.day)
+                  : d.toLocal();
         case FieldType.date:
           final s = v?.toString() ?? '';
           // Yalniz-tarih alani: saat dilimi kaymasin diye gun kismi okunur.
@@ -485,9 +492,15 @@ class _CrudFormViewState extends State<CrudFormView> {
         final v = _dateTimes[f.key];
         return FormField<DateTime>(
           initialValue: v,
-          validator: (_) => (f.required && _dateTimes[f.key] == null)
-              ? context.l10n.crudRequired
-              : null,
+          validator: (_) {
+            final cur = _dateTimes[f.key];
+            if (f.required && cur == null) return context.l10n.crudRequired;
+            final before = f.notBefore == null ? null : _dateTimes[f.notBefore];
+            if (cur != null && before != null && cur.isBefore(before)) {
+              return context.l10n.crudRangeOrder;
+            }
+            return null;
+          },
           builder: (state) => InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: _readOnly ? null : () => _pickDateTime(f),

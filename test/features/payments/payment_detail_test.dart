@@ -108,4 +108,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls['releaseAllocation'], ['p1', 'a1']);
   });
+
+  testWidgets('tedarikciye bagli hesap: karsi kayit ve iptal uyarisi',
+      (tester) async {
+    final repo = MockPaymentRepository(details: {
+      'p1': {
+        ..._pay(),
+        'linked_payment_id': 'p2',
+        'linked_code': 'ODM-0003',
+        'linked_partner_name': 'Medikal Tedarik',
+      }
+    });
+    await _pump(tester, PaymentDetailPage(id: 'p1', repository: repo));
+
+    expect(find.text('Tedarikçiye ödendi'), findsOneWidget);
+    expect(find.text('ODM-0003 · Medikal Tedarik'), findsOneWidget);
+    expect(find.byKey(const ValueKey('open-linked-payment')), findsOneWidget);
+
+    await _tap(tester, 'İptal et');
+    expect(find.textContaining('Bağlı ODM-0003 kaydı da iptal edilir'),
+        findsOneWidget);
+  });
+
+  testWidgets('tedarikci odemesi: bizden dusulen vade farki gorunur',
+      (tester) async {
+    final repo = MockPaymentRepository(details: {
+      'p1': {
+        ..._pay(),
+        'code': 'ODM-0004',
+        'direction': 'out',
+        'method': 'credit_card',
+        'amount': 9200,
+        'customer_name': 'Medikal Tedarik',
+        'commission_rate': 8,
+        'commission_amount': 800,
+        'linked_payment_id': 'p0',
+        'linked_code': 'THS-0007',
+        'linked_partner_name': 'Hastane',
+      }
+    });
+    await _pump(tester, PaymentDetailPage(id: 'p1', repository: repo));
+    expect(find.text('Müşteri ödemesi'), findsOneWidget);
+    expect(find.text('THS-0007 · Hastane'), findsOneWidget);
+    expect(find.text('Vade farkı'), findsOneWidget);
+    expect(find.text('800,00 TRY (%8)'), findsOneWidget);
+  });
 }
