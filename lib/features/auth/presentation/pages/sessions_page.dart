@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/locator.dart';
@@ -201,35 +201,39 @@ class _SessionsPageState extends State<SessionsPage> {
       if (last.isNotEmpty) context.l10n.authSessionLastUsed(last),
     ].join('  ·  ');
     final busy = _revoking.contains(id);
-    return ListTile(
-      leading:
-          Icon(current ? Icons.smartphone : Icons.devices_other, color: p.ink2),
-      title: Row(
-        children: [
-          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
-          if (current) ...[
-            const SizedBox(width: 8),
-            HanioChip(context.l10n.authSessionThisDevice, tone: HanioTone.teal),
-          ],
-        ],
-      ),
-      subtitle: sub.isEmpty ? null : Text(sub),
-      // Bu cihazin oturumu alttaki "Bu cihazdan cik" ile kapatilir.
-      trailing: current
-          ? null
-          : busy
-              ? const SizedBox(
-                  width: 48,
-                  child: Center(
-                      child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2))))
-              : IconButton(
-                  tooltip: context.l10n.authSessionRevokeButton,
-                  icon: Icon(Icons.logout, color: p.danger),
-                  onPressed: () => _revoke(s, title),
-                ),
-    );
+    return Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          leading: Icon(current ? Icons.smartphone : Icons.devices_other,
+              color: p.ink2),
+          title: Row(
+            children: [
+              Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+              if (current) ...[
+                const SizedBox(width: 8),
+                HanioChip(context.l10n.authSessionThisDevice,
+                    tone: HanioTone.teal),
+              ],
+            ],
+          ),
+          subtitle: sub.isEmpty ? null : Text(sub),
+          // Bu cihazin oturumu alttaki "Bu cihazdan cik" ile kapatilir.
+          trailing: current
+              ? null
+              : busy
+                  ? const SizedBox(
+                      width: 48,
+                      child: Center(
+                          child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2))))
+                  : IconButton(
+                      tooltip: context.l10n.authSessionRevokeButton,
+                      icon: Icon(Icons.logout, color: p.danger),
+                      onPressed: () => _revoke(s, title),
+                    ),
+        ));
   }
 }

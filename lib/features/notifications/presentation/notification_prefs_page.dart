@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/di/locator.dart';
@@ -76,32 +76,35 @@ class _Body extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         for (final pref in s.prefs)
-                          SwitchListTile(
-                            contentPadding: const EdgeInsets.only(right: 4),
-                            value: pref.pushEnabled,
-                            onChanged: s.saving.contains(pref.kind)
-                                ? null
-                                : (on) async {
-                                    final err = await context
-                                        .read<NotificationPrefsCubit>()
-                                        .toggle(pref.kind, on);
-                                    if (err != null && context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                              SnackBar(content: Text(err)));
-                                    }
-                                  },
-                            title: Text(notificationKindLabel(pref.kind),
-                                style: TextStyle(
-                                    color: p.onSurface,
-                                    fontWeight: FontWeight.w600)),
-                            subtitle: notificationKindHints[pref.kind] == null
-                                ? null
-                                : Text(notificationKindHints[pref.kind]!,
-                                    style: context.type.label.copyWith(
-                                        fontWeight: FontWeight.w400,
-                                        color: p.ink3)),
-                          ),
+                          Material(
+                              type: MaterialType.transparency,
+                              child: SwitchListTile(
+                                contentPadding: const EdgeInsets.only(right: 4),
+                                value: pref.pushEnabled,
+                                onChanged: s.saving.contains(pref.kind)
+                                    ? null
+                                    : (on) async {
+                                        final err = await context
+                                            .read<NotificationPrefsCubit>()
+                                            .toggle(pref.kind, on);
+                                        if (err != null && context.mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                  SnackBar(content: Text(err)));
+                                        }
+                                      },
+                                title: Text(notificationKindLabel(pref.kind),
+                                    style: TextStyle(
+                                        color: p.onSurface,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: notificationKindHints[pref.kind] ==
+                                        null
+                                    ? null
+                                    : Text(notificationKindHints[pref.kind]!,
+                                        style: context.type.label.copyWith(
+                                            fontWeight: FontWeight.w400,
+                                            color: p.ink3)),
+                              )),
                       ]),
                 ),
               ),

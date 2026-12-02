@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../widgets/auth_web_layout.dart';
 import '../widgets/otp_form.dart';

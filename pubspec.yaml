@@ -25,13 +25,13 @@ dependencies:
   shared_preferences: ^2.5.2
   get_it: ^9.2.1
   flutter_svg: ^2.0.10+1
-  device_info_plus: ^12.4.0
-  package_info_plus: ^9.0.1
+  device_info_plus: ^13.3.0
+  package_info_plus: ^10.2.2
   url_launcher: ^6.3.1
   in_app_review: ^2.0.10
   # Zorunlu guncelleme (API 426): Play'in tam ekran guncelleme akisi
   # (core/update/force_update.dart).
-  in_app_update: ^4.2.5
+  in_app_update: ^5.0.0
   # Push bildirimleri (FCM, Android + web): core/push/push_service.dart.
   firebase_core: ^5.1.0
   firebase_messaging: ^17.0.1
@@ -42,21 +42,26 @@ dependencies:
   mobile_scanner: ^7.4.0
   # Web'de kamera izlerini durdurmak icin (core/widgets/camera_release_web.dart).
   web: ^1.1.1
-  file_picker: ^11.0.3
-  file_saver: ^0.3.1
-  pdf: ^3.11.1
-  printing: ^5.13.4
+  file_picker: ^13.4.1
+  file_saver: ^0.7.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
   # pdf/printing'in dolayli bagimliligi; dogrudan kullanilmiyor. image 4.11.0
   # archive ^4.0.9 ister ama archive 4.4.0'daki ZLibDecoder.decodeLazy'yi kullanir.
   # Flutter 3.35.5'te pdf 3.12.0 archive'i <4.1.0'a sabitledigi icin bu surum
   # derlenmez (CI Android build). pdf guncellenip archive siniri kalkinca bu
   # ust sinir kaldirilabilir.
   image: ">=4.1.0 <4.11.0"
-  google_fonts: ^8.1.0
+  google_fonts: ^9.0.0
   fl_chart: ^1.3.0
   # Access/refresh token'lari Android'de Keystore destekli sifreli alanda tutmak
   # icin (core/storage/token_storage.dart). Web'de SharedPreferences kalir.
   flutter_secure_storage: ^10.3.4
+
+  # Flutter 3.47+ Material/Cupertino ayri pakette (package:flutter/material.dart
+  # kullanimdan kalkti); importlar dart fix ile tasindi.
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
 
 dev_dependencies:
   flutter_test:

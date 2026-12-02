@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -495,20 +495,22 @@ class _SeriesFilterSheetState extends State<_SeriesFilterSheet> {
               itemBuilder: (_, i) {
                 final s = list[i];
                 final on = _sel.contains(s.key);
-                return CheckboxListTile(
-                  value: on,
-                  dense: true,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  onChanged: (!on && full)
-                      ? null
-                      : (v) => setState(() =>
-                          v == true ? _sel.add(s.key) : _sel.remove(s.key)),
-                  title: Text(s.label,
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                  secondary: Text(qty(s.current),
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700, color: p.ink2)),
-                );
+                return Material(
+                    type: MaterialType.transparency,
+                    child: CheckboxListTile(
+                      value: on,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (!on && full)
+                          ? null
+                          : (v) => setState(() =>
+                              v == true ? _sel.add(s.key) : _sel.remove(s.key)),
+                      title: Text(s.label,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      secondary: Text(qty(s.current),
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, color: p.ink2)),
+                    ));
               },
             ),
           ),

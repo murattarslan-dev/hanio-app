@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Use case'lerin ortak sayfa iskeleti: uygulamadaki gibi yalniz
 /// `Scaffold(body: ...)` (AppBar yok, zemin saydam) + kaydirilabilir govde.

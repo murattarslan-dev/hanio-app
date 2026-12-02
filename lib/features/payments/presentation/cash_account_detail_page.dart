@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -787,12 +787,14 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
                 decoration: InputDecoration(
                     labelText: context.l10n.paymentsCashNameLabel,
                     errorText: _nameError)),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.paymentsCashLiquidSwitch),
-              value: _liquid,
-              onChanged: (v) => setState(() => _liquid = v),
-            ),
+            Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.l10n.paymentsCashLiquidSwitch),
+                  value: _liquid,
+                  onChanged: (v) => setState(() => _liquid = v),
+                )),
             if (!_liquid) ...[
               TextField(
                 controller: _days,

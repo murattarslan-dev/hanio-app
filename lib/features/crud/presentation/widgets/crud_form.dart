@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../config/module_registry.dart'
@@ -436,20 +436,22 @@ class _CrudFormViewState extends State<CrudFormView> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: p.line),
           ),
-          child: SwitchListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            title: Text(_name(f), style: context.type.body),
-            value: _toggles[f.key] ?? false,
-            onChanged: _readOnly
-                ? null
-                : (v) => setState(() {
-                      _toggles[f.key] = v;
-                      _dirty = true;
-                    }),
-          ),
+          child: Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                title: Text(_name(f), style: context.type.body),
+                value: _toggles[f.key] ?? false,
+                onChanged: _readOnly
+                    ? null
+                    : (v) => setState(() {
+                          _toggles[f.key] = v;
+                          _dirty = true;
+                        }),
+              )),
         );
       case FieldType.location:
         return LocationPickerField(

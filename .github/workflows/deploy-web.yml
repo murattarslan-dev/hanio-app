@@ -20,6 +20,8 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # .tool-versions ile ayni (sabit degilse her yeni stable ile derlenir).
+          flutter-version: 3.50.1
 
       - name: Pub get
         run: flutter pub get

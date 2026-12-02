@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../di/locator.dart';
@@ -51,15 +51,16 @@ class ImportExportMenu extends StatelessWidget {
 
   Future<void> _import(BuildContext context) async {
     final l = context.l10n;
-    final picked = await FilePicker.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['xlsx'],
-      withData: true,
     );
-    if (picked == null || picked.files.isEmpty) return;
-    final file = picked.files.first;
-    final bytes = file.bytes;
-    if (bytes == null) {
+    if (file == null) return;
+    // file_picker 13: icerik secimden sonra okunur (withData kaldirildi).
+    final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } catch (e) {
       if (context.mounted) _snack(context, l.coreImportReadFailed);
       return;
     }

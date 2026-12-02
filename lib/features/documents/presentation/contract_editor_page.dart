@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
@@ -211,16 +211,18 @@ class _ContractEditorPageState extends State<ContractEditorPage> {
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: p.line),
                         ),
-                        child: SwitchListTile(
-                          value: _active,
-                          onChanged: (v) => setState(() => _active = v),
-                          title: Text(l.documentsContractActive,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: p.onSurface)),
-                          subtitle: Text(l.documentsContractActiveHelp,
-                              style: context.type.caption),
-                        ),
+                        child: Material(
+                            type: MaterialType.transparency,
+                            child: SwitchListTile(
+                              value: _active,
+                              onChanged: (v) => setState(() => _active = v),
+                              title: Text(l.documentsContractActive,
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: p.onSurface)),
+                              subtitle: Text(l.documentsContractActiveHelp,
+                                  style: context.type.caption),
+                            )),
                       ),
                     ],
                   ),

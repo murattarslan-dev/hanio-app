@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -727,17 +727,19 @@ class _ProductFormPageState extends State<ProductFormPage> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: p.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          value: _requiresExpiry,
-          onChanged: (v) => _change(() => _requiresExpiry = v),
-          title: Text(context.l10n.productsFormExpiryRequired,
-              style: context.type.bodySm
-                  .copyWith(fontWeight: FontWeight.w700, color: p.onSurface)),
-          subtitle: Text(context.l10n.productsFormExpiryRequiredHint,
-              style: context.type.caption),
-        ),
+        Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: _requiresExpiry,
+              onChanged: (v) => _change(() => _requiresExpiry = v),
+              title: Text(context.l10n.productsFormExpiryRequired,
+                  style: context.type.bodySm.copyWith(
+                      fontWeight: FontWeight.w700, color: p.onSurface)),
+              subtitle: Text(context.l10n.productsFormExpiryRequiredHint,
+                  style: context.type.caption),
+            )),
         TextField(
           controller: _shelfLife,
           keyboardType: TextInputType.number,
@@ -1057,15 +1059,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
   Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) {
     final p = context.palette;
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      activeThumbColor: p.primary,
-      title: Text(label,
-          style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
-      value: value,
-      onChanged: onChanged,
-    );
+    return Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          activeThumbColor: p.primary,
+          title: Text(label,
+              style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
+          value: value,
+          onChanged: onChanged,
+        ));
   }
 
   /// Kaydet/Vazgec seridi. Gorsel yuklenirken kayit kapali.

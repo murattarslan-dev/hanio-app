@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
 import '../../../core/network/file_links.dart';
@@ -123,21 +123,27 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
       backgroundColor: context.palette.surface,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: Text(l.signingCardPickPdf),
-            onTap: () => Navigator.pop(ctx, 'pdf'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: Text(l.signingCardTakePhoto),
-            onTap: () => Navigator.pop(ctx, 'camera'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(l.signingCardPickGallery),
-            onTap: () => Navigator.pop(ctx, 'gallery'),
-          ),
+          Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: Text(l.signingCardPickPdf),
+                onTap: () => Navigator.pop(ctx, 'pdf'),
+              )),
+          Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l.signingCardTakePhoto),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              )),
+          Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l.signingCardPickGallery),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              )),
           const SizedBox(height: 8),
         ]),
       ),
@@ -147,13 +153,12 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     String name = '';
     try {
       if (src == 'pdf') {
-        final r = await FilePicker.pickFiles(
-            type: FileType.custom,
-            allowedExtensions: const ['pdf'],
-            withData: true);
-        final f = r?.files.firstOrNull;
-        bytes = f?.bytes;
-        name = f?.name ?? '';
+        final f = await FilePicker.pickFile(
+            type: FileType.custom, allowedExtensions: const ['pdf']);
+        if (f != null) {
+          bytes = await f.readAsBytes();
+          name = f.name;
+        }
       } else {
         final x = await ImagePicker().pickImage(
             source: src == 'camera' ? ImageSource.camera : ImageSource.gallery,
