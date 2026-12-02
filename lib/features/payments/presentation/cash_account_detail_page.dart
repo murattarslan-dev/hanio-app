@@ -10,11 +10,13 @@ import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/partner_picker.dart';
 import '../../auth/data/models/user.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/payment_repository.dart';
 import '../logic/cash_account_cubit.dart';
 import '../logic/checks_cubit.dart' show checkDate;
+import '../logic/supplier_account.dart';
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
 import 'widgets/info_tip.dart';
@@ -157,6 +159,36 @@ class _View extends StatelessWidget {
       await cubit.load();
     } else if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+    }
+  }
+
+  /// Tedarikci bagla / degistir (yalniz banka hesabi; hareketli hesabi API reddeder).
+  Future<void> _linkSupplier(BuildContext context) async {
+    final cubit = context.read<CashAccountCubit>();
+    final picked = await showPartnerPicker(context,
+        title: context.l10n.paymentsFormPickSupplier,
+        search: (q) => repo.searchPartners(q: q, role: 'supplier'));
+    if (picked == null || !context.mounted) return;
+    final err = await cubit.update({'supplier_id': '${picked['id']}'});
+    if (err == null) await cubit.load();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(err ?? context.l10n.paymentsSupplierAccLinkedDone)));
+    }
+  }
+
+  Future<void> _unlinkSupplier(BuildContext context) async {
+    final cubit = context.read<CashAccountCubit>();
+    final ok = await confirmAction(context,
+        title: context.l10n.paymentsSupplierAccUnlinkTitle,
+        message: context.l10n.paymentsSupplierAccUnlinkMessage,
+        confirmLabel: context.l10n.paymentsSupplierAccUnlink);
+    if (!ok || !context.mounted) return;
+    final err = await cubit.update({'supplier_id': ''});
+    if (err == null) await cubit.load();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(err ?? context.l10n.paymentsSupplierAccUnlinkedDone)));
     }
   }
 
@@ -315,12 +347,42 @@ class _View extends StatelessWidget {
             style: context.type.bodySm,
           ),
         ),
+      if (isSupplierLinked(a))
+        HanioSectionCard(
+          key: const ValueKey('supplier-link'),
+          label: context.l10n.paymentsSupplierAccSection,
+          action: TextButton(
+              key: const ValueKey('unlink-supplier'),
+              onPressed: () => _unlinkSupplier(context),
+              child: Text(context.l10n.paymentsSupplierAccUnlink)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(context.l10n.paymentsSupplierAccLinked(supplierNameOf(a)),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(context.l10n.paymentsSupplierAccLinkedInfo(supplierNameOf(a)),
+                style: context.type.bodySm),
+          ]),
+        )
+      else if (canLinkSupplier(a))
+        HanioSectionCard(
+          key: const ValueKey('supplier-link'),
+          label: context.l10n.paymentsSupplierAccSection,
+          action: TextButton(
+              key: const ValueKey('link-supplier'),
+              onPressed: () => _linkSupplier(context),
+              child: Text(context.l10n.paymentsSupplierAccLink)),
+          child: Text(context.l10n.paymentsSupplierAccNone,
+              style: context.type.bodySm),
+        ),
+      // Taksit tablosu: tedarikci POS'unda bizim odedigimiz vade farki.
       if (type == 'credit_card')
         PosRatesCard(
             key: ValueKey('pos-${a['id']}'),
             accountId: '${a['id']}',
             repo: repo),
-      if (s.isTerm) ...[
+      // Tedarikciye bagli POS'ta para bizde beklemez: vade takvimi yok.
+      if (s.isTerm && !isSupplierLinked(a)) ...[
         Row(children: [
           Flexible(
             child: HanioSectionLabel(s.maturityDays > 0

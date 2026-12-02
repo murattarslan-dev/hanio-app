@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
@@ -17,6 +18,7 @@ import '../logic/card_terms.dart';
 import '../logic/expense_math.dart';
 import '../logic/payment_filter.dart';
 import '../logic/payment_rules.dart' show newIdempotencyKey;
+import '../logic/supplier_account.dart';
 import '../logic/transfer_math.dart' show rateText;
 import '../payments_module.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
@@ -137,6 +139,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   List<PosRate> _posRates = const [];
   String? _posRatesFor;
   int _installments = 1;
+
+  /// Kartla tahsilatta elle vade farki (%) ve vade (gun); bos = tablodan.
+  final _cardRateC = TextEditingController();
+  final _cardDaysC = TextEditingController();
   DateTime _receivedAt = DateTime.now();
   final _refC = TextEditingController();
   final _noteC = TextEditingController();
@@ -283,8 +289,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   void _preferBank() {
     _method = 'eft';
-    final bank = _accounts.where((a) => a['type'] == 'bank');
-    if (bank.isNotEmpty && _account?['type'] != 'bank') {
+    final bank =
+        withoutSupplierLinked(_accounts).where((a) => a['type'] == 'bank');
+    if (bank.isNotEmpty &&
+        (_account?['type'] != 'bank' || isSupplierLinked(_account))) {
       _accountId = '${bank.first['id']}';
     }
   }
@@ -308,11 +316,40 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     return null;
   }
 
-  /// Kartla tahsilat POS hesabina: taksit secimi ve komisyon onizlemesi.
+  /// Secicide gosterilen hesaplar: tedarikciye bagli hesap yalniz cariden
+  /// EFT/nakit tahsilatinda (logic/supplier_account.dart).
+  List<Map<String, dynamic>> get _selectableAccounts => [
+        for (final a in _accounts)
+          if (accountSelectable(a,
+              direction: _direction, partner: _partner, method: _method))
+            a
+      ];
+
+  /// Gecerli secim: tur/yon/yontem degisince uygun olmayan hesap secilmemis sayilir.
+  String? get _effectiveAccountId =>
+      _selectableAccounts.any((a) => '${a['id']}' == _accountId)
+          ? _accountId
+          : null;
+
+  /// Otomatik secimde tedarikciye bagli hesap atlanir (bilerek secilir).
+  String? _defaultAccountId() {
+    final plain = withoutSupplierLinked(_accounts);
+    return plain.isEmpty ? null : '${plain.first['id']}';
+  }
+
+  /// Kartla tahsilat POS hesabina: taksit secimi, vade farki ve vade onizlemesi.
+  /// Tedarikciye bagli POS'ta da gecerli (vade farkini biz oderiz).
   bool get _isCardPos =>
       _direction == 'in' &&
       _method == 'credit_card' &&
       _account?['type'] == 'credit_card';
+
+  /// Elle girilen vade farki / vade (bos = tablodan).
+  double? get _rateOverride =>
+      _cardRateC.text.trim().isEmpty ? null : parseNum(_cardRateC.text);
+  int? get _daysOverride => _cardDaysC.text.trim().isEmpty
+      ? null
+      : int.tryParse(_cardDaysC.text.trim());
 
   CardPreview? get _cardPreview => cardPreview(
         rates: _posRates,
@@ -321,7 +358,22 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
         accountDays: (_account?['maturity_days'] as num?)?.toInt() ?? 0,
         amount: _amount * (_currency == 'TRY' ? 1 : _fxRate),
         date: _receivedAt,
+        rateOverride: _rateOverride,
+        daysOverride: _daysOverride,
       );
+
+  /// Secili taksitin tablodaki (yoksa hesabin) orani ve vadesi: alan ipucu.
+  (double, int) get _tableTerms {
+    for (final r in _posRates) {
+      if (r.installments == _installments) {
+        return (r.commissionRate, r.maturityDays);
+      }
+    }
+    return (
+      parseNum(_account?['commission_rate']) ?? 0,
+      (_account?['maturity_days'] as num?)?.toInt() ?? 0
+    );
+  }
 
   /// Secili POS hesabinin taksit tablosunu (bir kez) yukler.
   Future<void> _loadPosRates() async {
@@ -479,8 +531,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             _accounts.any((x) => '${x['id']}' == '${a['id']}'));
         if (own.isNotEmpty) {
           _accountId = own.first['id'].toString();
-        } else if (_accounts.isNotEmpty) {
-          _accountId = _accounts.first['id'].toString();
+        } else {
+          _accountId = _defaultAccountId();
         }
         if (_kind == 'payroll' || _kind == 'tax') _preferBank();
         _loading = false;
@@ -563,6 +615,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   @override
   void dispose() {
     _amountC.dispose();
+    _cardRateC.dispose();
+    _cardDaysC.dispose();
     _fxC.dispose();
     _refC.dispose();
     _noteC.dispose();
@@ -653,8 +707,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             _accounts.where((a) => !before.contains('${a['id']}')).toList();
         if (added.isNotEmpty) {
           _accountId = '${added.first['id']}';
-        } else if (_accountId == null && _accounts.isNotEmpty) {
-          _accountId = '${_accounts.first['id']}';
+        } else {
+          _accountId ??= _defaultAccountId();
         }
       });
     } catch (e) {
@@ -735,10 +789,13 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (method != null) _method = method;
       _selectedNotes.clear();
       // Kartla tahsilat POS hesabina girer: secili hesap POS degilse ilk POS.
+      // Tedarikciye bagli hesap secildiyse korunur (tedarikcinin POS'u/hesabi).
       if (method == 'credit_card' &&
           _direction == 'in' &&
-          _account?['type'] != 'credit_card') {
-        final pos = _accounts.where((a) => a['type'] == 'credit_card');
+          _account?['type'] != 'credit_card' &&
+          !isSupplierLinked(_account)) {
+        final pos = withoutSupplierLinked(_accounts)
+            .where((a) => a['type'] == 'credit_card');
         if (pos.isNotEmpty) _accountId = '${pos.first['id']}';
       }
     });
@@ -884,8 +941,20 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       errs['alloc'] = l.paymentsFormAllocTooHigh(
           money(_allocated, currency: _cur), money(_amount, currency: _cur));
     }
-    if (_expense && _accountId == null) {
+    if (_expense && _effectiveAccountId == null) {
       errs['account'] = l.paymentsFormPickAccount;
+    }
+    if (_isCardPos && _cardRateC.text.trim().isNotEmpty) {
+      final r = _rateOverride;
+      if (r == null || r < 0 || r >= 100) {
+        errs['cardRate'] = l.paymentsFormCardRateRange;
+      }
+    }
+    if (_isCardPos && _cardDaysC.text.trim().isNotEmpty) {
+      final d = _daysOverride;
+      if (d == null || d < 0 || d > 365) {
+        errs['cardDays'] = l.paymentsFormCardDaysRange;
+      }
     }
     if (_isNote && !_endorseMode && _checkDue == null) {
       errs['due'] = l.paymentsFormPickDue;
@@ -931,13 +1000,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!_endorseMode) 'currency': _currency,
       if (!_endorseMode && _currency != 'TRY') 'fx_rate_to_try': _fxRate,
       // Cek/senet kasaya girmez: tahsilatta portfoy hesabina, ciroda oradan cikar (API).
-      if (_accountId != null && !_isNote) 'target_account_id': _accountId,
+      if (_effectiveAccountId != null && !_isNote)
+        'target_account_id': _effectiveAccountId,
       'received_at': _iso(_receivedAt),
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
       if (_invoiceFiles.isNotEmpty) 'attachments': _invoiceFiles,
       if (_noteC.text.trim().isNotEmpty) 'note': _noteC.text.trim(),
       if (allocations.isNotEmpty) 'allocations': allocations,
       if (_isCardPos) 'card_installments': _installments,
+      if (_isCardPos && _rateOverride != null)
+        'card_commission_rate': _rateOverride,
+      if (_isCardPos && _daysOverride != null)
+        'card_maturity_days': _daysOverride,
       if (_partner) 'auto_allocate': _autoAllocate,
       if (_isNote && !_endorseMode)
         'check': {
@@ -1499,8 +1573,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                       children: [
                         DropdownButtonFormField<String>(
                           // Hesap programla degisince (Kart -> POS) alan da yenilensin.
-                          key: ValueKey('account-$_accountId'),
-                          initialValue: _accountId,
+                          key: ValueKey('account-$_effectiveAccountId'),
+                          initialValue: _effectiveAccountId,
                           isExpanded: true,
                           decoration: _dec(
                               hint: context.l10n.paymentsFilterNotSelected,
@@ -1510,7 +1584,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                                 value: null,
                                 child: Text(
                                     context.l10n.paymentsFilterNotSelected)),
-                            for (final a in _accounts)
+                            for (final a in _selectableAccounts)
                               DropdownMenuItem(
                                   value: a['id'].toString(),
                                   child: Text((a['name'] ?? '').toString(),
@@ -1523,6 +1597,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                             _loadPosRates();
                           },
                         ),
+                        if (isSupplierLinked(_account) &&
+                            _effectiveAccountId != null)
+                          Padding(
+                            key: const ValueKey('supplier-account-info'),
+                            padding: const EdgeInsets.only(top: 8),
+                            child: _infoBox(context.l10n
+                                .paymentsSupplierAccFormInfo(
+                                    supplierNameOf(_account!))),
+                          ),
                         if (_accounts.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
@@ -2173,8 +2256,50 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             _pill(
               label: installmentLabel(n),
               selected: _installments == n,
-              onTap: () => setState(() => _installments = n),
+              // Taksit degisince elle girilen oran/vade sifirlanir (tablodan gelir).
+              onTap: () => setState(() {
+                _installments = n;
+                _cardRateC.clear();
+                _cardDaysC.clear();
+              }),
             ),
+        ]),
+        const SizedBox(height: 10),
+        // Vade farki ve vade: tablodan gelir, bu tahsilat icin degistirilebilir.
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('card-rate'),
+              controller: _cardRateC,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => setState(() => _errors.remove('cardRate')),
+              decoration: InputDecoration(
+                labelText: context.l10n.paymentsFormCardRate,
+                hintText: rateText(_tableTerms.$1),
+                suffixText: '%',
+                errorText: _errors['cardRate'],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              key: const ValueKey('card-days'),
+              controller: _cardDaysC,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_) => setState(() => _errors.remove('cardDays')),
+              decoration: InputDecoration(
+                labelText: context.l10n.paymentsFormCardDays,
+                hintText: '${_tableTerms.$2}',
+                suffixText: context.l10n.paymentsDaySuffix,
+                errorText: _errors['cardDays'],
+              ),
+            ),
+          ),
         ]),
         const SizedBox(height: 8),
         if (pv == null)
@@ -2187,11 +2312,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             decoration: BoxDecoration(
                 color: p.surfaceAlt, borderRadius: BorderRadius.circular(12)),
             child: Text(
-              context.l10n.paymentsFormCardPreview(
-                  rateText(pv.rate),
-                  money(pv.commission, currency: 'TRY'),
-                  money(pv.net, currency: 'TRY'),
-                  checkDate(pv.valueDate.toIso8601String())),
+              isSupplierLinked(_account)
+                  // Tedarikci POS'u: fark bizden, tedarikciye net.
+                  ? context.l10n.paymentsFormCardPreviewSupplier(
+                      rateText(pv.rate),
+                      money(pv.commission, currency: 'TRY'),
+                      money(pv.net, currency: 'TRY'),
+                      supplierNameOf(_account!))
+                  : context.l10n.paymentsFormCardPreview(
+                      rateText(pv.rate),
+                      money(pv.commission, currency: 'TRY'),
+                      money(pv.net, currency: 'TRY'),
+                      checkDate(pv.valueDate.toIso8601String())),
               style: context.type.bodySm.copyWith(height: 1.4),
             ),
           ),

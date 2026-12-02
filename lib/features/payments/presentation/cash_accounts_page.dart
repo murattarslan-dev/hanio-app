@@ -10,9 +10,11 @@ import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/partner_picker.dart';
 import '../data/payment_repository.dart';
 import '../logic/cash_account_cubit.dart';
 import '../logic/cash_totals.dart';
+import '../logic/supplier_account.dart';
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
 import '../../../l10n/l10n.dart';
@@ -233,6 +235,13 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                                 if (cashOwnerLabel(context.l10n, a)
                                     case final owner?)
                                   _chip(p, owner, bg: p.surfaceAlt, fg: p.ink2),
+                                if (isSupplierLinked(a))
+                                  _chip(
+                                      p,
+                                      context.l10n.paymentsSupplierAccChip(
+                                          supplierNameOf(a)),
+                                      bg: p.surfaceAlt,
+                                      fg: p.ink2),
                               ],
                             ),
                           ],
@@ -330,6 +339,15 @@ class _AccountFormState extends State<_AccountForm> {
   bool _liquid = true;
   bool _submitting = false;
 
+  /// Tedarikciye bagli hesap (yalniz banka): musteri bu hesaba oderse
+  /// tedarikciye odeme de yazilir.
+  String? _supplierId;
+  String? _supplierName;
+
+  /// Tedarikci banka hesabi ya da POS'u: para tedarikciye gider, vade/komisyon sorulmaz.
+  bool get _canLink => _type == 'bank' || _type == 'credit_card';
+  bool get _linked => _canLink && _supplierId != null;
+
   @override
   void dispose() {
     _name.dispose();
@@ -349,7 +367,8 @@ class _AccountFormState extends State<_AccountForm> {
       _type != 'cash' ||
       _currency != 'TRY' ||
       (parseNum(_rate.text) ?? 0) != 0 ||
-      (int.tryParse(_days.text.trim()) ?? 0) != 0;
+      (int.tryParse(_days.text.trim()) ?? 0) != 0 ||
+      _supplierId != null;
 
   Future<void> _close() async {
     if (_dirty && !await confirmDiscardChanges(context)) return;
@@ -360,25 +379,28 @@ class _AccountFormState extends State<_AccountForm> {
     setState(() {
       _nameError = requiredText(_name.text,
           message: context.l10n.paymentsCashNameRequired);
-      _rateError = _liquid ? null : percentText(_rate.text);
+      _rateError = _liquid || _linked ? null : percentText(_rate.text);
       if (_rateError == null &&
           !_liquid &&
+          !_linked &&
           (parseNum(_rate.text) ?? 0) >= 100) {
         _rateError = context.l10n.paymentsRateUnder100;
       }
       _error = null;
     });
     if (_nameError != null || _rateError != null) return;
-    final rate = _liquid ? 0.0 : (parseNum(_rate.text) ?? 0);
+    final rate = _liquid || _linked ? 0.0 : (parseNum(_rate.text) ?? 0);
     setState(() => _submitting = true);
     try {
       await widget.repo.createCashAccount({
         'name': _name.text.trim(),
         'type': _type,
         'currency': _currency,
-        'is_liquid': _liquid,
+        'is_liquid': _liquid || _linked,
         'commission_rate': rate,
-        if (!_liquid) 'maturity_days': int.tryParse(_days.text.trim()) ?? 0,
+        if (!_liquid && !_linked)
+          'maturity_days': int.tryParse(_days.text.trim()) ?? 0,
+        if (_linked) 'supplier_id': _supplierId,
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -450,13 +472,47 @@ class _AccountFormState extends State<_AccountForm> {
                 ),
               ),
             ]),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.paymentsCashLiquidSwitch),
-              value: _liquid,
-              onChanged: (v) => setState(() => _liquid = v),
-            ),
-            if (!_liquid) ...[
+            if (_canLink) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: PartnerPickerField(
+                    key: const ValueKey('account-supplier'),
+                    name: _supplierName,
+                    hint: context.l10n.paymentsSupplierAccField,
+                    title: context.l10n.paymentsFormPickSupplier,
+                    search: (q) =>
+                        widget.repo.searchPartners(q: q, role: 'supplier'),
+                    onPicked: (m) => setState(() {
+                      _supplierId = '${m['id']}';
+                      _supplierName = '${m['name'] ?? ''}';
+                    }),
+                  ),
+                ),
+                if (_supplierId != null)
+                  IconButton(
+                    tooltip: context.l10n.paymentsSupplierAccUnlink,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() {
+                      _supplierId = null;
+                      _supplierName = null;
+                    }),
+                  ),
+              ]),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(context.l10n.paymentsSupplierAccFieldHelper,
+                    style: context.type.caption),
+              ),
+            ],
+            if (!_linked)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.paymentsCashLiquidSwitch),
+                value: _liquid,
+                onChanged: (v) => setState(() => _liquid = v),
+              ),
+            if (!_liquid && !_linked) ...[
               TextField(
                 controller: _days,
                 keyboardType: TextInputType.number,
