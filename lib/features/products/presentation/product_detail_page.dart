@@ -313,6 +313,14 @@ class _View extends StatelessWidget {
             ? ''
             : '%${qty(p['discount_rate'])}'
       ),
+      (
+        context.l10n.productsTiersTitle,
+        [
+          for (final t in parsePriceTiers(p['price_tiers']))
+            context.l10n.productsTiersItem(qty(t.minQty),
+                (p['unit'] ?? '').toString(), qty(t.discountRate)),
+        ].join('\n')
+      ),
     ].where((e) => e.$2.isNotEmpty).toList();
     final pricingCard = _card(pal,
         label: context.l10n.productsPricingTitle,

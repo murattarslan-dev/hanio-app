@@ -254,5 +254,21 @@
   "productsFormTrackingLot": "Lot / parti no + miktar",
   "productsFormImageAdd": "Görsel ekle",
   "productsFormImage": "Görsel",
-  "productsFormDescriptionHint": "Ürün hakkında kısa açıklama…"
+  "productsFormDescriptionHint": "Ürün hakkında kısa açıklama…",
+  "productsTiersTitle": "Kademeli iskonto",
+  "productsTiersHint": "Satırdaki miktar eşiğe ulaşınca bu iskonto, yukarıdaki iskontonun yerine uygulanır.",
+  "productsTiersMinQty": "En az miktar",
+  "productsTiersRate": "İskonto (%)",
+  "productsTiersAdd": "Kademe ekle",
+  "productsTiersRemove": "Kademeyi sil",
+  "productsTiersDuplicate": "Bu miktar için zaten kademe var",
+  "productsTiersItem": "{qty} {unit} ve üzeri %{rate}",
+  "@productsTiersItem": {
+    "description": "Urun detayinda kademe satiri (ornek: 100 adet ve uzeri %10)",
+    "placeholders": {
+      "qty": {"type": "String"},
+      "unit": {"type": "String"},
+      "rate": {"type": "String"}
+    }
+  }
 }

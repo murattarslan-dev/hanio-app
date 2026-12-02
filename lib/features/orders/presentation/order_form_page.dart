@@ -14,6 +14,8 @@ import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../../../l10n/l10n.dart';
 import '../../bundles/bundles_module.dart';
+import '../../products/products_module.dart'
+    show PriceTier, parsePriceTiers, effectiveDiscount, activeTier, nextTier;
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
 import '../../documents/documents_module.dart';
@@ -566,8 +568,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   double _taxRate(_ItemRow row) => parseNum(_product(row)['tax_rate']) ?? 0;
-  double _campaign(_ItemRow row) =>
-      parseNum(_product(row)['discount_rate']) ?? 0;
+
+  /// Urunun kademeleri (miktar esigine gore iskonto).
+  List<PriceTier> _tiers(_ItemRow row) =>
+      parsePriceTiers(_product(row)['price_tiers']);
+
+  /// Satira uygulanan urun iskontosu: miktar bir kademeye ulastiysa kademe
+  /// orani kampanyanin (discount_rate) yerine gecer (API tier_logic.go ile ayni).
+  double _campaign(_ItemRow row) => effectiveDiscount(
+      parseNum(_product(row)['discount_rate']) ?? 0, _tiers(row), row.qty);
   double _discountedUnit(_ItemRow row) =>
       _unit(row) * (1 - _campaign(row) / 100);
 
@@ -1663,6 +1672,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final hasProduct = row.productId != null;
     final campaign = _campaign(row);
     final hasCampaign = hasProduct && campaign > 0;
+    final tiers = hasProduct ? _tiers(row) : const <PriceTier>[];
+    final onTier = activeTier(tiers, row.qty) != null;
+    final next = nextTier(tiers, row.qty);
     return Container(
       key: row.cardKey,
       margin: const EdgeInsets.only(bottom: 10),
@@ -1678,7 +1690,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
           Expanded(child: _productField(row)),
           if (hasCampaign) ...[
             const SizedBox(width: 8),
-            _campaignBadge(campaign),
+            _campaignBadge(campaign, tier: onTier),
           ],
           if (_lines.length > 1) ...[
             const SizedBox(width: 4),
@@ -1712,6 +1724,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   style: context.type.button),
             ]),
           ]),
+          if (next != null) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                l.ordersFormNextTier(qty(next.minQty), qty(next.discountRate)),
+                key: const ValueKey('next-tier'),
+                style: context.type.caption.copyWith(color: p.primaryInk),
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: 12),
         // Miktar + İskonto (%) + İskontolu adet (boş = tümü)
@@ -1797,7 +1820,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  Widget _campaignBadge(double rate) {
+  Widget _campaignBadge(double rate, {bool tier = false}) {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -1806,7 +1829,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.sell_outlined, size: 12, color: p.accentInk),
         const SizedBox(width: 4),
-        Text(context.l10n.ordersFormCampaign(qty(rate)),
+        Text(
+            tier
+                ? context.l10n.ordersFormTier(qty(rate))
+                : context.l10n.ordersFormCampaign(qty(rate)),
             style: context.type.micro
                 .copyWith(fontWeight: FontWeight.w800, color: p.accentInk)),
       ]),

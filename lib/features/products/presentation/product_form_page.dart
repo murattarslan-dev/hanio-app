@@ -15,9 +15,28 @@ import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../data/product_repository.dart';
+import '../logic/price_tiers.dart';
 import '../products_module.dart';
 import '../../../core/widgets/category_field.dart';
 import '../../../l10n/l10n.dart';
+
+/// Kademeli iskonto formundaki bir satir (en az miktar + iskonto %).
+class _TierRow {
+  _TierRow({String qty = '', String rate = ''})
+      : qtyC = TextEditingController(text: qty),
+        rateC = TextEditingController(text: rate);
+  final TextEditingController qtyC;
+  final TextEditingController rateC;
+  final key = UniqueKey();
+
+  double? get minQty => parseNum(qtyC.text);
+  double? get rate => parseNum(rateC.text);
+
+  void dispose() {
+    qtyC.dispose();
+    rateC.dispose();
+  }
+}
 
 class ProductFormPage extends StatefulWidget {
   const ProductFormPage(
@@ -51,6 +70,9 @@ class _ProductFormPageState extends State<ProductFormPage> {
   /// Lot/seri girisinde SKT zorunlu mu (depo girisinde aranir).
   bool _requiresExpiry = false;
   final _shelfLife = TextEditingController();
+
+  /// Kademeli iskonto satirlari (miktar esigi -> iskonto %).
+  final _tiers = <_TierRow>[];
 
   /// Fiyat giris modu (alis/satis ayri). Kayitta her zaman KDV haric gider.
   final _vat = {'price': VatMode.excl, 'cost': VatMode.excl};
@@ -161,6 +183,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
       _isActive = m['is_active'] != false;
       _isFeatured = m['is_featured'] == true;
       _image = (m['image_url'] ?? '').toString();
+      for (final t in _tiers) {
+        t.dispose();
+      }
+      _tiers
+        ..clear()
+        ..addAll([
+          for (final t in parsePriceTiers(m['price_tiers']))
+            _newTier(
+                qty: numToInput(t.minQty), rate: numToInput(t.discountRate)),
+        ]);
       setState(() => _loading = false);
     } catch (e) {
       if (mounted) {
@@ -172,8 +204,25 @@ class _ProductFormPageState extends State<ProductFormPage> {
     }
   }
 
+  _TierRow _newTier({String qty = '', String rate = ''}) {
+    final r = _TierRow(qty: qty, rate: rate);
+    r.qtyC.addListener(_touch);
+    r.rateC.addListener(_touch);
+    return r;
+  }
+
+  void _addTier() => _change(() => _tiers.add(_newTier()));
+
+  void _removeTier(_TierRow r) {
+    _change(() => _tiers.remove(r));
+    r.dispose();
+  }
+
   @override
   void dispose() {
+    for (final t in _tiers) {
+      t.dispose();
+    }
     _shelfLife.dispose();
     for (final c in _c.values) {
       c.dispose();
@@ -270,6 +319,11 @@ class _ProductFormPageState extends State<ProductFormPage> {
         putText(body, k, t, editing: _isEdit, nullable: k != 'unit');
       }
     }
+    // Kademeler her zaman tum liste olarak gider (duzenlemede bos = temizle).
+    final tiers = [
+      for (final t in _tiers) PriceTier(t.minQty ?? 0, t.rate ?? 0).toJson(),
+    ];
+    if (_isEdit || tiers.isNotEmpty) body['price_tiers'] = tiers;
     setState(() => _saving = true);
     try {
       Map<String, dynamic>? created;
@@ -485,6 +539,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
                                           decimal: true),
                                       validator: (v) => percentText(v)))),
                         ]),
+                    const SizedBox(height: 14),
+                    _tiersBox(),
                     const SizedBox(height: 14),
                     _priceBox(
                       icon: Icons.shopping_cart_outlined,
@@ -820,6 +876,92 @@ class _ProductFormPageState extends State<ProductFormPage> {
         ],
       ]),
     );
+  }
+
+  /// Kademeli iskonto: miktar esigine gore iskonto % (API kurali:
+  /// en fazla 10, miktar > 0 ve tekil, 0 < oran <= 100).
+  Widget _tiersBox() {
+    final p = context.palette;
+    final l = context.l10n;
+    return Container(
+      key: const ValueKey('price-tiers'),
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: p.line2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.stacked_bar_chart, size: 16, color: p.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(l.productsTiersTitle,
+                style: context.type.bodySm
+                    .copyWith(fontWeight: FontWeight.w800, color: p.onSurface)),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text(l.productsTiersHint, style: context.type.caption),
+        for (final t in _tiers) ...[
+          const SizedBox(height: 10),
+          Row(
+              key: t.key,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: t.qtyC,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.next,
+                    style: context.type.body,
+                    decoration: _dec(l.productsTiersMinQty),
+                    validator: (v) => _tierQtyError(t, v),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    controller: t.rateC,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.next,
+                    style: context.type.body,
+                    decoration: _dec(l.productsTiersRate),
+                    validator: (v) =>
+                        percentText(v, required: true) ??
+                        ((parseNum(v) ?? 0) <= 0
+                            ? l.coreValidationPositive
+                            : null),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.productsTiersRemove,
+                  icon: Icon(Icons.delete_outline, size: 20, color: p.ink3),
+                  onPressed: () => _removeTier(t),
+                ),
+              ]),
+        ],
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _tiers.length >= maxPriceTiers ? null : _addTier,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l.productsTiersAdd),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  String? _tierQtyError(_TierRow row, String? v) {
+    final err = amountText(v, required: true, allowZero: false);
+    if (err != null) return err;
+    final q = parseNum(v);
+    final dup = _tiers.any((o) => !identical(o, row) && o.minQty == q);
+    return dup ? context.l10n.productsTiersDuplicate : null;
   }
 
   Widget _descBox() {

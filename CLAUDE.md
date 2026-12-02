@@ -188,6 +188,11 @@ Kısa özet (bunları bozma):
   stoğa işlenir), SKT listesi `/home/stock-expiring`, parti paneli `showLotsSheet`. Ortalama maliyet,
   rezerve ve SKT özetleri API'den gelir; app yeniden hesaplamaz. Stok kodu boşsa API `STK-00001`
   sırasıyla verir, tekrar eden kod `sku_taken`.
+- Kademeli iskonto (`features/products/logic/price_tiers.dart`, testli; API `product/tier_logic.go` ile aynı kural):
+  ürünün `price_tiers` listesi (`min_qty` → iskonto %). Sipariş formunda satır miktarı bir eşiğe ulaşınca o oran
+  ürünün kampanya iskontosunun (`discount_rate`) yerine geçer; rozet "%10 kademe", altında sıradaki kademe ipucu.
+  Paket satırlarına uygulanmaz. Ürün formunda "Kademeli iskonto" kutusu (en fazla 10, düzenlemede liste hep gider).
+  Siparişler modülü kuralı `products_module.dart` export'uyla alır.
 - Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
   `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
   dashboard `validSale` tanımıyla aynı.

@@ -7,6 +7,10 @@ import 'presentation/products_list_page.dart';
 import 'presentation/product_detail_page.dart';
 import 'presentation/product_form_page.dart';
 
+// Kademeli iskonto kurali (siparis formu satir fiyatinda kullanir).
+export 'logic/price_tiers.dart'
+    show PriceTier, parsePriceTiers, effectiveDiscount, activeTier, nextTier;
+
 /// Urunler modulunun disa actigi TEK yuzey.
 class ProductRoutes {
   ProductRoutes._();

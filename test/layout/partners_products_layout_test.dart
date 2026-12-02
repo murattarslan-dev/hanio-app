@@ -134,6 +134,10 @@ Map<String, dynamic> _product(String id) => {
       'cost_currency': 'USD',
       'tax_rate': 20,
       'discount_rate': 12.5,
+      'price_tiers': [
+        {'min_qty': 1000, 'discount_rate': 15.25},
+        {'min_qty': 250000, 'discount_rate': 37.5},
+      ],
       'min_stock_level': 1000,
       'tracking': 'lot',
       'requires_expiry': true,

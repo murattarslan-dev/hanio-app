@@ -3562,6 +3562,18 @@
   "ordersFormMissingFields": "Eksik alanlar var",
   "ordersFormNewPurchaseTitle": "Yeni alış siparişi",
   "ordersFormNewSaleTitle": "Yeni satış siparişi",
+  "ordersFormNextTier": "{qty} ve üzeri: %{rate} iskonto",
+  "@ordersFormNextTier": {
+    "description": "Siparis kaleminde bir sonraki kademe ipucu",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormNoContacts": "Kayıtlı yetkili yok",
   "ordersFormNoLines": "En az bir ürün ya da paket ekle",
   "ordersFormNoProducts": "Henüz ürün eklenmedi",
@@ -3683,6 +3695,15 @@
     }
   },
   "ordersFormSupplier": "Tedarikçi",
+  "ordersFormTier": "%{rate} kademe",
+  "@ordersFormTier": {
+    "description": "Siparis kaleminde uygulanan kademeli iskonto rozeti",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormTryEquivalent": "Karşılığı: {amount}",
   "@ordersFormTryEquivalent": {
     "placeholders": {
@@ -6964,6 +6985,28 @@
   "@productsStocksWarehouseFallback": {
     "description": "Depo adi gelmezse"
   },
+  "productsTiersAdd": "Kademe ekle",
+  "productsTiersDuplicate": "Bu miktar için zaten kademe var",
+  "productsTiersHint": "Satırdaki miktar eşiğe ulaşınca bu iskonto, yukarıdaki iskontonun yerine uygulanır.",
+  "productsTiersItem": "{qty} {unit} ve üzeri %{rate}",
+  "@productsTiersItem": {
+    "description": "Urun detayinda kademe satiri (ornek: 100 adet ve uzeri %10)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersMinQty": "En az miktar",
+  "productsTiersRate": "İskonto (%)",
+  "productsTiersRemove": "Kademeyi sil",
+  "productsTiersTitle": "Kademeli iskonto",
   "returnsActDeliver": "Teslimat yap",
   "returnsActDeliverSub": "Bu ürünü bekleyen siparişe teslim et",
   "returnsActExchangeIn": "Değişimde geri al",
