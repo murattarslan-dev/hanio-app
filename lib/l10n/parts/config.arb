@@ -119,5 +119,8 @@
   "configPaymentRecordPending": "Bekliyor",
   "configPaymentRecordBounced": "Karşılıksız",
   "configPaymentRecordCancelled": "İptal edildi",
-  "configPaymentRecordDraft": "Taslak"
+  "configPaymentRecordDraft": "Taslak",
+  "configFieldStartAt": "Başlangıç (gün ve saat)",
+  "configFieldPlannedAt": "Planlanan başlangıç",
+  "configFieldPlannedEndAt": "Planlanan bitiş"
 }

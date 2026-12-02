@@ -14,6 +14,8 @@ import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
 import '../../../l10n/l10n.dart';
 import '../../bundles/bundles_module.dart';
+import '../../products/products_module.dart'
+    show PriceTier, parsePriceTiers, activeTier, nextTier;
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
 import '../../documents/documents_module.dart';
@@ -551,23 +553,42 @@ class _OrderFormPageState extends State<OrderFormPage> {
     return _rates[c] ?? 0;
   }
 
-  /// Ürünün birim satış fiyatı — formda seçili para birimine çevrilmiş.
+  /// Ürün para birimindeki [raw] tutarı formda seçili para birimine çevirir.
   /// Ürün $10 (USD) ve form TRY ise → 342,50 TRY; ürün 342,50 TRY ve form
-  /// USD ise → 10 USD. Kur yoksa ham fiyata düşer.
-  double _unit(_ItemRow row) {
-    final prod = _product(row);
-    final raw = parseNum(prod['price']) ?? 0;
+  /// USD ise → 10 USD. Kur yoksa ham tutara düşer.
+  double _prodToForm(_ItemRow row, double raw) {
     if (raw == 0) return 0;
     final prodRate =
-        _rateToTry((prod['currency'] ?? 'TRY').toString()); // ürün→TRY
+        _rateToTry((_product(row)['currency'] ?? 'TRY').toString()); // ürün→TRY
     final formRate = _fxRate; // form→TRY (TRY için 1, döviz için _fxC)
     if (prodRate <= 0 || formRate <= 0) return raw;
     return raw * prodRate / formRate;
   }
 
+  /// Ürünün liste (kademesiz) birim satış fiyatı, form para biriminde.
+  double _listUnit(_ItemRow row) =>
+      _prodToForm(row, parseNum(_product(row)['price']) ?? 0);
+
+  /// Satırın birim fiyatı: miktar bir kademeye ulaştıysa kademe fiyatı,
+  /// yoksa liste fiyatı (form para biriminde, KDV hariç).
+  double _unit(_ItemRow row) {
+    final tier = _tierOf(row);
+    return tier == null ? _listUnit(row) : _prodToForm(row, tier.unitPrice);
+  }
+
   double _taxRate(_ItemRow row) => parseNum(_product(row)['tax_rate']) ?? 0;
+
+  /// Urunun kademeleri (miktar esigine gore birim fiyat).
+  List<PriceTier> _tiers(_ItemRow row) =>
+      parsePriceTiers(_product(row)['price_tiers']);
+
+  /// Satirda gecerli kademe (yoksa null).
+  PriceTier? _tierOf(_ItemRow row) => activeTier(_tiers(row), row.qty);
+
+  /// Urunun kampanya iskontosu: kademe fiyati uygulanan satirda yok
+  /// (cifte indirim olmaz; API tier_logic.go ile ayni kural).
   double _campaign(_ItemRow row) =>
-      parseNum(_product(row)['discount_rate']) ?? 0;
+      _tierOf(row) != null ? 0 : parseNum(_product(row)['discount_rate']) ?? 0;
   double _discountedUnit(_ItemRow row) =>
       _unit(row) * (1 - _campaign(row) / 100);
 
@@ -1663,6 +1684,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final hasProduct = row.productId != null;
     final campaign = _campaign(row);
     final hasCampaign = hasProduct && campaign > 0;
+    final tiers = hasProduct ? _tiers(row) : const <PriceTier>[];
+    final tier = activeTier(tiers, row.qty);
+    final next = nextTier(tiers, row.qty);
+    // Liste fiyati ustu cizili gosterilir: kampanya ya da kademe varsa.
+    final reduced =
+        hasCampaign || (tier != null && _unit(row) < _listUnit(row));
     return Container(
       key: row.cardKey,
       margin: const EdgeInsets.only(bottom: 10),
@@ -1676,9 +1703,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
         // Ürün seçimi + kampanya + sil
         Row(children: [
           Expanded(child: _productField(row)),
-          if (hasCampaign) ...[
+          if (tier != null) ...[
             const SizedBox(width: 8),
-            _campaignBadge(campaign),
+            _campaignBadge(l.ordersFormTier(qty(tier.minQty))),
+          ] else if (hasCampaign) ...[
+            const SizedBox(width: 8),
+            _campaignBadge(l.ordersFormCampaign(qty(campaign))),
           ],
           if (_lines.length > 1) ...[
             const SizedBox(width: 4),
@@ -1697,11 +1727,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
                 style: context.type.label
                     .copyWith(color: p.ink3, fontWeight: FontWeight.w600)),
             Row(children: [
-              if (hasCampaign)
+              if (reduced)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
-                    money(_unit(row), currency: _currency),
+                    money(_listUnit(row), currency: _currency),
                     style: context.type.bodySm.copyWith(
                         color: p.ink3,
                         fontWeight: FontWeight.w600,
@@ -1712,6 +1742,20 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   style: context.type.button),
             ]),
           ]),
+          if (next != null) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                l.ordersFormNextTier(
+                    qty(next.minQty),
+                    money(_prodToForm(row, next.unitPrice),
+                        currency: _currency)),
+                key: const ValueKey('next-tier'),
+                style: context.type.caption.copyWith(color: p.primaryInk),
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: 12),
         // Miktar + İskonto (%) + İskontolu adet (boş = tümü)
@@ -1797,7 +1841,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     );
   }
 
-  Widget _campaignBadge(double rate) {
+  Widget _campaignBadge(String label) {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -1806,7 +1850,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.sell_outlined, size: 12, color: p.accentInk),
         const SizedBox(width: 4),
-        Text(context.l10n.ordersFormCampaign(qty(rate)),
+        Text(label,
             style: context.type.micro
                 .copyWith(fontWeight: FontWeight.w800, color: p.accentInk)),
       ]),

@@ -28,6 +28,7 @@ class FieldDef {
     this.group,
     this.half = false,
     this.max,
+    this.notBefore,
   });
 
   final String key;
@@ -50,4 +51,8 @@ class FieldDef {
 
   /// number icin ust sinir (orn. olasilik 100); null ise sinir yok.
   final num? max;
+
+  /// dateTime icin: bu alan, anahtari verilen dateTime alanindan once olamaz
+  /// (ornek: gorevde bitis `due_date`, baslangic `start_at`'tan once olamaz).
+  final String? notBefore;
 }

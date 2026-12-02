@@ -863,5 +863,20 @@
     }
   },
   "ordersQuotesNoneSelected": "Teklif seçilmedi",
-  "ordersQuotesNoneDeletable": "Bu listede silinebilecek iptal edilmiş teklif yok"
+  "ordersQuotesNoneDeletable": "Bu listede silinebilecek iptal edilmiş teklif yok",
+  "ordersFormTier": "{qty}+ kademe",
+  "@ordersFormTier": {
+    "description": "Siparis kaleminde uygulanan kademe fiyati rozeti (esik miktari)",
+    "placeholders": {
+      "qty": {"type": "String"}
+    }
+  },
+  "ordersFormNextTier": "{qty} ve üzeri: {price}",
+  "@ordersFormNextTier": {
+    "description": "Siparis kaleminde bir sonraki kademe ipucu (birim fiyat)",
+    "placeholders": {
+      "qty": {"type": "String"},
+      "price": {"type": "String"}
+    }
+  }
 }
