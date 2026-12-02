@@ -3567,6 +3567,18 @@
   "ordersFormMissingFields": "Eksik alanlar var",
   "ordersFormNewPurchaseTitle": "Yeni alış siparişi",
   "ordersFormNewSaleTitle": "Yeni satış siparişi",
+  "ordersFormNextTier": "{qty} ve üzeri: {price}",
+  "@ordersFormNextTier": {
+    "description": "Siparis kaleminde bir sonraki kademe ipucu (birim fiyat)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormNoContacts": "Kayıtlı yetkili yok",
   "ordersFormNoLines": "En az bir ürün ya da paket ekle",
   "ordersFormNoProducts": "Henüz ürün eklenmedi",
@@ -3688,6 +3700,15 @@
     }
   },
   "ordersFormSupplier": "Tedarikçi",
+  "ordersFormTier": "{qty}+ kademe",
+  "@ordersFormTier": {
+    "description": "Siparis kaleminde uygulanan kademe fiyati rozeti (esik miktari)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormTryEquivalent": "Karşılığı: {amount}",
   "@ordersFormTryEquivalent": {
     "placeholders": {
@@ -6969,6 +6990,53 @@
   "@productsStocksWarehouseFallback": {
     "description": "Depo adi gelmezse"
   },
+  "productsTiersAdd": "Kademe ekle",
+  "productsTiersBelowCost": "Maliyetin altında: bu miktarda zarar edersin",
+  "productsTiersBreakEven": "Gri değer, maliyete göre zarar etmeyeceğin en düşük birim fiyat ({amount}).",
+  "@productsTiersBreakEven": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersDuplicate": "Bu miktar için zaten kademe var",
+  "productsTiersHint": "Satırdaki miktar eşiğe ulaşınca liste fiyatı yerine bu birim fiyat (KDV hariç, {currency}) uygulanır; kampanya iskontosu uygulanmaz.",
+  "@productsTiersHint": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersItem": "{qty} {unit} ve üzeri: {price}",
+  "@productsTiersItem": {
+    "description": "Urun detayinda kademe satiri (ornek: 100 adet ve uzeri: 90,00 TRY)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersMinQty": "En az miktar",
+  "productsTiersPrice": "Birim fiyat",
+  "productsTiersPriceMin": "En az {amount}",
+  "@productsTiersPriceMin": {
+    "description": "Kademe fiyat alaninin ipucu: maliyetin altina dusmeyen en dusuk birim fiyat",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersRemove": "Kademeyi sil",
+  "productsTiersTitle": "Kademeli fiyat",
   "returnsActDeliver": "Teslimat yap",
   "returnsActDeliverSub": "Bu ürünü bekleyen siparişe teslim et",
   "returnsActExchangeIn": "Değişimde geri al",

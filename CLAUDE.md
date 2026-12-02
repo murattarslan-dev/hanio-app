@@ -194,6 +194,14 @@ Kısa özet (bunları bozma):
   ile "Bitiş, başlangıçtan önce olamaz". Metin `visitPlannedText` (testli). Takvim olayı `endTime`/`endDate` taşır;
   gün detayında saatli ziyaret/görevler "Gün programı" saat çizelgesinde (`logic/day_timeline.dart` yerleşim +
   çakışma sütunları, testli; `widgets/day_timeline_view.dart`). CRUD formu UTC gece yarısı kaydı gün olarak açar.
+- Kademeli fiyat (`features/products/logic/price_tiers.dart`, testli; API `product/tier_logic.go` ile aynı kural):
+  ürünün `price_tiers` listesi (`min_qty` → `unit_price`, ürünün para biriminde, KDV hariç). Sipariş formunda satır
+  miktarı bir eşiğe ulaşınca kademe fiyatı liste fiyatının yerine geçer (forma çevrilip `unit_price` olarak gider) ve
+  kampanya iskontosu (`discount_rate`) uygulanmaz; rozet "100+ kademe", liste fiyatı üstü çizili, altında sıradaki
+  kademe ipucu. Paket satırlarına uygulanmaz. Ürün formunda "Kademeli fiyat" kutusu (en fazla 10, düzenlemede liste hep
+  gider); fiyat alanının ipucu maliyete göre zarar etmeyeceği en düşük fiyat (`breakEvenUnitPrice`: KDV hariç maliyet,
+  farklı para biriminde `/exchange-rates/latest` kuru, kuruşa yukarı), altına düşen fiyatta "Maliyetin altında" uyarısı.
+  Siparişler modülü kuralı `products_module.dart` export'uyla alır.
 - Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
   `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
   dashboard `validSale` tanımıyla aynı.
