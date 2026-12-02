@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
@@ -153,8 +152,17 @@ class HanioApp extends StatelessWidget {
                     repeat: ImageRepeat.repeat,
                   ),
                 ),
-                // Zorunlu guncellemede uygulamanin ustune engelleyici ekran.
-                child: ForceUpdateGate(child: child ?? const SizedBox.shrink()),
+                // Flutter 3.47+: Material material_ui paketinde. Henuz eski
+                // package:flutter/material.dart kullanan bagimliliklar
+                // (printing PdfPreview, fl_chart, flutter_map, mobile_scanner,
+                // go_router hata sayfasi) tema ve yerellestirmeyi bu kopruden
+                // alir. Hepsi material_ui'a gecince kaldirilir.
+                // ignore: deprecated_member_use
+                child: MaterialUiCompatibilityBridge(
+                  // Zorunlu guncellemede uygulamanin ustune engelleyici ekran.
+                  child:
+                      ForceUpdateGate(child: child ?? const SizedBox.shrink()),
+                ),
               );
             },
           );

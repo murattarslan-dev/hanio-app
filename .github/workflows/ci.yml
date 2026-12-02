@@ -23,7 +23,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.35.5
+          flutter-version: 3.50.1
 
       - name: Pub get
         run: flutter pub get
@@ -57,7 +57,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.35.5
+          flutter-version: 3.50.1
 
       # Ana paketin l10n ciktisi (lib/l10n/app_localizations*.dart) uretilsin.
       - name: Pub get (ana paket)

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
 
 /// Uygulamanin `MaterialApp.builder`'indaki zemini taklit eder: palet zemini +

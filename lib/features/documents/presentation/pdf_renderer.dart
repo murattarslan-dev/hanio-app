@@ -274,7 +274,8 @@ pw.Widget _header(
   final meta =
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
     pw.Text(tpl.titleFor(data.kind),
-        style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+        style:
+            const pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
     if (h.showCode && _s(order['code']).isNotEmpty)
       pw.Text(l10nCurrent.documentsPdfCode(_s(order['code'])),
           style: const pw.TextStyle(fontSize: 9, color: _muted)),
@@ -309,7 +310,8 @@ pw.Widget _partiesBlock(DocumentPdfData data, String partnerLabel) {
     pw.Expanded(
       child: _box(partnerLabel, [
         pw.Text(_s(partner['name']),
-            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+            style: const pw.TextStyle(
+                fontSize: 11, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 2),
         _kv(l.documentsPdfContact, data.partnerContact),
         _kv(l.documentsPdfTaxOffice,
@@ -461,7 +463,7 @@ pw.TableRow _packageRow(
               // const degil: Flutter 3.35 (CI) analizcisi PdfColors.white'i const ifadede kabul etmez.
               // ignore: prefer_const_constructors
               child: pw.Text(l10nCurrent.documentsPdfPackageBadge,
-                  style: pw.TextStyle(
+                  style: const pw.TextStyle(
                       fontSize: 6.5,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColors.white)),
@@ -681,7 +683,8 @@ pw.Widget _installmentsBlock(
 ) {
   return pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
     pw.Text(l10nCurrent.documentsPdfInstallments,
-        style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+        style:
+            const pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
     pw.SizedBox(height: 6),
     pw.Table(
       border: const pw.TableBorder(bottom: pw.BorderSide(color: _line)),
@@ -783,7 +786,7 @@ pw.Widget _signerBox(DocumentSigner s) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(trUpper(s.role),
-            style: pw.TextStyle(
+            style: const pw.TextStyle(
                 fontSize: 7.5,
                 color: _muted,
                 fontWeight: pw.FontWeight.bold,
@@ -802,8 +805,8 @@ pw.Widget _signerBox(DocumentSigner s) => pw.Column(
         pw.SizedBox(height: 4),
         if (s.name.trim().isNotEmpty)
           pw.Text(s.name.trim(),
-              style:
-                  pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+              style: const pw.TextStyle(
+                  fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
         if (s.title.trim().isNotEmpty)
           pw.Text(s.title.trim(),
               style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
@@ -876,8 +879,8 @@ pw.Widget _signBox(String label, String name) => pw.Column(
         if (name.trim().isNotEmpty) ...[
           pw.SizedBox(height: 2),
           pw.Text(name.trim(),
-              style:
-                  pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+              style: const pw.TextStyle(
+                  fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
         ],
       ],
     );
@@ -940,7 +943,7 @@ pw.Widget _box(String title, List<pw.Widget> children) => pw.Container(
       child:
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Text(title.toUpperCase(),
-            style: pw.TextStyle(
+            style: const pw.TextStyle(
                 fontSize: 8, color: _muted, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         ...children,
@@ -953,7 +956,8 @@ pw.Widget _statusRow(String label, String value) => pw.Padding(
         pw.Text('$label: ',
             style: const pw.TextStyle(fontSize: 9, color: _muted)),
         pw.Text(value,
-            style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+            style: const pw.TextStyle(
+                fontSize: 9, fontWeight: pw.FontWeight.bold)),
       ]),
     );
 
@@ -961,7 +965,7 @@ pw.Widget _th(String t, {bool right = false}) => pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 3),
       child: pw.Text(t,
           textAlign: right ? pw.TextAlign.right : pw.TextAlign.left,
-          style: pw.TextStyle(
+          style: const pw.TextStyle(
               fontSize: 8, color: _muted, fontWeight: pw.FontWeight.bold)),
     );
 

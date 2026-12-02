@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
@@ -1575,54 +1575,57 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     ];
     return Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        key: const ValueKey('extra-info'),
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: 8),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        initiallyExpanded: filled.isNotEmpty,
-        maintainState: true,
-        title: _sectionLabel(context.l10n.paymentsFormExtraTitle),
-        subtitle: Text(
-            filled.isEmpty
-                ? context.l10n.paymentsFormExtraEmpty
-                : context.l10n.paymentsFormExtraFilled(filled.join(', ')),
-            style: context.type.caption),
-        children: [
-          _labeled(
-              context.l10n.paymentsFormRefLabel,
-              TextField(
-                  controller: _refC,
-                  textInputAction: TextInputAction.next,
-                  decoration: _dec(hint: context.l10n.paymentsFormRefHint))),
-          const SizedBox(height: 12),
-          _labeled(
-              context.l10n.paymentsInfoNote,
-              TextField(
-                  controller: _noteC,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.newline,
-                  decoration: _dec())),
-          const SizedBox(height: 12),
-          // Fatura / belge: kamera, galeri ya da PDF (istege bagli).
-          _labeled(
-            context.l10n.paymentsFormInvoiceLabel,
-            CheckAttachmentsField(
-              key: const ValueKey('invoice-files'),
-              files: _invoiceFiles,
-              upload: _repo.uploadInvoice,
-              onAdded: (f) async {
-                setState(() => _invoiceFiles.add(f));
-                _touch();
-              },
-              onRemove: (f) async {
-                setState(() => _invoiceFiles.remove(f));
-                _discard(f);
-              },
-            ),
-          ),
-        ],
-      ),
+      child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            key: const ValueKey('extra-info'),
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            initiallyExpanded: filled.isNotEmpty,
+            maintainState: true,
+            title: _sectionLabel(context.l10n.paymentsFormExtraTitle),
+            subtitle: Text(
+                filled.isEmpty
+                    ? context.l10n.paymentsFormExtraEmpty
+                    : context.l10n.paymentsFormExtraFilled(filled.join(', ')),
+                style: context.type.caption),
+            children: [
+              _labeled(
+                  context.l10n.paymentsFormRefLabel,
+                  TextField(
+                      controller: _refC,
+                      textInputAction: TextInputAction.next,
+                      decoration:
+                          _dec(hint: context.l10n.paymentsFormRefHint))),
+              const SizedBox(height: 12),
+              _labeled(
+                  context.l10n.paymentsInfoNote,
+                  TextField(
+                      controller: _noteC,
+                      maxLines: 3,
+                      textInputAction: TextInputAction.newline,
+                      decoration: _dec())),
+              const SizedBox(height: 12),
+              // Fatura / belge: kamera, galeri ya da PDF (istege bagli).
+              _labeled(
+                context.l10n.paymentsFormInvoiceLabel,
+                CheckAttachmentsField(
+                  key: const ValueKey('invoice-files'),
+                  files: _invoiceFiles,
+                  upload: _repo.uploadInvoice,
+                  onAdded: (f) async {
+                    setState(() => _invoiceFiles.add(f));
+                    _touch();
+                  },
+                  onRemove: (f) async {
+                    setState(() => _invoiceFiles.remove(f));
+                    _discard(f);
+                  },
+                ),
+              ),
+            ],
+          )),
     );
   }
 
@@ -1835,38 +1838,44 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       // Kesinti ve isveren kalemleri katlanir; ozet ve net her zaman gorunur.
       Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          key: const ValueKey('payroll-items'),
-          controller: _payrollCtl,
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 8),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          maintainState: true,
-          title: _sectionLabel(context.l10n.paymentsFormPayrollItems),
-          subtitle: Text(
-              context.l10n.paymentsFormPayrollItemsSummary(
-                  money(deductions, currency: _currency),
-                  money(employer, currency: _currency)),
-              style: context.type.caption),
-          children: [
-            _sectionLabel(context.l10n.paymentsFormEmployeeDeductions),
-            const SizedBox(height: 8),
-            _pair(_money(context.l10n.paymentsFormSgkEmployee, _sgkEC),
-                _money(context.l10n.paymentsPayrollUnempEmployee, _unempEC)),
-            const SizedBox(height: 12),
-            _pair(
-                _money(context.l10n.paymentsPayrollIncomeTax, _incomeTaxC,
-                    key: const ValueKey('payroll-income-tax')),
-                _money(context.l10n.paymentsPayrollStampTax, _stampTaxC)),
-            const SizedBox(height: 12),
-            _money(context.l10n.paymentsFormOtherDeduction, _otherDedC),
-            const SizedBox(height: 14),
-            _sectionLabel(context.l10n.paymentsFormEmployerShare),
-            const SizedBox(height: 8),
-            _pair(_money(context.l10n.paymentsFormSgkEmployer, _sgkErC),
-                _money(context.l10n.paymentsPayrollUnempEmployer, _unempErC)),
-          ],
-        ),
+        child: Material(
+            type: MaterialType.transparency,
+            child: ExpansionTile(
+              key: const ValueKey('payroll-items'),
+              controller: _payrollCtl,
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              maintainState: true,
+              title: _sectionLabel(context.l10n.paymentsFormPayrollItems),
+              subtitle: Text(
+                  context.l10n.paymentsFormPayrollItemsSummary(
+                      money(deductions, currency: _currency),
+                      money(employer, currency: _currency)),
+                  style: context.type.caption),
+              children: [
+                _sectionLabel(context.l10n.paymentsFormEmployeeDeductions),
+                const SizedBox(height: 8),
+                _pair(
+                    _money(context.l10n.paymentsFormSgkEmployee, _sgkEC),
+                    _money(
+                        context.l10n.paymentsPayrollUnempEmployee, _unempEC)),
+                const SizedBox(height: 12),
+                _pair(
+                    _money(context.l10n.paymentsPayrollIncomeTax, _incomeTaxC,
+                        key: const ValueKey('payroll-income-tax')),
+                    _money(context.l10n.paymentsPayrollStampTax, _stampTaxC)),
+                const SizedBox(height: 12),
+                _money(context.l10n.paymentsFormOtherDeduction, _otherDedC),
+                const SizedBox(height: 14),
+                _sectionLabel(context.l10n.paymentsFormEmployerShare),
+                const SizedBox(height: 8),
+                _pair(
+                    _money(context.l10n.paymentsFormSgkEmployer, _sgkErC),
+                    _money(
+                        context.l10n.paymentsPayrollUnempEmployer, _unempErC)),
+              ],
+            )),
       ),
       const SizedBox(height: 4),
       _labeled(
@@ -2295,24 +2304,26 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   /// carinin acik taksitlerine en eski vadeden baslayarak baglanir.
   Widget _autoSwitch() {
     final p = context.palette;
-    return SwitchListTile.adaptive(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      value: _autoAllocate,
-      onChanged: (v) {
-        setState(() => _autoAllocate = v);
-        _touch();
-      },
-      title: Text(context.l10n.paymentsFormAutoAllocate,
-          style: context.type.bodySm.copyWith(
-            fontWeight: FontWeight.w700,
-            color: p.onSurface,
-          )),
-      subtitle: Text(
-          _autoAllocate
-              ? context.l10n.paymentsFormAutoAllocateOn
-              : context.l10n.paymentsFormAutoAllocateOff,
-          style: context.type.caption),
-    );
+    return Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _autoAllocate,
+          onChanged: (v) {
+            setState(() => _autoAllocate = v);
+            _touch();
+          },
+          title: Text(context.l10n.paymentsFormAutoAllocate,
+              style: context.type.bodySm.copyWith(
+                fontWeight: FontWeight.w700,
+                color: p.onSurface,
+              )),
+          subtitle: Text(
+              _autoAllocate
+                  ? context.l10n.paymentsFormAutoAllocateOn
+                  : context.l10n.paymentsFormAutoAllocateOff,
+              style: context.type.caption),
+        ));
   }
 }

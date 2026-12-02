@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -158,17 +158,19 @@ class _CategoryManagerState extends State<_CategoryManager> {
                 Flexible(
                   child: ListView(shrinkWrap: true, children: [
                     for (final r in _rows)
-                      ListTile(
-                        key: ValueKey('category-${r.category}'),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(r.category,
-                            maxLines: 2, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                            context.l10n.paymentsRecordCount(r.count),
-                            style: context.type.caption),
-                        trailing: const Icon(Icons.edit_outlined, size: 20),
-                        onTap: () => _rename(r.category),
-                      ),
+                      Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            key: ValueKey('category-${r.category}'),
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(r.category,
+                                maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(
+                                context.l10n.paymentsRecordCount(r.count),
+                                style: context.type.caption),
+                            trailing: const Icon(Icons.edit_outlined, size: 20),
+                            onTap: () => _rename(r.category),
+                          )),
                   ]),
                 ),
               const SizedBox(height: 8),

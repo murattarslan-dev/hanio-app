@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_error.dart';
@@ -745,38 +745,43 @@ class _PayrollCard extends StatelessWidget {
                 Theme(
                   data: Theme.of(context)
                       .copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.only(bottom: 8),
-                    title: Text(
-                        (e['name'] ?? '').toString().isEmpty
-                            ? context.l10n.paymentsPayrollEmployee
-                            : '${e['name']}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.type.body
-                            .copyWith(fontWeight: FontWeight.w800)),
-                    subtitle: Text(
-                        context.l10n.paymentsPayrollEmployeeLine(
-                            money(e['net'], currency: 'TRY'), '${e['count']}'),
-                        style: context.type.label.copyWith(color: p.ink3)),
-                    children: [
-                      _PayrollLines(m: e),
-                      if ((e['employee_id'] ?? '').toString().isNotEmpty)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: OutlinedButton.icon(
-                            key:
-                                ValueKey('payroll-history-${e['employee_id']}'),
-                            style: _rowButtonStyle,
-                            onPressed: () => onHistory(
-                                '${e['employee_id']}', '${e['name'] ?? ''}'),
-                            icon: const Icon(Icons.history, size: 18),
-                            label: Text(context.l10n.paymentsPayrollHistory),
-                          ),
-                        ),
-                    ],
-                  ),
+                  child: Material(
+                      type: MaterialType.transparency,
+                      child: ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 8),
+                        title: Text(
+                            (e['name'] ?? '').toString().isEmpty
+                                ? context.l10n.paymentsPayrollEmployee
+                                : '${e['name']}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.type.body
+                                .copyWith(fontWeight: FontWeight.w800)),
+                        subtitle: Text(
+                            context.l10n.paymentsPayrollEmployeeLine(
+                                money(e['net'], currency: 'TRY'),
+                                '${e['count']}'),
+                            style: context.type.label.copyWith(color: p.ink3)),
+                        children: [
+                          _PayrollLines(m: e),
+                          if ((e['employee_id'] ?? '').toString().isNotEmpty)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                key: ValueKey(
+                                    'payroll-history-${e['employee_id']}'),
+                                style: _rowButtonStyle,
+                                onPressed: () => onHistory(
+                                    '${e['employee_id']}',
+                                    '${e['name'] ?? ''}'),
+                                icon: const Icon(Icons.history, size: 18),
+                                label:
+                                    Text(context.l10n.paymentsPayrollHistory),
+                              ),
+                            ),
+                        ],
+                      )),
                 ),
             ]),
     );

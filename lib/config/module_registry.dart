@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/utils/format.dart';
 import '../features/crud/model/field_def.dart';
