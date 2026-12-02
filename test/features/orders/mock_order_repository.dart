@@ -74,6 +74,7 @@ class MockOrderRepository implements OrderRepository {
     String? paymentStatus,
     String? deliveryStatus,
     String? customerId,
+    String? direction,
     String? dateFrom,
     String? dateTo,
     double? minTotal,
@@ -124,6 +125,21 @@ class MockOrderRepository implements OrderRepository {
   @override
   Future<void> setStatus(String id, String status) =>
       _run('setStatus', [id, status], () {});
+
+  /// openQuotes donusu (musterinin taslak satis teklifleri).
+  List<Map<String, dynamic>> openQuoteList = [];
+
+  @override
+  Future<List<Map<String, dynamic>>> openQuotes(String customerId) =>
+      _run('openQuotes', [customerId], () => openQuoteList);
+
+  @override
+  Future<void> cancelQuotes(List<String> ids) =>
+      _run('cancelQuotes', [ids], () {});
+
+  @override
+  Future<void> deleteQuotes(List<String> ids) =>
+      _run('deleteQuotes', [ids], () {});
 
   @override
   Future<void> deliver(String id, List<Map<String, dynamic>> lines,

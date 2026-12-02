@@ -824,5 +824,44 @@
         "type": "int"
       }
     }
-  }
+  },
+  "ordersQuotesOtherOpen": "Bu müşterinin {count} açık teklifi daha var.",
+  "@ordersQuotesOtherOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersQuotesOtherOpenHint": "Müşteri bu teklifi seçtiyse diğerlerini iptal edin; teklif hakları iade edilir, dönüşüm oranınız düşmez.",
+  "ordersQuotesCancelOthers": "Diğer açık teklifleri iptal et",
+  "ordersQuotesCancelTitle": "Diğer teklifler iptal edilsin mi?",
+  "ordersQuotesCancelIntro": "Seçilen teklifler iptal edilir, açık imza linkleri kapanır ve teklif hakları iade edilir. Bu işlem geri alınamaz.",
+  "ordersQuotesCancelConfirm": "Seçilenleri iptal et",
+  "ordersQuotesCancelledCount": "{count} teklif iptal edildi",
+  "@ordersQuotesCancelledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersQuotesDelete": "Teklifi sil",
+  "ordersQuotesDeleteTitle": "Teklif silinsin mi?",
+  "ordersQuotesDeleteMessage": "İptal edilmiş teklif kalıcı olarak silinir ve listelerde görünmez. Teklif hakkı bakiyeniz değişmez. Bu işlem geri alınamaz.",
+  "ordersQuotesDeleted": "Teklif silindi",
+  "ordersQuotesDeleteCancelled": "İptal edilenleri sil",
+  "ordersQuotesDeleteManyTitle": "İptal edilen teklifler silinsin mi?",
+  "ordersQuotesDeleteManyIntro": "Seçilen teklifler kalıcı olarak silinir. Teklif hakkı bakiyeniz değişmez. Bu işlem geri alınamaz.",
+  "ordersQuotesDeleteManyConfirm": "Seçilenleri sil",
+  "ordersQuotesDeletedCount": "{count} teklif silindi",
+  "@ordersQuotesDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersQuotesNoneSelected": "Teklif seçilmedi",
+  "ordersQuotesNoneDeletable": "Bu listede silinebilecek iptal edilmiş teklif yok"
 }

@@ -13,9 +13,11 @@ import '../../../l10n/l10n.dart';
 import '../data/order_repository.dart';
 import '../logic/order_list_cubit.dart';
 import '../logic/order_payability.dart';
+import '../logic/quote_cleanup.dart';
 import '../orders_module.dart';
 import 'order_labels.dart';
 import 'widgets/order_filter_sheet.dart';
+import 'widgets/quote_select_dialog.dart';
 
 class OrdersListPage extends StatelessWidget {
   const OrdersListPage({super.key, this.customerId, this.repository});
@@ -215,6 +217,33 @@ Widget _chip(BuildContext context, String text, Color bg, Color fg) =>
               .copyWith(fontWeight: FontWeight.w800, color: fg)),
     );
 
+/// "Iptal edilenleri sil": bu sayfadaki silinebilir iptal edilmis teklifler
+/// secilerek kalici silinir (API son kurali denetler; hepsi ya da hicbiri).
+Future<void> _deleteCancelled(BuildContext context) async {
+  final l = context.l10n;
+  final cubit = context.read<OrderListCubit>();
+  final messenger = ScaffoldMessenger.of(context);
+  final quotes = deletableQuotes(cubit.state.items);
+  if (quotes.isEmpty) {
+    messenger
+        .showSnackBar(SnackBar(content: Text(l.ordersQuotesNoneDeletable)));
+    return;
+  }
+  final ids = await showQuoteSelectDialog(context,
+      title: l.ordersQuotesDeleteManyTitle,
+      intro: l.ordersQuotesDeleteManyIntro,
+      confirmLabel: l.ordersQuotesDeleteManyConfirm,
+      quotes: quotes);
+  if (ids == null) return;
+  if (ids.isEmpty) {
+    messenger.showSnackBar(SnackBar(content: Text(l.ordersQuotesNoneSelected)));
+    return;
+  }
+  final err = await cubit.deleteQuotes(ids);
+  messenger.showSnackBar(
+      SnackBar(content: Text(err ?? l.ordersQuotesDeletedCount(ids.length))));
+}
+
 class _Filters extends StatelessWidget {
   const _Filters();
   @override
@@ -268,6 +297,18 @@ class _Filters extends StatelessWidget {
                 label: Text('${f.advancedCount}'),
                 child: const Icon(Icons.tune, size: 18)),
             label: Text(l.ordersListFilterButton)),
+        if (s == 'cancelled') ...[
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('orders-delete-cancelled'),
+            onPressed: () => _deleteCancelled(context),
+            icon: Icon(Icons.delete_outline, size: 18, color: p.danger),
+            label: Text(l.ordersQuotesDeleteCancelled,
+                style: TextStyle(color: p.danger)),
+            style: OutlinedButton.styleFrom(
+                side: BorderSide(color: p.danger.withValues(alpha: .5))),
+          ),
+        ],
         const SizedBox(width: 10),
         Container(width: 1, height: 24, color: p.line2),
         const SizedBox(width: 10),
