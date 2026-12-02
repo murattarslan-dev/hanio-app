@@ -24,5 +24,6 @@
   "crudDeleteTitle": "Kayıt silinsin mi?",
   "crudDeleteMessage": "Bu kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz.",
   "crudFormGroupGeneral": "Genel",
-  "@crudFormGroupGeneral": {"description": "Gruplanmamis form alanlarinin basligi"}
+  "@crudFormGroupGeneral": {"description": "Gruplanmamis form alanlarinin basligi"},
+  "crudRangeOrder": "Bitiş, başlangıçtan önce olamaz"
 }
