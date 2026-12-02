@@ -38,7 +38,7 @@ dependencies:
   image_picker: ^1.1.2
   # Teklif hakki paketi satin alma (Google Play Billing, yalniz Android):
   # settings/data/credit_store.dart. Dogrulama ve hak yazma API'de.
-  in_app_purchase: ^3.2.3
+  in_app_purchase: ^3.3.1
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
   geolocator: ^14.0.2

@@ -194,8 +194,8 @@ Kısa özet (bunları bozma):
   yazılır ve tüketilir. `completePurchase` yalnız hak yazılınca ya da kalıcı redde (400/409) çağrılır
   (`shouldCompletePurchase`); bekleyen ödeme ve geçici hatada Play satın almayı yeniden teslim eder (sayfa açılışında
   `restorePurchases`), API idempotent olduğu için hak çift yazılmaz. Bildirim `credits.low` → `target_type = credits`.
-  **Not:** `in_app_purchase_android` 0.4.x Play Billing Library 7 kullanır; Play 31.08.2026'dan beri yeni sürümde
-  Billing 8+ ister (0.5.x, Dart 3.10 / Flutter 3.38+ gerekir). Flutter yükseltilmeden Play'e sürüm yüklenemez.
+  `in_app_purchase_android` 0.5.5 Play Billing Library 9.1 kullanır (Play'in Billing 8+ şartı 31.08.2026'dan beri
+  geçerli; Billing 9 için son tarih 31.08.2028). Paketi güncellerken Billing sürümüne bak.
 - Depo/stok (`features/warehouses`, `features/stock`): depo silinmez, pasife alınır (`setActive`;
   stoğu olan depo pasife alınamaz). Pasif depolar teslimat/iade/transfer seçicilerinde listelenmez.
   Stok girişi çok satırlı **giriş belgesiyle** (`/home/stock-receipts/new`, SGF-0001; GS1 karekod
