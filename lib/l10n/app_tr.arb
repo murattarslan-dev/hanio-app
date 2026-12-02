@@ -6406,7 +6406,7 @@
   "paymentsSupplierAccField": "Tedarikçinin hesabı (isteğe bağlı)",
   "paymentsSupplierAccFieldHelper": "Müşteri bu hesaba öderse tedarikçiye ödeme otomatik yazılır.",
   "paymentsSupplierAccFieldHint": "Tedarikçi seçin",
-  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için aynı tutarda ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır.",
+  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için aynı tutarda ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede komisyon ve bloke tedarikçinindir, tam tutar yazılır.",
   "@paymentsSupplierAccFormInfo": {
     "placeholders": {
       "name": {
@@ -6432,7 +6432,7 @@
       }
     }
   },
-  "paymentsSupplierAccNone": "Bağlı değil. Bu hesap bir tedarikçinin banka hesabıysa bağlayın: müşterinin buraya yaptığı ödeme, tedarikçiye ödeme olarak da yazılır.",
+  "paymentsSupplierAccNone": "Bağlı değil. Bu hesap bir tedarikçinin banka hesabı ya da POS cihazıysa bağlayın: müşterinin buraya yaptığı ödeme, tedarikçiye ödeme olarak da yazılır.",
   "paymentsSupplierAccOpenLinked": "Bağlı kaydı aç",
   "paymentsSupplierAccPaidFrom": "Müşteri ödemesi",
   "paymentsSupplierAccPaidTo": "Tedarikçiye ödendi",

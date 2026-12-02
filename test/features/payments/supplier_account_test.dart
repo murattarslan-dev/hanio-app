@@ -30,6 +30,10 @@ void main() {
     expect(
         accountSelectable(linked,
             direction: 'in', partner: true, method: 'credit_card'),
+        isTrue);
+    expect(
+        accountSelectable(linked,
+            direction: 'in', partner: true, method: 'check'),
         isFalse);
     expect(
         accountSelectable(bank,
@@ -47,6 +51,7 @@ void main() {
 
   test('yalniz temsilcisiz banka hesabi baglanabilir', () {
     expect(canLinkSupplier(bank), isTrue);
+    expect(canLinkSupplier({'type': 'credit_card'}), isTrue);
     expect(canLinkSupplier({'type': 'cash'}), isFalse);
     expect(canLinkSupplier({'type': 'bank', 'owner_user_id': 'u1'}), isFalse);
   });

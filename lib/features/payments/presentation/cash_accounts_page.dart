@@ -344,6 +344,10 @@ class _AccountFormState extends State<_AccountForm> {
   String? _supplierId;
   String? _supplierName;
 
+  /// Tedarikci banka hesabi ya da POS'u: para tedarikciye gider, vade/komisyon sorulmaz.
+  bool get _canLink => _type == 'bank' || _type == 'credit_card';
+  bool get _linked => _canLink && _supplierId != null;
+
   @override
   void dispose() {
     _name.dispose();
@@ -375,26 +379,28 @@ class _AccountFormState extends State<_AccountForm> {
     setState(() {
       _nameError = requiredText(_name.text,
           message: context.l10n.paymentsCashNameRequired);
-      _rateError = _liquid ? null : percentText(_rate.text);
+      _rateError = _liquid || _linked ? null : percentText(_rate.text);
       if (_rateError == null &&
           !_liquid &&
+          !_linked &&
           (parseNum(_rate.text) ?? 0) >= 100) {
         _rateError = context.l10n.paymentsRateUnder100;
       }
       _error = null;
     });
     if (_nameError != null || _rateError != null) return;
-    final rate = _liquid ? 0.0 : (parseNum(_rate.text) ?? 0);
+    final rate = _liquid || _linked ? 0.0 : (parseNum(_rate.text) ?? 0);
     setState(() => _submitting = true);
     try {
       await widget.repo.createCashAccount({
         'name': _name.text.trim(),
         'type': _type,
         'currency': _currency,
-        'is_liquid': _liquid,
+        'is_liquid': _liquid || _linked,
         'commission_rate': rate,
-        if (!_liquid) 'maturity_days': int.tryParse(_days.text.trim()) ?? 0,
-        if (_type == 'bank' && _supplierId != null) 'supplier_id': _supplierId,
+        if (!_liquid && !_linked)
+          'maturity_days': int.tryParse(_days.text.trim()) ?? 0,
+        if (_linked) 'supplier_id': _supplierId,
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -466,7 +472,7 @@ class _AccountFormState extends State<_AccountForm> {
                 ),
               ),
             ]),
-            if (_type == 'bank') ...[
+            if (_canLink) ...[
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
@@ -499,13 +505,14 @@ class _AccountFormState extends State<_AccountForm> {
                     style: context.type.caption),
               ),
             ],
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.paymentsCashLiquidSwitch),
-              value: _liquid,
-              onChanged: (v) => setState(() => _liquid = v),
-            ),
-            if (!_liquid) ...[
+            if (!_linked)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.paymentsCashLiquidSwitch),
+                value: _liquid,
+                onChanged: (v) => setState(() => _liquid = v),
+              ),
+            if (!_liquid && !_linked) ...[
               TextField(
                 controller: _days,
                 keyboardType: TextInputType.number,

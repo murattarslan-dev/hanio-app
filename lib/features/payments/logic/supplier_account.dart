@@ -9,20 +9,23 @@ bool isSupplierLinked(Map<String, dynamic>? a) =>
 String supplierNameOf(Map<String, dynamic> a) =>
     (a['supplier_name'] ?? '').toString();
 
-/// Hesaba tedarikci baglanabilir mi: yalniz temsilci kasasi olmayan banka
-/// hesabi. Hareketi olan hesabi API reddeder (yeni hesap acilmali).
+/// Hesaba tedarikci baglanabilir mi: temsilci kasasi olmayan banka hesabi ya da
+/// POS (tedarikcinin kart cihazi). Hareketi olan hesabi API reddeder.
 bool canLinkSupplier(Map<String, dynamic> a) =>
-    a['type'] == 'bank' && (a['owner_user_id'] ?? '').toString().isEmpty;
+    (a['type'] == 'bank' || a['type'] == 'credit_card') &&
+    (a['owner_user_id'] ?? '').toString().isEmpty;
 
 /// Odeme formunun hesap secicisinde gosterilir mi. Bagli hesap yalniz
-/// cariden (musteri) havale/EFT ya da nakit tahsilatinda secilir.
+/// cariden (musteri) havale/EFT, nakit ya da kart tahsilatinda secilir.
 bool accountSelectable(Map<String, dynamic> a,
     {required String direction,
     required bool partner,
     required String method}) {
   if (a['type'] == 'check_portfolio') return false;
   if (!isSupplierLinked(a)) return true;
-  return direction == 'in' && partner && (method == 'eft' || method == 'cash');
+  return direction == 'in' &&
+      partner &&
+      (method == 'eft' || method == 'cash' || method == 'credit_card');
 }
 
 /// Diger hesap secicileri (aktarim, cek tahsili, KDV ve iade odemesi):

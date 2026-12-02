@@ -333,10 +333,12 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   }
 
   /// Kartla tahsilat POS hesabina: taksit secimi ve komisyon onizlemesi.
+  /// Tedarikciye bagli POS'ta para tedarikciye gider: komisyon/taksit onizlemesi yok.
   bool get _isCardPos =>
       _direction == 'in' &&
       _method == 'credit_card' &&
-      _account?['type'] == 'credit_card';
+      _account?['type'] == 'credit_card' &&
+      !isSupplierLinked(_account);
 
   CardPreview? get _cardPreview => cardPreview(
         rates: _posRates,
@@ -759,10 +761,13 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (method != null) _method = method;
       _selectedNotes.clear();
       // Kartla tahsilat POS hesabina girer: secili hesap POS degilse ilk POS.
+      // Tedarikciye bagli hesap secildiyse korunur (tedarikcinin POS'u/hesabi).
       if (method == 'credit_card' &&
           _direction == 'in' &&
-          _account?['type'] != 'credit_card') {
-        final pos = _accounts.where((a) => a['type'] == 'credit_card');
+          _account?['type'] != 'credit_card' &&
+          !isSupplierLinked(_account)) {
+        final pos = withoutSupplierLinked(_accounts)
+            .where((a) => a['type'] == 'credit_card');
         if (pos.isNotEmpty) _accountId = '${pos.first['id']}';
       }
     });

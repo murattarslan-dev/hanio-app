@@ -2272,7 +2272,7 @@
     "description": "Kart: taksitsiz tek cekim (cumle basi)"
   },
   "paymentsSupplierAccSection": "Tedarikçi bağlantısı",
-  "paymentsSupplierAccNone": "Bağlı değil. Bu hesap bir tedarikçinin banka hesabıysa bağlayın: müşterinin buraya yaptığı ödeme, tedarikçiye ödeme olarak da yazılır.",
+  "paymentsSupplierAccNone": "Bağlı değil. Bu hesap bir tedarikçinin banka hesabı ya da POS cihazıysa bağlayın: müşterinin buraya yaptığı ödeme, tedarikçiye ödeme olarak da yazılır.",
   "paymentsSupplierAccLinked": "{name} hesabı",
   "@paymentsSupplierAccLinked": {
     "placeholders": {
@@ -2306,7 +2306,7 @@
   "paymentsSupplierAccField": "Tedarikçinin hesabı (isteğe bağlı)",
   "paymentsSupplierAccFieldHint": "Tedarikçi seçin",
   "paymentsSupplierAccFieldHelper": "Müşteri bu hesaba öderse tedarikçiye ödeme otomatik yazılır.",
-  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için aynı tutarda ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır.",
+  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için aynı tutarda ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede komisyon ve bloke tedarikçinindir, tam tutar yazılır.",
   "@paymentsSupplierAccFormInfo": {
     "placeholders": {
       "name": {

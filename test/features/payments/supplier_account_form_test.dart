@@ -76,4 +76,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Medikal - Garanti'), findsNothing);
   });
+
+  testWidgets('kart: tedarikci POS secilir, komisyon onizlemesi yok',
+      (tester) async {
+    final repo = MockPaymentRepository(accounts: [
+      {'id': 'bank', 'name': 'Vadesiz Banka', 'type': 'bank'},
+      {
+        'id': 'spos',
+        'name': 'Medikal POS',
+        'type': 'credit_card',
+        'commission_rate': 3,
+        'supplier_id': 's1',
+        'supplier_name': 'Medikal Tedarik'
+      },
+    ]);
+    await _pump(tester, PaymentFormPage(repository: repo, customerId: 'c1'));
+    await tester.enterText(find.byType(TextField).first, '500');
+    final kart = find.text('Kart').last;
+    await tester.ensureVisible(kart);
+    await tester.tap(kart);
+    await tester.pumpAndSettle();
+    // Kendi POS'u yok: bagli POS otomatik secilmez, kullanici secer.
+    await tester.tap(find.text('Vadesiz Banka'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Medikal POS').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('supplier-account-info')), findsOneWidget);
+    expect(find.text('Tek çekim'), findsNothing);
+
+    final save = find.text('Kaydet').last;
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final body = repo.calls['create']!.single as Map<String, dynamic>;
+    expect(body['target_account_id'], 'spos');
+    expect(body['method'], 'credit_card');
+    expect(body.containsKey('card_installments'), isFalse);
+  });
 }

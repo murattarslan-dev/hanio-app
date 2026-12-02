@@ -130,10 +130,11 @@ Kısa özet (bunları bozma):
   `GET/PUT /cash-accounts/:id/pos-rates`); formda "Kart" seçilince POS hesabı seçilir, taksit cipleri ve
   komisyon/net/hesaba geçiş önizlemesi (`logic/card_terms.dart`, API `card_logic.go` ile aynı kural, testli)
   çıkar, gövdeye `card_installments` gider. Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
-- **Tedarikçiye bağlı hesap** (API `wallet/supplier_account.go`): banka hesabına tedarikçi bağlanır (yeni hesap
+- **Tedarikçiye bağlı hesap** (API `wallet/supplier_account.go`): banka ya da POS hesabına tedarikçi bağlanır (yeni hesap
   diyaloğunda isteğe bağlı seçim, hesap detayında "Tedarikçi bağlantısı" bölümü; `supplier_id`, `""` = kaldır).
   Müşteri bu hesaba ödeyince API aynı işlemde tedarikçiye ODM yazar (alış taksitleri FIFO, artan avans, bakiye 0);
-  app hesaplamaz. Formda bağlı hesap yalnız cariden EFT/nakit tahsilatında seçilir ve bilgi kutusu çıkar; diğer
+  app hesaplamaz. Formda bağlı hesap yalnız cariden EFT/nakit/kart tahsilatında seçilir ve bilgi kutusu çıkar (bağlı
+  POS'ta komisyon/taksit önizlemesi yok, tam tutar; hesap detayında POS tablosu ve vade takvimi gizli); diğer
   seçicilerden (ödeme, aktarım, çek/senet, KDV onayı, iade) çıkarılır. Kurallar `logic/supplier_account.dart`
   (testli). Detayda karşı kayıt `linked_code` / `linked_partner_name` ("Bağlı kaydı aç"); iptal ikisini birlikte
   geri alır, iptal penceresi bunu söyler.

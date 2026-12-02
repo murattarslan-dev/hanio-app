@@ -375,12 +375,13 @@ class _View extends StatelessWidget {
           child: Text(context.l10n.paymentsSupplierAccNone,
               style: context.type.bodySm),
         ),
-      if (type == 'credit_card')
+      // Tedarikciye bagli POS: komisyon ve vade tedarikcinin; tablo/takvim yok.
+      if (type == 'credit_card' && !isSupplierLinked(a))
         PosRatesCard(
             key: ValueKey('pos-${a['id']}'),
             accountId: '${a['id']}',
             repo: repo),
-      if (s.isTerm) ...[
+      if (s.isTerm && !isSupplierLinked(a)) ...[
         Row(children: [
           Flexible(
             child: HanioSectionLabel(s.maturityDays > 0
