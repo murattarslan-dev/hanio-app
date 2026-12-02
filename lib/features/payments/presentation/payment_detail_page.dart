@@ -13,6 +13,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../data/payment_repository.dart';
 import '../logic/expense_math.dart';
 import '../logic/payment_detail_cubit.dart';
+import '../logic/supplier_account.dart';
 import '../logic/payment_rules.dart';
 import '../payments_module.dart';
 import 'checks_page.dart' show CheckListTile;
@@ -231,32 +232,52 @@ class _DetailView extends StatelessWidget {
       ),
     );
 
+    final linkedId = (pay['linked_payment_id'] ?? '').toString();
     final infoCard = _sectionCard(
       context,
       context.l10n.paymentsSectionInfo,
-      _infoRows(context, [
-        (
-          out
-              ? context.l10n.paymentsInfoSupplier
-              : context.l10n.paymentsInfoCustomer,
-          pay['customer_name']
-        ),
-        (context.l10n.paymentsInfoCategory, pay['category']),
-        if (!isDraft(pay))
-          (context.l10n.paymentsInfoAccount, pay['account_name']),
-        (context.l10n.paymentsInfoUser, pay['user_name']),
-        // Taslakta tarih odeme son gunudur.
-        (
-          isDraft(pay)
-              ? context.l10n.paymentsInfoDueDay
-              : context.l10n.paymentsDateLabel,
-          dayText(pay['received_at'])
-        ),
-        (context.l10n.paymentsInfoReference, pay['reference_no']),
-        if (pay['card_installments'] != null)
-          (context.l10n.paymentsInfoCard, cardTermsText(pay)),
-        (context.l10n.paymentsInfoNote, pay['note']),
-      ]),
+      [
+        ..._infoRows(context, [
+          (
+            out
+                ? context.l10n.paymentsInfoSupplier
+                : context.l10n.paymentsInfoCustomer,
+            pay['customer_name']
+          ),
+          (context.l10n.paymentsInfoCategory, pay['category']),
+          if (!isDraft(pay))
+            (context.l10n.paymentsInfoAccount, pay['account_name']),
+          (context.l10n.paymentsInfoUser, pay['user_name']),
+          // Taslakta tarih odeme son gunudur.
+          (
+            isDraft(pay)
+                ? context.l10n.paymentsInfoDueDay
+                : context.l10n.paymentsDateLabel,
+            dayText(pay['received_at'])
+          ),
+          (context.l10n.paymentsInfoReference, pay['reference_no']),
+          if (pay['card_installments'] != null)
+            (context.l10n.paymentsInfoCard, cardTermsText(pay)),
+          (context.l10n.paymentsInfoNote, pay['note']),
+          // Tedarikciye bagli hesap: karsi kayit (tahsilatta ODM, odemede THS).
+          (
+            out
+                ? context.l10n.paymentsSupplierAccPaidFrom
+                : context.l10n.paymentsSupplierAccPaidTo,
+            linkedPaymentText(pay)
+          ),
+        ]),
+        if (linkedId.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('open-linked-payment'),
+              onPressed: () => context.goPaymentDetail(linkedId),
+              icon: const Icon(Icons.link, size: 18),
+              label: Text(context.l10n.paymentsSupplierAccOpenLinked),
+            ),
+          ),
+      ],
     );
 
     final expenseCard = _expenseCard(context, pay, cur);
@@ -770,8 +791,12 @@ class _DetailView extends StatelessWidget {
 
   Future<void> _cancel(BuildContext context, Map<String, dynamic> pay) async {
     final cubit = context.read<PaymentDetailCubit>();
-    final reason =
-        await showPaymentCancelDialog(context, title: paymentTitle(pay));
+    final reason = await showPaymentCancelDialog(context,
+        title: paymentTitle(pay),
+        note: (pay['linked_code'] ?? '').toString().isEmpty
+            ? null
+            : context.l10n
+                .paymentsSupplierAccCancelNote('${pay['linked_code']}'));
     if (reason == null || !context.mounted) return;
     await _done(
         context, cubit.cancel(reason), context.l10n.paymentsCancelledDone);

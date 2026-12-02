@@ -287,4 +287,81 @@ void main() {
     // Eski hata: USD ile TRY toplanip TRY yaziliyordu.
     expect(find.text('1.250,00 TRY'), findsNothing);
   });
+
+  group('tedarikciye bagli hesap', () {
+    Map<String, dynamic> bankHead({String? supplierId}) => {
+          'account': {
+            'id': 'bk',
+            'name': 'Vadesiz Banka',
+            'type': 'bank',
+            'balance': 0,
+            'currency': 'TRY',
+            'is_liquid': true,
+            if (supplierId != null) ...{
+              'supplier_id': supplierId,
+              'supplier_name': 'Medikal Tedarik',
+            },
+          },
+          'summary': <String, dynamic>{},
+        };
+
+    testWidgets('banka hesabina tedarikci baglanir', (tester) async {
+      final repo = _repo()
+        ..accountHead = bankHead()
+        ..maturities = {'items': [], 'totals': {}}
+        ..accountTx = []
+        ..partners = {'s1': 'Medikal Tedarik'};
+      await _pump(tester, CashAccountDetailPage(id: 'bk', repository: repo));
+
+      expect(find.byKey(const ValueKey('supplier-link')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('link-supplier')));
+      await tester.pumpAndSettle();
+      expect(repo.calls['searchPartners']![1], 'supplier');
+      await tester.tap(find.text('Medikal Tedarik'));
+      await tester.pumpAndSettle();
+      expect(repo.calls['updateCashAccount'], [
+        'bk',
+        {'supplier_id': 's1'}
+      ]);
+    });
+
+    testWidgets('bagli hesap bilgisi ve baglantiyi kaldirma onayla',
+        (tester) async {
+      final repo = _repo()
+        ..accountHead = bankHead(supplierId: 's1')
+        ..maturities = {'items': [], 'totals': {}}
+        ..accountTx = [];
+      await _pump(tester, CashAccountDetailPage(id: 'bk', repository: repo));
+
+      expect(find.text('Medikal Tedarik hesabı'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('unlink-supplier')));
+      await tester.pumpAndSettle();
+      expect(find.text('Tedarikçi bağlantısı kaldırılsın mı?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Bağlantıyı kaldır'));
+      await tester.pumpAndSettle();
+      expect(repo.calls['updateCashAccount'], [
+        'bk',
+        {'supplier_id': ''}
+      ]);
+    });
+
+    testWidgets('nakit kasada baglanti bolumu yok', (tester) async {
+      final repo = _repo()
+        ..accountHead = {
+          'account': {
+            'id': 'kasa',
+            'name': 'Merkez Kasa',
+            'type': 'cash',
+            'balance': 0,
+            'currency': 'TRY',
+            'is_liquid': true
+          },
+          'summary': <String, dynamic>{},
+        }
+        ..maturities = {'items': [], 'totals': {}}
+        ..accountTx = [];
+      await _pump(tester, CashAccountDetailPage(id: 'kasa', repository: repo));
+      expect(find.byKey(const ValueKey('supplier-link')), findsNothing);
+    });
+  });
 }

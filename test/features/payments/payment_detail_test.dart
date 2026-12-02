@@ -108,4 +108,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls['releaseAllocation'], ['p1', 'a1']);
   });
+
+  testWidgets('tedarikciye bagli hesap: karsi kayit ve iptal uyarisi',
+      (tester) async {
+    final repo = MockPaymentRepository(details: {
+      'p1': {
+        ..._pay(),
+        'linked_payment_id': 'p2',
+        'linked_code': 'ODM-0003',
+        'linked_partner_name': 'Medikal Tedarik',
+      }
+    });
+    await _pump(tester, PaymentDetailPage(id: 'p1', repository: repo));
+
+    expect(find.text('Tedarikçiye ödendi'), findsOneWidget);
+    expect(find.text('ODM-0003 · Medikal Tedarik'), findsOneWidget);
+    expect(find.byKey(const ValueKey('open-linked-payment')), findsOneWidget);
+
+    await _tap(tester, 'İptal et');
+    expect(find.textContaining('Bağlı ODM-0003 kaydı da iptal edilir'),
+        findsOneWidget);
+  });
 }

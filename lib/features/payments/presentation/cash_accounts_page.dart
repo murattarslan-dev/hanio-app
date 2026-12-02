@@ -10,9 +10,11 @@ import '../../../core/utils/form_values.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../../core/widgets/partner_picker.dart';
 import '../data/payment_repository.dart';
 import '../logic/cash_account_cubit.dart';
 import '../logic/cash_totals.dart';
+import '../logic/supplier_account.dart';
 import '../logic/transfer_math.dart';
 import '../payments_module.dart';
 import '../../../l10n/l10n.dart';
@@ -233,6 +235,13 @@ class _CashAccountsPageState extends State<CashAccountsPage> {
                                 if (cashOwnerLabel(context.l10n, a)
                                     case final owner?)
                                   _chip(p, owner, bg: p.surfaceAlt, fg: p.ink2),
+                                if (isSupplierLinked(a))
+                                  _chip(
+                                      p,
+                                      context.l10n.paymentsSupplierAccChip(
+                                          supplierNameOf(a)),
+                                      bg: p.surfaceAlt,
+                                      fg: p.ink2),
                               ],
                             ),
                           ],
@@ -330,6 +339,11 @@ class _AccountFormState extends State<_AccountForm> {
   bool _liquid = true;
   bool _submitting = false;
 
+  /// Tedarikciye bagli hesap (yalniz banka): musteri bu hesaba oderse
+  /// tedarikciye odeme de yazilir.
+  String? _supplierId;
+  String? _supplierName;
+
   @override
   void dispose() {
     _name.dispose();
@@ -349,7 +363,8 @@ class _AccountFormState extends State<_AccountForm> {
       _type != 'cash' ||
       _currency != 'TRY' ||
       (parseNum(_rate.text) ?? 0) != 0 ||
-      (int.tryParse(_days.text.trim()) ?? 0) != 0;
+      (int.tryParse(_days.text.trim()) ?? 0) != 0 ||
+      _supplierId != null;
 
   Future<void> _close() async {
     if (_dirty && !await confirmDiscardChanges(context)) return;
@@ -379,6 +394,7 @@ class _AccountFormState extends State<_AccountForm> {
         'is_liquid': _liquid,
         'commission_rate': rate,
         if (!_liquid) 'maturity_days': int.tryParse(_days.text.trim()) ?? 0,
+        if (_type == 'bank' && _supplierId != null) 'supplier_id': _supplierId,
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -450,6 +466,39 @@ class _AccountFormState extends State<_AccountForm> {
                 ),
               ),
             ]),
+            if (_type == 'bank') ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: PartnerPickerField(
+                    key: const ValueKey('account-supplier'),
+                    name: _supplierName,
+                    hint: context.l10n.paymentsSupplierAccField,
+                    title: context.l10n.paymentsFormPickSupplier,
+                    search: (q) =>
+                        widget.repo.searchPartners(q: q, role: 'supplier'),
+                    onPicked: (m) => setState(() {
+                      _supplierId = '${m['id']}';
+                      _supplierName = '${m['name'] ?? ''}';
+                    }),
+                  ),
+                ),
+                if (_supplierId != null)
+                  IconButton(
+                    tooltip: context.l10n.paymentsSupplierAccUnlink,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() {
+                      _supplierId = null;
+                      _supplierName = null;
+                    }),
+                  ),
+              ]),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(context.l10n.paymentsSupplierAccFieldHelper,
+                    style: context.type.caption),
+              ),
+            ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(context.l10n.paymentsCashLiquidSwitch),

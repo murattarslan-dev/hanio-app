@@ -17,6 +17,7 @@ import '../logic/card_terms.dart';
 import '../logic/expense_math.dart';
 import '../logic/payment_filter.dart';
 import '../logic/payment_rules.dart' show newIdempotencyKey;
+import '../logic/supplier_account.dart';
 import '../logic/transfer_math.dart' show rateText;
 import '../payments_module.dart';
 import 'payments_list_page.dart' show paymentMethodLabels;
@@ -283,8 +284,10 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
 
   void _preferBank() {
     _method = 'eft';
-    final bank = _accounts.where((a) => a['type'] == 'bank');
-    if (bank.isNotEmpty && _account?['type'] != 'bank') {
+    final bank =
+        withoutSupplierLinked(_accounts).where((a) => a['type'] == 'bank');
+    if (bank.isNotEmpty &&
+        (_account?['type'] != 'bank' || isSupplierLinked(_account))) {
       _accountId = '${bank.first['id']}';
     }
   }
@@ -306,6 +309,27 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if ('${a['id']}' == _accountId) return a;
     }
     return null;
+  }
+
+  /// Secicide gosterilen hesaplar: tedarikciye bagli hesap yalniz cariden
+  /// EFT/nakit tahsilatinda (logic/supplier_account.dart).
+  List<Map<String, dynamic>> get _selectableAccounts => [
+        for (final a in _accounts)
+          if (accountSelectable(a,
+              direction: _direction, partner: _partner, method: _method))
+            a
+      ];
+
+  /// Gecerli secim: tur/yon/yontem degisince uygun olmayan hesap secilmemis sayilir.
+  String? get _effectiveAccountId =>
+      _selectableAccounts.any((a) => '${a['id']}' == _accountId)
+          ? _accountId
+          : null;
+
+  /// Otomatik secimde tedarikciye bagli hesap atlanir (bilerek secilir).
+  String? _defaultAccountId() {
+    final plain = withoutSupplierLinked(_accounts);
+    return plain.isEmpty ? null : '${plain.first['id']}';
   }
 
   /// Kartla tahsilat POS hesabina: taksit secimi ve komisyon onizlemesi.
@@ -479,8 +503,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             _accounts.any((x) => '${x['id']}' == '${a['id']}'));
         if (own.isNotEmpty) {
           _accountId = own.first['id'].toString();
-        } else if (_accounts.isNotEmpty) {
-          _accountId = _accounts.first['id'].toString();
+        } else {
+          _accountId = _defaultAccountId();
         }
         if (_kind == 'payroll' || _kind == 'tax') _preferBank();
         _loading = false;
@@ -653,8 +677,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             _accounts.where((a) => !before.contains('${a['id']}')).toList();
         if (added.isNotEmpty) {
           _accountId = '${added.first['id']}';
-        } else if (_accountId == null && _accounts.isNotEmpty) {
-          _accountId = '${_accounts.first['id']}';
+        } else {
+          _accountId ??= _defaultAccountId();
         }
       });
     } catch (e) {
@@ -884,7 +908,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       errs['alloc'] = l.paymentsFormAllocTooHigh(
           money(_allocated, currency: _cur), money(_amount, currency: _cur));
     }
-    if (_expense && _accountId == null) {
+    if (_expense && _effectiveAccountId == null) {
       errs['account'] = l.paymentsFormPickAccount;
     }
     if (_isNote && !_endorseMode && _checkDue == null) {
@@ -931,7 +955,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       if (!_endorseMode) 'currency': _currency,
       if (!_endorseMode && _currency != 'TRY') 'fx_rate_to_try': _fxRate,
       // Cek/senet kasaya girmez: tahsilatta portfoy hesabina, ciroda oradan cikar (API).
-      if (_accountId != null && !_isNote) 'target_account_id': _accountId,
+      if (_effectiveAccountId != null && !_isNote)
+        'target_account_id': _effectiveAccountId,
       'received_at': _iso(_receivedAt),
       if (_refC.text.trim().isNotEmpty) 'reference_no': _refC.text.trim(),
       if (_invoiceFiles.isNotEmpty) 'attachments': _invoiceFiles,
@@ -1499,8 +1524,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                       children: [
                         DropdownButtonFormField<String>(
                           // Hesap programla degisince (Kart -> POS) alan da yenilensin.
-                          key: ValueKey('account-$_accountId'),
-                          initialValue: _accountId,
+                          key: ValueKey('account-$_effectiveAccountId'),
+                          initialValue: _effectiveAccountId,
                           isExpanded: true,
                           decoration: _dec(
                               hint: context.l10n.paymentsFilterNotSelected,
@@ -1510,7 +1535,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                                 value: null,
                                 child: Text(
                                     context.l10n.paymentsFilterNotSelected)),
-                            for (final a in _accounts)
+                            for (final a in _selectableAccounts)
                               DropdownMenuItem(
                                   value: a['id'].toString(),
                                   child: Text((a['name'] ?? '').toString(),
@@ -1523,6 +1548,15 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                             _loadPosRates();
                           },
                         ),
+                        if (isSupplierLinked(_account) &&
+                            _effectiveAccountId != null)
+                          Padding(
+                            key: const ValueKey('supplier-account-info'),
+                            padding: const EdgeInsets.only(top: 8),
+                            child: _infoBox(context.l10n
+                                .paymentsSupplierAccFormInfo(
+                                    supplierNameOf(_account!))),
+                          ),
                         if (_accounts.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
