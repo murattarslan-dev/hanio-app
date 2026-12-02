@@ -110,7 +110,7 @@ Kısa özet (bunları bozma):
   `core/utils/category_suggestions.dart` (Türkçe I/İ duyarsız, önce başlayanlar). Tahsilat formundaki
   gider/gelir kategorisi aynı bileşeni kullanır (`GET /payments/categories` + varsayılan öneriler). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
-  paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
+  paket). Sipariş silinmez (tek istisna: iptal edilmiş teklif, aşağıda), durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
 - Siparişler listesi (`features/orders`): üstte arama kutusu (`q`: müşteri adı / sipariş kodu,
   sunucuda), hızlı durum/ödeme çipleri ve "Filtre" paneli (müşteri `PartnerPickerField` ile
@@ -118,6 +118,12 @@ Kısa özet (bunları bozma):
   `context.goOrders(customerId:)` listeyi o müşteriyle filtreli açar (partner detayı "Tümü").
   Liste satırında müşteri adı API'nin `customer_name` alanından gelir. Aramalı partner seçici
   `core/widgets/partner_picker.dart`'tadır.
+- **Teklif temizliği** (API `order/quote_cleanup.go`): satış siparişi detayında müşterinin diğer açık (taslak)
+  teklifleri varsa "Diğer açık teklifleri iptal et" kartı çıkar; seçimli onay `showQuoteSelectDialog`
+  (`widgets/quote_select_dialog.dart`, hepsi seçili başlar) → `POST /orders/cancel-batch` (hak iadesi ve imza
+  talebi kapatma API'de). İptal edilmiş teklif detayda "Teklifi sil" (`DELETE /orders/:id`), listede "İptal"
+  çipi seçiliyken "İptal edilenleri sil" (`POST /orders/delete-batch`). Düğme kuralları `logic/quote_cleanup.dart`
+  (testli); imzalı/teslimatlı/iadeli teklif ve yetki (owner ya da oluşturan) API'de denetlenir.
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).
@@ -139,7 +145,18 @@ Kısa özet (bunları bozma):
   Kart taksit komisyonu: POS (`credit_card`) hesabı detayında taksit tablosu (`PosRatesCard`,
   `GET/PUT /cash-accounts/:id/pos-rates`); formda "Kart" seçilince POS hesabı seçilir, taksit cipleri ve
   komisyon/net/hesaba geçiş önizlemesi (`logic/card_terms.dart`, API `card_logic.go` ile aynı kural, testli)
-  çıkar, gövdeye `card_installments` gider. Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
+  çıkar, gövdeye `card_installments` gider. Vade farkı (%) ve vade (gün) alanları tablodan dolu (ipucu) gelir, o
+  tahsilat için değiştirilebilir (`card_commission_rate`, `card_maturity_days`; taksit değişince sıfırlanır;
+  `cardPreview(rateOverride:, daysOverride:)`). Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
+- **Tedarikçiye bağlı hesap** (API `wallet/supplier_account.go`): banka ya da POS hesabına tedarikçi bağlanır (yeni hesap
+  diyaloğunda isteğe bağlı seçim, hesap detayında "Tedarikçi bağlantısı" bölümü; `supplier_id`, `""` = kaldır).
+  Müşteri bu hesaba ödeyince API aynı işlemde tedarikçiye ODM yazar (alış taksitleri FIFO, artan avans, bakiye 0);
+  app hesaplamaz. Formda bağlı hesap yalnız cariden EFT/nakit/kart tahsilatında seçilir ve bilgi kutusu çıkar. Bağlı
+  POS'ta vade farkını biz öderiz: taksit tablosu + elle oran/vade kendi POS'umuzdaki gibi, önizleme "fark bizden,
+  tedarikçi borcumuzdan net düşer" der; ödeme detayında "Vade farkı" satırı (hesap detayında vade takvimi gizli); diğer
+  seçicilerden (ödeme, aktarım, çek/senet, KDV onayı, iade) çıkarılır. Kurallar `logic/supplier_account.dart`
+  (testli). Detayda karşı kayıt `linked_code` / `linked_partner_name` ("Bağlı kaydı aç"); iptal ikisini birlikte
+  geri alır, iptal penceresi bunu söyler.
 - Para çıkışı formu (`PaymentFormPage`, "Ödeme türü"): Tedarikçi/cari | Gider (kategori serbest + öneri, KDV hariç
   tutar, KDV oranı, stopaj) | Maaş (personel = kullanıcı, dönem, bordro kalemleri elle; kasadan net çıkar) | Vergi/SGK
   (tür + dönem). Tahsilatta "Diğer gelir" carisiz kategori gönderir. Gövdede `expense` nesnesi; tutar API'de yeniden
@@ -198,6 +215,20 @@ Kısa özet (bunları bozma):
   stoğa işlenir), SKT listesi `/home/stock-expiring`, parti paneli `showLotsSheet`. Ortalama maliyet,
   rezerve ve SKT özetleri API'den gelir; app yeniden hesaplamaz. Stok kodu boşsa API `STK-00001`
   sırasıyla verir, tekrar eden kod `sku_taken`.
+- Ziyaret/görev zaman aralığı (API `shared.CheckTimeRange`): ziyarette `planned_at` + `planned_end_at`, görevde
+  `start_at` + `due_date` (bitiş). Yeni ziyaret formunda gün + isteğe bağlı başlangıç/bitiş saati (`visitPlanBody`,
+  `visitTimeIssue`; saatsiz plan UTC gece yarısı kalır), düzenleme formunda ve görev formunda `FieldDef.notBefore`
+  ile "Bitiş, başlangıçtan önce olamaz". Metin `visitPlannedText` (testli). Takvim olayı `endTime`/`endDate` taşır;
+  gün detayında saatli ziyaret/görevler "Gün programı" saat çizelgesinde (`logic/day_timeline.dart` yerleşim +
+  çakışma sütunları, testli; `widgets/day_timeline_view.dart`). CRUD formu UTC gece yarısı kaydı gün olarak açar.
+- Kademeli fiyat (`features/products/logic/price_tiers.dart`, testli; API `product/tier_logic.go` ile aynı kural):
+  ürünün `price_tiers` listesi (`min_qty` → `unit_price`, ürünün para biriminde, KDV hariç). Sipariş formunda satır
+  miktarı bir eşiğe ulaşınca kademe fiyatı liste fiyatının yerine geçer (forma çevrilip `unit_price` olarak gider) ve
+  kampanya iskontosu (`discount_rate`) uygulanmaz; rozet "100+ kademe", liste fiyatı üstü çizili, altında sıradaki
+  kademe ipucu. Paket satırlarına uygulanmaz. Ürün formunda "Kademeli fiyat" kutusu (en fazla 10, düzenlemede liste hep
+  gider); fiyat alanının ipucu maliyete göre zarar etmeyeceği en düşük fiyat (`breakEvenUnitPrice`: KDV hariç maliyet,
+  farklı para biriminde `/exchange-rates/latest` kuru, kuruşa yukarı), altına düşen fiyatta "Maliyetin altında" uyarısı.
+  Siparişler modülü kuralı `products_module.dart` export'uyla alır.
 - Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
   `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
   dashboard `validSale` tanımıyla aynı.

@@ -22,6 +22,9 @@ ModuleConfig _cfg({bool canWrite = true}) => ModuleConfig(
         FieldDef('kind',
             label: 'Tip', type: FieldType.select, options: ['a', 'b']),
         FieldDef('prob', label: 'Olasılık', type: FieldType.number, max: 100),
+        FieldDef('start_at', label: 'Başlangıç', type: FieldType.dateTime),
+        FieldDef('due_date',
+            label: 'Bitiş', type: FieldType.dateTime, notBefore: 'start_at'),
       ],
     );
 
@@ -116,5 +119,31 @@ void main() {
     expect(find.text('Kayıt silinsin mi?'), findsOneWidget);
     await tester.tap(find.text('Vazgeç').last);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('bitis baslangictan onceyse alan altinda hata, kayit yok',
+      (tester) async {
+    final saved = await _pump(tester, initial: {
+      'name': 'Gorev',
+      'start_at': DateTime(2026, 12, 3, 15).toUtc().toIso8601String(),
+      'due_date': DateTime(2026, 12, 3, 14).toUtc().toIso8601String(),
+    });
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(saved, isEmpty);
+    expect(find.text('Bitiş, başlangıçtan önce olamaz'), findsOneWidget);
+  });
+
+  testWidgets('UTC gece yarisi saatsiz kayit gun olarak acilir',
+      (tester) async {
+    final saved = await _pump(tester, initial: {
+      'name': 'Gorev',
+      'start_at': '2026-12-03T00:00:00Z',
+    });
+    expect(find.text('03.12.2026'), findsOneWidget);
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(saved.single['start_at'],
+        DateTime(2026, 12, 3).toUtc().toIso8601String());
   });
 }

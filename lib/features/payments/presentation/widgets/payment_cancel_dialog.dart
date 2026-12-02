@@ -5,17 +5,19 @@ import '../../../../l10n/l10n.dart';
 
 /// Iptal onayi: neden (opsiyonel) + ters kayit uyarisi. Onaylanirsa neden
 /// metnini (bos olabilir), vazgecilirse null doner.
+/// [note]: ek uyari (orn. tedarikciye bagli hesapta "Bagli ODM-0001 kaydi da iptal edilir").
 Future<String?> showPaymentCancelDialog(BuildContext context,
-    {required String title}) {
+    {required String title, String? note}) {
   return showDialog<String>(
     context: context,
-    builder: (_) => _CancelDialog(title: title),
+    builder: (_) => _CancelDialog(title: title, note: note),
   );
 }
 
 class _CancelDialog extends StatefulWidget {
-  const _CancelDialog({required this.title});
+  const _CancelDialog({required this.title, this.note});
   final String title;
+  final String? note;
   @override
   State<_CancelDialog> createState() => _CancelDialogState();
 }
@@ -45,7 +47,11 @@ class _CancelDialogState extends State<_CancelDialog> {
               Icon(Icons.warning_amber_rounded, size: 18, color: p.danger),
               const SizedBox(width: 8),
               Expanded(
-                  child: Text(context.l10n.paymentsCancelDialogWarning,
+                  child: Text(
+                      [
+                        context.l10n.paymentsCancelDialogWarning,
+                        if (widget.note != null) widget.note!,
+                      ].join(' '),
                       style: context.type.label.copyWith(color: p.danger))),
             ]),
           ),

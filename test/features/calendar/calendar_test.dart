@@ -244,6 +244,40 @@ void main() {
     expect(find.text('SIPARIS r-Demir Hirdavat'), findsOneWidget);
   });
 
+  testWidgets('gun programi: saatli ziyaret/gorev araligiyla cizelgede',
+      (tester) async {
+    final events = [
+      {
+        ..._ev('2026-10-12', 'visit', 'Klinik A', time: '10:00', ref: 'visit'),
+        'end_time': '11:30'
+      },
+      {
+        ..._ev('2026-10-12', 'task', 'Stand kurulumu',
+            time: '15:00', ref: 'task'),
+        'end_time': '10:00',
+        'end_date': '2026-10-13'
+      },
+      _ev('2026-10-12', 'receivable', 'Kaya Insaat', amount: 500),
+    ];
+    await pump(tester, CalendarPage(repository: _Repo(events), today: _today));
+
+    expect(find.text('Gün programı'), findsOneWidget);
+    expect(find.byKey(const ValueKey('day-timeline')), findsOneWidget);
+    // Liste satirinda aralik; ertesi gune tasan bitis gunuyle.
+    expect(find.textContaining('10:00–11:30'), findsWidgets);
+    expect(find.textContaining('15:00 – 13.10.2026 10:00'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // Saatli olay yoksa cizelge cizilmez.
+    await pump(
+        tester,
+        CalendarPage(
+            repository:
+                _Repo([_ev('2026-10-12', 'receivable', 'X', amount: 1)]),
+            today: _today));
+    expect(find.byKey(const ValueKey('day-timeline')), findsNothing);
+  });
+
   testWidgets('takvim dar ekranda ve genis ekranda tasmaz', (tester) async {
     await pump(tester, CalendarPage(repository: _Repo(), today: _today),
         size: const Size(340, 1600));

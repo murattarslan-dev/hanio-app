@@ -6,6 +6,7 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/hanio_ui.dart';
 import '../../data/payment_repository.dart';
 import '../../logic/cash_account_cubit.dart';
+import '../../logic/supplier_account.dart';
 import '../../logic/transfer_math.dart';
 import '../../../../l10n/l10n.dart';
 
@@ -120,7 +121,7 @@ class _TransferDialogState extends State<_TransferDialog> {
     try {
       final all = await widget.repo.cashAccounts();
       // Ayni para birimindeki diger aktif hesaplar; likit (vadesiz) olanlar once.
-      final targets = all
+      final targets = withoutSupplierLinked(all)
           .where((a) => widget.handover
               ? isHandoverTarget(a, _src)
               : '${a['id']}' != '${_src['id']}' &&

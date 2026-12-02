@@ -86,5 +86,6 @@
   "calendarStatusOverdue": "Gecikti",
   "calendarStatusPartial": "Kısmi ödendi",
   "calendarMonthShort": "{month, select, 1{Oca} 2{Şub} 3{Mar} 4{Nis} 5{May} 6{Haz} 7{Tem} 8{Ağu} 9{Eyl} 10{Eki} 11{Kas} 12{Ara} other{}}",
-  "@calendarMonthShort": {"description": "Kisa ay adi (month 1-12); kisa tarihlerde kullanilir: 15 Eki", "placeholders": {"month": {"type": "String"}}}
+  "@calendarMonthShort": {"description": "Kisa ay adi (month 1-12); kisa tarihlerde kullanilir: 15 Eki", "placeholders": {"month": {"type": "String"}}},
+  "calendarDayProgram": "Gün programı"
 }

@@ -112,6 +112,81 @@ void main() {
     });
   });
 
+  test('elle vade farki ve vade: verilmeyen tablodan, tablo disi taksit kabul',
+      () {
+    final d = DateTime(2026, 10, 30, 15);
+    final pv = cardPreview(
+        rates: _rates,
+        installments: 6,
+        accountRate: 0,
+        accountDays: 0,
+        amount: 10000,
+        date: d,
+        rateOverride: 7);
+    expect(pv!.rate, 7);
+    expect(pv.commission, 700);
+    expect(pv.valueDate, DateTime(2026, 12, 14)); // vade tablodan (45)
+    final custom = cardPreview(
+        rates: _rates,
+        installments: 9,
+        accountRate: 0,
+        accountDays: 0,
+        amount: 1000,
+        date: d,
+        rateOverride: 11,
+        daysOverride: 10);
+    expect(custom!.commission, 110);
+    expect(custom.valueDate, DateTime(2026, 11, 9));
+    expect(
+        cardPreview(
+            rates: _rates,
+            installments: 40,
+            accountRate: 0,
+            accountDays: 0,
+            amount: 1,
+            date: d,
+            rateOverride: 1),
+        isNull);
+  });
+
+  testWidgets('form: kendi POS, vade farki ve vade elle degisir',
+      (tester) async {
+    final repo = MockPaymentRepository(accounts: [
+      {'id': 'pos', 'name': 'POS', 'type': 'credit_card'},
+    ])
+      ..pos['pos'] = _rates.toList();
+    await _pump(tester, PaymentFormPage(repository: repo, customerId: 'c1'));
+    await tester.enterText(find.byType(TextField).first, '12000');
+    final kart = find.text('Kart').last;
+    await tester.ensureVisible(kart);
+    await tester.tap(kart);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 taksit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('card-rate')), '150');
+    await tester.enterText(find.byKey(const ValueKey('card-days')), '20');
+    final save = find.text('Kaydet').last;
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Vade farkı 0 ile 100 arasında olmalı'), findsWidgets);
+    expect(repo.calls['create'], isNull);
+
+    // Ilk denemenin uyarisi kapanana kadar bekle (dugmenin ustunde kalmasin).
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('card-rate')), '9');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Komisyon %9 · 1.080,00 TRY'), findsOneWidget);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final body = repo.calls['create']!.single as Map<String, dynamic>;
+    expect(body['card_installments'], 6);
+    expect(body['card_commission_rate'], 9);
+    expect(body['card_maturity_days'], 20);
+  });
+
   testWidgets('form: POS hesabinda taksit secilir ve govdeye gider',
       (tester) async {
     final repo = MockPaymentRepository(accounts: [

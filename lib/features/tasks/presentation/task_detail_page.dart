@@ -267,6 +267,7 @@ class _DetailViewState extends State<_DetailView> {
     final status = (task['status'] ?? 'todo').toString();
     final priority = (task['priority'] ?? 'normal').toString();
     final due = parseTaskDue(task['due_date']);
+    final start = parseTaskDue(task['start_at']);
 
     // --- Başlık kartı -------------------------------------------------------
     final head = Container(
@@ -336,6 +337,8 @@ class _DetailViewState extends State<_DetailView> {
       decoration: _cardDeco(p, 16),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(children: [
+        if (start != null)
+          _infoRow(p, context.l10n.tasksFieldStart, formatTaskDue(start)),
         _infoRow(p, context.l10n.tasksFieldDue,
             due == null ? context.l10n.tasksDueNotSet : formatTaskDue(due),
             valueColor: isTaskOverdue(due, status) ? p.danger : null),

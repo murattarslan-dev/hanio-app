@@ -2270,5 +2270,82 @@
   "paymentsSingleShotTitle": "Tek çekim",
   "@paymentsSingleShotTitle": {
     "description": "Kart: taksitsiz tek cekim (cumle basi)"
-  }
+  },
+  "paymentsSupplierAccSection": "Tedarikçi bağlantısı",
+  "paymentsSupplierAccNone": "Bağlı değil. Bu hesap bir tedarikçinin banka hesabı ya da POS cihazıysa bağlayın: müşterinin buraya yaptığı ödeme, tedarikçiye ödeme olarak da yazılır.",
+  "paymentsSupplierAccLinked": "{name} hesabı",
+  "@paymentsSupplierAccLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccLinkedInfo": "Müşterinin bu hesaba yaptığı ödeme aynı işlemde {name} için ödeme olarak yazılır. Hesap bakiyesi 0 kalır.",
+  "@paymentsSupplierAccLinkedInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccLink": "Tedarikçi bağla",
+  "paymentsSupplierAccUnlink": "Bağlantıyı kaldır",
+  "paymentsSupplierAccUnlinkTitle": "Tedarikçi bağlantısı kaldırılsın mı?",
+  "paymentsSupplierAccUnlinkMessage": "Geçmiş kayıtlar değişmez. Bundan sonra bu hesaba girilen tahsilat tedarikçiye ödeme yazmaz.",
+  "paymentsSupplierAccLinkedDone": "Tedarikçi bağlandı",
+  "paymentsSupplierAccUnlinkedDone": "Tedarikçi bağlantısı kaldırıldı",
+  "paymentsSupplierAccChip": "Tedarikçi: {name}",
+  "@paymentsSupplierAccChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccField": "Tedarikçinin hesabı (isteğe bağlı)",
+  "paymentsSupplierAccFieldHint": "Tedarikçi seçin",
+  "paymentsSupplierAccFieldHelper": "Müşteri bu hesaba öderse tedarikçiye ödeme otomatik yazılır.",
+  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede vade farkı bizden: tedarikçiye ödeme farkı düşülmüş (net) yazılır.",
+  "@paymentsSupplierAccFormInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccPaidTo": "Tedarikçiye ödendi",
+  "paymentsSupplierAccPaidFrom": "Müşteri ödemesi",
+  "paymentsSupplierAccOpenLinked": "Bağlı kaydı aç",
+  "paymentsSupplierAccCancelNote": "Bağlı {code} kaydı da iptal edilir.",
+  "@paymentsSupplierAccCancelNote": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsFormCardRate": "Vade farkı",
+  "paymentsFormCardDays": "Vade",
+  "paymentsFormCardRateRange": "Vade farkı 0 ile 100 arasında olmalı",
+  "paymentsFormCardDaysRange": "Vade 0 ile 365 gün arasında olmalı",
+  "paymentsFormCardPreviewSupplier": "Vade farkı %{rate} · {fee} bizden (gider)\n{supplier} borcumuzdan {net} düşer",
+  "@paymentsFormCardPreviewSupplier": {
+    "description": "Tedarikci POS'unda kart tahsilati onizlemesi (iki satir)",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      },
+      "supplier": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccFee": "Vade farkı"
 }

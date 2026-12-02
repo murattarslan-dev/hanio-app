@@ -126,12 +126,16 @@ class ReturnRepository {
     };
   }
 
-  /// Nakit iade/tahsilat icin kasalar (cek portfoyu haric, aktif).
+  /// Nakit iade/tahsilat icin kasalar (cek portfoyu ve tedarikciye bagli hesap
+  /// haric, aktif). Bagli hesap yalniz musteri tahsilatinda kullanilir (API reddeder).
   Future<List<Map<String, dynamic>>> cashAccounts() async {
     final resp = await _dio.get('/cash-accounts');
     return [
       for (final a in _list(resp.data['data']))
-        if (a['type'] != 'check_portfolio' && a['is_active'] != false) a,
+        if (a['type'] != 'check_portfolio' &&
+            a['is_active'] != false &&
+            (a['supplier_id'] ?? '').toString().isEmpty)
+          a,
     ];
   }
 

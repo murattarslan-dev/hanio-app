@@ -547,6 +547,7 @@
   "calendarBackToToday": "Bugüne dön",
   "calendarCollectionsLink": "Tahsilat takibi",
   "calendarDayEmpty": "Bu gün için kayıt yok",
+  "calendarDayProgram": "Gün programı",
   "calendarDayTitle": "{day} {month} {weekday}",
   "@calendarDayTitle": {
     "description": "Secili gun basligi: 5 Kasim Persembe",
@@ -840,6 +841,8 @@
   "configFieldPaymentTermDays": "Vade (gün)",
   "configFieldPhone": "Telefon",
   "configFieldPhone2": "Telefon 2",
+  "configFieldPlannedAt": "Planlanan başlangıç",
+  "configFieldPlannedEndAt": "Planlanan bitiş",
   "configFieldPostalCode": "Posta Kodu",
   "configFieldPrice": "Satış Fiyatı",
   "configFieldPriority": "Öncelik",
@@ -853,6 +856,7 @@
   "configFieldSegment": "Segment",
   "configFieldSku": "SKU",
   "configFieldSource": "Kaynak",
+  "configFieldStartAt": "Başlangıç (gün ve saat)",
   "configFieldStatus": "Durum",
   "configFieldTaxNumber": "Vergi No",
   "configFieldTaxOffice": "Vergi Dairesi",
@@ -1262,6 +1266,7 @@
     }
   },
   "crudNumberNegative": "Negatif olamaz",
+  "crudRangeOrder": "Bitiş, başlangıçtan önce olamaz",
   "crudRequired": "Bu alan zorunlu",
   "crudSearchHint": "Ara",
   "crudSearchNoResults": "Aramaya uyan kayıt bulunamadı.",
@@ -3562,6 +3567,18 @@
   "ordersFormMissingFields": "Eksik alanlar var",
   "ordersFormNewPurchaseTitle": "Yeni alış siparişi",
   "ordersFormNewSaleTitle": "Yeni satış siparişi",
+  "ordersFormNextTier": "{qty} ve üzeri: {price}",
+  "@ordersFormNextTier": {
+    "description": "Siparis kaleminde bir sonraki kademe ipucu (birim fiyat)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormNoContacts": "Kayıtlı yetkili yok",
   "ordersFormNoLines": "En az bir ürün ya da paket ekle",
   "ordersFormNoProducts": "Henüz ürün eklenmedi",
@@ -3683,6 +3700,15 @@
     }
   },
   "ordersFormSupplier": "Tedarikçi",
+  "ordersFormTier": "{qty}+ kademe",
+  "@ordersFormTier": {
+    "description": "Siparis kaleminde uygulanan kademe fiyati rozeti (esik miktari)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormTryEquivalent": "Karşılığı: {amount}",
   "@ordersFormTryEquivalent": {
     "placeholders": {
@@ -3788,6 +3814,45 @@
   },
   "ordersPurchaseOrderTitle": "Alış siparişi",
   "ordersQuantity": "Miktar",
+  "ordersQuotesCancelConfirm": "Seçilenleri iptal et",
+  "ordersQuotesCancelIntro": "Seçilen teklifler iptal edilir, açık imza linkleri kapanır ve teklif hakları iade edilir. Bu işlem geri alınamaz.",
+  "ordersQuotesCancelOthers": "Diğer açık teklifleri iptal et",
+  "ordersQuotesCancelTitle": "Diğer teklifler iptal edilsin mi?",
+  "ordersQuotesCancelledCount": "{count} teklif iptal edildi",
+  "@ordersQuotesCancelledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersQuotesDelete": "Teklifi sil",
+  "ordersQuotesDeleteCancelled": "İptal edilenleri sil",
+  "ordersQuotesDeleteManyConfirm": "Seçilenleri sil",
+  "ordersQuotesDeleteManyIntro": "Seçilen teklifler kalıcı olarak silinir. Teklif hakkı bakiyeniz değişmez. Bu işlem geri alınamaz.",
+  "ordersQuotesDeleteManyTitle": "İptal edilen teklifler silinsin mi?",
+  "ordersQuotesDeleteMessage": "İptal edilmiş teklif kalıcı olarak silinir ve listelerde görünmez. Teklif hakkı bakiyeniz değişmez. Bu işlem geri alınamaz.",
+  "ordersQuotesDeleteTitle": "Teklif silinsin mi?",
+  "ordersQuotesDeleted": "Teklif silindi",
+  "ordersQuotesDeletedCount": "{count} teklif silindi",
+  "@ordersQuotesDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersQuotesNoneDeletable": "Bu listede silinebilecek iptal edilmiş teklif yok",
+  "ordersQuotesNoneSelected": "Teklif seçilmedi",
+  "ordersQuotesOtherOpen": "Bu müşterinin {count} açık teklifi daha var.",
+  "@ordersQuotesOtherOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersQuotesOtherOpenHint": "Müşteri bu teklifi seçtiyse diğerlerini iptal edin; teklif hakları iade edilir, dönüşüm oranınız düşmez.",
   "ordersRemaining": "Kalan",
   "@ordersRemaining": {
     "description": "Siparisin kalan borcu"
@@ -5457,6 +5522,8 @@
   "paymentsFormAutoAllocateOn": "Dağıtılmayan tutar en eski vadeli açık taksitlere bağlanır.",
   "paymentsFormBaseAmount": "Tutar (KDV hariç)",
   "paymentsFormBaseRequired": "KDV hariç tutarı gir",
+  "paymentsFormCardDays": "Vade",
+  "paymentsFormCardDaysRange": "Vade 0 ile 365 gün arasında olmalı",
   "paymentsFormCardPreview": "Komisyon %{rate} · {commission}\nHesaba geçecek {net} · {date}",
   "@paymentsFormCardPreview": {
     "description": "Kart tahsilati onizlemesi (iki satir)",
@@ -5475,6 +5542,26 @@
       }
     }
   },
+  "paymentsFormCardPreviewSupplier": "Vade farkı %{rate} · {fee} bizden (gider)\n{supplier} borcumuzdan {net} düşer",
+  "@paymentsFormCardPreviewSupplier": {
+    "description": "Tedarikci POS'unda kart tahsilati onizlemesi (iki satir)",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      },
+      "supplier": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsFormCardRate": "Vade farkı",
+  "paymentsFormCardRateRange": "Vade farkı 0 ile 100 arasında olmalı",
   "paymentsFormCategoriesError": "Kullanılan kategoriler yüklenemedi; yine de yazabilirsin.",
   "paymentsFormCategoryHint": "Örn. {example}",
   "@paymentsFormCategoryHint": {
@@ -6387,6 +6474,61 @@
       }
     }
   },
+  "paymentsSupplierAccCancelNote": "Bağlı {code} kaydı da iptal edilir.",
+  "@paymentsSupplierAccCancelNote": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccChip": "Tedarikçi: {name}",
+  "@paymentsSupplierAccChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccFee": "Vade farkı",
+  "paymentsSupplierAccField": "Tedarikçinin hesabı (isteğe bağlı)",
+  "paymentsSupplierAccFieldHelper": "Müşteri bu hesaba öderse tedarikçiye ödeme otomatik yazılır.",
+  "paymentsSupplierAccFieldHint": "Tedarikçi seçin",
+  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede vade farkı bizden: tedarikçiye ödeme farkı düşülmüş (net) yazılır.",
+  "@paymentsSupplierAccFormInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccLink": "Tedarikçi bağla",
+  "paymentsSupplierAccLinked": "{name} hesabı",
+  "@paymentsSupplierAccLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccLinkedDone": "Tedarikçi bağlandı",
+  "paymentsSupplierAccLinkedInfo": "Müşterinin bu hesaba yaptığı ödeme aynı işlemde {name} için ödeme olarak yazılır. Hesap bakiyesi 0 kalır.",
+  "@paymentsSupplierAccLinkedInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccNone": "Bağlı değil. Bu hesap bir tedarikçinin banka hesabı ya da POS cihazıysa bağlayın: müşterinin buraya yaptığı ödeme, tedarikçiye ödeme olarak da yazılır.",
+  "paymentsSupplierAccOpenLinked": "Bağlı kaydı aç",
+  "paymentsSupplierAccPaidFrom": "Müşteri ödemesi",
+  "paymentsSupplierAccPaidTo": "Tedarikçiye ödendi",
+  "paymentsSupplierAccSection": "Tedarikçi bağlantısı",
+  "paymentsSupplierAccUnlink": "Bağlantıyı kaldır",
+  "paymentsSupplierAccUnlinkMessage": "Geçmiş kayıtlar değişmez. Bundan sonra bu hesaba girilen tahsilat tedarikçiye ödeme yazmaz.",
+  "paymentsSupplierAccUnlinkTitle": "Tedarikçi bağlantısı kaldırılsın mı?",
+  "paymentsSupplierAccUnlinkedDone": "Tedarikçi bağlantısı kaldırıldı",
   "paymentsTaxLineAccrued": "Tahakkuk {accrued} · ödenen {paid}",
   "@paymentsTaxLineAccrued": {
     "placeholders": {
@@ -6964,6 +7106,53 @@
   "@productsStocksWarehouseFallback": {
     "description": "Depo adi gelmezse"
   },
+  "productsTiersAdd": "Kademe ekle",
+  "productsTiersBelowCost": "Maliyetin altında: bu miktarda zarar edersin",
+  "productsTiersBreakEven": "Gri değer, maliyete göre zarar etmeyeceğin en düşük birim fiyat ({amount}).",
+  "@productsTiersBreakEven": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersDuplicate": "Bu miktar için zaten kademe var",
+  "productsTiersHint": "Satırdaki miktar eşiğe ulaşınca liste fiyatı yerine bu birim fiyat (KDV hariç, {currency}) uygulanır; kampanya iskontosu uygulanmaz.",
+  "@productsTiersHint": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersItem": "{qty} {unit} ve üzeri: {price}",
+  "@productsTiersItem": {
+    "description": "Urun detayinda kademe satiri (ornek: 100 adet ve uzeri: 90,00 TRY)",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersMinQty": "En az miktar",
+  "productsTiersPrice": "Birim fiyat",
+  "productsTiersPriceMin": "En az {amount}",
+  "@productsTiersPriceMin": {
+    "description": "Kademe fiyat alaninin ipucu: maliyetin altina dusmeyen en dusuk birim fiyat",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "productsTiersRemove": "Kademeyi sil",
+  "productsTiersTitle": "Kademeli fiyat",
   "returnsActDeliver": "Teslimat yap",
   "returnsActDeliverSub": "Bu ürünü bekleyen siparişe teslim et",
   "returnsActExchangeIn": "Değişimde geri al",
@@ -9267,6 +9456,7 @@
   "tasksEmptyTitle": "Henüz görev yok",
   "tasksFieldDue": "Bitiş",
   "tasksFieldPriority": "Öncelik",
+  "tasksFieldStart": "Başlangıç",
   "tasksFileOpenError": "Dosya açılamadı",
   "tasksFilterAll": "Tümü",
   "tasksFilterOverdue": "Gecikmiş",
@@ -9385,14 +9575,21 @@
   "visitsFieldNextAction": "Sonraki adım",
   "visitsFieldNote": "Not",
   "visitsFieldOutcome": "Sonuç",
+  "visitsFieldPlanned": "Planlanan",
   "visitsFieldPurpose": "Amaç",
   "visitsFilterAll": "Tümü",
+  "visitsFormClearTime": "Saati temizle",
   "visitsFormCustomerHint": "Müşteri ara ve seç",
   "visitsFormCustomerLabel": "Müşteri *",
   "visitsFormCustomerRequired": "Müşteri seç",
+  "visitsFormEndBeforeStart": "Bitiş saati başlangıçtan sonra olmalı",
+  "visitsFormEndNeedsStart": "Bitiş için önce başlangıç saatini seç",
+  "visitsFormEndTime": "Bitiş saati",
   "visitsFormNotSelected": "Seçilmedi",
   "visitsFormPlannedDateLabel": "Planlanan tarih *",
   "visitsFormPlannedDateRequired": "Planlı ziyaret için tarih seç",
+  "visitsFormStartTime": "Başlangıç saati",
+  "visitsFormTimeOptional": "İsteğe bağlı",
   "visitsFormTitle": "Yeni ziyaret",
   "visitsListTitle": "Ziyaretler",
   "visitsPagerNoun": "ziyaret",

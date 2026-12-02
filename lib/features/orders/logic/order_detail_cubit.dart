@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/network/api_error.dart';
 import '../data/order_repository.dart';
+import 'quote_cleanup.dart';
 
 enum OrderDetailStatus { loading, loaded, error }
 
@@ -12,6 +13,7 @@ class OrderDetailState extends Equatable {
     this.order = const {},
     this.customerName = '',
     this.contact,
+    this.otherQuotes = const [],
     this.error,
   });
 
@@ -21,10 +23,15 @@ class OrderDetailState extends Equatable {
 
   /// Siparise bagli yetkili kisi (orders.contact_id) — ad, unvan, telefon, e-posta.
   final Map<String, dynamic>? contact;
+
+  /// Ayni musterinin diger acik (taslak) satis teklifleri: "Diger acik
+  /// teklifleri iptal et" onerisi. Yuklenemezse bos (oneri gizlenir).
+  final List<Map<String, dynamic>> otherQuotes;
   final String? error;
 
   @override
-  List<Object?> get props => [status, order, customerName, contact, error];
+  List<Object?> get props =>
+      [status, order, customerName, contact, otherQuotes, error];
 }
 
 class OrderDetailCubit extends Cubit<OrderDetailState> {
@@ -44,6 +51,7 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     try {
       final order = await _repo.detail(id);
       Map<String, dynamic>? contact;
+      List<Map<String, dynamic>> others = const [];
       final cid = (order['customer_id'] ?? '').toString();
       final ctId = (order['contact_id'] ?? '').toString();
       // Musteri adi siparis yanitindan (customer_name); yoksa tek partner
@@ -68,12 +76,21 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
             // Yetkili kisi istege bagli bilgi; yuklenemezse kart gizlenir.
           }
         }(),
+        () async {
+          if (!offersQuoteCleanup(order) || cid.isEmpty) return;
+          try {
+            others = otherOpenQuotes(order, await _repo.openQuotes(cid));
+          } catch (_) {
+            // Oneri istege bagli; yuklenemezse kart gosterilmez, siparis yine acilir.
+          }
+        }(),
       ]);
       emit(OrderDetailState(
           status: OrderDetailStatus.loaded,
           order: order,
           customerName: name,
-          contact: contact));
+          contact: contact,
+          otherQuotes: others));
       return null;
     } catch (e) {
       final msg = apiErrorMessage(e);
@@ -87,6 +104,27 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     try {
       await _repo.setStatus(id, status);
       await load(silent: true);
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
+
+  /// Secilen diger teklifleri toplu iptal eder; sonra sessiz yeniler.
+  Future<String?> cancelQuotes(List<String> ids) async {
+    try {
+      await _repo.cancelQuotes(ids);
+      await load(silent: true);
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
+    }
+  }
+
+  /// Bu (iptal edilmis) teklifi siler. Basarida null; sayfa listeye doner.
+  Future<String?> deleteQuote() async {
+    try {
+      await _repo.deleteQuotes([id]);
       return null;
     } catch (e) {
       return apiErrorMessage(e);
