@@ -100,7 +100,7 @@ Kısa özet (bunları bozma):
   `core/utils/category_suggestions.dart` (Türkçe I/İ duyarsız, önce başlayanlar). Tahsilat formundaki
   gider/gelir kategorisi aynı bileşeni kullanır (`GET /payments/categories` + varsayılan öneriler). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
 - Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
-  paket). Sipariş silinmez, durum yalnızca aksiyonlarla değişir. API'de olmayan
+  paket). Sipariş silinmez (tek istisna: iptal edilmiş teklif, aşağıda), durum yalnızca aksiyonlarla değişir. API'de olmayan
   bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
 - Siparişler listesi (`features/orders`): üstte arama kutusu (`q`: müşteri adı / sipariş kodu,
   sunucuda), hızlı durum/ödeme çipleri ve "Filtre" paneli (müşteri `PartnerPickerField` ile
@@ -108,6 +108,12 @@ Kısa özet (bunları bozma):
   `context.goOrders(customerId:)` listeyi o müşteriyle filtreli açar (partner detayı "Tümü").
   Liste satırında müşteri adı API'nin `customer_name` alanından gelir. Aramalı partner seçici
   `core/widgets/partner_picker.dart`'tadır.
+- **Teklif temizliği** (API `order/quote_cleanup.go`): satış siparişi detayında müşterinin diğer açık (taslak)
+  teklifleri varsa "Diğer açık teklifleri iptal et" kartı çıkar; seçimli onay `showQuoteSelectDialog`
+  (`widgets/quote_select_dialog.dart`, hepsi seçili başlar) → `POST /orders/cancel-batch` (hak iadesi ve imza
+  talebi kapatma API'de). İptal edilmiş teklif detayda "Teklifi sil" (`DELETE /orders/:id`), listede "İptal"
+  çipi seçiliyken "İptal edilenleri sil" (`POST /orders/delete-batch`). Düğme kuralları `logic/quote_cleanup.dart`
+  (testli); imzalı/teslimatlı/iadeli teklif ve yetki (owner ya da oluşturan) API'de denetlenir.
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).
