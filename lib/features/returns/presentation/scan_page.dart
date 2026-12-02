@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
@@ -149,15 +149,17 @@ class _ScanPageState extends State<ScanPage> {
                     style: context.type.title),
                 const SizedBox(height: 10),
                 for (final o in orders)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(names['${o['customer_id']}'] ??
-                        ctx.l10n.returnsCustomer),
-                    subtitle: Text(
-                        '${o['code'] ?? ctx.l10n.returnsOrder} · ${dayText(o['order_date'])}'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(ctx).pop('${o['id']}'),
-                  ),
+                  Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(names['${o['customer_id']}'] ??
+                            ctx.l10n.returnsCustomer),
+                        subtitle: Text(
+                            '${o['code'] ?? ctx.l10n.returnsOrder} · ${dayText(o['order_date'])}'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(ctx).pop('${o['id']}'),
+                      )),
               ]),
         ),
       );

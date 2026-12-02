@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/router/route_reload.dart';
@@ -360,24 +360,28 @@ class _QuestionFormState extends State<_QuestionForm> {
                           ? null
                           : l.surveyFormOrderInvalid,
                     ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l.surveyFormRequired),
-                      value: _required,
-                      onChanged: (v) => setState(() {
-                        _required = v;
-                        _dirty = true;
-                      }),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l.surveyFormActive),
-                      value: _active,
-                      onChanged: (v) => setState(() {
-                        _active = v;
-                        _dirty = true;
-                      }),
-                    ),
+                    Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(l.surveyFormRequired),
+                          value: _required,
+                          onChanged: (v) => setState(() {
+                            _required = v;
+                            _dirty = true;
+                          }),
+                        )),
+                    Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(l.surveyFormActive),
+                          value: _active,
+                          onChanged: (v) => setState(() {
+                            _active = v;
+                            _dirty = true;
+                          }),
+                        )),
                     if (_error != null) ...[
                       const SizedBox(height: 8),
                       Text(_error!,

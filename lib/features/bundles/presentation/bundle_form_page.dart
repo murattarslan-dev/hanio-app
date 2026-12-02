@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/network/api_error.dart';
@@ -943,24 +943,27 @@ class _BundleFormPageState extends State<BundleFormPage> {
           color: p.surface,
           borderRadius: BorderRadius.circular(13),
           border: Border.all(color: p.line2)),
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        activeThumbColor: p.primary,
-        title: Text(context.l10n.bundlesStatusActive,
-            style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
-        subtitle: Text(
-          _passiveNames.isEmpty
-              ? context.l10n.bundlesFormActiveHint
-              : context.l10n
-                  .bundlesFormPassiveProducts(_passiveNames.join(', ')),
-          style: context.type.caption
-              .copyWith(color: _passiveNames.isEmpty ? p.ink3 : p.danger),
-        ),
-        value: _isActive && _passiveNames.isEmpty,
-        onChanged:
-            _passiveNames.isEmpty ? (v) => _change(() => _isActive = v) : null,
-      ),
+      child: Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            activeThumbColor: p.primary,
+            title: Text(context.l10n.bundlesStatusActive,
+                style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+              _passiveNames.isEmpty
+                  ? context.l10n.bundlesFormActiveHint
+                  : context.l10n
+                      .bundlesFormPassiveProducts(_passiveNames.join(', ')),
+              style: context.type.caption
+                  .copyWith(color: _passiveNames.isEmpty ? p.ink3 : p.danger),
+            ),
+            value: _isActive && _passiveNames.isEmpty,
+            onChanged: _passiveNames.isEmpty
+                ? (v) => _change(() => _isActive = v)
+                : null,
+          )),
     );
   }
 

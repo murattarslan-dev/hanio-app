@@ -5,6 +5,9 @@ analyzer:
     - web/**
     # Ayri paket (kendi pubspec/analizi var): cd widgetbook && flutter analyze
     - widgetbook/**
+    # flutter gen-l10n ciktisi (git'e girmez); 3.50'de hala eski
+    # flutter_localizations sinifini uretiyor (deprecated_member_use).
+    - lib/l10n/app_localizations*.dart
 include: package:flutter_lints/flutter.yaml
 
 linter:

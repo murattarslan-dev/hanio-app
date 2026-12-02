@@ -17,9 +17,10 @@ dependencies:
   # SKT onay diyalogu ornegi sahte bir DioException ile tetiklenir (ana
   # uygulamanin zaten kullandigi surum).
   dio: ^5.7.0
-  # 3.22+ Flutter 3.38 ister; Flutter 3.35.5 ile uyumlu son surum 3.21.x.
   widgetbook: ^3.21.0
 
+  # Flutter 3.47+ Material ayri pakette (ana uygulamayla ayni surum).
+  material_ui: ^1.12.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

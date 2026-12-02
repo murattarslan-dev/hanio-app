@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/di/locator.dart';
@@ -65,19 +65,22 @@ class CrudList extends StatelessWidget {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, i) {
                   final item = state.items[i];
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: config.color.withValues(alpha: 0.12),
-                      child: Icon(config.icon, color: config.color, size: 20),
-                    ),
-                    title: Text(config.itemTitle(item, context.l10n)),
-                    subtitle: config.itemSubtitle != null
-                        ? Text(config.itemSubtitle!(item, context.l10n))
-                        : null,
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        openItemForm(context, config, cubit, item: item),
-                  );
+                  return Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: config.color.withValues(alpha: 0.12),
+                          child:
+                              Icon(config.icon, color: config.color, size: 20),
+                        ),
+                        title: Text(config.itemTitle(item, context.l10n)),
+                        subtitle: config.itemSubtitle != null
+                            ? Text(config.itemSubtitle!(item, context.l10n))
+                            : null,
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () =>
+                            openItemForm(context, config, cubit, item: item),
+                      ));
                 },
               ),
             );

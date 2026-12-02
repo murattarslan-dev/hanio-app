@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/file_links.dart';
 import '../../../../core/widgets/private_image.dart';
@@ -75,21 +75,27 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: Text(l.paymentsAttachTakePhoto),
-            onTap: () => Navigator.pop(ctx, 'camera'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(l.paymentsAttachFromGallery),
-            onTap: () => Navigator.pop(ctx, 'gallery'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: Text(l.paymentsAttachPickPdf),
-            onTap: () => Navigator.pop(ctx, 'pdf'),
-          ),
+          Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l.paymentsAttachTakePhoto),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              )),
+          Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l.paymentsAttachFromGallery),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              )),
+          Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: Text(l.paymentsAttachPickPdf),
+                onTap: () => Navigator.pop(ctx, 'pdf'),
+              )),
           const SizedBox(height: 8),
         ]),
       ),
@@ -99,14 +105,12 @@ class _CheckAttachmentsFieldState extends State<CheckAttachmentsField> {
     final picked = <(Uint8List, String)>[];
     try {
       if (src == 'pdf') {
-        final r = await FilePicker.pickFiles(
+        final files = await FilePicker.pickFiles(
           type: FileType.custom,
           allowedExtensions: const ['pdf'],
-          allowMultiple: true,
-          withData: true,
         );
-        for (final f in r?.files ?? const <PlatformFile>[]) {
-          if (f.bytes != null) picked.add((f.bytes!, f.name));
+        for (final f in files) {
+          picked.add((await f.readAsBytes(), f.name));
         }
       } else if (src == 'camera') {
         final x = await ImagePicker()

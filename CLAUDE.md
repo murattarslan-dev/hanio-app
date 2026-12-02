@@ -9,11 +9,21 @@ Sürüm değiştirirken `.tool-versions` ve `release-android.yml` ile birlikte
 güncelle.
 
 ```sdks
-flutter 3.35.5
+flutter 3.50.1
 jdk 17
 ```
 
-- Dart SDK: `>=3.3.0 <4.0.0` (Flutter 3.35.5 ile gelen).
+- Dart SDK: Flutter 3.50.1 ile Dart 3.14 gelir. `pubspec.yaml` alt sınırı (`>=3.3.0`) dil sürümüdür;
+  yükseltilirse yeni lint'ler (`use_null_aware_elements`, `unnecessary_underscores`) açılır, `dart fix --apply` ile ayrı iş.
+- **Material ayrı pakette (Flutter 3.47+):** `package:flutter/material.dart` kullanımdan kalktı; import her yerde
+  `package:material_ui/material_ui.dart` (`GlobalMaterialLocalizations` da oradan, `flutter_localizations`'tan değil).
+  Yeni kodda eski import'u kullanma. Eski Material kullanan bağımlılıklar (printing `PdfPreview`, fl_chart, flutter_map,
+  mobile_scanner, go_router) temayı `main.dart` builder'ındaki `MaterialUiCompatibilityBridge`'den alır; hepsi geçince
+  köprüyü kaldır. Eski `ThemeData`/`TextTheme` tipi bekleyen bir paket (ör. widgetbook) material_ui tipiyle uyuşmaz.
+- ListTile ailesi (`ListTile`, `SwitchListTile`, `CheckboxListTile`, `ExpansionTile`) zeminli bir kartın içindeyse
+  `Material(type: MaterialType.transparency, child: ...)` ile sarılır (3.50 debug uyarısı: dalga/zemin kartın altında kalır).
+- Android: AGP 9.3.1, Gradle 9.5.0, Kotlin 2.4.20, Java 17 (Flutter 3.50 şablonu; `android.builtInKotlin=false`).
+  KGP uygulayan eklenti uyarısında (şu an `in_app_review`) eklenti yeni sürüme geçince tekrar bak.
 - Android build için JDK 17 (temurin). Android SDK yalnızca APK/AAB üretirken gerekir;
   CI'da (release-android) üretilir, yerelde şart değil.
 
@@ -283,8 +293,8 @@ Kısa özet (bunları bozma):
 
 - Yeni paket eklemeden önce gerçekten gerekli mi diye düşün. Ekliyorsan
   `pubspec.yaml`'a neden gerektiğini kısa yorumla yaz.
-- `image: ">=4.1.0 <4.11.0"` sabitlemesi bilerek konmuş (Flutter 3.35.5 + pdf
-  uyumu). Kaldırma.
+- `image: ">=4.1.0 <4.11.0"` sabitlemesi bilerek konmuş (pdf uyumu; Flutter 3.35.5 döneminde).
+  Kaldırmadan önce pdf/printing ile dene.
 - Yeni asset → `pubspec.yaml` `assets` listesine ekle.
 
 ## Git ve sürüm

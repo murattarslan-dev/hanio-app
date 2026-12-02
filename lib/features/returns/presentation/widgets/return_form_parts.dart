@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
@@ -527,28 +527,30 @@ class SettleSection extends StatelessWidget {
             : l10n.returnsSettleRefundCash);
     final over = state.enabled && state.amount > max + 0.005;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SwitchListTile(
-        key: const ValueKey('settle-switch'),
-        contentPadding: EdgeInsets.zero,
-        value: state.enabled,
-        title: Text(title,
-            style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
-        subtitle: Text(
-          subtitle ??
-              (incoming
-                  ? l10n.returnsSettleCollectHint
-                  : l10n.returnsSettleRefundHint),
-          style: context.type.caption,
-        ),
-        onChanged: (v) {
-          state.enabled = v;
-          if (v && state.amount <= 0) state.amountC.text = numToInput(max);
-          if (v && state.accountId == null && accounts.isNotEmpty) {
-            state.accountId = '${accounts.first['id']}';
-          }
-          onChanged();
-        },
-      ),
+      Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            key: const ValueKey('settle-switch'),
+            contentPadding: EdgeInsets.zero,
+            value: state.enabled,
+            title: Text(title,
+                style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
+            subtitle: Text(
+              subtitle ??
+                  (incoming
+                      ? l10n.returnsSettleCollectHint
+                      : l10n.returnsSettleRefundHint),
+              style: context.type.caption,
+            ),
+            onChanged: (v) {
+              state.enabled = v;
+              if (v && state.amount <= 0) state.amountC.text = numToInput(max);
+              if (v && state.accountId == null && accounts.isNotEmpty) {
+                state.accountId = '${accounts.first['id']}';
+              }
+              onChanged();
+            },
+          )),
       if (state.enabled) ...[
         const SizedBox(height: 6),
         HanioField(
