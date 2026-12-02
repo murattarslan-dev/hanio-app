@@ -10,7 +10,7 @@ güncelle.
 
 ```sdks
 flutter 3.50.1
-jdk 17
+jdk 21
 ```
 
 - Dart SDK: Flutter 3.50.1 ile Dart 3.14 gelir. `pubspec.yaml` alt sınırı (`>=3.3.0`) dil sürümüdür;
@@ -22,9 +22,10 @@ jdk 17
   köprüyü kaldır. Eski `ThemeData`/`TextTheme` tipi bekleyen bir paket (ör. widgetbook) material_ui tipiyle uyuşmaz.
 - ListTile ailesi (`ListTile`, `SwitchListTile`, `CheckboxListTile`, `ExpansionTile`) zeminli bir kartın içindeyse
   `Material(type: MaterialType.transparency, child: ...)` ile sarılır (3.50 debug uyarısı: dalga/zemin kartın altında kalır).
-- Android: AGP 9.3.1, Gradle 9.5.0, Kotlin 2.4.20, Java 17 (Flutter 3.50 şablonu; `android.builtInKotlin=false`).
+- Android: AGP 9.3.1, Gradle 9.5.0, Kotlin 2.4.20, hedef Java 17, derleyen JDK 21 (Flutter 3.50 şablonu; `android.builtInKotlin=false`).
   KGP uygulayan eklenti uyarısında (şu an `in_app_review`) eklenti yeni sürüme geçince tekrar bak.
-- Android build için JDK 17 (temurin). Android SDK yalnızca APK/AAB üretirken gerekir;
+- Android build için JDK 21 (temurin): AGP 9.3 lint'i JDK 21 API'si (`List.removeLast`) kullanır, JDK 17'de
+  release derlemesi `lintVitalAnalyzeRelease`'de çöker. Derleme hedefi (`jvmTarget`) yine Java 17. Android SDK yalnızca APK/AAB üretirken gerekir;
   CI'da (release-android) üretilir, yerelde şart değil.
 
 ## Komutlar
