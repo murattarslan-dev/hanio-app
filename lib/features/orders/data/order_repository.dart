@@ -12,6 +12,7 @@ class OrderRepository {
     String? paymentStatus,
     String? deliveryStatus,
     String? customerId,
+    String? direction,
     String? dateFrom,
     String? dateTo,
     double? minTotal,
@@ -32,6 +33,7 @@ class OrderRepository {
         'delivery_status': deliveryStatus,
       if (customerId != null && customerId.isNotEmpty)
         'customer_id': customerId,
+      if (direction != null && direction.isNotEmpty) 'direction': direction,
       if (dateFrom != null && dateFrom.isNotEmpty) 'date_from': dateFrom,
       if (dateTo != null && dateTo.isNotEmpty) 'date_to': dateTo,
       if (minTotal != null) 'min_total': minTotal,
@@ -64,6 +66,26 @@ class OrderRepository {
 
   Future<void> setStatus(String id, String status) async =>
       _dio.patch('/orders/$id/status', data: {'status': status});
+
+  /// Musterinin acik (taslak) satis teklifleri; "Diger acik teklifleri iptal et"
+  /// onerisi icin (en fazla 50, API toplu iptal sinirlariyla ayni).
+  Future<List<Map<String, dynamic>>> openQuotes(String customerId) async =>
+      (await list(
+              customerId: customerId,
+              status: 'draft',
+              direction: 'sale',
+              limit: 50))
+          .items;
+
+  /// Taslak satis tekliflerini toplu iptal eder (hepsi ya da hicbiri; hak iadesi
+  /// ve acik imza taleplerinin kapanmasi API'de).
+  Future<void> cancelQuotes(List<String> ids) async =>
+      _dio.post('/orders/cancel-batch', data: {'ids': ids});
+
+  /// Iptal edilmis, hic onaylanmamis teklifleri siler (hepsi ya da hicbiri).
+  Future<void> deleteQuotes(List<String> ids) async => ids.length == 1
+      ? _dio.delete('/orders/${Uri.encodeComponent(ids.first)}')
+      : _dio.post('/orders/delete-batch', data: {'ids': ids});
 
   /// Teslimat: kalemleri (order_item_id + warehouse_id + quantity) teslim eder,
   /// urunlu kalemlerde depodan stok cikisi yapar.

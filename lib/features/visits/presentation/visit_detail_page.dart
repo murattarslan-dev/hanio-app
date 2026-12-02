@@ -16,6 +16,7 @@ import '../../crud/presentation/widgets/crud_form.dart';
 import '../../survey/presentation/widgets/visit_survey_section.dart';
 import '../data/visit_repository.dart';
 import '../logic/visit_detail_cubit.dart';
+import '../logic/visit_rules.dart';
 import '../visits_module.dart';
 import 'widgets/check_out_dialog.dart';
 import '../../../l10n/l10n.dart';
@@ -263,6 +264,7 @@ class _DetailViewState extends State<_DetailView> {
     final l = context.l10n;
     final infoCard = _infoCard(context, l.visitsSummaryTitle, [
       (l.visitsFieldPurpose, v['purpose']),
+      (l.visitsFieldPlanned, visitPlannedText(v)),
       (l.visitsFieldCheckIn, _dt(v['check_in_at'])),
       (l.visitsFieldCheckOut, _dt(v['check_out_at'])),
       (l.visitsFieldDuration, v['duration_min']),

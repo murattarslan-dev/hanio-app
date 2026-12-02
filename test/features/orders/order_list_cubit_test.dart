@@ -302,5 +302,23 @@ void main() {
       expect(repo.calls['list']![8], 2); // page
       await cubit.close();
     });
+
+    test('deleteQuotes silip listeyi yeniler; hata mesaj doner', () async {
+      final repo = MockOrderRepository();
+      final cubit = OrderListCubit(repo);
+      await _settle();
+      final before = repo.countOf('list');
+
+      expect(await cubit.deleteQuotes(['o1', 'o2']), isNull);
+      expect(repo.calls['deleteQuotes'], [
+        ['o1', 'o2']
+      ]);
+      expect(repo.countOf('list'), before + 1);
+
+      repo.failOn.add('deleteQuotes');
+      expect(await cubit.deleteQuotes(['o3']), isNotNull);
+      expect(repo.countOf('list'), before + 1);
+      await cubit.close();
+    });
   });
 }

@@ -22,8 +22,10 @@ import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
 import 'order_summary_page.dart';
 import '../logic/order_payability.dart';
+import '../logic/quote_cleanup.dart';
 import 'order_labels.dart';
 import 'widgets/deliver_dialog.dart';
+import 'widgets/quote_select_dialog.dart';
 import 'widgets/share_document_sheet.dart';
 
 class OrderDetailPage extends StatelessWidget {
@@ -556,6 +558,10 @@ class _DetailViewState extends State<_DetailView> {
         ]),
       ));
       children.add(const SizedBox(height: 12));
+    }
+
+    for (final w in _quoteCleanup(context, state)) {
+      children.addAll([w, const SizedBox(height: 12)]);
     }
 
     // Durum cipleri yok: durum yalniz aksiyonlarla degisir (onay/iptal
@@ -1115,6 +1121,10 @@ class _DetailViewState extends State<_DetailView> {
               _cancelButton(context, o, label: l.ordersDetailCancelOrder),
             ],
           ],
+          for (final w in _quoteCleanup(context, state)) ...[
+            const SizedBox(height: 12),
+            w,
+          ],
         ]));
 
     final mainCol = <Widget>[itemsCard];
@@ -1333,6 +1343,94 @@ class _DetailViewState extends State<_DetailView> {
         ),
       ]),
     );
+  }
+
+  /// "Diger acik teklifleri iptal et": musterinin diger taslak teklifleri
+  /// secilerek toplu iptal edilir (API hak iadesi + imza talebi kapatma).
+  Future<void> _cancelOtherQuotes(
+      BuildContext context, OrderDetailState state) async {
+    if (_busy) return;
+    final l = context.l10n;
+    final cubit = context.read<OrderDetailCubit>();
+    final ids = await showQuoteSelectDialog(context,
+        title: l.ordersQuotesCancelTitle,
+        intro: l.ordersQuotesCancelIntro,
+        confirmLabel: l.ordersQuotesCancelConfirm,
+        quotes: state.otherQuotes);
+    if (ids == null || !context.mounted) return;
+    if (ids.isEmpty) return _snack(l.ordersQuotesNoneSelected);
+    final err = await _withBusy(() => cubit.cancelQuotes(ids));
+    if (!context.mounted) return;
+    _snack(err ?? l.ordersQuotesCancelledCount(ids.length));
+  }
+
+  /// Iptal edilmis teklifi kalici siler; basarida listeye doner.
+  Future<void> _deleteQuote(BuildContext context) async {
+    if (_busy) return;
+    final l = context.l10n;
+    final cubit = context.read<OrderDetailCubit>();
+    final ok = await confirmAction(context,
+        title: l.ordersQuotesDeleteTitle,
+        message: l.ordersQuotesDeleteMessage,
+        confirmLabel: l.ordersQuotesDelete);
+    if (!ok || !context.mounted) return;
+    final err = await _withBusy(cubit.deleteQuote);
+    if (!context.mounted) return;
+    _snack(err ?? l.ordersQuotesDeleted);
+    if (err == null) context.goOrders();
+  }
+
+  /// Teklif temizligi bolumu: diger acik teklifler onerisi ve iptal edilmis
+  /// teklifi silme. Gosterilecek bir sey yoksa bos liste.
+  List<Widget> _quoteCleanup(BuildContext context, OrderDetailState state) {
+    final p = context.palette;
+    final l = context.l10n;
+    final others = state.otherQuotes;
+    return [
+      if (others.isNotEmpty)
+        Container(
+          key: const ValueKey('order-other-quotes'),
+          decoration: BoxDecoration(
+            color: p.surfaceAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.line2),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(l.ordersQuotesOtherOpen(others.length),
+                style:
+                    context.type.label.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(l.ordersQuotesOtherOpenHint,
+                style: context.type.caption.copyWith(height: 1.35)),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _cancelOtherQuotes(context, state),
+              icon:
+                  Icon(Icons.layers_clear_outlined, size: 18, color: p.danger),
+              label: Text(l.ordersQuotesCancelOthers,
+                  style:
+                      TextStyle(fontWeight: FontWeight.w800, color: p.danger)),
+              style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: p.danger.withValues(alpha: .5))),
+            ),
+          ]),
+        ),
+      if (quoteDeletable(state.order))
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const ValueKey('order-delete-quote'),
+            onPressed: () => _deleteQuote(context),
+            icon: Icon(Icons.delete_outline, size: 18, color: p.danger),
+            label: Text(l.ordersQuotesDelete,
+                style: TextStyle(fontWeight: FontWeight.w800, color: p.danger)),
+            style: OutlinedButton.styleFrom(
+                side: BorderSide(color: p.danger.withValues(alpha: .5))),
+          ),
+        ),
+    ];
   }
 
   /// Iptal: onay penceresi etkisini anlatir (taslakta cari etkilenmez).

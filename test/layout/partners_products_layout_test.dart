@@ -134,6 +134,10 @@ Map<String, dynamic> _product(String id) => {
       'cost_currency': 'USD',
       'tax_rate': 20,
       'discount_rate': 12.5,
+      'price_tiers': [
+        {'min_qty': 1000, 'unit_price': kAmount * 0.9},
+        {'min_qty': 250000, 'unit_price': kAmount * 0.75},
+      ],
       'min_stock_level': 1000,
       'tracking': 'lot',
       'requires_expiry': true,
@@ -152,6 +156,10 @@ FakeApi productApi() => FakeApi()
       'categories': ['Dental implant sistemleri', 'Hastane sarf malzemeleri'],
       'brands': ['Straumann Dental Implant Systems', 'Nobel Biocare'],
     })
+    .on('/exchange-rates/latest', [
+      {'currency': 'USD', 'quote_currency': 'TRY', 'rate': 41.2345},
+      {'currency': 'EUR', 'quote_currency': 'TRY', 'rate': 47.8912},
+    ])
     .on('/products/[^/]+', _product('p1'))
     .on('/products/[^/]+/stocks', [
       for (var i = 0; i < 3; i++)

@@ -231,8 +231,9 @@ class _VisitsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
                 SizedBox(
-                  width: 48,
-                  child: Text(v.time,
+                  width: 52,
+                  child: Text(
+                      v.endTime.isEmpty ? v.time : '${v.time}\n${v.endTime}',
                       style: TextStyle(
                           color: p.onSurface, fontWeight: FontWeight.w700)),
                 ),
