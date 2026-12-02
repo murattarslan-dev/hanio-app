@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hanio_app/core/theme/app_theme.dart';
+import 'package:hanio_app/features/payments/logic/card_terms.dart';
 import 'package:hanio_app/features/payments/presentation/payment_form_page.dart';
 
 import '../../support/l10n_app.dart';
@@ -55,7 +56,7 @@ void main() {
     await tester.tap(find.text('Medikal - Garanti').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('supplier-account-info')), findsOneWidget);
-    expect(find.textContaining('Medikal Tedarik için aynı tutarda ödeme'),
+    expect(find.textContaining('Medikal Tedarik için ödeme yazılır'),
         findsOneWidget);
 
     final save = find.text('Kaydet').last;
@@ -77,7 +78,7 @@ void main() {
     expect(find.text('Medikal - Garanti'), findsNothing);
   });
 
-  testWidgets('kart: tedarikci POS secilir, komisyon onizlemesi yok',
+  testWidgets('kart: tedarikci POS, vade farki bizden, oran formda degisir',
       (tester) async {
     final repo = MockPaymentRepository(accounts: [
       {'id': 'bank', 'name': 'Vadesiz Banka', 'type': 'bank'},
@@ -85,13 +86,17 @@ void main() {
         'id': 'spos',
         'name': 'Medikal POS',
         'type': 'credit_card',
-        'commission_rate': 3,
         'supplier_id': 's1',
         'supplier_name': 'Medikal Tedarik'
       },
-    ]);
+    ])
+      ..pos['spos'] = const [
+        PosRate(installments: 1),
+        PosRate(installments: 6, commissionRate: 8, maturityDays: 30),
+        PosRate(installments: 12, commissionRate: 15, maturityDays: 60),
+      ];
     await _pump(tester, PaymentFormPage(repository: repo, customerId: 'c1'));
-    await tester.enterText(find.byType(TextField).first, '500');
+    await tester.enterText(find.byType(TextField).first, '10000');
     final kart = find.text('Kart').last;
     await tester.ensureVisible(kart);
     await tester.tap(kart);
@@ -102,7 +107,18 @@ void main() {
     await tester.tap(find.text('Medikal POS').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('supplier-account-info')), findsOneWidget);
-    expect(find.text('Tek çekim'), findsNothing);
+
+    await tester.tap(find.text('6 taksit'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vade farkı %8 · 800,00 TRY bizden'),
+        findsOneWidget);
+    expect(find.textContaining('Medikal Tedarik borcumuzdan 9.200,00 TRY'),
+        findsOneWidget);
+
+    // Bu tahsilat icin oran %7'ye indirildi.
+    await tester.enterText(find.byKey(const ValueKey('card-rate')), '7');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('9.300,00 TRY'), findsOneWidget);
 
     final save = find.text('Kaydet').last;
     await tester.ensureVisible(save);
@@ -111,6 +127,8 @@ void main() {
     final body = repo.calls['create']!.single as Map<String, dynamic>;
     expect(body['target_account_id'], 'spos');
     expect(body['method'], 'credit_card');
-    expect(body.containsKey('card_installments'), isFalse);
+    expect(body['card_installments'], 6);
+    expect(body['card_commission_rate'], 7);
+    expect(body.containsKey('card_maturity_days'), isFalse);
   });
 }

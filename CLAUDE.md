@@ -129,12 +129,15 @@ Kısa özet (bunları bozma):
   Kart taksit komisyonu: POS (`credit_card`) hesabı detayında taksit tablosu (`PosRatesCard`,
   `GET/PUT /cash-accounts/:id/pos-rates`); formda "Kart" seçilince POS hesabı seçilir, taksit cipleri ve
   komisyon/net/hesaba geçiş önizlemesi (`logic/card_terms.dart`, API `card_logic.go` ile aynı kural, testli)
-  çıkar, gövdeye `card_installments` gider. Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
+  çıkar, gövdeye `card_installments` gider. Vade farkı (%) ve vade (gün) alanları tablodan dolu (ipucu) gelir, o
+  tahsilat için değiştirilebilir (`card_commission_rate`, `card_maturity_days`; taksit değişince sıfırlanır;
+  `cardPreview(rateOverride:, daysOverride:)`). Vade takvimi satırı komisyon/net'i gösterir ve aktarımı o oranla açar.
 - **Tedarikçiye bağlı hesap** (API `wallet/supplier_account.go`): banka ya da POS hesabına tedarikçi bağlanır (yeni hesap
   diyaloğunda isteğe bağlı seçim, hesap detayında "Tedarikçi bağlantısı" bölümü; `supplier_id`, `""` = kaldır).
   Müşteri bu hesaba ödeyince API aynı işlemde tedarikçiye ODM yazar (alış taksitleri FIFO, artan avans, bakiye 0);
-  app hesaplamaz. Formda bağlı hesap yalnız cariden EFT/nakit/kart tahsilatında seçilir ve bilgi kutusu çıkar (bağlı
-  POS'ta komisyon/taksit önizlemesi yok, tam tutar; hesap detayında POS tablosu ve vade takvimi gizli); diğer
+  app hesaplamaz. Formda bağlı hesap yalnız cariden EFT/nakit/kart tahsilatında seçilir ve bilgi kutusu çıkar. Bağlı
+  POS'ta vade farkını biz öderiz: taksit tablosu + elle oran/vade kendi POS'umuzdaki gibi, önizleme "fark bizden,
+  tedarikçi borcumuzdan net düşer" der; ödeme detayında "Vade farkı" satırı (hesap detayında vade takvimi gizli); diğer
   seçicilerden (ödeme, aktarım, çek/senet, KDV onayı, iade) çıkarılır. Kurallar `logic/supplier_account.dart`
   (testli). Detayda karşı kayıt `linked_code` / `linked_partner_name` ("Bağlı kaydı aç"); iptal ikisini birlikte
   geri alır, iptal penceresi bunu söyler.

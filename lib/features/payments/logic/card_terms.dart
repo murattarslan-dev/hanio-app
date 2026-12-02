@@ -51,6 +51,8 @@ class CardPreview {
 double _r2(double v) => (v * 100).roundToDouble() / 100;
 
 /// Kartla tahsilat onizlemesi. Tanimsiz taksitte null (API 400 doner).
+/// [rateOverride] / [daysOverride]: formda elle degistirilen vade farki (%) ve
+/// vade (gun); verilmeyen tablodan gelir (API `cardTermsWith` ile ayni).
 CardPreview? cardPreview({
   required List<PosRate> rates,
   required int installments,
@@ -58,11 +60,24 @@ CardPreview? cardPreview({
   required int accountDays,
   required double amount,
   required DateTime date,
+  double? rateOverride,
+  int? daysOverride,
 }) {
   final n = installments <= 0 ? 1 : installments;
   var rate = accountRate;
   var days = accountDays;
-  if (rates.isNotEmpty) {
+  if (rateOverride != null || daysOverride != null) {
+    if (n > maxCardInstallments) return null;
+    for (final r in rates) {
+      if (r.installments == n) {
+        rate = r.commissionRate;
+        days = r.maturityDays;
+        break;
+      }
+    }
+    rate = rateOverride ?? rate;
+    days = daysOverride ?? days;
+  } else if (rates.isNotEmpty) {
     final hit = rates.where((r) => r.installments == n);
     if (hit.isEmpty) return null;
     rate = hit.first.commissionRate;

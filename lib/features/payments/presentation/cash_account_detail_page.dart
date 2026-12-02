@@ -375,12 +375,13 @@ class _View extends StatelessWidget {
           child: Text(context.l10n.paymentsSupplierAccNone,
               style: context.type.bodySm),
         ),
-      // Tedarikciye bagli POS: komisyon ve vade tedarikcinin; tablo/takvim yok.
-      if (type == 'credit_card' && !isSupplierLinked(a))
+      // Taksit tablosu: tedarikci POS'unda bizim odedigimiz vade farki.
+      if (type == 'credit_card')
         PosRatesCard(
             key: ValueKey('pos-${a['id']}'),
             accountId: '${a['id']}',
             repo: repo),
+      // Tedarikciye bagli POS'ta para bizde beklemez: vade takvimi yok.
       if (s.isTerm && !isSupplierLinked(a)) ...[
         Row(children: [
           Flexible(

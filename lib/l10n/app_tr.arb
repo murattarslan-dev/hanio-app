@@ -5457,6 +5457,8 @@
   "paymentsFormAutoAllocateOn": "Dağıtılmayan tutar en eski vadeli açık taksitlere bağlanır.",
   "paymentsFormBaseAmount": "Tutar (KDV hariç)",
   "paymentsFormBaseRequired": "KDV hariç tutarı gir",
+  "paymentsFormCardDays": "Vade",
+  "paymentsFormCardDaysRange": "Vade 0 ile 365 gün arasında olmalı",
   "paymentsFormCardPreview": "Komisyon %{rate} · {commission}\nHesaba geçecek {net} · {date}",
   "@paymentsFormCardPreview": {
     "description": "Kart tahsilati onizlemesi (iki satir)",
@@ -5475,6 +5477,26 @@
       }
     }
   },
+  "paymentsFormCardPreviewSupplier": "Vade farkı %{rate} · {fee} bizden (gider)\n{supplier} borcumuzdan {net} düşer",
+  "@paymentsFormCardPreviewSupplier": {
+    "description": "Tedarikci POS'unda kart tahsilati onizlemesi (iki satir)",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      },
+      "supplier": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsFormCardRate": "Vade farkı",
+  "paymentsFormCardRateRange": "Vade farkı 0 ile 100 arasında olmalı",
   "paymentsFormCategoriesError": "Kullanılan kategoriler yüklenemedi; yine de yazabilirsin.",
   "paymentsFormCategoryHint": "Örn. {example}",
   "@paymentsFormCategoryHint": {
@@ -6403,10 +6425,11 @@
       }
     }
   },
+  "paymentsSupplierAccFee": "Vade farkı",
   "paymentsSupplierAccField": "Tedarikçinin hesabı (isteğe bağlı)",
   "paymentsSupplierAccFieldHelper": "Müşteri bu hesaba öderse tedarikçiye ödeme otomatik yazılır.",
   "paymentsSupplierAccFieldHint": "Tedarikçi seçin",
-  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için aynı tutarda ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede komisyon ve bloke tedarikçinindir, tam tutar yazılır.",
+  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede vade farkı bizden: tedarikçiye ödeme farkı düşülmüş (net) yazılır.",
   "@paymentsSupplierAccFormInfo": {
     "placeholders": {
       "name": {

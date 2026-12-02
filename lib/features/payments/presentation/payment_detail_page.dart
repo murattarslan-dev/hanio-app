@@ -14,6 +14,7 @@ import '../data/payment_repository.dart';
 import '../logic/expense_math.dart';
 import '../logic/payment_detail_cubit.dart';
 import '../logic/supplier_account.dart';
+import '../logic/transfer_math.dart' show rateText;
 import '../logic/payment_rules.dart';
 import '../payments_module.dart';
 import 'checks_page.dart' show CheckListTile;
@@ -259,6 +260,16 @@ class _DetailView extends StatelessWidget {
           if (pay['card_installments'] != null)
             (context.l10n.paymentsInfoCard, cardTermsText(pay)),
           (context.l10n.paymentsInfoNote, pay['note']),
+          // Tedarikci POS'u: tedarikci odemesinden dusulen (bizim odedigimiz) vade farki.
+          if (out &&
+              linkedId.isNotEmpty &&
+              pay['commission_amount'] != null &&
+              (parseNum(pay['commission_amount']) ?? 0) > 0)
+            (
+              context.l10n.paymentsSupplierAccFee,
+              '${money(pay['commission_amount'], currency: 'TRY')}'
+                  '${pay['commission_rate'] == null ? '' : ' (%${rateText(parseNum(pay['commission_rate']) ?? 0)})'}'
+            ),
           // Tedarikciye bagli hesap: karsi kayit (tahsilatta ODM, odemede THS).
           (
             out

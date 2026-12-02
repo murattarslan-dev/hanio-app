@@ -2306,7 +2306,7 @@
   "paymentsSupplierAccField": "Tedarikçinin hesabı (isteğe bağlı)",
   "paymentsSupplierAccFieldHint": "Tedarikçi seçin",
   "paymentsSupplierAccFieldHelper": "Müşteri bu hesaba öderse tedarikçiye ödeme otomatik yazılır.",
-  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için aynı tutarda ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede komisyon ve bloke tedarikçinindir, tam tutar yazılır.",
+  "paymentsSupplierAccFormInfo": "Bu hesap {name} tedarikçisinin. Kayıtta {name} için ödeme yazılır: açık alış taksitleri en eski vadeden kapanır, artan tutar avans kalır. Kartla ödemede vade farkı bizden: tedarikçiye ödeme farkı düşülmüş (net) yazılır.",
   "@paymentsSupplierAccFormInfo": {
     "placeholders": {
       "name": {
@@ -2324,5 +2324,28 @@
         "type": "String"
       }
     }
-  }
+  },
+  "paymentsFormCardRate": "Vade farkı",
+  "paymentsFormCardDays": "Vade",
+  "paymentsFormCardRateRange": "Vade farkı 0 ile 100 arasında olmalı",
+  "paymentsFormCardDaysRange": "Vade 0 ile 365 gün arasında olmalı",
+  "paymentsFormCardPreviewSupplier": "Vade farkı %{rate} · {fee} bizden (gider)\n{supplier} borcumuzdan {net} düşer",
+  "@paymentsFormCardPreviewSupplier": {
+    "description": "Tedarikci POS'unda kart tahsilati onizlemesi (iki satir)",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      },
+      "supplier": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsSupplierAccFee": "Vade farkı"
 }
