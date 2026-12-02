@@ -61,6 +61,16 @@ class ProductRepository {
     return Map<String, dynamic>.from(resp.data['data'] as Map);
   }
 
+  /// Guncel kurlar (1 doviz = ? TRY): kademe fiyatinda maliyet ipucu icin.
+  Future<Map<String, double>> latestRates() async {
+    final resp = await _dio.get('/exchange-rates/latest');
+    final data = (resp.data['data'] as List?) ?? const [];
+    return {
+      for (final e in data)
+        (e['currency'] ?? '').toString(): (e['rate'] as num?)?.toDouble() ?? 0,
+    };
+  }
+
   /// Urunun depo bazinda stoklari (warehouse_name, quantity, reserved_quantity,
   /// available_quantity). Depo adina gore sirali.
   Future<List<Map<String, dynamic>>> stocks(String id) async {

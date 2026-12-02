@@ -317,8 +317,10 @@ class _View extends StatelessWidget {
         context.l10n.productsTiersTitle,
         [
           for (final t in parsePriceTiers(p['price_tiers']))
-            context.l10n.productsTiersItem(qty(t.minQty),
-                (p['unit'] ?? '').toString(), qty(t.discountRate)),
+            context.l10n.productsTiersItem(
+                qty(t.minQty),
+                (p['unit'] ?? '').toString(),
+                money(t.unitPrice, currency: cur)),
         ].join('\n')
       ),
     ].where((e) => e.$2.isNotEmpty).toList();

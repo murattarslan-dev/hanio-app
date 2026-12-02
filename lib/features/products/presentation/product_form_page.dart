@@ -20,21 +20,21 @@ import '../products_module.dart';
 import '../../../core/widgets/category_field.dart';
 import '../../../l10n/l10n.dart';
 
-/// Kademeli iskonto formundaki bir satir (en az miktar + iskonto %).
+/// Kademeli fiyat formundaki bir satir (en az miktar + birim fiyat, KDV haric).
 class _TierRow {
-  _TierRow({String qty = '', String rate = ''})
+  _TierRow({String qty = '', String price = ''})
       : qtyC = TextEditingController(text: qty),
-        rateC = TextEditingController(text: rate);
+        priceC = TextEditingController(text: price);
   final TextEditingController qtyC;
-  final TextEditingController rateC;
+  final TextEditingController priceC;
   final key = UniqueKey();
 
-  double? get minQty => parseNum(qtyC.text);
-  double? get rate => parseNum(rateC.text);
+  double? get minQty => double.tryParse(unformatInput(qtyC.text));
+  double? get price => double.tryParse(unformatInput(priceC.text));
 
   void dispose() {
     qtyC.dispose();
-    rateC.dispose();
+    priceC.dispose();
   }
 }
 
@@ -134,6 +134,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       if (mounted) setState(() {});
     });
     _loadCategories();
+    _loadRates();
     if (widget.id == null) {
       _c['unit']!.text = 'adet';
       _c['barcode']!.text = widget.initialBarcode?.trim() ?? '';
@@ -190,8 +191,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
         ..clear()
         ..addAll([
           for (final t in parsePriceTiers(m['price_tiers']))
-            _newTier(
-                qty: numToInput(t.minQty), rate: numToInput(t.discountRate)),
+            _newTier(qty: numToInput(t.minQty), price: numToInput(t.unitPrice)),
         ]);
       setState(() => _loading = false);
     } catch (e) {
@@ -204,11 +204,44 @@ class _ProductFormPageState extends State<ProductFormPage> {
     }
   }
 
-  _TierRow _newTier({String qty = '', String rate = ''}) {
-    final r = _TierRow(qty: qty, rate: rate);
+  _TierRow _newTier({String qty = '', String price = ''}) {
+    final r = _TierRow(qty: qty, price: price);
     r.qtyC.addListener(_touch);
-    r.rateC.addListener(_touch);
+    r.priceC.addListener(_touch);
+    // Maliyet altinda uyarisi fiyat yazildikca tazelensin.
+    r.priceC.addListener(() {
+      if (mounted) setState(() {});
+    });
     return r;
+  }
+
+  /// Kurlar (1 doviz = ? TRY): maliyet ve satis farkli para birimindeyse
+  /// "zarar etmeyecegin en dusuk fiyat" ipucu icin. Alinamazsa ipucu
+  /// yalniz ayni para biriminde gosterilir; form calismaya devam eder.
+  Map<String, double> _rates = const {};
+
+  Future<void> _loadRates() async {
+    try {
+      final r = await _repo.latestRates();
+      if (mounted) setState(() => _rates = r);
+    } catch (e) {
+      debugPrint('kurlar alinamadi (kademe ipucu): $e');
+    }
+  }
+
+  /// Kademe icin zarar etmeyecegi en dusuk birim fiyat (satis para
+  /// biriminde, KDV haric). Maliyet KDV dahil girildiyse KDV'si dusulur.
+  double? get _breakEven {
+    final t = _c['cost']!.text.trim();
+    if (t.isEmpty) return null;
+    final cost = _vat['cost'] == VatMode.incl
+        ? vatExclusive(_num(t), _taxRate)
+        : _num(t);
+    return breakEvenUnitPrice(
+        cost: cost,
+        costCurrency: _costCurrency,
+        priceCurrency: _currency,
+        rates: _rates);
   }
 
   void _addTier() => _change(() => _tiers.add(_newTier()));
@@ -321,7 +354,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     }
     // Kademeler her zaman tum liste olarak gider (duzenlemede bos = temizle).
     final tiers = [
-      for (final t in _tiers) PriceTier(t.minQty ?? 0, t.rate ?? 0).toJson(),
+      for (final t in _tiers) PriceTier(t.minQty ?? 0, t.price ?? 0).toJson(),
     ];
     if (_isEdit || tiers.isNotEmpty) body['price_tiers'] = tiers;
     setState(() => _saving = true);
@@ -878,11 +911,16 @@ class _ProductFormPageState extends State<ProductFormPage> {
     );
   }
 
-  /// Kademeli iskonto: miktar esigine gore iskonto % (API kurali:
-  /// en fazla 10, miktar > 0 ve tekil, 0 < oran <= 100).
+  /// Kademeli fiyat: miktar esigine gore birim fiyat (urunun para biriminde,
+  /// KDV haric; API kurali: en fazla 10, miktar > 0 ve tekil, fiyat > 0).
+  /// Fiyat alaninin ipucu zarar etmeden satilabilecek en dusuk fiyattir.
   Widget _tiersBox() {
     final p = context.palette;
     final l = context.l10n;
+    final floor = _breakEven;
+    final priceHint = floor == null
+        ? l.productsTiersPrice
+        : l.productsTiersPriceMin(money(floor));
     return Container(
       key: const ValueKey('price-tiers'),
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 8),
@@ -902,7 +940,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
           ),
         ]),
         const SizedBox(height: 4),
-        Text(l.productsTiersHint, style: context.type.caption),
+        Text(l.productsTiersHint(_currency), style: context.type.caption),
+        if (floor != null && _tiers.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(l.productsTiersBreakEven(money(floor, currency: _currency)),
+              key: const ValueKey('tier-break-even'),
+              style: context.type.caption),
+        ],
         for (final t in _tiers) ...[
           const SizedBox(height: 10),
           Row(
@@ -923,17 +967,15 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
-                    controller: t.rateC,
+                    controller: t.priceC,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     textInputAction: TextInputAction.next,
+                    inputFormatters: [ThousandsInputFormatter()],
                     style: context.type.body,
-                    decoration: _dec(l.productsTiersRate),
+                    decoration: _dec(priceHint),
                     validator: (v) =>
-                        percentText(v, required: true) ??
-                        ((parseNum(v) ?? 0) <= 0
-                            ? l.coreValidationPositive
-                            : null),
+                        amountText(v, required: true, allowZero: false),
                   ),
                 ),
                 IconButton(
@@ -942,6 +984,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
                   onPressed: () => _removeTier(t),
                 ),
               ]),
+          if (floor != null && (t.price ?? 0) > 0 && t.price! < floor)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(l.productsTiersBelowCost,
+                  style: context.type.caption.copyWith(color: p.danger)),
+            ),
         ],
         const SizedBox(height: 4),
         Align(

@@ -3,29 +3,23 @@ import 'package:hanio_app/features/products/logic/price_tiers.dart';
 
 // API kurali ile ayni vakalar: hanio-api product/tier_logic_test.go.
 void main() {
-  const tiers = [PriceTier(100, 10), PriceTier(200, 20)];
+  const tiers = [PriceTier(100, 90), PriceTier(200, 80)];
 
-  test('esige ulasilinca kademe kampanyanin yerine gecer', () {
-    expect(effectiveDiscount(5, tiers, 1), 5);
-    expect(effectiveDiscount(5, tiers, 99.99), 5);
-    expect(effectiveDiscount(5, tiers, 100), 10);
-    expect(effectiveDiscount(0, tiers, 150), 10);
-    expect(effectiveDiscount(5, tiers, 200), 20);
-    // Kademe kampanyadan dusuk olsa da kademe gecer (cifte indirim yok).
-    expect(effectiveDiscount(30, tiers, 1000), 20);
-    expect(effectiveDiscount(7, const [], 500), 7);
-    expect(
-        effectiveDiscount(
-            0, const [PriceTier(200, 20), PriceTier(100, 10)], 250),
-        20);
+  test('aktif kademe: ulasilan en yuksek esik', () {
+    expect(activeTier(tiers, 1), isNull);
+    expect(activeTier(tiers, 99.99), isNull);
+    expect(activeTier(tiers, 100), const PriceTier(100, 90));
+    expect(activeTier(tiers, 150), const PriceTier(100, 90));
+    expect(activeTier(tiers, 200), const PriceTier(200, 80));
+    expect(activeTier(tiers, 1000), const PriceTier(200, 80));
+    expect(activeTier(const [], 500), isNull);
+    expect(activeTier(const [PriceTier(200, 80), PriceTier(100, 90)], 250),
+        const PriceTier(200, 80));
   });
 
-  test('aktif ve sonraki kademe', () {
-    expect(activeTier(tiers, 50), isNull);
-    expect(activeTier(tiers, 150), const PriceTier(100, 10));
-    expect(activeTier(tiers, 200), const PriceTier(200, 20));
-    expect(nextTier(tiers, 50), const PriceTier(100, 10));
-    expect(nextTier(tiers, 100), const PriceTier(200, 20));
+  test('sonraki kademe', () {
+    expect(nextTier(tiers, 50), const PriceTier(100, 90));
+    expect(nextTier(tiers, 100), const PriceTier(200, 80));
     expect(nextTier(tiers, 500), isNull);
   });
 
@@ -34,41 +28,73 @@ void main() {
     expect(parsePriceTiers('x'), isEmpty);
     expect(
         parsePriceTiers([
-          {'min_qty': 200, 'discount_rate': 20},
-          {'min_qty': '100', 'discount_rate': 10.5},
-          {'min_qty': 0, 'discount_rate': 5},
-          {'discount_rate': 5},
+          {'min_qty': 200, 'unit_price': 80},
+          {'min_qty': '100', 'unit_price': 90.5},
+          {'min_qty': 0, 'unit_price': 5},
+          {'min_qty': 10, 'unit_price': 0},
+          {'unit_price': 5},
           'bozuk',
         ]),
-        const [PriceTier(100, 10.5), PriceTier(200, 20)]);
+        const [PriceTier(100, 90.5), PriceTier(200, 80)]);
+    expect(const PriceTier(50, 95).toJson(), {'min_qty': 50, 'unit_price': 95});
+  });
+
+  test('zarar etmeyecegi en dusuk fiyat: maliyet, kur ve yuvarlama', () {
     expect(
-        const PriceTier(50, 5).toJson(), {'min_qty': 50, 'discount_rate': 5});
+        breakEvenUnitPrice(
+            cost: 52.5, costCurrency: 'TRY', priceCurrency: 'TRY'),
+        52.5);
+    expect(breakEvenUnitPrice(cost: 10, costCurrency: '', priceCurrency: 'try'),
+        10);
+    // USD maliyet, TRY satis: 2 USD x 34,25 = 68,50 TRY.
+    expect(
+        breakEvenUnitPrice(
+            cost: 2,
+            costCurrency: 'USD',
+            priceCurrency: 'TRY',
+            rates: const {'USD': 34.25}),
+        68.5);
+    // TRY maliyet, EUR satis: 100 / 37 = 2,7027.. -> kurusa yukari 2,71.
+    expect(
+        breakEvenUnitPrice(
+            cost: 100,
+            costCurrency: 'TRY',
+            priceCurrency: 'EUR',
+            rates: const {'EUR': 37}),
+        2.71);
+    // Kur ya da maliyet yoksa ipucu yok.
+    expect(
+        breakEvenUnitPrice(cost: 2, costCurrency: 'USD', priceCurrency: 'TRY'),
+        isNull);
+    expect(
+        breakEvenUnitPrice(cost: 0, costCurrency: 'TRY', priceCurrency: 'TRY'),
+        isNull);
   });
 
   test('form dogrulamasi API kurallariyla ayni', () {
     expect(validatePriceTiers(const []), isNull);
     expect(
         validatePriceTiers(const [
-          (minQty: 100, rate: 10),
-          (minQty: 200, rate: 100),
+          (minQty: 100, price: 90),
+          (minQty: 200, price: 80),
         ]),
         isNull);
-    expect(validatePriceTiers(const [(minQty: null, rate: 10)])?.issue,
+    expect(validatePriceTiers(const [(minQty: null, price: 10)])?.issue,
         PriceTierIssue.badQty);
-    expect(validatePriceTiers(const [(minQty: 0, rate: 10)])?.issue,
+    expect(validatePriceTiers(const [(minQty: 0, price: 10)])?.issue,
         PriceTierIssue.badQty);
-    expect(validatePriceTiers(const [(minQty: 10, rate: 0)])?.issue,
-        PriceTierIssue.badRate);
-    expect(validatePriceTiers(const [(minQty: 10, rate: 100.5)])?.issue,
-        PriceTierIssue.badRate);
+    expect(validatePriceTiers(const [(minQty: 10, price: 0)])?.issue,
+        PriceTierIssue.badPrice);
+    expect(validatePriceTiers(const [(minQty: 10, price: null)])?.issue,
+        PriceTierIssue.badPrice);
     final dup = validatePriceTiers(const [
-      (minQty: 10, rate: 5),
-      (minQty: 10, rate: 6),
+      (minQty: 10, price: 5),
+      (minQty: 10, price: 6),
     ]);
     expect(dup?.issue, PriceTierIssue.duplicateQty);
     expect(dup?.index, 1);
     final many = [
-      for (var i = 1; i <= 11; i++) (minQty: i.toDouble(), rate: 1.0)
+      for (var i = 1; i <= 11; i++) (minQty: i.toDouble(), price: 1.0)
     ];
     expect(validatePriceTiers(many)?.issue, PriceTierIssue.tooMany);
   });

@@ -825,19 +825,19 @@
       }
     }
   },
-  "ordersFormTier": "%{rate} kademe",
+  "ordersFormTier": "{qty}+ kademe",
   "@ordersFormTier": {
-    "description": "Siparis kaleminde uygulanan kademeli iskonto rozeti",
+    "description": "Siparis kaleminde uygulanan kademe fiyati rozeti (esik miktari)",
     "placeholders": {
-      "rate": {"type": "String"}
+      "qty": {"type": "String"}
     }
   },
-  "ordersFormNextTier": "{qty} ve üzeri: %{rate} iskonto",
+  "ordersFormNextTier": "{qty} ve üzeri: {price}",
   "@ordersFormNextTier": {
-    "description": "Siparis kaleminde bir sonraki kademe ipucu",
+    "description": "Siparis kaleminde bir sonraki kademe ipucu (birim fiyat)",
     "placeholders": {
       "qty": {"type": "String"},
-      "rate": {"type": "String"}
+      "price": {"type": "String"}
     }
   }
 }
