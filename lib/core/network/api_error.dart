@@ -55,3 +55,10 @@ String? expiredLotNames(Object e) {
   final i = msg.indexOf(':');
   return i < 0 ? msg : msg.substring(i + 1).trim();
 }
+
+/// API 402 `no_credits`: teklif hakki bitti (formda "Hak paketi al" CTA'si).
+bool isNoCreditsError(Object e) {
+  if (e is! DioException) return false;
+  final d = e.response?.data;
+  return d is Map && d['error'] is Map && d['error']['code'] == 'no_credits';
+}

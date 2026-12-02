@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../orders/orders_module.dart';
 import '../../payments/payments_module.dart';
+import '../../settings/settings_module.dart';
 import '../data/notification_item.dart';
 import '../notifications_module.dart';
 
@@ -12,7 +13,7 @@ class NotificationTarget {
   const NotificationTarget(this.type, this.id);
 
   final String
-      type; // order | report (id = bildirimin kendi id'si) | collections (id yok) | payment
+      type; // order | report (id = bildirimin kendi id'si) | collections, credits (id yok) | payment
   final String id;
 
   @override
@@ -24,7 +25,7 @@ class NotificationTarget {
 }
 
 /// Kimligi olmayan (sayfa) hedefler: tahsilat hatirlatmasi -> tahsilat takibi.
-const _pageTargets = {'collections'};
+const _pageTargets = {'collections', 'credits'};
 
 /// Push `data`'sindan ya da kayittan hedef; eksik/bos ise null.
 NotificationTarget? notificationTargetFrom(String? type, String? id) {
@@ -63,6 +64,9 @@ String notificationLocation(NotificationTarget? t) {
       return NotificationRoutes.detail(t!.id);
     case 'collections':
       return PaymentRoutes.collections;
+    case 'credits':
+      // Hak azaliyor (credits.low): hak paketi sayfasi.
+      return SettingsRoutes.credits;
     case 'payment':
       // Otomatik KDV taslagi: detayda "Odemeyi onayla".
       return PaymentRoutes.detail(t!.id);

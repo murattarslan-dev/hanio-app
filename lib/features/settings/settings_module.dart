@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/route_transitions.dart';
 import '../auth/presentation/pages/sessions_page.dart';
+import 'presentation/credits_page.dart';
 import 'presentation/privacy_notice_page.dart';
 import 'presentation/settings_page.dart';
 import 'presentation/team_page.dart';
@@ -14,6 +15,9 @@ class SettingsRoutes {
   static const team = '/home/team';
   static const sessions = '/home/sessions';
   static const privacyNotice = '/home/privacy-notice';
+
+  /// Teklif hakki + hak paketi satin alma (API bildirimi `credits.low` buraya).
+  static const credits = '/home/credits';
 }
 
 List<RouteBase> settingsRoutes() => [
@@ -35,6 +39,10 @@ List<RouteBase> settingsRoutes() => [
         pageBuilder: (_, s) =>
             fadePage(s, const PrivacyNoticePage(), key: 'privacy-notice'),
       ),
+      GoRoute(
+        path: 'credits',
+        pageBuilder: (_, s) => fadePage(s, const CreditsPage(), key: 'credits'),
+      ),
     ];
 
 extension SettingsNav on BuildContext {
@@ -49,4 +57,6 @@ extension SettingsNav on BuildContext {
   void pushTeam() => push(SettingsRoutes.team);
   void pushSessions() => push(SettingsRoutes.sessions);
   void pushPrivacyNotice() => push(SettingsRoutes.privacyNotice);
+  Future<void> pushCredits() => push<void>(SettingsRoutes.credits);
+  void goCredits() => go(SettingsRoutes.credits);
 }

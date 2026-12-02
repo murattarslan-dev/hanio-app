@@ -11,6 +11,7 @@ Map<String, String> get notificationKindLabels {
     'report.daily': l.notificationsKindReportDaily,
     'collection.reminder': l.notificationsKindCollectionReminder,
     'tax.vat': l.notificationsKindTaxVat,
+    'credits.low': l.notificationsKindCreditsLow,
   };
 }
 
@@ -22,6 +23,7 @@ Map<String, String> get notificationKindHints {
     'report.daily': l.notificationsKindHintReportDaily,
     'collection.reminder': l.notificationsKindHintCollectionReminder,
     'tax.vat': l.notificationsKindHintTaxVat,
+    'credits.low': l.notificationsKindHintCreditsLow,
   };
 }
 
@@ -40,6 +42,8 @@ IconData notificationKindIcon(String kind) {
       return Icons.event_note_outlined;
     case 'tax.vat':
       return Icons.account_balance_outlined;
+    case 'credits.low':
+      return Icons.confirmation_number_outlined;
     default:
       return Icons.notifications_outlined;
   }

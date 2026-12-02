@@ -1125,6 +1125,7 @@
   "coreShellTitleContract": "Sözleşme",
   "coreShellTitleContracts": "Sözleşmeler",
   "coreShellTitleCount": "Sayım",
+  "coreShellTitleCredits": "Teklif Hakkı",
   "coreShellTitleDailyReport": "Günlük Rapor",
   "coreShellTitleDocumentTemplate": "Belge Şablonu",
   "coreShellTitleEdit": "{module} · Düzenle",
@@ -2820,7 +2821,9 @@
   "notificationsEmptySubtitle": "Teklif imzaları, hafta içi 10:00 günlük rapor, 14:00 tahsilat hatırlatması ve KDV taslakları burada görünür.",
   "notificationsEmptyTitle": "Henüz bildirim yok",
   "notificationsKindCollectionReminder": "Tahsilat hatırlatması",
+  "notificationsKindCreditsLow": "Teklif hakkı azalıyor",
   "notificationsKindHintCollectionReminder": "Her gün 14:00: bugünkü / geçmiş ödeme sözleri ve vadesi gelen çek/senetler (varsa)",
+  "notificationsKindHintCreditsLow": "Teklif satışa dönünce, kalan hak mevcut kullanımla 1 hafta içinde bitecekse (şirket sahibi)",
   "notificationsKindHintReportDaily": "Hafta içi 10:00: kurlar, bugünkü ziyaretler, vadesi gelen ödemeler",
   "notificationsKindHintSignDeclined": "Müşteri teklifi reddettiğinde",
   "notificationsKindHintSignSigned": "Müşteri teklifi uzaktan imzaladığında",
@@ -7805,7 +7808,7 @@
     }
   },
   "settingsCreditQuoteDeleted": "Teklif (silinmiş)",
-  "settingsCreditsBalance": "Kalan: {count} teklif · her yeni satış teklifi 1 hak kullanır",
+  "settingsCreditsBalance": "{count} teklif hakkınız var",
   "@settingsCreditsBalance": {
     "placeholders": {
       "count": {
@@ -7813,7 +7816,19 @@
       }
     }
   },
+  "settingsCreditsBuy": "Satın al",
+  "settingsCreditsBuyCta": "Hak paketi al",
   "settingsCreditsEmpty": "Henüz hareket yok",
+  "settingsCreditsGranted": "{count} teklif hakkı yüklendi",
+  "@settingsCreditsGranted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCreditsHistory": "Hak geçmişi",
+  "settingsCreditsHowItWorks": "Her satış teklifi 1 hak harcar. İptal edilen teklifin hakkı iade edilir; diğer tüm özellikler ücretsizdir.",
   "settingsCreditsLeft": "Kalan hak: {count} teklif",
   "@settingsCreditsLeft": {
     "placeholders": {
@@ -7823,7 +7838,55 @@
     }
   },
   "settingsCreditsMore": "Daha fazla göster",
-  "settingsCreditsTitle": "Teklif hakları",
+  "settingsCreditsOpenPlay": "Google Play'de aç",
+  "settingsCreditsOwnerOnly": "Hak paketini yalnız şirket sahibi satın alabilir. Hakkınız azaldıysa şirket sahibine haber verin.",
+  "settingsCreditsPackageName": "{count} teklif",
+  "@settingsCreditsPackageName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCreditsPackages": "Hak paketleri",
+  "settingsCreditsPaymentNote": "Ödeme Google Play üzerinden alınır; haklar onaydan hemen sonra şirket hesabınıza yüklenir.",
+  "settingsCreditsPending": "Ödemeniz onay bekliyor. Onaylanınca haklarınız otomatik yüklenir.",
+  "settingsCreditsPurchaseFailed": "Satın alma tamamlanamadı: {message}",
+  "@settingsCreditsPurchaseFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCreditsRecommended": "Önerilen",
+  "settingsCreditsSaving": "%{percent} avantajlı",
+  "@settingsCreditsSaving": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCreditsTitle": "Teklif hakkı",
+  "settingsCreditsUnavailable": "Satın alma şu an kullanılamıyor. Google Play'in güncel olduğundan emin olup daha sonra tekrar deneyin.",
+  "settingsCreditsUnitPrice": "Teklif başına {price}",
+  "@settingsCreditsUnitPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCreditsVerifyRetry": "Ödemeniz alındı ama haklar henüz yüklenemedi: {message}. Sayfayı yenilediğinizde tekrar denenir.",
+  "@settingsCreditsVerifyRetry": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCreditsWebInfo": "Hak paketleri Android uygulamasından Google Play ile satın alınır. Aldığınız haklar web dahil tüm cihazlarda geçerlidir.",
   "settingsDeleteAccountButton": "Hesabı Sil",
   "settingsDeleteAccountOwnerMessage": "Şirket sahibi hesabını siliyorsun. Bu işlem şirketi ve TÜM verileri kalıcı olarak siler. Geri alınamaz.",
   "settingsDeleteAccountTitle": "Hesabı sil",

@@ -19,6 +19,7 @@ import '../../products/products_module.dart'
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
 import '../../documents/documents_module.dart';
+import '../../settings/settings_module.dart';
 import '../orders_module.dart';
 
 class OrderFormPage extends StatefulWidget {
@@ -1165,7 +1166,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
-        _snack(apiErrorMessage(e));
+        if (isNoCreditsError(e)) {
+          // Hak bitti: paket sayfasi push ile acilir, form korunur.
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(_bar(apiErrorMessage(e),
+                action: SnackBarAction(
+                    label: l.settingsCreditsBuyCta,
+                    onPressed: () => context.pushCredits())));
+        } else {
+          _snack(apiErrorMessage(e));
+        }
       }
     }
   }

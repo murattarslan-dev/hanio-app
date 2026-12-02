@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/dio_client.dart';
+import '../logic/credit_packages.dart';
 
 class SettingsRepository {
   final Dio _dio = sl<DioClient>().dio;
@@ -31,6 +32,22 @@ class SettingsRepository {
       items: data.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
       total: total
     );
+  }
+
+  /// Hak paketi katalogu (`GET /credits/packages`).
+  Future<CreditCatalog> creditPackages() async {
+    final resp = await _dio.get('/credits/packages');
+    return CreditCatalog.fromJson(
+        Map<String, dynamic>.from(resp.data['data'] as Map));
+  }
+
+  /// Play satin almasini API'ye dogrulatir; hak API'de yazilir.
+  Future<CreditVerifyResult> verifyPlayPurchase(
+      String productId, String purchaseToken) async {
+    final resp = await _dio.post('/credits/play/verify',
+        data: {'product_id': productId, 'purchase_token': purchaseToken});
+    return CreditVerifyResult.fromJson(
+        Map<String, dynamic>.from(resp.data['data'] as Map));
   }
 
   /// Hesap silme iki adimli: once e-postaya kod, sonra kodla silme.
