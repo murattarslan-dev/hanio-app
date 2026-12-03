@@ -33,23 +33,28 @@ import 'widgets/quote_select_dialog.dart';
 import 'widgets/share_document_sheet.dart';
 
 class OrderDetailPage extends StatelessWidget {
-  const OrderDetailPage({super.key, required this.id});
+  const OrderDetailPage({super.key, required this.id, this.repository});
   final String id;
+
+  /// Testlerde sahte depo verilir; bos ise `OrderRepository()`.
+  final OrderRepository? repository;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => OrderDetailCubit(OrderRepository(), id),
+      create: (_) => OrderDetailCubit(repository ?? OrderRepository(), id),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<OrderDetailCubit>().load(silent: true),
-        child: _DetailView(id: id),
+        child: _DetailView(id: id, repository: repository),
       ),
     );
   }
 }
 
 class _DetailView extends StatefulWidget {
-  const _DetailView({required this.id});
+  const _DetailView({required this.id, this.repository});
   final String id;
+  final OrderRepository? repository;
 
   @override
   State<_DetailView> createState() => _DetailViewState();
@@ -89,11 +94,21 @@ class _DetailViewState extends State<_DetailView> {
     if (changed == true && context.mounted) cubit.load(silent: true);
   }
 
+  /// Imza karti: taslakta imza sureci, sonrasinda (onayli, teslim edilmis,
+  /// iptal) imzali belgeler. Kart talep yoksa kendini gizler.
   Widget _signatureCard(BuildContext context, Map<String, dynamic> o) =>
       SignatureStatusCard(
+        // Siparis yeniden yuklenince (teslim, tahsilat) kart talepleri
+        // yeniden istemesin; yalniz durum degisince kurulur.
+        key: ValueKey('sig-${o['id']}-${o['status']}'),
         order: o,
         onChanged: () => context.read<OrderDetailCubit>().load(silent: true),
         onResend: () => _approve(context, o),
+        onShare: (doc) => showSharePdfSheet(context, o,
+            title: doc.title,
+            phrase: doc.phrase,
+            fileName: doc.fileName,
+            pdf: doc.bytes),
       );
 
   /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
@@ -244,7 +259,7 @@ class _DetailViewState extends State<_DetailView> {
     if (_busy) return;
     final l = context.l10n;
     final cubit = context.read<OrderDetailCubit>();
-    final repo = OrderRepository();
+    final repo = widget.repository ?? OrderRepository();
     final items = [
       for (final b in orderLineBlocks(order))
         for (final it in b.items)
@@ -729,11 +744,13 @@ class _DetailViewState extends State<_DetailView> {
 
     // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol). Iadesi
     // olan siparis iptal edilemez (API reddeder).
+    // Imzali belgeler satis bittikten sonra da (teslim edildi, iptal)
+    // gorunur; eskiden kart yalniz taslak/onayli sipariste ciziliyordu.
+    if (st != 'draft' && !purchase) {
+      children.add(const SizedBox(height: 8));
+      children.add(_signatureCard(context, o));
+    }
     if (st == 'confirmed') {
-      if (!purchase) {
-        children.add(const SizedBox(height: 8));
-        children.add(_signatureCard(context, o));
-      }
       if (!orderHasReturns(o)) {
         children.add(const SizedBox(height: 8));
         children
@@ -1213,12 +1230,13 @@ class _DetailViewState extends State<_DetailView> {
               const SizedBox(height: 8)
             ],
             _cancelButton(context, o, label: l.ordersDetailCancelAction),
-          ] else if (st == 'confirmed') ...[
+          ] else ...[
+            // Onayli, teslim edilmis ya da iptal: imzali belgeler hep erisilir.
             if (!purchase) ...[
               const SizedBox(height: 8),
               _signatureCard(context, o)
             ],
-            if (!orderHasReturns(o)) ...[
+            if (st == 'confirmed' && !orderHasReturns(o)) ...[
               const SizedBox(height: 8),
               _cancelButton(context, o, label: l.ordersDetailCancelOrder),
             ],

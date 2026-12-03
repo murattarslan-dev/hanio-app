@@ -14,14 +14,17 @@ import '../../../../l10n/l10n.dart';
 /// Yeni ziyaret olusturma dialogu. Basariliysa Navigator.pop(context, true).
 /// Musteri sunucuda aranir (PartnerPickerField; ilk 100 kayitla sinirli degil).
 class VisitFormDialog extends StatefulWidget {
-  const VisitFormDialog({super.key});
+  const VisitFormDialog({super.key, this.repository});
+
+  /// Testlerde sahte depo verilir; bos ise `VisitRepository()`.
+  final VisitRepository? repository;
 
   @override
   State<VisitFormDialog> createState() => _VisitFormDialogState();
 }
 
 class _VisitFormDialogState extends State<VisitFormDialog> {
-  final _repo = VisitRepository();
+  late final VisitRepository _repo = widget.repository ?? VisitRepository();
   final _purpose = TextEditingController();
   final _notes = TextEditingController();
 

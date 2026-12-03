@@ -8555,7 +8555,6 @@
       }
     }
   },
-  "signingCardSignedPdf": "İmzalı PDF",
   "signingCardTakePhoto": "Fotoğraf çek",
   "signingCardUploadConfirm": "Yükle ve onayla",
   "signingCardUploadSigned": "İmzalı belgeyi yükle",
@@ -8572,7 +8571,6 @@
       }
     }
   },
-  "signingCardUploadedFile": "Yüklenen belge",
   "signingCardViewed": "Açıldı: {date}",
   "@signingCardViewed": {
     "placeholders": {
@@ -8618,6 +8616,33 @@
   "@signingDocStatusOffer": {
     "description": "Dondurulmus belge PDF: siparis durumu (imza oncesi teklif)"
   },
+  "signingDocsBack": "Geri",
+  "signingDocsDownload": "İndir",
+  "signingDocsOpenFailed": "Belge açılamadı. İnternetini kontrol edip tekrar dene.",
+  "signingDocsOpenOriginal": "Yüklenen dosyayı aç",
+  "signingDocsOption": "Seçilen opsiyon: {label}",
+  "@signingDocsOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocsPdfError": "Belge hazırlanamadı. İnternetini kontrol edip tekrar dene.",
+  "signingDocsSend": "Gönder",
+  "signingDocsSendTooltip": "E-posta ya da WhatsApp ile gönder",
+  "signingDocsSentOffer": "İmzaya Gönderilen Teklif",
+  "signingDocsSentOfferContract": "İmzaya Gönderilen Teklif ve Sözleşme",
+  "signingDocsSentOfferPhrase": "teklif",
+  "signingDocsShareOther": "Paylaş",
+  "signingDocsSignedFile": "İmzalı Belge",
+  "signingDocsSignedFilePhrase": "imzalı belge",
+  "signingDocsSignedOffer": "İmzalı Teklif",
+  "signingDocsSignedOfferContract": "İmzalı Teklif ve Sözleşme",
+  "signingDocsSignedOfferContractPhrase": "imzalı teklif ve sözleşme",
+  "signingDocsSignedOfferPhrase": "imzalı teklif",
+  "signingDocsTitle": "İmzalı belgeler",
+  "signingDocsView": "Görüntüle",
   "signingNoticeTitle": "Aydınlatma Metni",
   "signingOfferDiscount": "İskonto −{amount}",
   "@signingOfferDiscount": {

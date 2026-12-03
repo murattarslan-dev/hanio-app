@@ -268,6 +268,11 @@ Kısa özet (bunları bozma):
   panelini açar (uzaktan imza linki ya da ıslak imza PDF'i). Müşterinin imza sayfası
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.
   İmzalı PDF her zaman talepteki dondurulmuş belgeden (`SignDocument`) üretilir.
+  Sipariş detayındaki imza kartı (`SignatureStatusCard`) taslakta her talebi, sonrasında (onaylı, teslim edildi,
+  iptal) imzalı talebi gösterir (`signatureCardVisible`); imzalı belgeler (`signedPdfs`: uzaktan imzada imzalı
+  teklif + sözleşme, ıslak imzada yüklenen belge + imzaya gönderilen teklif; opsiyonluda `selected_option_id`)
+  uygulama içinde açılır (`SignedDocumentPage`), e-posta/WhatsApp ile gönderilir (`showSharePdfSheet`) ve indirilir.
+  Islak imzalı dosya `FileLinks.bytes` ile geçici linkten indirilir, fotoğrafsa PDF'e sarılır (`signedFilePdf`).
 
 ## Güvenlik kuralları
 

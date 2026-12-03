@@ -27,6 +27,42 @@ String signatureStatusLabel(Map<String, dynamic> r) {
   };
 }
 
+/// Siparis detayinda imza karti cizilsin mi? Taslak teklifte her talep
+/// (gonderim, bekleyen islak imza, red, yeniden gonderim); onayli, teslim
+/// edilmis ya da iptal edilmis sipariste yalniz imzali talep: imzali belge
+/// satis bittikten sonra da her zaman acilip paylasilabilmeli.
+bool signatureCardVisible(
+    Map<String, dynamic> order, Map<String, dynamic>? request) {
+  if (request == null || (order['direction'] ?? '') == 'purchase') {
+    return false;
+  }
+  return order['status'] == 'draft' || signatureSigned(request);
+}
+
+/// Imzali talepte erisilebilen belgeler.
+enum SignedDocKind {
+  /// Uzaktan imza: dondurulmus teklif + sozlesme, iki tarafin imzasi ve
+  /// imza kaydi (PDF cihazda uretilir).
+  signedOffer,
+
+  /// Islak imza: yuklenen imzali belge (ozel `signed` klasoru).
+  signedFile,
+
+  /// Islak imza: imzaya gonderilen (dondurulmus) teklif + sozlesme.
+  sentOffer,
+}
+
+/// Talebin acilabilir belgeleri (imzali degilse bos).
+List<SignedDocKind> signedDocuments(Map<String, dynamic>? r) {
+  if (!signatureSigned(r)) return const [];
+  if (r!['method'] != 'pdf') return const [SignedDocKind.signedOffer];
+  return [
+    if ((r['file_url'] ?? '').toString().trim().isNotEmpty)
+      SignedDocKind.signedFile,
+    SignedDocKind.sentOffer,
+  ];
+}
+
 /// Listeden (en yeni once) gosterilecek talep: once acik/imzali olan, yoksa en yenisi.
 Map<String, dynamic>? currentSignatureRequest(List<Map<String, dynamic>> rows) {
   for (final r in rows) {

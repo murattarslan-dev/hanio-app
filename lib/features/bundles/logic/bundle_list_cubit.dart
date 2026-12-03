@@ -50,9 +50,11 @@ class BundleListState extends Equatable {
         error: error,
       );
 
+  // fx.error da durumdur: yoksa basarisiz kur (toTry bos) bos tabloyla esit
+  // sayilip yayinlanmaz ve yenilemede kurlar yeniden istenmez.
   @override
   List<Object?> get props =>
-      [status, items, q, page, pageSize, total, fx.toTry, error];
+      [status, items, q, page, pageSize, total, fx.toTry, fx.error, error];
 }
 
 class BundleListCubit extends Cubit<BundleListState> {
