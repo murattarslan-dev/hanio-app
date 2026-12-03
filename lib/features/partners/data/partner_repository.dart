@@ -51,10 +51,23 @@ class PartnerRepository {
     );
   }
 
-  /// Filtre ciplerinin sayaclari: her filtre icin limit=1 ile yalnizca
-  /// meta.total okunur (4 hafif istek).
-  /// TODO(api): GET /customers/stats gelince tek istege dusecek.
+  /// Filtre ciplerinin sayaclari tek istekle (`GET /customers/stats`; liste
+  /// ile ayni `q` filtresi, sayaclar API'de hesaplanir).
+  ///
+  /// Uc nokta olmayan eski API'de (`/customers/:id`'ye duser: 400/404) her
+  /// filtre icin limit=1 ile meta.total okunur (4 hafif istek).
   Future<PartnerFilterCounts> filterCounts({String? q}) async {
+    try {
+      final resp = await _dio.get('/customers/stats', queryParameters: {
+        if (q != null && q.isNotEmpty) 'q': q,
+      });
+      return PartnerFilterCounts.fromJson(
+          Map<String, dynamic>.from(resp.data['data'] as Map));
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code != 400 && code != 404) rethrow;
+    }
+
     Future<int> totalOf({String? role, bool overdue = false}) async {
       final r = await listPaged(q: q, role: role, overdue: overdue, limit: 1);
       return r.total;

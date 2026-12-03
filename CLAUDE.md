@@ -203,7 +203,8 @@ Kısa özet (bunları bozma):
   yüklenen faturalar `DELETE /uploads` ile silinir. Tarihler her yerde `dayText` (`28.10.2026`). Kabuk başlığını
   sayfa `ShellTitle` ile değiştirebilir (ödeme detayı "Ödeme" / "Taslak Ödeme").
 - Vadesi geçen ödemeler (partner) API'den gelir, app hesaplamaz: liste `GET /customers?overdue=true`
-  ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); detay
+  ("Borçlu" hızlı filtresi) ve her kayıttaki `overdue_amount` (rozet); çip sayaçları tek istekle
+  `GET /customers/stats` (`filterCounts`; eski API'de 4 `limit=1` isteğine düşer); detay
   `GET /customers/:id/overdue` (`data/partner_overdue.dart`, "Vadesi Geçen Ödemeler" kartı).
   "Ödeme iste" (`payment_request_sheet.dart`) satış + ödeme bilgili şablonu
   (`logic/payment_reminder.dart`, testli) siparişteki yetkiliye / diğer bağlantılara WhatsApp
