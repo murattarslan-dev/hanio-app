@@ -3079,6 +3079,128 @@
   "onboardingWelcomeEyebrow": "Hoş geldin",
   "onboardingWelcomeTitle": "Sahanın nabzı,\ntek ekranda.",
   "ordersAmount": "Tutar",
+  "ordersCostUpdateAction": "Maliyetleri güncelle",
+  "ordersCostUpdateApply": "Maliyetleri güncelle ({count})",
+  "@ordersCostUpdateApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersCostUpdateClearSelection": "Seçimi temizle",
+  "ordersCostUpdateCurrencyChange": "Para birimi {from} → {to} olur",
+  "@ordersCostUpdateCurrencyChange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateCurrent": "Kart: {value}",
+  "@ordersCostUpdateCurrent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateDone": "{count} ürünün maliyeti güncellendi",
+  "@ordersCostUpdateDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersCostUpdateEmptySubtitle": "Bu siparişte ürün kartına bağlı kalem bulunmuyor.",
+  "ordersCostUpdateEmptyTitle": "Güncellenecek ürün yok",
+  "ordersCostUpdateFirstCost": "İlk maliyet",
+  "ordersCostUpdateInactive": "Pasif ürün",
+  "ordersCostUpdateIntro": "{code} alış fiyatları ürün kartlarındaki maliyetle karşılaştırıldı. Güncellenecek ürünleri seçin; stok ortalama maliyeti değişmez.",
+  "@ordersCostUpdateIntro": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateIntroNoCode": "Alış fiyatları ürün kartlarındaki maliyetle karşılaştırıldı. Güncellenecek ürünleri seçin; stok ortalama maliyeti değişmez.",
+  "ordersCostUpdateInvoicePrice": "Alış fiyatı {price} · kur {rate}",
+  "@ordersCostUpdateInvoicePrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateInvoicePriceDated": "Alış fiyatı {price} · {date} kuru {rate}",
+  "@ordersCostUpdateInvoicePriceDated": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateInvoicePriceFallback": "Alış fiyatı {price} · kur {rate} ({date}; onay tarihinde kur yoktu)",
+  "@ordersCostUpdateInvoicePriceFallback": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateNew": "Fatura: {value}",
+  "@ordersCostUpdateNew": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateNoDiff": "Fark yok",
+  "ordersCostUpdateOffer": "Alış fiyatı ürün kartından farklı olan {count} ürün var",
+  "@ordersCostUpdateOffer": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersCostUpdateQuantity": "{qty} {unit} alındı",
+  "@ordersCostUpdateQuantity": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateSelectAll": "Tümünü seç",
+  "ordersCostUpdateTitle": "Ürün maliyetlerini güncelle",
+  "@ordersCostUpdateTitle": {
+    "description": "Alis sonrasi kart maliyeti guncelleme paneli basligi"
+  },
   "ordersCustomer": "Müşteri",
   "@ordersCustomer": {
     "description": "Musteri alani etiketi / filtre cipi"
@@ -8433,7 +8555,6 @@
       }
     }
   },
-  "signingCardSignedPdf": "İmzalı PDF",
   "signingCardTakePhoto": "Fotoğraf çek",
   "signingCardUploadConfirm": "Yükle ve onayla",
   "signingCardUploadSigned": "İmzalı belgeyi yükle",
@@ -8450,7 +8571,6 @@
       }
     }
   },
-  "signingCardUploadedFile": "Yüklenen belge",
   "signingCardViewed": "Açıldı: {date}",
   "@signingCardViewed": {
     "placeholders": {
@@ -8496,6 +8616,33 @@
   "@signingDocStatusOffer": {
     "description": "Dondurulmus belge PDF: siparis durumu (imza oncesi teklif)"
   },
+  "signingDocsBack": "Geri",
+  "signingDocsDownload": "İndir",
+  "signingDocsOpenFailed": "Belge açılamadı. İnternetini kontrol edip tekrar dene.",
+  "signingDocsOpenOriginal": "Yüklenen dosyayı aç",
+  "signingDocsOption": "Seçilen opsiyon: {label}",
+  "@signingDocsOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocsPdfError": "Belge hazırlanamadı. İnternetini kontrol edip tekrar dene.",
+  "signingDocsSend": "Gönder",
+  "signingDocsSendTooltip": "E-posta ya da WhatsApp ile gönder",
+  "signingDocsSentOffer": "İmzaya Gönderilen Teklif",
+  "signingDocsSentOfferContract": "İmzaya Gönderilen Teklif ve Sözleşme",
+  "signingDocsSentOfferPhrase": "teklif",
+  "signingDocsShareOther": "Paylaş",
+  "signingDocsSignedFile": "İmzalı Belge",
+  "signingDocsSignedFilePhrase": "imzalı belge",
+  "signingDocsSignedOffer": "İmzalı Teklif",
+  "signingDocsSignedOfferContract": "İmzalı Teklif ve Sözleşme",
+  "signingDocsSignedOfferContractPhrase": "imzalı teklif ve sözleşme",
+  "signingDocsSignedOfferPhrase": "imzalı teklif",
+  "signingDocsTitle": "İmzalı belgeler",
+  "signingDocsView": "Görüntüle",
   "signingNoticeTitle": "Aydınlatma Metni",
   "signingOfferDiscount": "İskonto −{amount}",
   "@signingOfferDiscount": {

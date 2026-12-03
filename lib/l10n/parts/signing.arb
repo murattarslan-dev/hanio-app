@@ -126,8 +126,6 @@
     }
   },
   "signingCardWetHint": "İki tarafın imzaladığı belgeyi yükleyince teklif onaylanır.",
-  "signingCardSignedPdf": "İmzalı PDF",
-  "signingCardUploadedFile": "Yüklenen belge",
   "signingCardUploadSigned": "İmzalı belgeyi yükle",
   "signingCardPdf": "PDF",
   "signingCardResend": "Yeniden gönder",
@@ -548,5 +546,32 @@
         "type": "String"
       }
     }
-  }
+  },
+  "signingDocsTitle": "İmzalı belgeler",
+  "signingDocsOption": "Seçilen opsiyon: {label}",
+  "@signingDocsOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "signingDocsSignedOffer": "İmzalı Teklif",
+  "signingDocsSignedOfferContract": "İmzalı Teklif ve Sözleşme",
+  "signingDocsSignedOfferPhrase": "imzalı teklif",
+  "signingDocsSignedOfferContractPhrase": "imzalı teklif ve sözleşme",
+  "signingDocsSignedFile": "İmzalı Belge",
+  "signingDocsSignedFilePhrase": "imzalı belge",
+  "signingDocsSentOffer": "İmzaya Gönderilen Teklif",
+  "signingDocsSentOfferContract": "İmzaya Gönderilen Teklif ve Sözleşme",
+  "signingDocsSentOfferPhrase": "teklif",
+  "signingDocsView": "Görüntüle",
+  "signingDocsSend": "Gönder",
+  "signingDocsSendTooltip": "E-posta ya da WhatsApp ile gönder",
+  "signingDocsDownload": "İndir",
+  "signingDocsShareOther": "Paylaş",
+  "signingDocsOpenOriginal": "Yüklenen dosyayı aç",
+  "signingDocsOpenFailed": "Belge açılamadı. İnternetini kontrol edip tekrar dene.",
+  "signingDocsPdfError": "Belge hazırlanamadı. İnternetini kontrol edip tekrar dene.",
+  "signingDocsBack": "Geri"
 }

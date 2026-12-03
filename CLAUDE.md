@@ -254,6 +254,14 @@ Kısa özet (bunları bozma):
   gider); fiyat alanının ipucu maliyete göre zarar etmeyeceği en düşük fiyat (`breakEvenUnitPrice`: KDV hariç maliyet,
   farklı para biriminde `/exchange-rates/latest` kuru, kuruşa yukarı), altına düşen fiyatta "Maliyetin altında" uyarısı.
   Siparişler modülü kuralı `products_module.dart` export'uyla alır.
+- **Alış sonrası kart maliyeti** (API `GET /orders/:id/cost-updates`, `POST /products/costs`): onaylı/teslim alınmış
+  alış siparişinde (`offersCostUpdate`) detayda "Maliyetleri güncelle"; alış onaylanınca ya da teslim alınınca kart
+  maliyetinden farklı satır varsa panel kendiliğinden açılır. `widgets/cost_update_sheet.dart` (`showCostUpdateSheet`):
+  kart maliyeti → fatura fiyatı (iskonto sonrası, KDV hariç; kartın para birimine API'de onay anındaki kurla çevrilmiş:
+  siparişin dondurulmuş kuru + onay günündeki kur; satırda kurun tarihi `rate_date`, o gün kur yoksa `rate_fallback`),
+  fark %, para birimi değişimi rozeti; yalnız farklı satırlar seçili başlar. Öneriyi API hesaplar, app yalnız seçim
+  ve gövdeyi kurar (`logic/cost_updates.dart`, testli; `data/cost_update_repository.dart`). Stok ortalama maliyeti
+  değişmez; kademeli fiyattaki "zarar etmeyeceği en düşük fiyat" ipucu kart maliyetini kullandığı için güncel kalır.
 - Partner detayındaki "12 Ay Ciro" yalnız geçerli satışları sayar (`sale` + `confirmed`/
   `delivered`; taslak, iptal ve alış hariç) — `partners/logic/partner_revenue.dart`, API'deki
   dashboard `validSale` tanımıyla aynı.
@@ -261,6 +269,11 @@ Kısa özet (bunları bozma):
   panelini açar (uzaktan imza linki ya da ıslak imza PDF'i). Müşterinin imza sayfası
   `/imza/:token` kabuk ve giriş/onboarding yönlendirmesinin DIŞINDADIR; oturum gerektirmez.
   İmzalı PDF her zaman talepteki dondurulmuş belgeden (`SignDocument`) üretilir.
+  Sipariş detayındaki imza kartı (`SignatureStatusCard`) taslakta her talebi, sonrasında (onaylı, teslim edildi,
+  iptal) imzalı talebi gösterir (`signatureCardVisible`); imzalı belgeler (`signedPdfs`: uzaktan imzada imzalı
+  teklif + sözleşme, ıslak imzada yüklenen belge + imzaya gönderilen teklif; opsiyonluda `selected_option_id`)
+  uygulama içinde açılır (`SignedDocumentPage`), e-posta/WhatsApp ile gönderilir (`showSharePdfSheet`) ve indirilir.
+  Islak imzalı dosya `FileLinks.bytes` ile geçici linkten indirilir, fotoğrafsa PDF'e sarılır (`signedFilePdf`).
 
 ## Güvenlik kuralları
 

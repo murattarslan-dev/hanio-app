@@ -1,27 +1,36 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
-import '../../../core/network/file_links.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../l10n/l10n.dart';
 import '../data/sign_document.dart';
+import '../data/signed_documents.dart';
 import '../data/signing_repository.dart';
 import '../logic/signing_status.dart';
 import 'approval_sheet.dart';
+import 'signed_document_page.dart';
 
 const _maxUploadBytes = 15 * 1024 * 1024;
 
-/// Teklif detayinda imza sureci: gonderildi/acildi/imzalandi/reddedildi,
-/// islak imzali belge yukleme, linki iptal, imzali PDF'i acma.
+/// Siparis detayinda imza sureci: gonderildi/acildi/imzalandi/reddedildi,
+/// islak imzali belge yukleme, linki iptal. Imzali talepte belgeler
+/// (imzali teklif + sozlesme ya da yuklenen imzali belge ve gonderilen
+/// teklif) siparisin her durumunda gorulur, gonderilir ve indirilir
+/// ([signatureCardVisible], [signedDocuments]).
 class SignatureStatusCard extends StatefulWidget {
   const SignatureStatusCard(
-      {super.key, required this.order, required this.onChanged, this.onResend});
+      {super.key,
+      required this.order,
+      required this.onChanged,
+      this.onResend,
+      this.onShare});
 
   final Map<String, dynamic> order;
 
@@ -31,6 +40,10 @@ class SignatureStatusCard extends StatefulWidget {
   /// "Yeniden gonder" -> onay paneli (detay sayfasi acar).
   final VoidCallback? onResend;
 
+  /// Belgeyi e-posta / WhatsApp ile gonder (siparis modulu alici secimini
+  /// acar). Verilmezse "Gonder" dugmesi cikmaz.
+  final void Function(SignedPdf doc)? onShare;
+
   @override
   State<SignatureStatusCard> createState() => _SignatureStatusCardState();
 }
@@ -38,6 +51,7 @@ class SignatureStatusCard extends StatefulWidget {
 class _SignatureStatusCardState extends State<SignatureStatusCard> {
   final _repo = SigningRepository();
   Map<String, dynamic>? _req;
+  List<SignedPdf> _docs = const [];
   bool _loading = true;
   bool _busy = false;
   String? _loadError;
@@ -66,7 +80,13 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     }
     try {
       final rows = await _repo.requests(_orderId);
-      if (mounted) setState(() => _req = currentSignatureRequest(rows));
+      final req = currentSignatureRequest(rows);
+      if (mounted) {
+        setState(() {
+          _req = req;
+          _docs = req == null ? const [] : signedPdfs(req);
+        });
+      }
     } catch (e) {
       // Kart gizlenmez: imza durumu (ve islak imza yukleme) gorunmezse
       // kullanici teklifin beklemede oldugunu anlamaz. Hata + tekrar dene.
@@ -109,10 +129,16 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
         await Printing.sharePdf(bytes: await doc.pdf(), filename: doc.fileName);
       });
 
-  Future<void> _openUploaded() async {
-    final url = (_req?['file_url'] ?? '').toString();
-    if (url.isNotEmpty) await openFileUrl(url);
-  }
+  void _view(SignedPdf doc) =>
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+        builder: (_) => SignedDocumentPage(doc: doc, onShare: widget.onShare),
+      ));
+
+  /// Web'de indirir; mobilde sistemin paylasim/kaydetme penceresi.
+  Future<void> _download(SignedPdf doc) => _run(() async {
+        await Printing.sharePdf(
+            bytes: await doc.bytes(), filename: doc.fileName);
+      });
 
   Future<void> _upload() async {
     final l = context.l10n;
@@ -206,7 +232,9 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     final p = context.palette;
     final l = context.l10n;
     if (_loadError != null) return _errorCard(p);
-    if (_loading || r == null) return const SizedBox.shrink();
+    if (_loading || r == null || !signatureCardVisible(widget.order, r)) {
+      return const SizedBox.shrink();
+    }
     final status = r['status'];
     final link = r['method'] == 'link';
     final draft = widget.order['status'] == 'draft';
@@ -241,18 +269,6 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
     ];
 
     final actions = <Widget>[
-      if (status == 'signed' && link)
-        FilledButton.tonalIcon(
-          onPressed: _busy ? null : _sharePdf,
-          icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-          label: Text(l.signingCardSignedPdf),
-        ),
-      if (status == 'signed' && !link)
-        FilledButton.tonalIcon(
-          onPressed: _openUploaded,
-          icon: const Icon(Icons.open_in_new, size: 18),
-          label: Text(l.signingCardUploadedFile),
-        ),
       if (signatureOpen(r) && !link) ...[
         FilledButton.icon(
           onPressed: _busy ? null : _upload,
@@ -327,6 +343,68 @@ class _SignatureStatusCardState extends State<SignatureStatusCard> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: actions),
         ],
+        for (final doc in _docs) ...[
+          const SizedBox(height: 10),
+          _docRow(p, doc),
+        ],
+      ]),
+    );
+  }
+
+  /// Imzali belge satiri: ad, alt bilgi ve Goruntule / Gonder / Indir.
+  Widget _docRow(AppPalette p, SignedPdf doc) {
+    final l = context.l10n;
+    final signed = doc.kind != SignedDocKind.sentOffer;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.line2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(signed ? Icons.verified_outlined : Icons.picture_as_pdf_outlined,
+              size: 20, color: signed ? p.primaryInk : p.ink2),
+          const SizedBox(width: 10),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(doc.title,
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w800)),
+              if (doc.subtitle.isNotEmpty)
+                Text(doc.subtitle,
+                    style: context.type.caption.copyWith(color: p.ink3)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton.tonalIcon(
+            onPressed: _busy ? null : () => _view(doc),
+            icon: const Icon(Icons.visibility_outlined, size: 18),
+            label: Text(l.signingDocsView),
+          ),
+          if (widget.onShare != null)
+            Tooltip(
+              message: l.signingDocsSendTooltip,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : () => widget.onShare!(doc),
+                icon: const Icon(Icons.send_outlined, size: 18),
+                label: Text(l.signingDocsSend),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => _download(doc),
+            icon: const Icon(
+                kIsWeb ? Icons.download_outlined : Icons.share_outlined,
+                size: 18),
+            label:
+                Text(kIsWeb ? l.signingDocsDownload : l.signingDocsShareOther),
+          ),
+        ]),
       ]),
     );
   }

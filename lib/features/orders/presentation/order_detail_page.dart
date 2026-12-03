@@ -17,36 +17,44 @@ import '../../documents/documents_module.dart';
 import '../../payments/payments_module.dart';
 import '../../returns/returns_module.dart';
 import '../../signing/signing_module.dart';
+import '../data/cost_update_repository.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
 import 'order_summary_page.dart';
 import '../logic/order_payability.dart';
+import '../logic/cost_updates.dart';
 import '../logic/quote_cleanup.dart';
 import '../logic/quote_options.dart';
 import 'order_labels.dart';
+import 'widgets/cost_update_sheet.dart';
 import 'widgets/deliver_dialog.dart';
 import 'widgets/quote_select_dialog.dart';
 import 'widgets/share_document_sheet.dart';
 
 class OrderDetailPage extends StatelessWidget {
-  const OrderDetailPage({super.key, required this.id});
+  const OrderDetailPage({super.key, required this.id, this.repository});
   final String id;
+
+  /// Testlerde sahte depo verilir; bos ise `OrderRepository()`.
+  final OrderRepository? repository;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => OrderDetailCubit(OrderRepository(), id),
+      create: (_) => OrderDetailCubit(repository ?? OrderRepository(), id),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<OrderDetailCubit>().load(silent: true),
-        child: _DetailView(id: id),
+        child: _DetailView(id: id, repository: repository),
       ),
     );
   }
 }
 
 class _DetailView extends StatefulWidget {
-  const _DetailView({required this.id});
+  const _DetailView({required this.id, this.repository});
   final String id;
+  final OrderRepository? repository;
 
   @override
   State<_DetailView> createState() => _DetailViewState();
@@ -86,11 +94,21 @@ class _DetailViewState extends State<_DetailView> {
     if (changed == true && context.mounted) cubit.load(silent: true);
   }
 
+  /// Imza karti: taslakta imza sureci, sonrasinda (onayli, teslim edilmis,
+  /// iptal) imzali belgeler. Kart talep yoksa kendini gizler.
   Widget _signatureCard(BuildContext context, Map<String, dynamic> o) =>
       SignatureStatusCard(
+        // Siparis yeniden yuklenince (teslim, tahsilat) kart talepleri
+        // yeniden istemesin; yalniz durum degisince kurulur.
+        key: ValueKey('sig-${o['id']}-${o['status']}'),
         order: o,
         onChanged: () => context.read<OrderDetailCubit>().load(silent: true),
         onResend: () => _approve(context, o),
+        onShare: (doc) => showSharePdfSheet(context, o,
+            title: doc.title,
+            phrase: doc.phrase,
+            fileName: doc.fileName,
+            pdf: doc.bytes),
       );
 
   /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
@@ -104,7 +122,43 @@ class _DetailViewState extends State<_DetailView> {
     final err = await _withBusy(() => cubit.setStatus(s));
     if (!context.mounted) return;
     _snack(err ?? l.ordersDetailStatusUpdated(orderStatusLabel(l, s)));
+    if (err == null &&
+        (order['direction'] ?? '') == 'purchase' &&
+        (s == 'confirmed' || s == 'delivered')) {
+      await _offerCostUpdate(context, '${order['id']}');
+    }
   }
+
+  /// Alis onaylanip/teslim alininca: kart maliyetinden farkli alis fiyati varsa
+  /// maliyet guncelleme paneli kendiliginden acilir. Fark yoksa sessiz kalir
+  /// (detaydaki "Maliyetleri guncelle" dugmesi her zaman var). Oneri
+  /// alinamazsa panel yine acilir ve hatayi "Tekrar dene" ile gosterir.
+  Future<void> _offerCostUpdate(BuildContext context, String orderId) async {
+    CostUpdatePlan? plan;
+    try {
+      plan = await CostUpdateRepository().plan(orderId);
+      if (!plan.hasChanges) return;
+    } catch (e) {
+      debugPrint('maliyet onerisi alinamadi: $e');
+      plan = null;
+    }
+    if (!context.mounted) return;
+    await _openCostUpdate(context, orderId, plan: plan);
+  }
+
+  Future<void> _openCostUpdate(BuildContext context, String orderId,
+      {CostUpdatePlan? plan}) async {
+    final l = context.l10n;
+    final n = await showCostUpdateSheet(context, orderId: orderId, plan: plan);
+    if (n != null && context.mounted) _snack(l.ordersCostUpdateDone(n));
+  }
+
+  Widget _costUpdateButton(BuildContext context, Map<String, dynamic> o) =>
+      OutlinedButton.icon(
+        onPressed: _busy ? null : () => _openCostUpdate(context, '${o['id']}'),
+        icon: const Icon(Icons.price_change_outlined, size: 18),
+        label: Text(context.l10n.ordersCostUpdateAction),
+      );
 
   Future<bool> _confirmStatus(
       BuildContext context, Map<String, dynamic> o, String to) {
@@ -205,7 +259,7 @@ class _DetailViewState extends State<_DetailView> {
     if (_busy) return;
     final l = context.l10n;
     final cubit = context.read<OrderDetailCubit>();
-    final repo = OrderRepository();
+    final repo = widget.repository ?? OrderRepository();
     final items = [
       for (final b in orderLineBlocks(order))
         for (final it in b.items)
@@ -290,6 +344,9 @@ class _DetailViewState extends State<_DetailView> {
     if (!context.mounted) return;
     _snack(err ??
         (purchase ? l.ordersDetailReceivedDone : l.ordersDetailDeliveredDone));
+    if (err == null && purchase) {
+      await _offerCostUpdate(context, '${order['id']}');
+    }
   }
 
   @override
@@ -678,13 +735,22 @@ class _DetailViewState extends State<_DetailView> {
       ));
     }
 
+    // Onayli/teslim alinmis alis: urun karti maliyetlerini faturadan guncelle.
+    if (offersCostUpdate(o)) {
+      children.add(const SizedBox(height: 8));
+      children.add(SizedBox(
+          width: double.infinity, child: _costUpdateButton(context, o)));
+    }
+
     // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol). Iadesi
     // olan siparis iptal edilemez (API reddeder).
+    // Imzali belgeler satis bittikten sonra da (teslim edildi, iptal)
+    // gorunur; eskiden kart yalniz taslak/onayli sipariste ciziliyordu.
+    if (st != 'draft' && !purchase) {
+      children.add(const SizedBox(height: 8));
+      children.add(_signatureCard(context, o));
+    }
     if (st == 'confirmed') {
-      if (!purchase) {
-        children.add(const SizedBox(height: 8));
-        children.add(_signatureCard(context, o));
-      }
       if (!orderHasReturns(o)) {
         children.add(const SizedBox(height: 8));
         children
@@ -1148,6 +1214,10 @@ class _DetailViewState extends State<_DetailView> {
                   : l.ordersDetailTakeReturn),
             ),
           ],
+          if (offersCostUpdate(o)) ...[
+            const SizedBox(height: 8),
+            _costUpdateButton(context, o),
+          ],
           if (st == 'draft') ...[
             FilledButton.icon(
               onPressed: () => _approve(context, o),
@@ -1160,12 +1230,13 @@ class _DetailViewState extends State<_DetailView> {
               const SizedBox(height: 8)
             ],
             _cancelButton(context, o, label: l.ordersDetailCancelAction),
-          ] else if (st == 'confirmed') ...[
+          ] else ...[
+            // Onayli, teslim edilmis ya da iptal: imzali belgeler hep erisilir.
             if (!purchase) ...[
               const SizedBox(height: 8),
               _signatureCard(context, o)
             ],
-            if (!orderHasReturns(o)) ...[
+            if (st == 'confirmed' && !orderHasReturns(o)) ...[
               const SizedBox(height: 8),
               _cancelButton(context, o, label: l.ordersDetailCancelOrder),
             ],

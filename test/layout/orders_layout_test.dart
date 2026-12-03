@@ -1,6 +1,9 @@
 import 'package:hanio_app/features/orders/presentation/order_detail_page.dart';
 import 'package:hanio_app/features/orders/presentation/order_form_page.dart';
+import 'package:hanio_app/features/orders/logic/cost_updates.dart';
 import 'package:hanio_app/features/orders/presentation/orders_list_page.dart';
+import 'package:hanio_app/features/orders/presentation/widgets/cost_update_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/orders/mock_order_repository.dart';
 import 'fake_api.dart';
@@ -76,19 +79,45 @@ Map<String, dynamic> orderFixture({String status = 'confirmed'}) => {
       ],
     };
 
+/// Imzali talep (uzaktan: `link`; islak: `pdf` + yuklenen dosya).
+Map<String, dynamic> signedRequest({String method = 'link'}) => {
+      'id': 'sr1',
+      'order_id': 'o1',
+      'method': method,
+      'status': 'signed',
+      'recipient_email': kLongEmail,
+      'sent_at': '2026-11-02T08:00:00Z',
+      'signed_at': '2026-11-03T09:30:00Z',
+      'signer_name': 'Ayşe Kaya',
+      if (method == 'pdf') ...{
+        'file_url':
+            'https://api.hanio.app/api/v1/files/co1/signed/0b8c3f1e-1111-4a4a-9b9b-222222222222.pdf',
+        'file_name': 'imzali-satis-sozlesmesi-ve-teklif-son-hali.pdf',
+      },
+      'document': {
+        'order': {'code': 'ORD-2026-0000042'},
+        'company': {'name': 'Hanio Medikal'},
+        'customer': {'name': kLongName},
+        'contract': {'name': 'Satış sözleşmesi', 'body': 'Madde 1'},
+      },
+    };
+
 /// OrderDetailPage repository almaz; `sl<DioClient>()` sahte API'ye gider.
-FakeApi orderApi({String status = 'confirmed'}) => FakeApi()
+FakeApi orderApi(
+        {String status = 'confirmed', Map<String, dynamic>? request}) =>
+    FakeApi()
         .on('/orders/[^/]+', orderFixture(status: status))
         .on('/orders/[^/]+/signature-requests', [
-      {
-        'id': 'sr1',
-        'status': 'pending',
-        'channel': 'link',
-        'signer_name': kLongUser,
-        'signer_email': kLongEmail,
-        'created_at': kDate,
-        'expires_at': kDate,
-      }
+      request ??
+          {
+            'id': 'sr1',
+            'status': 'pending',
+            'channel': 'link',
+            'signer_name': kLongUser,
+            'signer_email': kLongEmail,
+            'created_at': kDate,
+            'expires_at': kDate,
+          }
     ]).on('/customers/[^/]+', {
       'id': 'c1',
       'name': kLongName,
@@ -105,6 +134,38 @@ FakeApi orderApi({String status = 'confirmed'}) => FakeApi()
     ]).on('/returns', []).on('/payments', []).on('/warehouses', [
       {'id': 'w1', 'name': 'Ana depo', 'is_active': true}
     ]);
+
+/// Alis sonrasi maliyet paneli: uzun urun adi, kurlu satir (tarihli; biri en
+/// guncel kura dusmus), para birimi
+/// degisimi ve fark yok rozetleri.
+CostUpdatePlan _costPlan() => CostUpdatePlan.fromJson({
+      'order_id': 'o1',
+      'code': 'ORD-2026-0000042',
+      'items': [
+        for (var i = 0; i < 4; i++)
+          {
+            'product_id': 'p$i',
+            'product_name': kLongProduct,
+            'sku': 'STK-0000$i',
+            'unit': 'adet',
+            'quantity': 1200 + i,
+            'unit_price': 2345.6789,
+            'price_currency': i == 2 ? 'USD' : 'EUR',
+            'current_cost': kAmount / 10,
+            'current_currency': 'TRY',
+            'new_cost': i == 2 ? 2345.6789 : kAmount / 9,
+            'new_currency': i == 2 ? 'USD' : 'TRY',
+            'fx_rate': 47.123456,
+            'converted': i != 2,
+            if (i != 2) 'rate_date': '2026-11-10',
+            if (i == 1) 'rate_fallback': true,
+            if (i != 2) 'diff': i == 3 ? 0 : kAmount / 90,
+            if (i != 2) 'diff_pct': i == 3 ? 0 : 11.11,
+            'changed': i != 3,
+            'is_active': i != 1,
+          }
+      ],
+    });
 
 // Not: "Genel toplam" satiri 7 haneli toplamda dar ekran + 1.3 olcekte
 // tasiyordu; tutar artik FittedBox ile sigdiriliyor (regresyon testi).
@@ -133,9 +194,40 @@ void main() {
       expectText: kLongProduct);
   layoutMatrix('siparis detayi (onayli)', () => const OrderDetailPage(id: 'o1'),
       api: orderApi, hub: false, expectText: 'ORD-2026-0000042');
+  layoutMatrix('siparis detayi (teslim alinmis alis)',
+      () => const OrderDetailPage(id: 'o1'),
+      api: () => orderApi()
+        ..routes.insert(
+            0,
+            FakeRoute(
+                'GET',
+                RegExp(r'^/orders/[^/]+$'),
+                (_) => {
+                      ...orderFixture(status: 'delivered'),
+                      'direction': 'purchase'
+                    },
+                null)),
+      hub: false,
+      expectText: 'Maliyetleri güncelle');
+  layoutMatrix(
+      'alis maliyet paneli',
+      () => Scaffold(
+          body: CostUpdateSheet(
+              initial: _costPlan(),
+              load: () async => _costPlan(),
+              apply: (_) async => 0)),
+      shell: false,
+      hub: false,
+      expectText: kLongProduct);
   layoutMatrix(
       'siparis detayi (taslak teklif)', () => const OrderDetailPage(id: 'o1'),
       api: () => orderApi(status: 'draft'),
       hub: false,
       expectText: 'ORD-2026-0000042');
+  layoutMatrix('siparis detayi (teslim edildi, imzali belgeler)',
+      () => const OrderDetailPage(id: 'o1'),
+      api: () =>
+          orderApi(status: 'delivered', request: signedRequest(method: 'pdf')),
+      hub: false,
+      expectText: 'İmzaya Gönderilen Teklif ve Sözleşme');
 }
