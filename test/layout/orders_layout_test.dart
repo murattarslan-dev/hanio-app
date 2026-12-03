@@ -76,19 +76,45 @@ Map<String, dynamic> orderFixture({String status = 'confirmed'}) => {
       ],
     };
 
+/// Imzali talep (uzaktan: `link`; islak: `pdf` + yuklenen dosya).
+Map<String, dynamic> signedRequest({String method = 'link'}) => {
+      'id': 'sr1',
+      'order_id': 'o1',
+      'method': method,
+      'status': 'signed',
+      'recipient_email': kLongEmail,
+      'sent_at': '2026-11-02T08:00:00Z',
+      'signed_at': '2026-11-03T09:30:00Z',
+      'signer_name': 'Ayşe Kaya',
+      if (method == 'pdf') ...{
+        'file_url':
+            'https://api.hanio.app/api/v1/files/co1/signed/0b8c3f1e-1111-4a4a-9b9b-222222222222.pdf',
+        'file_name': 'imzali-satis-sozlesmesi-ve-teklif-son-hali.pdf',
+      },
+      'document': {
+        'order': {'code': 'ORD-2026-0000042'},
+        'company': {'name': 'Hanio Medikal'},
+        'customer': {'name': kLongName},
+        'contract': {'name': 'Satış sözleşmesi', 'body': 'Madde 1'},
+      },
+    };
+
 /// OrderDetailPage repository almaz; `sl<DioClient>()` sahte API'ye gider.
-FakeApi orderApi({String status = 'confirmed'}) => FakeApi()
+FakeApi orderApi(
+        {String status = 'confirmed', Map<String, dynamic>? request}) =>
+    FakeApi()
         .on('/orders/[^/]+', orderFixture(status: status))
         .on('/orders/[^/]+/signature-requests', [
-      {
-        'id': 'sr1',
-        'status': 'pending',
-        'channel': 'link',
-        'signer_name': kLongUser,
-        'signer_email': kLongEmail,
-        'created_at': kDate,
-        'expires_at': kDate,
-      }
+      request ??
+          {
+            'id': 'sr1',
+            'status': 'pending',
+            'channel': 'link',
+            'signer_name': kLongUser,
+            'signer_email': kLongEmail,
+            'created_at': kDate,
+            'expires_at': kDate,
+          }
     ]).on('/customers/[^/]+', {
       'id': 'c1',
       'name': kLongName,
@@ -138,4 +164,10 @@ void main() {
       api: () => orderApi(status: 'draft'),
       hub: false,
       expectText: 'ORD-2026-0000042');
+  layoutMatrix('siparis detayi (teslim edildi, imzali belgeler)',
+      () => const OrderDetailPage(id: 'o1'),
+      api: () =>
+          orderApi(status: 'delivered', request: signedRequest(method: 'pdf')),
+      hub: false,
+      expectText: 'İmzaya Gönderilen Teklif ve Sözleşme');
 }

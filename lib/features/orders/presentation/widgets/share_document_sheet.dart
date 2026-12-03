@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_error.dart';
@@ -24,7 +26,36 @@ Future<void> showShareOrderSheet(
         BuildContext context, Map<String, dynamic> order) =>
     _open(context, OrderDocument.load(order, OrderRepository()));
 
-Future<void> _open(BuildContext context, Future<OrderDocument> doc) =>
+/// Siparise ait hazir bir PDF'i (imzali teklif/sozlesme, imzali belge)
+/// ayni alici secimiyle gonderir: alicilar siparisin carisinden gelir,
+/// belge adi ve mesajdaki ad [title] / [phrase] olur.
+Future<void> showSharePdfSheet(
+  BuildContext context,
+  Map<String, dynamic> order, {
+  required String title,
+  required String phrase,
+  required String fileName,
+  required Future<Uint8List> Function() pdf,
+}) =>
+    _open(context, OrderDocument.load(order, OrderRepository()),
+        file: _SharedFile(
+            title: title, phrase: phrase, fileName: fileName, pdf: pdf));
+
+/// Siparis belgesi yerine gonderilecek hazir PDF.
+class _SharedFile {
+  const _SharedFile(
+      {required this.title,
+      required this.phrase,
+      required this.fileName,
+      required this.pdf});
+  final String title;
+  final String phrase;
+  final String fileName;
+  final Future<Uint8List> Function() pdf;
+}
+
+Future<void> _open(BuildContext context, Future<OrderDocument> doc,
+        {_SharedFile? file}) =>
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -33,7 +64,7 @@ Future<void> _open(BuildContext context, Future<OrderDocument> doc) =>
       showDragHandle: true,
       backgroundColor: context.palette.surface,
       constraints: const BoxConstraints(maxWidth: 560),
-      builder: (_) => _ShareSheet(doc: doc),
+      builder: (_) => _ShareSheet(doc: doc, file: file),
     );
 
 enum _Channel { email, whatsapp }
@@ -60,8 +91,9 @@ class _Recipient {
 }
 
 class _ShareSheet extends StatefulWidget {
-  const _ShareSheet({required this.doc});
+  const _ShareSheet({required this.doc, this.file});
   final Future<OrderDocument> doc;
+  final _SharedFile? file;
 
   @override
   State<_ShareSheet> createState() => _ShareSheetState();
@@ -167,7 +199,10 @@ class _ShareSheetState extends State<_ShareSheet> {
     final l = context.l10n;
     final company = _s(d.company['name']);
     final code = _s(d.order['code']);
-    final title = docKindTitle(l, d.kind); // Teklif / Satis Ozeti / Alis Ozeti
+    final file = widget.file;
+    // Teklif / Satis Ozeti / Alis Ozeti ya da hazir belgenin adi.
+    final title = file?.title ?? docKindTitle(l, d.kind);
+    final phrase = file?.phrase ?? title.toLowerCase();
     final who = _recipient.custom ? '' : ' ${_recipient.name}';
     final sign = [
       if (d.preparedBy.isNotEmpty) d.preparedBy,
@@ -180,7 +215,7 @@ class _ShareSheetState extends State<_ShareSheet> {
     _messageC.text = _channel == _Channel.email
         ? l.ordersShareEmailBody(who, title, sign)
         : l.ordersShareWhatsappBody(
-            who, company.isEmpty ? '' : '$company ', title.toLowerCase());
+            who, company.isEmpty ? '' : '$company ', phrase);
   }
 
   void _snack(String m) =>
@@ -200,17 +235,19 @@ class _ShareSheetState extends State<_ShareSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     try {
-      final pdf = await d.pdf();
+      final file = widget.file;
+      final pdf = await (file?.pdf ?? d.pdf)();
+      final fileName = file?.fileName ?? d.fileName;
       final opened = _channel == _Channel.email
           ? await _share.email(
               pdf: pdf,
-              fileName: d.fileName,
+              fileName: fileName,
               to: to,
               subject: _subjectC.text.trim(),
               text: _messageC.text.trim())
           : await _share.whatsapp(
               pdf: pdf,
-              fileName: d.fileName,
+              fileName: fileName,
               phone: whatsappNumber(to),
               text: _messageC.text.trim());
       if (!opened) {
@@ -288,10 +325,11 @@ class _ShareSheetState extends State<_ShareSheet> {
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(l.ordersShareSendTitle(docKindTitle(l, d.kind)),
+      Text(
+          l.ordersShareSendTitle(widget.file?.title ?? docKindTitle(l, d.kind)),
           style: context.type.subtitle),
       const SizedBox(height: 3),
-      Text(d.fileName,
+      Text(widget.file?.fileName ?? d.fileName,
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 16),
