@@ -303,4 +303,92 @@ void main() {
       expect(find.text('Kaydet'), findsNothing);
     });
   });
+
+  group('opsiyonlu teklif', () {
+    testWidgets(
+        'opsiyon kopyalanir, adlandirilir ve options govdesiyle kaydedilir',
+        (tester) async {
+      final repo = MockOrderRepository(order: _draft());
+      await _pumpForm(tester, repo, id: 'o1');
+
+      await tester.tap(find.text('Opsiyon ekle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bu opsiyonu kopyala').last);
+      await tester.pumpAndSettle();
+
+      // B aktif: miktari degistir, adlandir, onerilen yap.
+      await tester.enterText(_field('Miktar'), '10');
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Opsiyon adı'), 'Ekonomik');
+      await tester.pump();
+      expect(find.text('Ekonomik'), findsWidgets);
+      await tester.tap(find.text('Önerilen'));
+      await tester.pump();
+
+      await _save(tester);
+      final body = repo.calls['update']!.last as Map<String, dynamic>;
+      expect(body.containsKey('items'), isFalse);
+      final opts = (body['options'] as List).cast<Map<String, dynamic>>();
+      expect(opts, hasLength(2));
+      expect(opts[0]['label'], '');
+      expect(opts[0]['is_recommended'], false);
+      expect((opts[0]['items'] as List).first['quantity'], 20);
+      expect(opts[1]['label'], 'Ekonomik');
+      expect(opts[1]['is_recommended'], true);
+      expect((opts[1]['items'] as List).first['quantity'], 10);
+      expect(opts[1]['currency'], 'TRY');
+    });
+
+    testWidgets(
+        'opsiyonlu taslak sekmeleriyle yuklenir; kaldirinca opsiyonsuz kalir',
+        (tester) async {
+      final d = _draft();
+      final base = {
+        'items': d['items'],
+        'installments': [
+          {'seq': 1, 'due_date': '2026-10-11T00:00:00Z', 'amount': 3444}
+        ],
+      };
+      final repo = MockOrderRepository(order: {
+        ...d,
+        'options': [
+          {
+            'id': 'a',
+            'sort_order': 0,
+            'label': 'Premium',
+            'currency': 'TRY',
+            'grand_total': 3444,
+            'is_recommended': true,
+            'lines': base
+          },
+          {
+            'id': 'b',
+            'sort_order': 1,
+            'label': 'B',
+            'currency': 'TRY',
+            'grand_total': 3444,
+            'lines': base
+          },
+        ],
+      });
+      await _pumpForm(tester, repo, id: 'o1');
+      expect(find.text('Premium'), findsWidgets);
+      expect(find.widgetWithText(TextField, 'Opsiyon adı'), findsOneWidget);
+
+      await tester.tap(find.text('B').first);
+      await tester.pumpAndSettle();
+      final remove = find.text('Opsiyonu kaldır');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Opsiyonu kaldır').last);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Opsiyon adı'), findsNothing);
+
+      await _save(tester);
+      final body = repo.calls['update']!.last as Map<String, dynamic>;
+      expect(body.containsKey('options'), isFalse);
+      expect((body['items'] as List), hasLength(2));
+    });
+  });
 }

@@ -31,10 +31,15 @@ class SigningRepository {
   }
 
   /// method: 'link' (musteriye imza maili) | 'pdf' (islak imza icin belge).
+  /// optionId: opsiyonlu teklifte gonderilen opsiyon (musteri bunu imzalar).
   Future<Map<String, dynamic>> create(String orderId,
-          {required String method, String? email, String? name}) async =>
+          {required String method,
+          String? email,
+          String? name,
+          String? optionId}) async =>
       _data(await _dio.post('/orders/$orderId/signature-requests', data: {
         'method': method,
+        if (optionId != null) 'option_ids': [optionId],
         if (email != null) 'recipient_email': email,
         if (name != null && name.trim().isNotEmpty)
           'recipient_name': name.trim(),

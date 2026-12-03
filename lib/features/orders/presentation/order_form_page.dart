@@ -12,12 +12,14 @@ import '../../../core/widgets/unsaved_changes_guard.dart';
 import '../../../core/utils/barcode.dart';
 import '../../../core/widgets/barcode_scanner.dart';
 import '../../../core/widgets/vat_mode.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../l10n/l10n.dart';
 import '../../bundles/bundles_module.dart';
 import '../../products/products_module.dart'
     show PriceTier, parsePriceTiers, activeTier, nextTier;
 import '../data/order_repository.dart';
 import '../logic/payment_plan.dart';
+import '../logic/quote_options.dart';
 import '../../documents/documents_module.dart';
 import '../../settings/settings_module.dart';
 import '../orders_module.dart';
@@ -115,6 +117,30 @@ class _BundleGroup {
   void dispose() => priceC.dispose();
 }
 
+/// Opsiyonlu teklifin bir opsiyonu (2-4). Formun para birimi, kalemleri ve
+/// odeme plani alanlari her zaman AKTIF opsiyonu tasir; sekme degisince aktif
+/// alanlar taslaga yazilir (_stash) ve secilenin taslagi alanlara yuklenir.
+class _OptionDraft {
+  _OptionDraft({String label = ''})
+      : labelC = TextEditingController(text: label);
+
+  final TextEditingController labelC;
+  bool recommended = false;
+  String currency = 'TRY';
+  String fxText = '';
+  List<Object> lines = [];
+  String pay = 'tek';
+  int installments = 3;
+  String instText = '3';
+  DateTime? firstDue;
+  Map<int, DateTime> dueOverrides = {};
+  Map<int, double> amountOverrides = {};
+
+  /// Son hesaplanan genel toplam ve TRY kuru (sekme ozeti icin).
+  double grand = 0;
+  double fx = 1;
+}
+
 class _OrderFormPageState extends State<OrderFormPage> {
   late final OrderRepository _repo = widget.repository ?? OrderRepository();
 
@@ -183,6 +209,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   bool _submitting = false;
 
+  /// Opsiyonlu teklif: bos = opsiyonsuz (sekme yok). Aktif opsiyonun alanlari
+  /// formun kendi alanlarindadir; digerleri taslakta.
+  final List<_OptionDraft> _opts = [];
+  int _active = 0;
+
   @override
   void initState() {
     super.initState();
@@ -222,7 +253,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
       setState(() {
         _products = pr;
         _rates = rates;
-        if (order != null) _applyOrder(order);
+        if (order != null) _applyOrderOptions(order);
         _customerName = name;
         _partner = partner;
         _loading = false;
@@ -248,12 +279,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         _orderDate.toIso8601String(),
         _currency,
         _fxC.text,
-        for (final e in _ordered)
-          if (e is _ItemRow)
-            'i:${e.productId}:${e.qtyC.text}:${e.discC.text}:${e.discQtyC.text}'
-          else if (e is _BundleGroup)
-            'g:${e.key}:${e.count}:${e.priceC.text}:${e.vat}:'
-                '${e.lines.map((l) => '${l.productId}x${l.perPackage}').join(',')}',
+        _linesSig(_lines),
         _pay,
         _instC.text,
         _firstDue?.toIso8601String(),
@@ -261,7 +287,38 @@ class _OrderFormPageState extends State<OrderFormPage> {
         _amountOverrides.toString(),
         _noteOpen ? _notes.text : '',
         _contractId,
+        // Opsiyonlar: aktifin etiketi + digerlerinin taslagi.
+        _opts.length,
+        for (var i = 0; i < _opts.length; i++)
+          i == _active
+              ? '${_opts[i].labelC.text}:${_opts[i].recommended}'
+              : _draftSig(_opts[i]),
       ].join('|');
+
+  String _linesSig(Iterable<Object> lines) => [
+        for (final e in [
+          ...lines.whereType<_ItemRow>(),
+          ...lines.whereType<_BundleGroup>()
+        ])
+          if (e is _ItemRow)
+            'i:${e.productId}:${e.qtyC.text}:${e.discC.text}:${e.discQtyC.text}'
+          else if (e is _BundleGroup)
+            'g:${e.key}:${e.count}:${e.priceC.text}:${e.vat}:'
+                '${e.lines.map((l) => '${l.productId}x${l.perPackage}').join(',')}',
+      ].join(';');
+
+  String _draftSig(_OptionDraft d) => [
+        d.labelC.text,
+        d.recommended,
+        d.currency,
+        d.fxText,
+        _linesSig(d.lines),
+        d.pay,
+        d.instText,
+        d.firstDue?.toIso8601String(),
+        d.dueOverrides.toString(),
+        d.amountOverrides.toString(),
+      ].join('~');
 
   bool get _dirty => !_saved && _initialSig != null && _sig() != _initialSig;
 
@@ -282,9 +339,15 @@ class _OrderFormPageState extends State<OrderFormPage> {
     for (final g in _groups) {
       g.dispose();
     }
+    for (var i = 0; i < _opts.length; i++) {
+      // Aktif opsiyonun satirlari yukarida (_lines) kapatildi.
+      if (i != _active) _trash.addAll(_opts[i].lines);
+      _trash.add(_opts[i].labelC);
+    }
     for (final e in _trash) {
       if (e is _ItemRow) e.dispose();
       if (e is _BundleGroup) e.dispose();
+      if (e is TextEditingController) e.dispose();
     }
     super.dispose();
   }
@@ -418,6 +481,165 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
   }
 
+  // ---------- opsiyonlar ----------
+
+  /// Kayitli teklifi opsiyonlariyla yukler (opsiyonsuzsa _applyOrder).
+  void _applyOrderOptions(Map<String, dynamic> o) {
+    final opts = orderOptions(o);
+    if (opts.length < 2) return _applyOrder(o);
+    for (var i = 0; i < opts.length; i++) {
+      _applyOrder(optionAsOrder(o, opts[i]));
+      _opts.add(_OptionDraft(label: (opts[i]['label'] ?? '').toString())
+        ..recommended = opts[i]['is_recommended'] == true);
+      _active = i;
+      _stash();
+      // Satirlar taslakta: sonraki _applyOrder bunlari kapatmasin.
+      _lines.clear();
+    }
+    _restore(0);
+  }
+
+  /// Aktif opsiyonun alanlarini taslagina yazar.
+  void _stash() {
+    if (_opts.isEmpty) return;
+    _opts[_active]
+      ..currency = _currency
+      ..fxText = _fxC.text
+      ..lines = List.of(_lines)
+      ..pay = _pay
+      ..installments = _installments
+      ..instText = _instC.text
+      ..firstDue = _firstDue
+      ..dueOverrides = Map.of(_dueOverrides)
+      ..amountOverrides = Map.of(_amountOverrides)
+      ..grand = _grand
+      ..fx = _currency == 'TRY' ? 1 : _fxRate;
+  }
+
+  /// [i]. opsiyonun taslagini forma yukler.
+  void _restore(int i) {
+    _active = i;
+    final d = _opts[i];
+    _currency = d.currency;
+    _fxC.text = d.fxText;
+    _lines
+      ..clear()
+      ..addAll(d.lines);
+    _pay = d.pay;
+    _installments = d.installments;
+    _instC.text = d.instText;
+    _firstDue = d.firstDue;
+    _dueOverrides
+      ..clear()
+      ..addAll(d.dueOverrides);
+    _amountOverrides
+      ..clear()
+      ..addAll(d.amountOverrides);
+  }
+
+  void _switchOption(int i) {
+    if (i == _active) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() {
+      _stash();
+      _restore(i);
+    });
+  }
+
+  _ItemRow _copyItem(_ItemRow r) => _ItemRow()
+    ..productId = r.productId
+    ..qtyC.text = r.qtyC.text
+    ..discC.text = r.discC.text
+    ..discQtyC.text = r.discQtyC.text;
+
+  _BundleGroup _copyGroup(_BundleGroup g) => _BundleGroup(
+        key: 'g${++_groupSeq}',
+        bundleId: g.bundleId,
+        name: g.name,
+        lines: [for (final l in g.lines) _GroupLine(l.product, l.perPackage)],
+        bundlePrice: g.bundlePrice,
+        bundleCurrency: g.bundleCurrency,
+        ratio: g.ratio,
+      )
+        ..count = g.count
+        ..linesEdited = g.linesEdited
+        ..overridePrice = g.overridePrice
+        ..vat = g.vat
+        ..priceC.text = g.priceC.text;
+
+  /// Yeni opsiyon: [copy] ise aktif opsiyonun kopyasi, degilse bos.
+  /// Ilk eklemede mevcut teklif A, yenisi B olur.
+  void _addOption({required bool copy}) {
+    if (_opts.length >= maxQuoteOptions) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() {
+      if (_opts.isEmpty) {
+        _opts.add(_OptionDraft());
+        _active = 0;
+      }
+      _stash();
+      final src = _opts[_active];
+      final d = _OptionDraft();
+      if (copy) {
+        d
+          ..currency = src.currency
+          ..fxText = src.fxText
+          ..lines = [
+            for (final e in src.lines)
+              e is _ItemRow ? _copyItem(e) : _copyGroup(e as _BundleGroup),
+          ]
+          ..pay = src.pay
+          ..installments = src.installments
+          ..instText = src.instText
+          ..firstDue = src.firstDue
+          ..dueOverrides = Map.of(src.dueOverrides)
+          ..amountOverrides = Map.of(src.amountOverrides)
+          ..grand = src.grand
+          ..fx = src.fx;
+      } else {
+        d.lines = [_ItemRow()];
+      }
+      _opts.add(d);
+      _restore(_opts.length - 1);
+    });
+  }
+
+  Future<void> _removeOption() async {
+    final l = context.l10n;
+    final label = optionDisplayLabel(_opts[_active].labelC.text, _active);
+    final ok = await confirmAction(context,
+        title: l.ordersOptionsRemoveTitle,
+        message: l.ordersOptionsRemoveBody(label),
+        confirmLabel: l.ordersOptionsRemove);
+    if (!ok || !mounted) return;
+    setState(() {
+      final removed = _opts.removeAt(_active);
+      // Widget'lar bu karede ayrilir; denetleyiciler sayfa kapaninca kapanir.
+      _trash
+        ..addAll(_lines)
+        ..add(removed.labelC);
+      _lines.clear();
+      if (_opts.length == 1) {
+        // Tek opsiyon kaldi: opsiyonsuz teklife doner.
+        final only = _opts.removeAt(0);
+        _opts.add(only);
+        _restore(0);
+        _opts.clear();
+        _trash.add(only.labelC);
+        _active = 0;
+      } else {
+        _restore(_active.clamp(0, _opts.length - 1));
+      }
+    });
+  }
+
+  void _setRecommended(bool v) => setState(() {
+        for (final d in _opts) {
+          d.recommended = false;
+        }
+        _opts[_active].recommended = v;
+      });
+
   /// Partnerin yetkilileri. [pickFirst]: yeni secilen partnerde ilk kisi
   /// onerilir (kullanici "Belirtilmedi" secebilir). Duzenlemede kayittaki
   /// kisi korunur; listede yoksa belirtilmedi sayilir.
@@ -469,6 +691,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   void _setDirection(String v) {
     if (_direction == v) return;
+    if (v == 'purchase' && _opts.isNotEmpty) {
+      _snack(context.l10n.ordersOptionsSaleOnly);
+      return;
+    }
     setState(() {
       _direction = v;
       _partnerError = null;
@@ -1046,7 +1272,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   Future<void> _submit() async {
     final l = context.l10n;
-    final formOk = _formKey.currentState?.validate() ?? true;
     if (_customerId == null) {
       setState(() => _partnerError = _direction == 'purchase'
           ? l.ordersFormPickSupplier
@@ -1054,43 +1279,135 @@ class _OrderFormPageState extends State<OrderFormPage> {
       _snack(l.ordersFormMissingFields);
       return _scrollTo(_partnerKey);
     }
+    // Opsiyonlu teklif: her opsiyon sirayla acilip dogrulanir; hatada o
+    // opsiyonda kalinir.
+    final parts = <Map<String, dynamic>>[];
+    if (_opts.isEmpty) {
+      final b = _optionBody();
+      if (b == null) return;
+      parts.add(b);
+    } else {
+      final start = _active;
+      for (var i = 0; i < _opts.length; i++) {
+        if (i != _active) {
+          setState(() {
+            _stash();
+            _restore(i);
+          });
+          await WidgetsBinding.instance.endOfFrame;
+          if (!mounted) return;
+        }
+        final b = _optionBody();
+        if (b == null) return;
+        parts.add({
+          'label': _opts[i].labelC.text.trim(),
+          'is_recommended': _opts[i].recommended,
+          ...b,
+        });
+      }
+      if (_active != start) {
+        setState(() {
+          _stash();
+          _restore(start);
+        });
+      }
+    }
+
+    final body = <String, dynamic>{
+      'customer_id': _customerId,
+      'direction': _direction,
+      'order_date': _iso(_orderDate),
+      'status': _status,
+      'contract_template_id': _direction == 'sale' ? _contractId : null,
+      if (_opts.isEmpty) ...parts.first else 'options': parts,
+    };
+    // Duzenlemede bos birakilan kisi/aciklama temizlensin diye null gider.
+    putValue(body, 'contact_id', _contactId, editing: _isEdit);
+    putText(body, 'notes', _noteOpen ? _notes.text : '', editing: _isEdit);
+
+    setState(() => _submitting = true);
+    try {
+      if (_isEdit) {
+        await _repo.update(widget.id!, body);
+        if (!mounted) return;
+        setState(() => _saved = true);
+        _toast(l.ordersFormOfferUpdated);
+        context.goOrderDetail(widget.id!);
+      } else {
+        final created = await _repo.create(body);
+        if (!mounted) return;
+        setState(() => _saved = true);
+        // Yeni teklifin detayina: kullanici oradan imzaya gonderebilir.
+        _toast(_direction == 'purchase'
+            ? l.ordersFormOrderCreated
+            : l.ordersFormOfferCreated);
+        final id = '${created['id'] ?? ''}';
+        id.isEmpty ? context.goOrders() : context.goOrderDetail(id);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _submitting = false);
+        if (isNoCreditsError(e)) {
+          // Hak bitti: paket sayfasi push ile acilir, form korunur.
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(_bar(apiErrorMessage(e),
+                action: SnackBarAction(
+                    label: l.settingsCreditsBuyCta,
+                    onPressed: () => context.pushCredits())));
+        } else {
+          _snack(apiErrorMessage(e));
+        }
+      }
+    }
+  }
+
+  /// Aktif opsiyonu dogrular ve govdesini kurar (para birimi, kalemler,
+  /// paketler, taksitler). Hatada mesaj gosterip ilgili alana kaydirir, null doner.
+  Map<String, dynamic>? _optionBody() {
+    final l = context.l10n;
+    final formOk = _formKey.currentState?.validate() ?? true;
     if (!formOk) {
       _snack(l.ordersFormInvalidFields);
-      if (_currency != 'TRY' && _fxRate <= 0) return _scrollTo(_fxKey);
-      for (final it in _items) {
-        if (_lineError(it)) return _scrollTo(it.cardKey);
+      if (_currency != 'TRY' && _fxRate <= 0) {
+        _scrollTo(_fxKey);
+        return null;
       }
-      return;
+      for (final it in _items) {
+        if (_lineError(it)) {
+          _scrollTo(it.cardKey);
+          return null;
+        }
+      }
+      return null;
     }
     bool validItem(_ItemRow it) => it.qty > 0 && it.productId != null;
     final groups =
         _groups.where((g) => g.lines.isNotEmpty && g.count > 0).toList();
     if (!_items.any(validItem) && groups.isEmpty) {
       _snack(l.ordersFormNoLines);
-      return _scrollTo(_productsKey);
+      _scrollTo(_productsKey);
+      return null;
     }
     if (_currency != 'TRY' && _fxRate <= 0) {
       _snack(l.ordersFormEnterRate);
-      return _scrollTo(_fxKey);
+      _scrollTo(_fxKey);
+      return null;
     }
     if (_groups.any((g) => g.lines.isEmpty)) {
       _snack(l.ordersFormRemoveEmptyBundle);
-      return _scrollTo(_productsKey);
+      _scrollTo(_productsKey);
+      return null;
     }
     final planErr = _paymentPlan.error;
     if (planErr != null) {
       _snack(planErr);
-      return _scrollTo(_planKey);
+      _scrollTo(_planKey);
+      return null;
     }
-
-    final body = <String, dynamic>{
-      'customer_id': _customerId,
-      'direction': _direction,
+    return {
       'currency': _currency,
       if (_currency != 'TRY') 'fx_rate_to_try': _fxRate,
-      'order_date': _iso(_orderDate),
-      'status': _status,
-      'contract_template_id': _direction == 'sale' ? _contractId : null,
       // Kalemler gösterim sırasıyla (tekliler, sonra paketler); paket
       // bileşenleri group_key ile bağlanır.
       'items': [
@@ -1140,45 +1457,6 @@ class _OrderFormPageState extends State<OrderFormPage> {
           {'seq': p.no, 'due_date': _iso(p.due), 'amount': p.amount},
       ],
     };
-    // Duzenlemede bos birakilan kisi/aciklama temizlensin diye null gider.
-    putValue(body, 'contact_id', _contactId, editing: _isEdit);
-    putText(body, 'notes', _noteOpen ? _notes.text : '', editing: _isEdit);
-
-    setState(() => _submitting = true);
-    try {
-      if (_isEdit) {
-        await _repo.update(widget.id!, body);
-        if (!mounted) return;
-        setState(() => _saved = true);
-        _toast(l.ordersFormOfferUpdated);
-        context.goOrderDetail(widget.id!);
-      } else {
-        final created = await _repo.create(body);
-        if (!mounted) return;
-        setState(() => _saved = true);
-        // Yeni teklifin detayina: kullanici oradan imzaya gonderebilir.
-        _toast(_direction == 'purchase'
-            ? l.ordersFormOrderCreated
-            : l.ordersFormOfferCreated);
-        final id = '${created['id'] ?? ''}';
-        id.isEmpty ? context.goOrders() : context.goOrderDetail(id);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _submitting = false);
-        if (isNoCreditsError(e)) {
-          // Hak bitti: paket sayfasi push ile acilir, form korunur.
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(_bar(apiErrorMessage(e),
-                action: SnackBarAction(
-                    label: l.settingsCreditsBuyCta,
-                    onPressed: () => context.pushCredits())));
-        } else {
-          _snack(apiErrorMessage(e));
-        }
-      }
-    }
   }
 
   // ---------- build ----------
@@ -1309,6 +1587,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   // Tarih
                   _labeled(l.ordersFormDate, _dateField()),
                   const SizedBox(height: 18),
+
+                  // Opsiyonlar (yalniz satis teklifi)
+                  if (_direction == 'sale') ...[
+                    _optionsSection(),
+                    const SizedBox(height: 14),
+                  ],
 
                   // Ürünler başlığı + döviz seçimi
                   Row(children: [
@@ -2604,6 +2888,150 @@ class _OrderFormPageState extends State<OrderFormPage> {
       _contractId = '${t['id']}';
       _contractName = (t['name'] ?? '').toString();
     });
+  }
+
+  // ---------- opsiyon arayuzu ----------
+
+  /// "Opsiyon ekle" menusu: aktif opsiyonun kopyasi ya da bos opsiyon.
+  Widget _addOptionMenu({required Widget child}) {
+    final l = context.l10n;
+    return PopupMenuButton<bool>(
+      tooltip: l.ordersOptionsAdd,
+      onSelected: (copy) => _addOption(copy: copy),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: true, child: Text(l.ordersOptionsCopy)),
+        PopupMenuItem(value: false, child: Text(l.ordersOptionsEmpty)),
+      ],
+      child: child,
+    );
+  }
+
+  Widget _optionsSection() {
+    final p = context.palette;
+    final l = context.l10n;
+    if (_opts.isEmpty) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: _addOptionMenu(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: p.line2),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.layers_outlined, size: 15, color: p.ink2),
+              const SizedBox(width: 8),
+              Text(l.ordersOptionsAdd,
+                  style: context.type.bodySm
+                      .copyWith(fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+    }
+    final d = _opts[_active];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _sectionLabel(l.ordersOptionsTitle),
+      const SizedBox(height: 4),
+      Text(l.ordersOptionsHint, style: context.type.caption),
+      const SizedBox(height: 10),
+      // Sekmeler: ad + genel toplam (karsilastirma).
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (var i = 0; i < _opts.length; i++)
+          _tapBox(
+            onTap: () => _switchOption(i),
+            selected: i == _active,
+            radius: 12,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            color: i == _active ? p.primary : p.surface,
+            border: i == _active ? p.primary : p.line2,
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(optionDisplayLabel(_opts[i].labelC.text, i),
+                        style: context.type.label.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: i == _active ? p.onPrimary : p.onSurface)),
+                    if (_opts[i].recommended) ...[
+                      const SizedBox(width: 4),
+                      Icon(Icons.star_rounded,
+                          size: 14,
+                          color: i == _active ? p.onPrimary : p.primary),
+                    ],
+                  ]),
+                  Text(
+                      i == _active
+                          ? money(_grand, currency: _currency)
+                          : money(_opts[i].grand, currency: _opts[i].currency),
+                      style: context.type.caption.copyWith(
+                          color: i == _active ? p.onPrimary : p.ink2)),
+                ]),
+          ),
+        if (_opts.length < maxQuoteOptions)
+          _addOptionMenu(
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: p.primary),
+              ),
+              child: Icon(Icons.add, color: p.primary),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 6),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.line2),
+        ),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(
+            key: ObjectKey(d.labelC),
+            controller: d.labelC,
+            maxLength: maxOptionLabelLength,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l.ordersOptionsLabel,
+              hintText: l.ordersOptionsLabelHint(optionLetter(_active)),
+              counterText: '',
+            ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: d.recommended,
+              onChanged: _setRecommended,
+              title: Text(l.ordersOptionsRecommended,
+                  style:
+                      context.type.body.copyWith(fontWeight: FontWeight.w700)),
+              subtitle: Text(l.ordersOptionsRecommendedHint,
+                  style: context.type.caption),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _removeOption,
+              style: TextButton.styleFrom(foregroundColor: p.danger),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: Text(l.ordersOptionsRemove),
+            ),
+          ),
+        ]),
+      ),
+    ]);
   }
 
   Widget _contractSection() {
