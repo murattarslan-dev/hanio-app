@@ -120,7 +120,8 @@ Kısa özet (bunları bozma):
   Liste satırında müşteri adı API'nin `customer_name` alanından gelir. Aramalı partner seçici
   `core/widgets/partner_picker.dart`'tadır.
 - **Teklif temizliği** (API `order/quote_cleanup.go`): satış siparişi detayında müşterinin diğer açık (taslak)
-  teklifleri varsa "Diğer açık teklifleri iptal et" kartı çıkar; seçimli onay `showQuoteSelectDialog`
+  teklifleri varsa (teklif taslaksa hepsi; onaylı/teslimde yalnız imza anından — detaydaki `signed_at` — önce
+  açılmışlar, `signed_at` yoksa öneri yok; `offersQuoteCleanup`/`otherOpenQuotes`) "Diğer açık teklifleri iptal et" kartı çıkar; seçimli onay `showQuoteSelectDialog`
   (`widgets/quote_select_dialog.dart`, hepsi seçili başlar) → `POST /orders/cancel-batch` (hak iadesi ve imza
   talebi kapatma API'de). İptal edilmiş teklif detayda "Teklifi sil" (`DELETE /orders/:id`), listede "İptal"
   çipi seçiliyken "İptal edilenleri sil" (`POST /orders/delete-batch`). Düğme kuralları `logic/quote_cleanup.dart`
