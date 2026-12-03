@@ -17,14 +17,17 @@ import '../../documents/documents_module.dart';
 import '../../payments/payments_module.dart';
 import '../../returns/returns_module.dart';
 import '../../signing/signing_module.dart';
+import '../data/cost_update_repository.dart';
 import '../data/order_repository.dart';
 import '../logic/order_detail_cubit.dart';
 import '../orders_module.dart';
 import 'order_summary_page.dart';
 import '../logic/order_payability.dart';
+import '../logic/cost_updates.dart';
 import '../logic/quote_cleanup.dart';
 import '../logic/quote_options.dart';
 import 'order_labels.dart';
+import 'widgets/cost_update_sheet.dart';
 import 'widgets/deliver_dialog.dart';
 import 'widgets/quote_select_dialog.dart';
 import 'widgets/share_document_sheet.dart';
@@ -104,7 +107,43 @@ class _DetailViewState extends State<_DetailView> {
     final err = await _withBusy(() => cubit.setStatus(s));
     if (!context.mounted) return;
     _snack(err ?? l.ordersDetailStatusUpdated(orderStatusLabel(l, s)));
+    if (err == null &&
+        (order['direction'] ?? '') == 'purchase' &&
+        (s == 'confirmed' || s == 'delivered')) {
+      await _offerCostUpdate(context, '${order['id']}');
+    }
   }
+
+  /// Alis onaylanip/teslim alininca: kart maliyetinden farkli alis fiyati varsa
+  /// maliyet guncelleme paneli kendiliginden acilir. Fark yoksa sessiz kalir
+  /// (detaydaki "Maliyetleri guncelle" dugmesi her zaman var). Oneri
+  /// alinamazsa panel yine acilir ve hatayi "Tekrar dene" ile gosterir.
+  Future<void> _offerCostUpdate(BuildContext context, String orderId) async {
+    CostUpdatePlan? plan;
+    try {
+      plan = await CostUpdateRepository().plan(orderId);
+      if (!plan.hasChanges) return;
+    } catch (e) {
+      debugPrint('maliyet onerisi alinamadi: $e');
+      plan = null;
+    }
+    if (!context.mounted) return;
+    await _openCostUpdate(context, orderId, plan: plan);
+  }
+
+  Future<void> _openCostUpdate(BuildContext context, String orderId,
+      {CostUpdatePlan? plan}) async {
+    final l = context.l10n;
+    final n = await showCostUpdateSheet(context, orderId: orderId, plan: plan);
+    if (n != null && context.mounted) _snack(l.ordersCostUpdateDone(n));
+  }
+
+  Widget _costUpdateButton(BuildContext context, Map<String, dynamic> o) =>
+      OutlinedButton.icon(
+        onPressed: _busy ? null : () => _openCostUpdate(context, '${o['id']}'),
+        icon: const Icon(Icons.price_change_outlined, size: 18),
+        label: Text(context.l10n.ordersCostUpdateAction),
+      );
 
   Future<bool> _confirmStatus(
       BuildContext context, Map<String, dynamic> o, String to) {
@@ -290,6 +329,9 @@ class _DetailViewState extends State<_DetailView> {
     if (!context.mounted) return;
     _snack(err ??
         (purchase ? l.ordersDetailReceivedDone : l.ordersDetailDeliveredDone));
+    if (err == null && purchase) {
+      await _offerCostUpdate(context, '${order['id']}');
+    }
   }
 
   @override
@@ -676,6 +718,13 @@ class _DetailViewState extends State<_DetailView> {
               style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ));
+    }
+
+    // Onayli/teslim alinmis alis: urun karti maliyetlerini faturadan guncelle.
+    if (offersCostUpdate(o)) {
+      children.add(const SizedBox(height: 8));
+      children.add(SizedBox(
+          width: double.infinity, child: _costUpdateButton(context, o)));
     }
 
     // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol). Iadesi
@@ -1147,6 +1196,10 @@ class _DetailViewState extends State<_DetailView> {
                   ? l.ordersDetailReturnToSupplier
                   : l.ordersDetailTakeReturn),
             ),
+          ],
+          if (offersCostUpdate(o)) ...[
+            const SizedBox(height: 8),
+            _costUpdateButton(context, o),
           ],
           if (st == 'draft') ...[
             FilledButton.icon(
