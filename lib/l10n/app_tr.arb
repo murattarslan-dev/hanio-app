@@ -3777,6 +3777,99 @@
     "description": "Liste: taslak teklifte odeme alani yerine kisa not"
   },
   "ordersOfferAmount": "Teklif tutarı",
+  "ordersOptionsAdd": "Opsiyon ekle",
+  "@ordersOptionsAdd": {
+    "description": "Teklif formunda yeni opsiyon (secenek) ekleme dugmesi"
+  },
+  "ordersOptionsCopy": "Bu opsiyonu kopyala",
+  "@ordersOptionsCopy": {
+    "description": "Yeni opsiyonu aktif opsiyonun kalemleri ve plani ile baslatir"
+  },
+  "ordersOptionsCount": "{count} opsiyon",
+  "@ordersOptionsCount": {
+    "description": "Listede/detayda opsiyon sayisi rozeti",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsDeclined": "Seçilmeyen opsiyonlar ({count})",
+  "@ordersOptionsDeclined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsDocumentPick": "Hangi opsiyonun belgesi?",
+  "ordersOptionsEmpty": "Boş opsiyon",
+  "@ordersOptionsEmpty": {
+    "description": "Yeni opsiyonu bos baslatir"
+  },
+  "ordersOptionsHint": "Her opsiyonun para birimi, ürünleri ve ödeme planı ayrıdır. Müşteri birini seçip imzalar.",
+  "ordersOptionsInstallments": "{count} taksit",
+  "@ordersOptionsInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsItems": "{count} kalem",
+  "@ordersOptionsItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsLabel": "Opsiyon adı",
+  "ordersOptionsLabelHint": "Boşsa {letter}",
+  "@ordersOptionsLabelHint": {
+    "description": "Opsiyon adi bos birakilirsa harf kullanilir",
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersOptionsListLowest": "Listede en düşük opsiyonun tutarı görünür.",
+  "ordersOptionsPickHint": "Birden fazla seçerseniz müşteri imza sayfasında birini seçip imzalar.",
+  "ordersOptionsPickToSend": "Gönderilecek opsiyon",
+  "@ordersOptionsPickToSend": {
+    "description": "Imzaya gonderim panelinde opsiyon secimi basligi"
+  },
+  "ordersOptionsRecommended": "Önerilen",
+  "@ordersOptionsRecommended": {
+    "description": "Temsilcinin one cikardigi opsiyon"
+  },
+  "ordersOptionsRecommendedHint": "Müşteriye öne çıkarılır; yalnız bir opsiyon önerilen olabilir",
+  "ordersOptionsRemove": "Opsiyonu kaldır",
+  "ordersOptionsRemoveBody": "{label} opsiyonunun ürünleri ve ödeme planı formdan çıkarılır.",
+  "@ordersOptionsRemoveBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersOptionsRemoveTitle": "Opsiyon kaldırılsın mı?",
+  "ordersOptionsSaleOnly": "Opsiyonlu teklif yalnız satışta kullanılır; önce opsiyonları kaldırın",
+  "ordersOptionsSelected": "Müşteri {label} opsiyonunu seçti",
+  "@ordersOptionsSelected": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersOptionsSinglePay": "Tek ödeme",
+  "ordersOptionsTitle": "Opsiyonlar",
+  "@ordersOptionsTitle": {
+    "description": "Teklif formu/detayi opsiyonlar bolumu basligi"
+  },
+  "ordersOptionsWetSingle": "Islak imzada tek opsiyon gönderilir; yalnız birini seçin.",
   "ordersPaid": "Ödenen",
   "ordersPayment": "Ödeme",
   "@ordersPayment": {
@@ -8608,6 +8701,25 @@
   "signingPublicOfferDate": "Teklif tarihi",
   "signingPublicOfferDetail": "Teklif detayı",
   "signingPublicOfferNo": "Teklif no",
+  "signingPublicOptionInstallments": "{count} taksit",
+  "@signingPublicOptionInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signingPublicOptionRecommended": "Önerilen",
+  "signingPublicOptionSinglePay": "Tek ödeme",
+  "signingPublicOptionsHint": "Birini seçin. Aşağıdaki ayrıntılar ve imzanız seçtiğiniz seçenek içindir.",
+  "signingPublicOptionsTitle": "Size {count} seçenek sunuldu",
+  "@signingPublicOptionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "signingPublicPaymentPlan": "Ödeme planı",
   "signingPublicPdfError": "PDF oluşturulamadı",
   "signingPublicReadNotice": "Aydınlatma metnini oku",
@@ -8615,6 +8727,14 @@
   "signingPublicSeller": "Satıcı",
   "signingPublicSignButton": "İmzala ve onayla",
   "signingPublicSignHint": "Belgeyi okuduktan sonra bilgilerinizi girin ve aşağıdaki alana parmağınızla imzalayın.",
+  "signingPublicSignOption": "{label} seçeneğini onayla ve imzala",
+  "@signingPublicSignOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "signingPublicSignRequired": "Lütfen imza alanına imzanızı atın",
   "signingPublicSigned": "Belge imzalandı",
   "signingPublicSignedForCompany": "Firma adına imzalandı",
@@ -8625,6 +8745,14 @@
         "type": "String"
       },
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicSignedOption": "İmzalanan seçenek: {label}",
+  "@signingPublicSignedOption": {
+    "placeholders": {
+      "label": {
         "type": "String"
       }
     }

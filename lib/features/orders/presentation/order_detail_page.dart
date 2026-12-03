@@ -23,6 +23,7 @@ import '../orders_module.dart';
 import 'order_summary_page.dart';
 import '../logic/order_payability.dart';
 import '../logic/quote_cleanup.dart';
+import '../logic/quote_options.dart';
 import 'order_labels.dart';
 import 'widgets/deliver_dialog.dart';
 import 'widgets/quote_select_dialog.dart';
@@ -310,7 +311,12 @@ class _DetailViewState extends State<_DetailView> {
                 IconButton(
                   tooltip: l.ordersSendTooltip,
                   icon: const Icon(Icons.send_outlined),
-                  onPressed: () => showShareOrderSheet(context, state.order),
+                  onPressed: () async {
+                    final view = await _documentView(context, state.order);
+                    if (view != null && context.mounted) {
+                      showShareOrderSheet(context, view);
+                    }
+                  },
                 ),
                 IconButton(
                   tooltip: l.ordersDetailPdfTooltip,
@@ -399,10 +405,48 @@ class _DetailViewState extends State<_DetailView> {
       ((o['items'] as List?) ?? const [])
           .every((it) => ((it as Map)['delivered_quantity'] as num? ?? 0) == 0);
 
-  void _openSummary(BuildContext context, Map<String, dynamic> order) {
+  Future<void> _openSummary(
+      BuildContext context, Map<String, dynamic> order) async {
+    final view = await _documentView(context, order);
+    if (view == null || !context.mounted) return;
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-      builder: (_) => OrderSummaryPage(order: order),
+      builder: (_) => OrderSummaryPage(order: view),
     ));
+  }
+
+  /// Belge (PDF / paylasim) hangi opsiyonun olsun? Opsiyonlu taslakta secim
+  /// sorulur ve opsiyon siparis bicimine cevrilir; diger durumlarda siparis.
+  Future<Map<String, dynamic>?> _documentView(
+      BuildContext context, Map<String, dynamic> order) async {
+    final opts = orderOptions(order);
+    if (opts.length < 2 || (order['status'] ?? '') != 'draft') return order;
+    final l = context.l10n;
+    final picked = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l.ordersOptionsDocumentPick),
+        children: [
+          for (var i = 0; i < opts.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(opts[i]),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                        optionDisplayLabel('${opts[i]['label'] ?? ''}', i),
+                        style: ctx.type.body
+                            .copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                  Text(money(opts[i]['grand_total'],
+                      currency: '${opts[i]['currency'] ?? 'TRY'}')),
+                ]),
+              ),
+            ),
+        ],
+      ),
+    );
+    return picked == null ? null : optionAsOrder(order, picked);
   }
 
   // ------------------------------------------------------------------
@@ -516,6 +560,11 @@ class _DetailViewState extends State<_DetailView> {
     children.add(const SizedBox(height: 12));
     if (_returned(o) > 0) {
       children.add(_returnedNote(p, o, cur));
+      children.add(const SizedBox(height: 12));
+    }
+    final optionsCard = _optionsCard(p, o);
+    if (optionsCard != null) {
+      children.add(optionsCard);
       children.add(const SizedBox(height: 12));
     }
 
@@ -1127,7 +1176,11 @@ class _DetailViewState extends State<_DetailView> {
           ],
         ]));
 
-    final mainCol = <Widget>[itemsCard];
+    final optionsCard = _optionsCard(p, o);
+    final mainCol = <Widget>[
+      if (optionsCard != null) ...[optionsCard, const SizedBox(height: 16)],
+      itemsCard,
+    ];
     if (instCard != null) {
       mainCol.addAll([const SizedBox(height: 16), instCard]);
     }
@@ -1165,6 +1218,105 @@ class _DetailViewState extends State<_DetailView> {
   // ------------------------------------------------------------------
   // Ortak parçalar
   // ------------------------------------------------------------------
+  /// Opsiyonlu teklif: taslakta opsiyon kartlari; onayda secilen bandi ve
+  /// salt okunur "Secilmeyen opsiyonlar". Opsiyonsuz teklifte null.
+  Widget? _optionsCard(AppPalette p, Map<String, dynamic> o) {
+    final l = context.l10n;
+    final opts = orderOptions(o);
+    if (opts.length < 2) return null;
+    final sel = selectedOption(o);
+    if (sel != null) {
+      final declined = declinedOptions(o);
+      final idx = opts.indexOf(sel);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+              color: p.primaryTint, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            Icon(Icons.check_circle_outline, size: 20, color: p.primaryInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                  l.ordersOptionsSelected(
+                      optionDisplayLabel('${sel['label'] ?? ''}', idx)),
+                  style: context.type.body.copyWith(
+                      fontWeight: FontWeight.w800, color: p.primaryInk)),
+            ),
+          ]),
+        ),
+        if (declined.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _softCard(p,
+              pad: EdgeInsets.zero,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: Text(l.ordersOptionsDeclined(declined.length),
+                      style: context.type.bodySm
+                          .copyWith(fontWeight: FontWeight.w800)),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  children: [
+                    for (final d in declined)
+                      _optionRow(p, d, opts.indexOf(d), muted: true),
+                  ],
+                ),
+              )),
+        ],
+      ]);
+    }
+    if ((o['status'] ?? '') != 'draft') return null;
+    return _card(p,
+        title: '${l.ordersOptionsTitle} (${opts.length})',
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < opts.length; i++) _optionRow(p, opts[i], i),
+          const SizedBox(height: 4),
+          Text(l.ordersOptionsListLowest, style: context.type.caption),
+        ]));
+  }
+
+  Widget _optionRow(AppPalette p, Map<String, dynamic> opt, int i,
+      {bool muted = false}) {
+    final l = context.l10n;
+    final n = optionInstallmentCount(opt);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: muted ? p.surfaceAlt : p.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color:
+                opt['is_recommended'] == true && !muted ? p.primary : p.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(optionDisplayLabel('${opt['label'] ?? ''}', i),
+                style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          if (opt['is_recommended'] == true) ...[
+            _chip(p, l.ordersOptionsRecommended,
+                bg: p.accentBg, fg: p.accentInk),
+            const SizedBox(width: 8),
+          ],
+          Text(
+              money(opt['grand_total'],
+                  currency: '${opt['currency'] ?? 'TRY'}'),
+              style: context.type.body.copyWith(fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+            '${l.ordersOptionsItems(optionItemCount(opt))} · '
+            '${n > 1 ? l.ordersOptionsInstallments(n) : l.ordersOptionsSinglePay}',
+            style: context.type.caption),
+      ]),
+    );
+  }
+
   Widget _sectionTitle(AppPalette p, String t) => Padding(
         padding: const EdgeInsets.only(left: 2),
         child: Text(t, style: context.type.title),

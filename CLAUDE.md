@@ -126,6 +126,17 @@ Kısa özet (bunları bozma):
   talebi kapatma API'de). İptal edilmiş teklif detayda "Teklifi sil" (`DELETE /orders/:id`), listede "İptal"
   çipi seçiliyken "İptal edilenleri sil" (`POST /orders/delete-batch`). Düğme kuralları `logic/quote_cleanup.dart`
   (testli); imzalı/teslimatlı/iadeli teklif ve yetki (owner ya da oluşturan) API'de denetlenir.
+- **Opsiyonlu teklif** (API `order/options.go`): satış teklifinde 2-4 opsiyon; her birinin kendi para birimi, kalemleri,
+  paketleri ve ödeme planı var, adı kullanıcıda (boşsa A-D), en fazla biri "Önerilen". Formda "Opsiyon ekle" (kopya ya da
+  boş) sekmeleri açar; formun para birimi/kalem/plan alanları her zaman AKTİF opsiyondur, sekme değişince `_OptionDraft`'a
+  yazılır (`_stash`/`_restore`). Kayıtta her opsiyon sırayla açılıp doğrulanır, gövdede `options[]` gider (opsiyonsuzsa düz
+  gövde). Siparişin gerçek satırları ve tutarı taslakta en düşük opsiyon, gönderimde gönderilen, onayda seçilendir; detayda
+  opsiyon kartları, onaylıda seçilen bandı + salt okunur "Seçilmeyen opsiyonlar". Onay panelinde sunulacak opsiyonlar
+  işaretlenir (`option_ids`, varsayılan hepsi); birden fazlaysa müşteri imza sayfasında birini seçer (`SignDocument`
+  belgedeki `options[]`'tan seçilen/imzalanan opsiyonun siparişini ve sözleşmesini verir, imzada `option_id`). Islak imza
+  (PDF) tek opsiyonla gider. Opsiyonlu taslağın PDF/paylaşımı önce opsiyon sorar (`_documentView`). Kurallar ve ayrıştırma
+  `logic/quote_options.dart` (testli; `optionAsOrder` opsiyonu sipariş biçimine çevirir). Listede taslakta "n opsiyon"
+  (`option_count`).
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).

@@ -31,10 +31,16 @@ class SigningRepository {
   }
 
   /// method: 'link' (musteriye imza maili) | 'pdf' (islak imza icin belge).
+  /// optionIds: opsiyonlu teklifte gonderilen opsiyonlar (birden fazlaysa
+  /// musteri imza sayfasinda birini secer).
   Future<Map<String, dynamic>> create(String orderId,
-          {required String method, String? email, String? name}) async =>
+          {required String method,
+          String? email,
+          String? name,
+          List<String>? optionIds}) async =>
       _data(await _dio.post('/orders/$orderId/signature-requests', data: {
         'method': method,
+        if (optionIds != null && optionIds.isNotEmpty) 'option_ids': optionIds,
         if (email != null) 'recipient_email': email,
         if (name != null && name.trim().isNotEmpty)
           'recipient_name': name.trim(),
@@ -75,16 +81,19 @@ class SigningRepository {
   Future<Map<String, dynamic>> publicGet(String token) async =>
       _data(await _public.get('/public/sign/${_token(token)}'));
 
+  /// optionId: belgede birden fazla opsiyon varsa musterinin sectigi.
   Future<Map<String, dynamic>> publicSign(String token,
           {required String name,
           String title = '',
-          required String signature}) async =>
+          required String signature,
+          String? optionId}) async =>
       _data(await _public.post('/public/sign/${_token(token)}/sign', data: {
         'signer_name': name,
         'signer_title': title,
         'signature': signature,
         'accept_terms': true,
         'accept_kvkk': true,
+        if (optionId != null && optionId.isNotEmpty) 'option_id': optionId,
       }));
 
   /// Imza sayfasinda gosterilen KVKK aydinlatma metni (veri sorumlusu: teklifi gonderen sirket).

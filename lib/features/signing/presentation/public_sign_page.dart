@@ -36,6 +36,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
   final _title = TextEditingController();
   final _scroll = ScrollController();
   Map<String, dynamic>? _req;
+
+  /// Opsiyonlu belgede gosterilen/imzalanacak opsiyon.
+  String? _optionId;
   String? _error;
 
   /// Link bicimi bozuk (metin build'de yerellestirilir; _load initState'ten
@@ -108,10 +111,20 @@ class _PublicSignPageState extends State<PublicSignPage> {
     }
     try {
       final r = await _repo.publicGet(widget.token);
-      final company = SignDocument(r).company;
+      final doc = SignDocument(r);
+      final company = doc.company;
+      // Opsiyonlu belge: imzaliysa secilen, degilse onerilen (yoksa ilk) opsiyon
+      // gosterilir; musteri degistirebilir.
+      String? pick;
+      if (doc.options.isNotEmpty) {
+        pick = doc.optionId.isNotEmpty
+            ? doc.optionId
+            : '${doc.options.firstWhere((o) => o['is_recommended'] == true, orElse: () => doc.options.first)['id']}';
+      }
       if (mounted) {
         setState(() {
           _req = r;
+          _optionId = pick;
           _brand =
               BrandColors.of(TemplateRepository.templateOf(company).accentArgb);
         });
@@ -147,7 +160,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
     setState(() => _busy = true);
     try {
       final r = await _repo.publicSign(widget.token,
-          name: _name.text.trim(), title: _title.text.trim(), signature: png);
+          name: _name.text.trim(),
+          title: _title.text.trim(),
+          signature: png,
+          optionId: _optionId);
       if (mounted) setState(() => _req = r);
       _toTop();
     } catch (e) {
@@ -214,7 +230,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
   Future<void> _downloadPdf() async {
     setState(() => _busy = true);
     try {
-      final doc = SignDocument(_req!);
+      final doc = SignDocument(_req!, optionId: _optionId);
       await Printing.sharePdf(bytes: await doc.pdf(), filename: doc.fileName);
     } catch (e) {
       if (mounted) _snack(context.l10n.signingPublicPdfError);
@@ -237,7 +253,8 @@ class _PublicSignPageState extends State<PublicSignPage> {
                       ? _errorView()
                       : Theme(
                           data: _brandTheme(Theme.of(context)),
-                          child: _content(SignDocument(_req!))),
+                          child: _content(
+                              SignDocument(_req!, optionId: _optionId))),
                 ),
               ),
       ),
@@ -506,6 +523,10 @@ class _PublicSignPageState extends State<PublicSignPage> {
         _declinedBanner(),
         const SizedBox(height: 14)
       ],
+      if (d.options.isNotEmpty) ...[
+        _optionsCard(d, status == 'signed' || !signatureOpen(r)),
+        const SizedBox(height: 12),
+      ],
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _cap(l.signingPublicOffer),
         const SizedBox(height: 8),
@@ -571,6 +592,113 @@ class _PublicSignPageState extends State<PublicSignPage> {
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
         children: children);
+  }
+
+  String _optionLabel(SignDocument d, Map<String, dynamic> o) {
+    final label = '${o['label'] ?? ''}'.trim();
+    return label.isNotEmpty
+        ? label
+        : String.fromCharCode(65 + d.options.indexOf(o).clamp(0, 25));
+  }
+
+  /// Opsiyonlu teklif: secenekler (toplam, odeme ozeti). Imza acikken musteri
+  /// birini secer; asagidaki ayrintilar ve imza secilene aittir.
+  Widget _optionsCard(SignDocument d, bool locked) {
+    final p = context.palette;
+    final l = context.l10n;
+    return _card(
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _cap(locked && d.option != null
+          ? l.signingPublicSignedOption(_optionLabel(d, d.option!))
+          : l.signingPublicOptionsTitle(d.options.length)),
+      if (!locked) ...[
+        const SizedBox(height: 4),
+        Text(l.signingPublicOptionsHint,
+            style: context.type.bodySm.copyWith(color: p.ink2, height: 1.4)),
+      ],
+      const SizedBox(height: 10),
+      for (final o in d.options) ...[
+        Builder(builder: (_) {
+          final id = '${o['id']}';
+          final sel = id == _optionId;
+          final ord = o['order'] is Map
+              ? Map<String, dynamic>.from(o['order'] as Map)
+              : const <String, dynamic>{};
+          final insts = (ord['installments'] as List?)?.length ?? 0;
+          final cur = (ord['currency'] ?? 'TRY').toString();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: sel ? _brand.tint : p.surface,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                      color: sel ? _brand.accent : p.line,
+                      width: sel ? 1.6 : 1)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: locked ? null : () => setState(() => _optionId = id),
+                child: Semantics(
+                  selected: sel,
+                  button: !locked,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(children: [
+                        if (!locked) ...[
+                          Icon(
+                              sel
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              size: 20,
+                              color: sel ? _brand.ink : p.ink3),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(spacing: 6, runSpacing: 4, children: [
+                                  Text(_optionLabel(d, o),
+                                      style: context.type.title),
+                                  if (o['is_recommended'] == true)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                          color: _brand.accent,
+                                          borderRadius:
+                                              BorderRadius.circular(999)),
+                                      child: Text(
+                                          l.signingPublicOptionRecommended,
+                                          style: context.type.micro.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                              color: _brand.onAccent)),
+                                    ),
+                                ]),
+                                const SizedBox(height: 2),
+                                Text(
+                                    insts > 1
+                                        ? l.signingPublicOptionInstallments(
+                                            insts)
+                                        : l.signingPublicOptionSinglePay,
+                                    style: context.type.caption),
+                              ]),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(money(ord['grand_total'], currency: cur),
+                            style: context.type.title),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    ]));
   }
 
   /// Satici (firma) ve alici (musteri + yetkili) bilgileri.
@@ -938,7 +1066,9 @@ class _PublicSignPageState extends State<PublicSignPage> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.draw_outlined),
-          label: Text(l.signingPublicSignButton),
+          label: Text(d.option == null
+              ? l.signingPublicSignButton
+              : l.signingPublicSignOption(_optionLabel(d, d.option!))),
         ),
         const SizedBox(height: 6),
         TextButton(

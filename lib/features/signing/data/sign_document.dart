@@ -34,17 +34,48 @@ Map<String, String> get _installmentLabels => {
 /// Imza talebindeki DONDURULMUS belge (teklif + doldurulmus sozlesme). Hem
 /// firma uygulamasi hem musteri imza sayfasi PDF'i bundan uretir; boylece
 /// musterinin gordugu/imzaladigi icerik sonradan degismez.
+///
+/// Opsiyonlu teklifte belge `options[]` tasir (her biri kendi siparis
+/// gorunumu ve sozlesmesiyle). Gosterilen opsiyon: imzalandiysa talepteki
+/// `selected_option_id`, degilse [optionId] (musterinin sayfadaki secimi).
 class SignDocument {
-  SignDocument(this.request) : _doc = _map(request['document']);
+  SignDocument(this.request, {String? optionId})
+      : _doc = _map(request['document']),
+        _pick = optionId;
 
   final Map<String, dynamic> request;
   final Map<String, dynamic> _doc;
+  final String? _pick;
+
+  /// Belgedeki opsiyonlar (birden fazla opsiyon gonderildiyse; yoksa bos).
+  List<Map<String, dynamic>> get options => [
+        if (_doc['options'] is List)
+          for (final o in _doc['options'] as List)
+            if (o is Map) Map<String, dynamic>.from(o),
+      ];
+
+  /// Gosterilen opsiyonun kimligi (imzali talepte secilen, yoksa secim).
+  String get optionId {
+    final signed = _s(request['selected_option_id']);
+    return signed.isNotEmpty ? signed : (_pick ?? '');
+  }
+
+  /// Gosterilen opsiyon (opsiyonsuz belgede ya da secim yokken null).
+  Map<String, dynamic>? get option {
+    final id = optionId;
+    if (id.isEmpty) return null;
+    for (final o in options) {
+      if (_s(o['id']) == id) return o;
+    }
+    return null;
+  }
 
   static Map<String, dynamic> _map(Object? v) =>
       v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
   static String _s(Object? v) => (v ?? '').toString();
 
-  Map<String, dynamic> get order => _map(_doc['order']);
+  Map<String, dynamic> get order =>
+      _map(option == null ? _doc['order'] : option!['order']);
   Map<String, dynamic> get company => _map(_doc['company']);
   Map<String, dynamic> get customer => _map(_doc['customer']);
   Map<String, dynamic> get contact => _map(_doc['contact']);
@@ -52,7 +83,7 @@ class SignDocument {
   String get preparedBy => _s(_doc['prepared_by']);
 
   DocumentContract? get contract {
-    final c = _map(_doc['contract']);
+    final c = _map(option == null ? _doc['contract'] : option!['contract']);
     final body = _s(c['body']);
     return body.trim().isEmpty
         ? null

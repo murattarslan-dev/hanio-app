@@ -868,15 +868,114 @@
   "@ordersFormTier": {
     "description": "Siparis kaleminde uygulanan kademe fiyati rozeti (esik miktari)",
     "placeholders": {
-      "qty": {"type": "String"}
+      "qty": {
+        "type": "String"
+      }
     }
   },
   "ordersFormNextTier": "{qty} ve üzeri: {price}",
   "@ordersFormNextTier": {
     "description": "Siparis kaleminde bir sonraki kademe ipucu (birim fiyat)",
     "placeholders": {
-      "qty": {"type": "String"},
-      "price": {"type": "String"}
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "ordersOptionsAdd": "Opsiyon ekle",
+  "@ordersOptionsAdd": {
+    "description": "Teklif formunda yeni opsiyon (secenek) ekleme dugmesi"
+  },
+  "ordersOptionsCopy": "Bu opsiyonu kopyala",
+  "@ordersOptionsCopy": {
+    "description": "Yeni opsiyonu aktif opsiyonun kalemleri ve plani ile baslatir"
+  },
+  "ordersOptionsEmpty": "Boş opsiyon",
+  "@ordersOptionsEmpty": {
+    "description": "Yeni opsiyonu bos baslatir"
+  },
+  "ordersOptionsTitle": "Opsiyonlar",
+  "@ordersOptionsTitle": {
+    "description": "Teklif formu/detayi opsiyonlar bolumu basligi"
+  },
+  "ordersOptionsHint": "Her opsiyonun para birimi, ürünleri ve ödeme planı ayrıdır. Müşteri birini seçip imzalar.",
+  "ordersOptionsLabel": "Opsiyon adı",
+  "ordersOptionsLabelHint": "Boşsa {letter}",
+  "@ordersOptionsLabelHint": {
+    "description": "Opsiyon adi bos birakilirsa harf kullanilir",
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersOptionsRecommended": "Önerilen",
+  "@ordersOptionsRecommended": {
+    "description": "Temsilcinin one cikardigi opsiyon"
+  },
+  "ordersOptionsRecommendedHint": "Müşteriye öne çıkarılır; yalnız bir opsiyon önerilen olabilir",
+  "ordersOptionsRemove": "Opsiyonu kaldır",
+  "ordersOptionsRemoveTitle": "Opsiyon kaldırılsın mı?",
+  "ordersOptionsRemoveBody": "{label} opsiyonunun ürünleri ve ödeme planı formdan çıkarılır.",
+  "@ordersOptionsRemoveBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersOptionsSaleOnly": "Opsiyonlu teklif yalnız satışta kullanılır; önce opsiyonları kaldırın",
+  "ordersOptionsCount": "{count} opsiyon",
+  "@ordersOptionsCount": {
+    "description": "Listede/detayda opsiyon sayisi rozeti",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsItems": "{count} kalem",
+  "@ordersOptionsItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsSinglePay": "Tek ödeme",
+  "ordersOptionsInstallments": "{count} taksit",
+  "@ordersOptionsInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsListLowest": "Listede en düşük opsiyonun tutarı görünür.",
+  "ordersOptionsSelected": "Müşteri {label} opsiyonunu seçti",
+  "@ordersOptionsSelected": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersOptionsDeclined": "Seçilmeyen opsiyonlar ({count})",
+  "@ordersOptionsDeclined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersOptionsPickToSend": "Gönderilecek opsiyon",
+  "@ordersOptionsPickToSend": {
+    "description": "Imzaya gonderim panelinde opsiyon secimi basligi"
+  },
+  "ordersOptionsPickHint": "Birden fazla seçerseniz müşteri imza sayfasında birini seçip imzalar.",
+  "ordersOptionsWetSingle": "Islak imzada tek opsiyon gönderilir; yalnız birini seçin.",
+  "ordersOptionsDocumentPick": "Hangi opsiyonun belgesi?"
 }

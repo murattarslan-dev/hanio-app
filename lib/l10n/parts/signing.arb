@@ -513,5 +513,40 @@
         "type": "String"
       }
     }
+  },
+  "signingPublicOptionsTitle": "Size {count} seçenek sunuldu",
+  "@signingPublicOptionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signingPublicOptionsHint": "Birini seçin. Aşağıdaki ayrıntılar ve imzanız seçtiğiniz seçenek içindir.",
+  "signingPublicOptionRecommended": "Önerilen",
+  "signingPublicOptionSinglePay": "Tek ödeme",
+  "signingPublicOptionInstallments": "{count} taksit",
+  "@signingPublicOptionInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signingPublicSignOption": "{label} seçeneğini onayla ve imzala",
+  "@signingPublicSignOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicSignedOption": "İmzalanan seçenek: {label}",
+  "@signingPublicSignedOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
   }
 }

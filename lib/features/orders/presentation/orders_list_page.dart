@@ -57,6 +57,14 @@ Future<void> _openFilter(BuildContext context) async {
   if (result != null) cubit.applyFilter(result);
 }
 
+/// Opsiyonlu taslak teklifte opsiyon sayisi (tutar en dusuk opsiyondur);
+/// onaylanmis teklifte secilen opsiyon gecerli oldugundan gosterilmez.
+int _optionCount(Map<String, dynamic> m, String status) {
+  if (status != 'draft') return 0;
+  final n = m['option_count'];
+  return n is num ? n.toInt() : 0;
+}
+
 /// Satirdaki musteri adi: API listesi `customer_name` verir; eski yanitlarda
 /// partner ad haritasina duser.
 String _customerOf(Map<String, dynamic> m, Map<String, String> names) {
@@ -466,8 +474,15 @@ class _Table extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontWeight: FontWeight.w700, color: p.onSurface)),
-                    if (code.isNotEmpty && cust.isNotEmpty)
-                      Text(code, style: context.type.caption),
+                    if ((code.isNotEmpty && cust.isNotEmpty) ||
+                        _optionCount(m, st) > 1)
+                      Text(
+                          [
+                            if (code.isNotEmpty && cust.isNotEmpty) code,
+                            if (_optionCount(m, st) > 1)
+                              l.ordersOptionsCount(_optionCount(m, st)),
+                          ].join(' · '),
+                          style: context.type.caption),
                   ])),
           Expanded(
               flex: 2,
@@ -574,8 +589,12 @@ class _Cards extends StatelessWidget {
     final st = (m['status'] ?? '').toString();
     final cur = (m['currency'] ?? '').toString();
     final date = dayText(m['order_date']);
-    final sub =
-        [if (code.isNotEmpty) code, if (date.isNotEmpty) date].join(' · ');
+    final opts = _optionCount(m, st);
+    final sub = [
+      if (code.isNotEmpty) code,
+      if (date.isNotEmpty) date,
+      if (opts > 1) l.ordersOptionsCount(opts),
+    ].join(' · ');
     final sv = _statusVariant(p, st);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
