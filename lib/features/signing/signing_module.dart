@@ -8,6 +8,7 @@ import 'presentation/public_sign_page.dart';
 // yuzeyden kullanir; modulun ic dosyalarini DOGRUDAN import etmez.
 export 'presentation/approval_sheet.dart'
     show showApprovalSheet, signingRevision;
+export 'data/signed_documents.dart' show SignedPdf;
 export 'presentation/signature_status_card.dart' show SignatureStatusCard;
 
 /// Imza modulunun disa actigi TEK yuzey.

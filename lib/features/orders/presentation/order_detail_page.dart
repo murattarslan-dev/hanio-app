@@ -91,11 +91,21 @@ class _DetailViewState extends State<_DetailView> {
     if (changed == true && context.mounted) cubit.load(silent: true);
   }
 
+  /// Imza karti: taslakta imza sureci, sonrasinda (onayli, teslim edilmis,
+  /// iptal) imzali belgeler. Kart talep yoksa kendini gizler.
   Widget _signatureCard(BuildContext context, Map<String, dynamic> o) =>
       SignatureStatusCard(
+        // Siparis yeniden yuklenince (teslim, tahsilat) kart talepleri
+        // yeniden istemesin; yalniz durum degisince kurulur.
+        key: ValueKey('sig-${o['id']}-${o['status']}'),
         order: o,
         onChanged: () => context.read<OrderDetailCubit>().load(silent: true),
         onResend: () => _approve(context, o),
+        onShare: (doc) => showSharePdfSheet(context, o,
+            title: doc.title,
+            phrase: doc.phrase,
+            fileName: doc.fileName,
+            pdf: doc.bytes),
       );
 
   /// Durum degisikligi: once etkisini anlatan onay penceresi, sonra API.
@@ -685,11 +695,13 @@ class _DetailViewState extends State<_DetailView> {
 
     // Onayli siparis: iptal (durum cipleri kalktigi icin tek yol). Iadesi
     // olan siparis iptal edilemez (API reddeder).
+    // Imzali belgeler satis bittikten sonra da (teslim edildi, iptal)
+    // gorunur; eskiden kart yalniz taslak/onayli sipariste ciziliyordu.
+    if (st != 'draft' && !purchase) {
+      children.add(const SizedBox(height: 8));
+      children.add(_signatureCard(context, o));
+    }
     if (st == 'confirmed') {
-      if (!purchase) {
-        children.add(const SizedBox(height: 8));
-        children.add(_signatureCard(context, o));
-      }
       if (!orderHasReturns(o)) {
         children.add(const SizedBox(height: 8));
         children
@@ -1165,12 +1177,13 @@ class _DetailViewState extends State<_DetailView> {
               const SizedBox(height: 8)
             ],
             _cancelButton(context, o, label: l.ordersDetailCancelAction),
-          ] else if (st == 'confirmed') ...[
+          ] else ...[
+            // Onayli, teslim edilmis ya da iptal: imzali belgeler hep erisilir.
             if (!purchase) ...[
               const SizedBox(height: 8),
               _signatureCard(context, o)
             ],
-            if (!orderHasReturns(o)) ...[
+            if (st == 'confirmed' && !orderHasReturns(o)) ...[
               const SizedBox(height: 8),
               _cancelButton(context, o, label: l.ordersDetailCancelOrder),
             ],
