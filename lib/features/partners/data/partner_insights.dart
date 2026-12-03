@@ -135,5 +135,17 @@ class PartnerFilterCounts {
         _ => all,
       };
 
+  /// `GET /customers/stats` yaniti: `{all, customer, supplier, overdue}`.
+  /// "Borclu" cipi API'deki `overdue` sayacidir. Eksik alan 0 sayilir.
+  factory PartnerFilterCounts.fromJson(Map<String, dynamic> json) {
+    int n(String key) => (json[key] as num?)?.toInt() ?? 0;
+    return PartnerFilterCounts(
+      all: n('all'),
+      customer: n('customer'),
+      supplier: n('supplier'),
+      debtor: n('overdue'),
+    );
+  }
+
   static const empty = PartnerFilterCounts();
 }
