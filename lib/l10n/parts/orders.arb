@@ -977,5 +977,127 @@
   },
   "ordersOptionsPickHint": "Birden fazla seçerseniz müşteri imza sayfasında birini seçip imzalar.",
   "ordersOptionsWetSingle": "Islak imzada tek opsiyon gönderilir; yalnız birini seçin.",
-  "ordersOptionsDocumentPick": "Hangi opsiyonun belgesi?"
+  "ordersOptionsDocumentPick": "Hangi opsiyonun belgesi?",
+  "ordersCostUpdateTitle": "Ürün maliyetlerini güncelle",
+  "@ordersCostUpdateTitle": {
+    "description": "Alis sonrasi kart maliyeti guncelleme paneli basligi"
+  },
+  "ordersCostUpdateAction": "Maliyetleri güncelle",
+  "ordersCostUpdateApply": "Maliyetleri güncelle ({count})",
+  "@ordersCostUpdateApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersCostUpdateIntro": "{code} alış fiyatları ürün kartlarındaki maliyetle karşılaştırıldı. Güncellenecek ürünleri seçin; stok ortalama maliyeti değişmez.",
+  "@ordersCostUpdateIntro": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateIntroNoCode": "Alış fiyatları ürün kartlarındaki maliyetle karşılaştırıldı. Güncellenecek ürünleri seçin; stok ortalama maliyeti değişmez.",
+  "ordersCostUpdateEmptyTitle": "Güncellenecek ürün yok",
+  "ordersCostUpdateEmptySubtitle": "Bu siparişte ürün kartına bağlı kalem bulunmuyor.",
+  "ordersCostUpdateCurrent": "Kart: {value}",
+  "@ordersCostUpdateCurrent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateNew": "Fatura: {value}",
+  "@ordersCostUpdateNew": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateInvoicePrice": "Alış fiyatı {price} · kur {rate}",
+  "@ordersCostUpdateInvoicePrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateInvoicePriceDated": "Alış fiyatı {price} · {date} kuru {rate}",
+  "@ordersCostUpdateInvoicePriceDated": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateInvoicePriceFallback": "Alış fiyatı {price} · kur {rate} ({date}; onay tarihinde kur yoktu)",
+  "@ordersCostUpdateInvoicePriceFallback": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateQuantity": "{qty} {unit} alındı",
+  "@ordersCostUpdateQuantity": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateNoDiff": "Fark yok",
+  "ordersCostUpdateCurrencyChange": "Para birimi {from} → {to} olur",
+  "@ordersCostUpdateCurrencyChange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateFirstCost": "İlk maliyet",
+  "ordersCostUpdateInactive": "Pasif ürün",
+  "ordersCostUpdateSelectAll": "Tümünü seç",
+  "ordersCostUpdateClearSelection": "Seçimi temizle",
+  "ordersCostUpdateDone": "{count} ürünün maliyeti güncellendi",
+  "@ordersCostUpdateDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersCostUpdateOffer": "Alış fiyatı ürün kartından farklı olan {count} ürün var",
+  "@ordersCostUpdateOffer": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
