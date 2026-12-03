@@ -119,20 +119,31 @@ void main() {
       final repo = MockOrderRepository(order: {
         'customer_id': 'c1',
         'direction': 'sale',
-        'status': 'confirmed'
+        'status': 'confirmed',
+        'signed_at': '2026-11-01T10:00:00Z'
       })
         ..openQuoteList = [
           {
             'id': 'o1',
             'customer_id': 'c1',
             'direction': 'sale',
-            'status': 'draft'
+            'status': 'draft',
+            'created_at': '2026-10-30T10:00:00Z'
           },
           {
             'id': 'o2',
             'customer_id': 'c1',
             'direction': 'sale',
-            'status': 'draft'
+            'status': 'draft',
+            'created_at': '2026-10-30T11:00:00Z'
+          },
+          {
+            // imzadan sonra acilmis yeni teklif: oneriye girmez
+            'id': 'o3',
+            'customer_id': 'c1',
+            'direction': 'sale',
+            'status': 'draft',
+            'created_at': '2026-12-03T09:00:00Z'
           },
         ];
       final cubit = OrderDetailCubit(repo, 'o1');
