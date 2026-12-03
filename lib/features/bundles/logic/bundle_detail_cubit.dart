@@ -21,7 +21,7 @@ class BundleDetailState extends Equatable {
   final String? error;
 
   @override
-  List<Object?> get props => [status, bundle, fx.toTry, error];
+  List<Object?> get props => [status, bundle, fx.toTry, fx.error, error];
 }
 
 class BundleDetailCubit extends Cubit<BundleDetailState> {

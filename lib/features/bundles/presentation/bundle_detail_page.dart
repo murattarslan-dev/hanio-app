@@ -18,13 +18,16 @@ import 'widgets/bundle_ui.dart';
 import '../../../l10n/l10n.dart';
 
 class BundleDetailPage extends StatelessWidget {
-  const BundleDetailPage({super.key, required this.id});
+  const BundleDetailPage({super.key, required this.id, this.repository});
   final String id;
+
+  /// Testlerde sahte depo verilir; bos ise `BundleRepository()`.
+  final BundleRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => BundleDetailCubit(BundleRepository(), id),
+      create: (_) => BundleDetailCubit(repository ?? BundleRepository(), id),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<BundleDetailCubit>().load(),
         child: _View(id: id),

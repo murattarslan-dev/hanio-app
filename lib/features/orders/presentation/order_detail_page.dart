@@ -30,23 +30,28 @@ import 'widgets/quote_select_dialog.dart';
 import 'widgets/share_document_sheet.dart';
 
 class OrderDetailPage extends StatelessWidget {
-  const OrderDetailPage({super.key, required this.id});
+  const OrderDetailPage({super.key, required this.id, this.repository});
   final String id;
+
+  /// Testlerde sahte depo verilir; bos ise `OrderRepository()`.
+  final OrderRepository? repository;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => OrderDetailCubit(OrderRepository(), id),
+      create: (_) => OrderDetailCubit(repository ?? OrderRepository(), id),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<OrderDetailCubit>().load(silent: true),
-        child: _DetailView(id: id),
+        child: _DetailView(id: id, repository: repository),
       ),
     );
   }
 }
 
 class _DetailView extends StatefulWidget {
-  const _DetailView({required this.id});
+  const _DetailView({required this.id, this.repository});
   final String id;
+  final OrderRepository? repository;
 
   @override
   State<_DetailView> createState() => _DetailViewState();
@@ -215,7 +220,7 @@ class _DetailViewState extends State<_DetailView> {
     if (_busy) return;
     final l = context.l10n;
     final cubit = context.read<OrderDetailCubit>();
-    final repo = OrderRepository();
+    final repo = widget.repository ?? OrderRepository();
     final items = [
       for (final b in orderLineBlocks(order))
         for (final it in b.items)

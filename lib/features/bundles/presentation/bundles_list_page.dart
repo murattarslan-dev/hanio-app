@@ -15,12 +15,15 @@ import 'widgets/bundle_ui.dart';
 import '../../../l10n/l10n.dart';
 
 class BundlesListPage extends StatelessWidget {
-  const BundlesListPage({super.key});
+  const BundlesListPage({super.key, this.repository});
+
+  /// Testlerde sahte depo verilir; bos ise `BundleRepository()`.
+  final BundleRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => BundleListCubit(BundleRepository()),
+      create: (_) => BundleListCubit(repository ?? BundleRepository()),
       child: RouteReloadListener(
         onReappear: (ctx) => ctx.read<BundleListCubit>().refresh(),
         child: isWide(context) ? const _WebView() : const _MobileView(),
