@@ -131,9 +131,12 @@ Kısa özet (bunları bozma):
   boş) sekmeleri açar; formun para birimi/kalem/plan alanları her zaman AKTİF opsiyondur, sekme değişince `_OptionDraft`'a
   yazılır (`_stash`/`_restore`). Kayıtta her opsiyon sırayla açılıp doğrulanır, gövdede `options[]` gider (opsiyonsuzsa düz
   gövde). Siparişin gerçek satırları ve tutarı taslakta en düşük opsiyon, gönderimde gönderilen, onayda seçilendir; detayda
-  opsiyon kartları, onaylıda seçilen bandı + salt okunur "Seçilmeyen opsiyonlar". Onaya gönderimde opsiyon seçilir
-  (`option_ids`, şimdilik tek). Kurallar ve ayrıştırma `logic/quote_options.dart` (testli; `optionAsOrder` opsiyonu sipariş
-  biçimine çevirir). Listede taslakta "n opsiyon" (`option_count`).
+  opsiyon kartları, onaylıda seçilen bandı + salt okunur "Seçilmeyen opsiyonlar". Onay panelinde sunulacak opsiyonlar
+  işaretlenir (`option_ids`, varsayılan hepsi); birden fazlaysa müşteri imza sayfasında birini seçer (`SignDocument`
+  belgedeki `options[]`'tan seçilen/imzalanan opsiyonun siparişini ve sözleşmesini verir, imzada `option_id`). Islak imza
+  (PDF) tek opsiyonla gider. Opsiyonlu taslağın PDF/paylaşımı önce opsiyon sorar (`_documentView`). Kurallar ve ayrıştırma
+  `logic/quote_options.dart` (testli; `optionAsOrder` opsiyonu sipariş biçimine çevirir). Listede taslakta "n opsiyon"
+  (`option_count`).
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).

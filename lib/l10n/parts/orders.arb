@@ -868,15 +868,21 @@
   "@ordersFormTier": {
     "description": "Siparis kaleminde uygulanan kademe fiyati rozeti (esik miktari)",
     "placeholders": {
-      "qty": {"type": "String"}
+      "qty": {
+        "type": "String"
+      }
     }
   },
   "ordersFormNextTier": "{qty} ve üzeri: {price}",
   "@ordersFormNextTier": {
     "description": "Siparis kaleminde bir sonraki kademe ipucu (birim fiyat)",
     "placeholders": {
-      "qty": {"type": "String"},
-      "price": {"type": "String"}
+      "qty": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
     }
   },
   "ordersOptionsAdd": "Opsiyon ekle",
@@ -969,5 +975,7 @@
   "@ordersOptionsPickToSend": {
     "description": "Imzaya gonderim panelinde opsiyon secimi basligi"
   },
-  "ordersOptionsPickHint": "Müşteri bu opsiyonu imzalar; diğer opsiyonlar teklifte kalır."
+  "ordersOptionsPickHint": "Birden fazla seçerseniz müşteri imza sayfasında birini seçip imzalar.",
+  "ordersOptionsWetSingle": "Islak imzada tek opsiyon gönderilir; yalnız birini seçin.",
+  "ordersOptionsDocumentPick": "Hangi opsiyonun belgesi?"
 }

@@ -311,7 +311,12 @@ class _DetailViewState extends State<_DetailView> {
                 IconButton(
                   tooltip: l.ordersSendTooltip,
                   icon: const Icon(Icons.send_outlined),
-                  onPressed: () => showShareOrderSheet(context, state.order),
+                  onPressed: () async {
+                    final view = await _documentView(context, state.order);
+                    if (view != null && context.mounted) {
+                      showShareOrderSheet(context, view);
+                    }
+                  },
                 ),
                 IconButton(
                   tooltip: l.ordersDetailPdfTooltip,
@@ -400,10 +405,48 @@ class _DetailViewState extends State<_DetailView> {
       ((o['items'] as List?) ?? const [])
           .every((it) => ((it as Map)['delivered_quantity'] as num? ?? 0) == 0);
 
-  void _openSummary(BuildContext context, Map<String, dynamic> order) {
+  Future<void> _openSummary(
+      BuildContext context, Map<String, dynamic> order) async {
+    final view = await _documentView(context, order);
+    if (view == null || !context.mounted) return;
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-      builder: (_) => OrderSummaryPage(order: order),
+      builder: (_) => OrderSummaryPage(order: view),
     ));
+  }
+
+  /// Belge (PDF / paylasim) hangi opsiyonun olsun? Opsiyonlu taslakta secim
+  /// sorulur ve opsiyon siparis bicimine cevrilir; diger durumlarda siparis.
+  Future<Map<String, dynamic>?> _documentView(
+      BuildContext context, Map<String, dynamic> order) async {
+    final opts = orderOptions(order);
+    if (opts.length < 2 || (order['status'] ?? '') != 'draft') return order;
+    final l = context.l10n;
+    final picked = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l.ordersOptionsDocumentPick),
+        children: [
+          for (var i = 0; i < opts.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(opts[i]),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                        optionDisplayLabel('${opts[i]['label'] ?? ''}', i),
+                        style: ctx.type.body
+                            .copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                  Text(money(opts[i]['grand_total'],
+                      currency: '${opts[i]['currency'] ?? 'TRY'}')),
+                ]),
+              ),
+            ),
+        ],
+      ),
+    );
+    return picked == null ? null : optionAsOrder(order, picked);
   }
 
   // ------------------------------------------------------------------

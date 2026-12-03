@@ -3802,6 +3802,7 @@
       }
     }
   },
+  "ordersOptionsDocumentPick": "Hangi opsiyonun belgesi?",
   "ordersOptionsEmpty": "Boş opsiyon",
   "@ordersOptionsEmpty": {
     "description": "Yeni opsiyonu bos baslatir"
@@ -3834,7 +3835,7 @@
     }
   },
   "ordersOptionsListLowest": "Listede en düşük opsiyonun tutarı görünür.",
-  "ordersOptionsPickHint": "Müşteri bu opsiyonu imzalar; diğer opsiyonlar teklifte kalır.",
+  "ordersOptionsPickHint": "Birden fazla seçerseniz müşteri imza sayfasında birini seçip imzalar.",
   "ordersOptionsPickToSend": "Gönderilecek opsiyon",
   "@ordersOptionsPickToSend": {
     "description": "Imzaya gonderim panelinde opsiyon secimi basligi"
@@ -3868,6 +3869,7 @@
   "@ordersOptionsTitle": {
     "description": "Teklif formu/detayi opsiyonlar bolumu basligi"
   },
+  "ordersOptionsWetSingle": "Islak imzada tek opsiyon gönderilir; yalnız birini seçin.",
   "ordersPaid": "Ödenen",
   "ordersPayment": "Ödeme",
   "@ordersPayment": {
@@ -8699,6 +8701,25 @@
   "signingPublicOfferDate": "Teklif tarihi",
   "signingPublicOfferDetail": "Teklif detayı",
   "signingPublicOfferNo": "Teklif no",
+  "signingPublicOptionInstallments": "{count} taksit",
+  "@signingPublicOptionInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signingPublicOptionRecommended": "Önerilen",
+  "signingPublicOptionSinglePay": "Tek ödeme",
+  "signingPublicOptionsHint": "Birini seçin. Aşağıdaki ayrıntılar ve imzanız seçtiğiniz seçenek içindir.",
+  "signingPublicOptionsTitle": "Size {count} seçenek sunuldu",
+  "@signingPublicOptionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "signingPublicPaymentPlan": "Ödeme planı",
   "signingPublicPdfError": "PDF oluşturulamadı",
   "signingPublicReadNotice": "Aydınlatma metnini oku",
@@ -8706,6 +8727,14 @@
   "signingPublicSeller": "Satıcı",
   "signingPublicSignButton": "İmzala ve onayla",
   "signingPublicSignHint": "Belgeyi okuduktan sonra bilgilerinizi girin ve aşağıdaki alana parmağınızla imzalayın.",
+  "signingPublicSignOption": "{label} seçeneğini onayla ve imzala",
+  "@signingPublicSignOption": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "signingPublicSignRequired": "Lütfen imza alanına imzanızı atın",
   "signingPublicSigned": "Belge imzalandı",
   "signingPublicSignedForCompany": "Firma adına imzalandı",
@@ -8716,6 +8745,14 @@
         "type": "String"
       },
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "signingPublicSignedOption": "İmzalanan seçenek: {label}",
+  "@signingPublicSignedOption": {
+    "placeholders": {
+      "label": {
         "type": "String"
       }
     }

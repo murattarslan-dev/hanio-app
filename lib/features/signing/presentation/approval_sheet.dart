@@ -81,9 +81,27 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         .compareTo((b['sort_order'] ?? 0) as num));
     return list.length > 1 ? list : <Map<String, dynamic>>[];
   }();
-  late String? _optionId = _options.isEmpty
+
+  /// Musteriye sunulacak opsiyonlar (varsayilan: hepsi). Birden fazlaysa
+  /// musteri imza sayfasinda birini secer; islak imzada tek opsiyon gider.
+  late final Set<String> _picked = {for (final o in _options) '${o['id']}'};
+
+  /// Teklif sirasiyla secili opsiyonlar (opsiyonsuz teklifte null).
+  List<String>? get _optionIds => _options.isEmpty
       ? null
-      : '${(_options.firstWhere((o) => o['is_recommended'] == true, orElse: () => _options.first))['id']}';
+      : [
+          for (final o in _options)
+            if (_picked.contains('${o['id']}')) '${o['id']}'
+        ];
+
+  void _toggleOption(String id) => setState(() {
+        if (_picked.contains(id)) {
+          // En az bir opsiyon gider.
+          if (_picked.length > 1) _picked.remove(id);
+        } else {
+          _picked.add(id);
+        }
+      });
 
   @override
   void initState() {
@@ -187,7 +205,10 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     setState(() => _busy = true);
     try {
       await _repo.create(_orderId,
-          method: 'link', email: email, name: _name.text, optionId: _optionId);
+          method: 'link',
+          email: email,
+          name: _name.text,
+          optionIds: _optionIds);
       signingRevision.value++;
       if (!mounted) return;
       // Panel kapaninca context gecersiz olur: messenger once alinir.
@@ -213,7 +234,8 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     try {
       var req = _pdfReq;
       if (req == null) {
-        req = await _repo.create(_orderId, method: 'pdf', optionId: _optionId);
+        req =
+            await _repo.create(_orderId, method: 'pdf', optionIds: _optionIds);
         _pdfReq = req;
         signingRevision.value++;
       }
@@ -295,8 +317,12 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
       _option(
         icon: Icons.picture_as_pdf_outlined,
         title: l.signingApprovalPdfOption,
-        sub: l.signingApprovalPdfOptionSub,
-        onTap: () => setState(() => _step = _Step.pdf),
+        // Kagit belgede secim yapilamaz: islak imzada tek opsiyon gider.
+        sub: _picked.length > 1
+            ? l.ordersOptionsWetSingle
+            : l.signingApprovalPdfOptionSub,
+        onTap:
+            _picked.length > 1 ? null : () => setState(() => _step = _Step.pdf),
       ),
       const SizedBox(height: 12),
       Row(children: [
@@ -309,7 +335,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     ]);
   }
 
-  /// Opsiyonlu teklif: musteriye gidecek opsiyon (simdilik tek).
+  /// Opsiyonlu teklif: musteriye sunulacak opsiyonlar (en az bir).
   Widget _optionPicker() {
     final p = context.palette;
     final l = context.l10n;
@@ -323,7 +349,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         Builder(builder: (_) {
           final o = _options[i];
           final id = '${o['id']}';
-          final sel = id == _optionId;
+          final sel = _picked.contains(id);
           final label = '${o['label'] ?? ''}'.trim().isEmpty
               ? String.fromCharCode(65 + i)
               : '${o['label']}';
@@ -334,10 +360,9 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                 side: BorderSide(color: sel ? p.primary : p.line2)),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() => _optionId = id),
+              onTap: () => _toggleOption(id),
               child: Semantics(
-                button: true,
-                selected: sel,
+                checked: sel,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Padding(
@@ -345,9 +370,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(children: [
                       Icon(
-                          sel
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
+                          sel ? Icons.check_box : Icons.check_box_outline_blank,
                           size: 20,
                           color: sel ? p.primary : p.ink3),
                       const SizedBox(width: 10),
@@ -385,64 +408,68 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
     required String title,
     required String sub,
     String? badge,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     final p = context.palette;
-    return Material(
-      color: p.surfaceAlt,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
+    // onTap null: secenek bu durumda kullanilamaz (aciklama sub'da).
+    return Opacity(
+      opacity: onTap == null ? .55 : 1,
+      child: Material(
+        color: p.surfaceAlt,
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-                color: badge != null ? p.primary : p.line2,
-                width: badge != null ? 1.4 : 1),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  color: p.primaryTint,
-                  borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, size: 20, color: p.primaryInk),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                  color: badge != null ? p.primary : p.line2,
+                  width: badge != null ? 1.4 : 1),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Flexible(
-                        child: Text(title, style: context.type.title),
-                      ),
-                      if (badge != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                              color: p.primary,
-                              borderRadius: BorderRadius.circular(999)),
-                          child: Text(badge,
-                              style: context.type.micro.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: p.onPrimary)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: p.primaryTint,
+                    borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, size: 20, color: p.primaryInk),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Flexible(
+                          child: Text(title, style: context.type.title),
                         ),
-                      ],
+                        if (badge != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                                color: p.primary,
+                                borderRadius: BorderRadius.circular(999)),
+                            child: Text(badge,
+                                style: context.type.micro.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: p.onPrimary)),
+                          ),
+                        ],
+                      ]),
+                      const SizedBox(height: 4),
+                      Text(sub,
+                          style: context.type.label.copyWith(
+                              fontWeight: FontWeight.w400, height: 1.35)),
                     ]),
-                    const SizedBox(height: 4),
-                    Text(sub,
-                        style: context.type.label.copyWith(
-                            fontWeight: FontWeight.w400, height: 1.35)),
-                  ]),
-            ),
-          ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );
