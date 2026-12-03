@@ -53,6 +53,12 @@ void main() {
     expect(plan.lines, hasLength(3));
     expect(plan.hasChanges, isTrue);
     expect(plan.lines[2].currencyChanges, isTrue);
+    expect(plan.lines[0].rateDate, '');
+    expect(plan.lines[0].rateFallback, isFalse);
+    final dated = CostUpdateLine.fromJson(
+        {..._line('d'), 'rate_date': '2026-11-10', 'rate_fallback': true});
+    expect(dated.rateDate, '2026-11-10');
+    expect(dated.rateFallback, isTrue);
 
     final sel = defaultCostSelection(plan.lines);
     expect(sel, {'a', 'c'});

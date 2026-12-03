@@ -256,7 +256,8 @@ Kısa özet (bunları bozma):
 - **Alış sonrası kart maliyeti** (API `GET /orders/:id/cost-updates`, `POST /products/costs`): onaylı/teslim alınmış
   alış siparişinde (`offersCostUpdate`) detayda "Maliyetleri güncelle"; alış onaylanınca ya da teslim alınınca kart
   maliyetinden farklı satır varsa panel kendiliğinden açılır. `widgets/cost_update_sheet.dart` (`showCostUpdateSheet`):
-  kart maliyeti → fatura fiyatı (iskonto sonrası, KDV hariç; kartın para birimine API'de en güncel kurla çevrilmiş),
+  kart maliyeti → fatura fiyatı (iskonto sonrası, KDV hariç; kartın para birimine API'de onay anındaki kurla çevrilmiş:
+  siparişin dondurulmuş kuru + onay günündeki kur; satırda kurun tarihi `rate_date`, o gün kur yoksa `rate_fallback`),
   fark %, para birimi değişimi rozeti; yalnız farklı satırlar seçili başlar. Öneriyi API hesaplar, app yalnız seçim
   ve gövdeyi kurar (`logic/cost_updates.dart`, testli; `data/cost_update_repository.dart`). Stok ortalama maliyeti
   değişmez; kademeli fiyattaki "zarar etmeyeceği en düşük fiyat" ipucu kart maliyetini kullandığı için güncel kalır.

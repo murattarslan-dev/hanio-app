@@ -3140,6 +3140,34 @@
       }
     }
   },
+  "ordersCostUpdateInvoicePriceDated": "Alış fiyatı {price} · {date} kuru {rate}",
+  "@ordersCostUpdateInvoicePriceDated": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersCostUpdateInvoicePriceFallback": "Alış fiyatı {price} · kur {rate} ({date}; onay tarihinde kur yoktu)",
+  "@ordersCostUpdateInvoicePriceFallback": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "ordersCostUpdateNew": "Fatura: {value}",
   "@ordersCostUpdateNew": {
     "placeholders": {

@@ -109,7 +109,8 @@ FakeApi orderApi({String status = 'confirmed'}) => FakeApi()
       {'id': 'w1', 'name': 'Ana depo', 'is_active': true}
     ]);
 
-/// Alis sonrasi maliyet paneli: uzun urun adi, kurlu satir, para birimi
+/// Alis sonrasi maliyet paneli: uzun urun adi, kurlu satir (tarihli; biri en
+/// guncel kura dusmus), para birimi
 /// degisimi ve fark yok rozetleri.
 CostUpdatePlan _costPlan() => CostUpdatePlan.fromJson({
       'order_id': 'o1',
@@ -130,6 +131,8 @@ CostUpdatePlan _costPlan() => CostUpdatePlan.fromJson({
             'new_currency': i == 2 ? 'USD' : 'TRY',
             'fx_rate': 47.123456,
             'converted': i != 2,
+            if (i != 2) 'rate_date': '2026-11-10',
+            if (i == 1) 'rate_fallback': true,
             if (i != 2) 'diff': i == 3 ? 0 : kAmount / 90,
             if (i != 2) 'diff_pct': i == 3 ? 0 : 11.11,
             'changed': i != 3,

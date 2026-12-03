@@ -1,7 +1,8 @@
 // Alis sonrasi urun karti maliyeti guncelleme (saf, testli). Oneriyi API
 // hesaplar (GET /orders/:id/cost-updates, order/cost_update_logic.go): fatura
-// birim fiyati (iskonto sonrasi, KDV haric), gerekirse en guncel kurla kartin
-// maliyet para birimine cevrilmis yeni maliyet, fark ve yuzde. App yalniz
+// birim fiyati (iskonto sonrasi, KDV haric), gerekirse onay anindaki kurla
+// (siparisin dondurulmus kuru + onay gunundeki kur; `rate_date`) kartin maliyet
+// para birimine cevrilmis yeni maliyet, fark ve yuzde. App yalniz
 // gosterir, varsayilan secimi yapar ve POST /products/costs govdesini kurar.
 // Stok ortalama maliyeti (avg_cost) teslimatta API'de guncellenir; buna dokunulmaz.
 
@@ -34,6 +35,8 @@ class CostUpdateLine {
     required this.newCurrency,
     this.fxRate = 1,
     this.converted = false,
+    this.rateDate = '',
+    this.rateFallback = false,
     this.diff,
     this.diffPct,
     required this.changed,
@@ -54,6 +57,8 @@ class CostUpdateLine {
         newCurrency: (j['new_currency'] ?? 'TRY').toString(),
         fxRate: _numOrNull(j['fx_rate']) ?? 1,
         converted: j['converted'] == true,
+        rateDate: (j['rate_date'] ?? '').toString(),
+        rateFallback: j['rate_fallback'] == true,
         diff: _numOrNull(j['diff']),
         diffPct: _numOrNull(j['diff_pct']),
         changed: j['changed'] == true,
@@ -75,6 +80,13 @@ class CostUpdateLine {
   final String newCurrency;
   final double fxRate;
   final bool converted;
+
+  /// Cevrimde kullanilan kurun tarihi (YYYY-MM-DD; onay gunu ya da oncesi).
+  /// Bos: eski API ya da cevrim yok.
+  final String rateDate;
+
+  /// Onay tarihinde kur yoktu, API en guncel kuru kullandi.
+  final bool rateFallback;
   final double? diff;
   final double? diffPct;
 

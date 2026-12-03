@@ -22,6 +22,7 @@ CostUpdatePlan _plan() => CostUpdatePlan.fromJson({
           'new_currency': 'TRY',
           'fx_rate': 40,
           'converted': true,
+          'rate_date': '2026-11-10',
           'diff': 1,
           'diff_pct': 11.11,
           'changed': true,
@@ -65,7 +66,8 @@ void main() {
     expect(find.text('Fatura: 10,00 TRY'), findsOneWidget);
     expect(find.text('+%11,11'), findsOneWidget);
     expect(find.text('Fark yok'), findsOneWidget);
-    expect(find.text('Alış fiyatı 0,25 USD · kur 40'), findsOneWidget);
+    expect(
+        find.text('Alış fiyatı 0,25 USD · 10.11.2026 kuru 40'), findsOneWidget);
     expect(find.text('Maliyetleri güncelle (1)'), findsOneWidget);
 
     await tester.tap(find.text('Maliyetleri güncelle (1)'));
@@ -120,5 +122,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Maliyetleri güncelle (1)'), findsOneWidget);
     expect(find.byType(CostUpdateSheet), findsOneWidget);
+  });
+
+  testWidgets('kur metni: onay tarihinde kur yoksa ve tarih yoksa',
+      (tester) async {
+    Map<String, dynamic> line(String id, Map<String, dynamic> extra) => {
+          'product_id': id,
+          'product_name': 'Urun $id',
+          'quantity': 1,
+          'unit_price': 2,
+          'price_currency': 'USD',
+          'current_cost': 1,
+          'current_currency': 'EUR',
+          'new_cost': 1.6,
+          'new_currency': 'EUR',
+          'fx_rate': 0.8,
+          'converted': true,
+          'changed': true,
+          ...extra,
+        };
+    final plan = CostUpdatePlan.fromJson({
+      'order_id': 'o1',
+      'items': [
+        line('a', {'rate_date': '2026-12-01', 'rate_fallback': true}),
+        line('b', {}),
+      ],
+    });
+    await tester.pumpWidget(_host(CostUpdateSheet(
+      initial: plan,
+      load: () async => plan,
+      apply: (_) async => 0,
+    )));
+    await tester.pumpAndSettle();
+    expect(
+        find.text(
+            'Alış fiyatı 2,00 USD · kur 0,8 (01.12.2026; onay tarihinde kur yoktu)'),
+        findsOneWidget);
+    expect(find.text('Alış fiyatı 2,00 USD · kur 0,8'), findsOneWidget);
   });
 }

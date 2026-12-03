@@ -281,9 +281,7 @@ class CostUpdateTile extends StatelessWidget {
               if (line.converted) ...[
                 const SizedBox(height: 4),
                 Text(
-                  l.ordersCostUpdateInvoicePrice(
-                      money(line.unitPrice, currency: line.priceCurrency),
-                      qty(line.fxRate)),
+                  _invoicePriceText(l, line),
                   style: context.type.caption,
                 ),
               ],
@@ -337,4 +335,16 @@ class _DiffBadge extends StatelessWidget {
               .copyWith(color: fg, fontWeight: FontWeight.w800)),
     );
   }
+}
+
+/// Kurlu satirin alt metni: kurun tarihi (onay gunu ya da oncesi) yaniyla;
+/// onay tarihinde kur yoksa API'nin kullandigi en guncel kur oldugu soylenir.
+String _invoicePriceText(AppLocalizations l, CostUpdateLine line) {
+  final price = money(line.unitPrice, currency: line.priceCurrency);
+  final rate = qty(line.fxRate);
+  final date = dayText(line.rateDate);
+  if (date.isEmpty) return l.ordersCostUpdateInvoicePrice(price, rate);
+  return line.rateFallback
+      ? l.ordersCostUpdateInvoicePriceFallback(price, date, rate)
+      : l.ordersCostUpdateInvoicePriceDated(price, date, rate);
 }
