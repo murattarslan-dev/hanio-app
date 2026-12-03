@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../di/locator.dart';
@@ -11,8 +13,9 @@ import 'dio_client.dart';
 /// ile 10 dakikalik `?t=` linki alir; link suresi dolunca ([FileLinkCache])
 /// yeniden ister. Kayitlardaki URL hic degismez, degisen yalniz gecici link.
 class FileLinks {
-  FileLinks({Dio? dio, DateTime Function()? now})
+  FileLinks({Dio? dio, Dio? download, DateTime Function()? now})
       : _dio = dio,
+        _download = download,
         _cache = FileLinkCache(now: now);
 
   static FileLinks? _instance;
@@ -21,9 +24,14 @@ class FileLinks {
   static FileLinks get instance => _instance ??= FileLinks();
 
   final Dio? _dio;
+  final Dio? _download;
   final FileLinkCache _cache;
 
   Dio get _client => _dio ?? sl<DioClient>().dio;
+
+  /// Icerik indirme: oturum basligi eklemeyen istemci (gecici link yeter;
+  /// access token dosya adresine gitmez).
+  Dio get _downloader => _download ?? sl<DioClient>().public;
 
   /// URL ozel dosya tabaninda mi? (API_PUBLIC_URL/api/v1/files/...)
   static bool isPrivate(String url) => url.contains('/api/v1/files/');
@@ -40,6 +48,32 @@ class FileLinks {
     final ttl = (data['expires_in'] as num?)?.toInt() ?? 600;
     _cache.put(url, signed, Duration(seconds: ttl));
     return signed;
+  }
+
+  /// Dosyanin icerigi (uygulama icinde onizleme / paylasim icin). Ozel
+  /// dosya gecici linkle indirilir; link reddedilirse (suresi dolmus)
+  /// onbellekten dusulup bir kez yenilenir. Yalniz http(s) adresler.
+  Future<Uint8List> bytes(String url) async {
+    if (safeExternalUri(url) == null) {
+      throw ArgumentError('gecersiz dosya adresi');
+    }
+    Future<Uint8List> fetch() async {
+      final target = await resolve(url);
+      final r = await _downloader.get<List<int>>(target,
+          options: Options(
+              responseType: ResponseType.bytes,
+              receiveTimeout: const Duration(seconds: 60)));
+      return Uint8List.fromList(r.data ?? const <int>[]);
+    }
+
+    try {
+      return await fetch();
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (!isPrivate(url) || (code != 401 && code != 403)) rethrow;
+      invalidate(url);
+      return fetch();
+    }
   }
 
   /// Link reddedilince (suresi dolmus) onbellekten dus; sonraki istek yeniler.
