@@ -67,8 +67,12 @@ class _FakeStore implements CreditStore {
   @override
   Future<bool> available() async => true;
   @override
-  Future<Map<String, String>> prices(Set<String> ids) async =>
-      {for (final id in ids) id: 'Play $id'};
+  Future<Map<String, StorePrice>> prices(Set<String> ids) async => {
+        if (ids.contains('credits_50'))
+          'credits_50': const StorePrice(amount: 4.99, currency: 'USD'),
+        if (ids.contains('credits_200'))
+          'credits_200': const StorePrice(amount: 12.99, currency: 'USD'),
+      };
   @override
   Future<bool> buy(String productId, String accountId) async {
     bought.add(productId);
@@ -94,8 +98,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3 teklif hakkınız var'), findsOneWidget);
-    expect(find.text('Play credits_200'), findsOneWidget);
+    // Play'in para birimiyle: 4,99 / 50 x 200 = 19,96 USD ustu cizili.
+    expect(find.text('12,99 USD'), findsOneWidget);
+    expect(find.text('19,96 USD'), findsOneWidget);
+    expect(find.text("50'lik paketle kıyasla · hak başı 0,06 USD"),
+        findsOneWidget);
+    expect(find.text('hak başı 0,10 USD'), findsOneWidget);
     expect(find.text('Önerilen'), findsOneWidget);
+    expect(find.textContaining('avantaj'), findsNothing);
 
     await tester.tap(find.text('Satın al').last);
     await tester.pump();
@@ -134,6 +144,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Satın al'), findsNothing);
     expect(find.text("Google Play'de aç"), findsOneWidget);
+    // Play fiyati yok: katalog (TRY).
+    expect(find.text('200 hak'), findsOneWidget);
+    expect(find.text('799,96 TRY'), findsOneWidget);
+    expect(find.text('499,99 TRY'), findsOneWidget);
+    expect(find.text("50'lik paketle kıyasla · hak başı 2,50 TRY"),
+        findsOneWidget);
+    expect(find.text('199,99 TRY'), findsOneWidget);
+    expect(find.text('hak başı 4,00 TRY'), findsOneWidget);
   });
 
   testWidgets('owner degil: bilgi, satin alma yok', (tester) async {

@@ -38,20 +38,94 @@ void main() {
     expect(c.packages[1].highlight, isTrue);
   });
 
-  test('fiyat metni: Play fiyati varsa o, yoksa katalog', () {
-    final c = _catalog().withStorePrices({'credits_200': 'TRY 499,99'});
-    expect(c.packages[1].priceText, 'TRY 499,99');
-    expect(c.packages[0].priceText, contains('199,99'));
-    expect(c.packages[0].priceText, contains('TRY'));
-    expect(c.packages[0].unitPriceText, contains('4,00'));
+  test('taban: en az hakli paket; fiyatsizsa kiyas yok', () {
+    final c = _catalog();
+    expect(comparisonBase(c.packages)!.productId, 'credits_50');
+    expect(comparisonBase(const []), isNull);
+    final noPrice = CreditCatalog.fromJson({
+      'packages': [
+        {'product_id': 'credits_200', 'credits': 200, 'price': 499.99},
+        {'product_id': 'credits_50', 'credits': 50, 'price': 0},
+      ],
+    });
+    expect(noPrice.smallest, isNull);
+    final v = creditPriceView(noPrice.packages[0], noPrice.smallest);
+    expect(v.reference, isNull);
+    expect(v.showsComparison, isFalse);
+    expect(v.price, 499.99);
+    expect(v.unitPrice, 2.5);
   });
 
-  test('avantaj yuzdesi en kucuk pakete gore', () {
+  test('katalog fiyatiyla referans, hak basi, taban paket', () {
     final c = _catalog();
-    final base = c.smallest!;
-    expect(c.packages[0].savingPercent(base), 0);
-    expect(c.packages[1].savingPercent(base), 37); // 2,50 vs 4,00
-    expect(c.packages[2].savingPercent(base), 58); // 1,67 vs 4,00
+    final base = c.smallest;
+    final p200 = creditPriceView(c.packages[1], base);
+    expect(p200.price, 499.99);
+    expect(p200.currency, 'TRY');
+    expect(p200.reference, 799.96); // 199,99 / 50 x 200
+    expect(p200.unitPrice, 2.5);
+    expect(p200.baseCredits, 50);
+    final p1500 = creditPriceView(c.packages[2], base);
+    expect(p1500.reference, 5999.7); // 3,9998 x 1500
+    expect(p1500.unitPrice, 1.67); // 1,66666 -> 1,67
+    final p50 = creditPriceView(c.packages[0], base);
+    expect(p50.reference, isNull);
+    expect(p50.baseCredits, isNull);
+    expect(p50.unitPrice, 4.0); // 3,9998 -> 4,00
+  });
+
+  test('Play fiyati: tutar ve para birimi Play\'den', () {
+    final c = _catalog().withStorePrices({
+      'credits_50': const StorePrice(amount: 4.99, currency: 'USD'),
+      'credits_200': const StorePrice(amount: 12.99, currency: 'USD'),
+    });
+    final v = creditPriceView(c.packages[1], c.smallest);
+    expect(v.currency, 'USD');
+    expect(v.price, 12.99);
+    expect(v.reference, 19.96);
+    expect(v.unitPrice, 0.06); // 0,06495 -> 0,06
+    // Play fiyati olmayan paket katalogda (TRY) kalir; farkli para birimi kiyaslanmaz.
+    final mixed = creditPriceView(c.packages[2], c.smallest);
+    expect(mixed.currency, 'TRY');
+    expect(mixed.reference, isNull);
+    expect(mixed.unitPrice, 1.67);
+  });
+
+  test('referans fiyattan buyuk degilse ustu cizili yok', () {
+    final c = CreditCatalog.fromJson({
+      'packages': [
+        {'product_id': 'a', 'credits': 50, 'price': 100},
+        {'product_id': 'b', 'credits': 100, 'price': 200}, // ayni birim
+        {'product_id': 'c', 'credits': 200, 'price': 500}, // daha pahali
+      ],
+    });
+    expect(creditPriceView(c.packages[1], c.smallest).reference, isNull);
+    expect(creditPriceView(c.packages[2], c.smallest).reference, isNull);
+    expect(referencePrice(c.packages[1], c.smallest), 200);
+  });
+
+  test('yuvarlama 2 ondalik', () {
+    expect(roundMoney2(799.9599999), 799.96);
+    expect(
+        perCreditPrice(const CreditPackage(
+            productId: 'x', credits: 3, price: 10, currency: 'TRY')),
+        3.33);
+    expect(
+        perCreditPrice(const CreditPackage(
+            productId: 'x', credits: 0, price: 10, currency: 'TRY')),
+        isNull);
+  });
+
+  test('-lik eki unlu uyumu', () {
+    expect(likSuffixHarmony(50), 'front'); // 50'lik
+    expect(likSuffixHarmony(10), 'backRound'); // 10'luk
+    expect(likSuffixHarmony(40), 'back'); // 40'lik (kalin)
+    expect(likSuffixHarmony(100), 'frontRound'); // 100'luk (ince)
+    expect(likSuffixHarmony(1000), 'front');
+    expect(likSuffixHarmony(25), 'front');
+    expect(likSuffixHarmony(3), 'frontRound');
+    expect(likSuffixHarmony(9), 'backRound');
+    expect(likSuffixHarmony(90), 'back');
   });
 
   test('satin alma modu', () {
