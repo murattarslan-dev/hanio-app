@@ -5,6 +5,7 @@ import 'package:hanio_app/features/auth/presentation/pages/otp_page.dart';
 import 'package:hanio_app/features/dashboard/presentation/pages/home_page.dart';
 import 'package:hanio_app/features/notifications/presentation/notifications_page.dart';
 import 'package:hanio_app/features/settings/data/credit_store.dart';
+import 'package:hanio_app/features/settings/logic/credit_packages.dart';
 import 'package:hanio_app/features/settings/presentation/credits_page.dart';
 import 'package:hanio_app/features/settings/presentation/settings_page.dart';
 import 'package:hanio_app/features/signing/presentation/public_sign_page.dart';
@@ -181,7 +182,7 @@ class _LayoutStore implements CreditStore {
   @override
   Future<bool> available() async => true;
   @override
-  Future<Map<String, String>> prices(Set<String> ids) async => {};
+  Future<Map<String, StorePrice>> prices(Set<String> ids) async => {};
   @override
   Future<bool> buy(String productId, String accountId) async => true;
   @override
@@ -234,7 +235,7 @@ void main() {
 
   layoutMatrix('teklif hakki (Android)',
       () => CreditsPage(store: _LayoutStore(), isWeb: false, isAndroid: true),
-      api: _creditsApi, expectText: '1500 teklif');
+      api: _creditsApi, expectText: '1500 hak');
   layoutMatrix('teklif hakki (web)',
       () => const CreditsPage(isWeb: true, isAndroid: false),
       api: _creditsApi, expectText: "Google Play'de aç");

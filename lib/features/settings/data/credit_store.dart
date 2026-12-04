@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../logic/credit_packages.dart';
+
 /// Magazadan gelen satin alma olayi (Play'den bagimsiz; test icin sade).
 enum StorePurchaseState { pending, purchased, error, canceled }
 
@@ -26,8 +28,9 @@ abstract class CreditStore {
   Stream<List<StorePurchase>> get purchases;
   Future<bool> available();
 
-  /// Urun kimligi -> yerel fiyat metni; bulunamayanlar yoktur.
-  Future<Map<String, String>> prices(Set<String> productIds);
+  /// Urun kimligi -> Play fiyati (sayisal tutar + para birimi + yerel metin);
+  /// bulunamayanlar yoktur.
+  Future<Map<String, StorePrice>> prices(Set<String> productIds);
 
   /// Satin almayi baslatir. [accountId] = sirket kimligi (API dogrular).
   Future<bool> buy(String productId, String accountId);
@@ -72,12 +75,16 @@ class PlayCreditStore implements CreditStore {
   Future<bool> available() => _iap.isAvailable();
 
   @override
-  Future<Map<String, String>> prices(Set<String> productIds) async {
+  Future<Map<String, StorePrice>> prices(Set<String> productIds) async {
     final r = await _iap.queryProductDetails(productIds);
     for (final p in r.productDetails) {
       _products[p.id] = p;
     }
-    return {for (final p in r.productDetails) p.id: p.price};
+    return {
+      for (final p in r.productDetails)
+        p.id: StorePrice(
+            amount: p.rawPrice, currency: p.currencyCode, text: p.price),
+    };
   }
 
   @override

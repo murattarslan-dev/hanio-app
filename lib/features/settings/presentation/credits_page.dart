@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/external_url.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../data/credit_store.dart';
@@ -305,7 +306,15 @@ class _CreditsPageState extends State<CreditsPage> {
   Widget _packageCard(CreditPackage pkg, CreditPackage? base, bool canBuy) {
     final p = context.palette;
     final l = context.l10n;
-    final saving = base == null ? 0 : pkg.savingPercent(base);
+    final v = creditPriceView(pkg, base);
+    final unit =
+        v.unitPrice == null ? '' : money(v.unitPrice, currency: v.currency);
+    final caption = v.showsComparison
+        ? l.settingsCreditsCompare(
+            v.baseCredits!, likSuffixHarmony(v.baseCredits!), unit)
+        : unit.isEmpty
+            ? ''
+            : l.settingsCreditsUnitPrice(unit);
     return HanioCard(
       child: Row(children: [
         Expanded(
@@ -321,15 +330,26 @@ class _CreditsPageState extends State<CreditsPage> {
                   if (pkg.highlight)
                     HanioChip(l.settingsCreditsRecommended,
                         tone: HanioTone.amber),
-                  if (saving > 0)
-                    HanioChip(l.settingsCreditsSaving(saving),
-                        tone: HanioTone.teal),
                 ]),
             const SizedBox(height: 4),
-            Text(pkg.priceText,
-                style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
-            Text(l.settingsCreditsUnitPrice(pkg.unitPriceText),
-                style: context.type.caption.copyWith(color: p.ink3)),
+            Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                children: [
+                  if (v.reference != null)
+                    Text(money(v.reference, currency: v.currency),
+                        style: context.type.bodySm.copyWith(
+                            color: p.ink3,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: p.ink3)),
+                  Text(money(v.price, currency: v.currency),
+                      style: context.type.headline
+                          .copyWith(fontWeight: FontWeight.w700)),
+                ]),
+            if (caption.isNotEmpty)
+              Text(caption,
+                  style: context.type.caption.copyWith(color: p.ink3)),
           ]),
         ),
         if (canBuy) ...[

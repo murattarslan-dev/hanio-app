@@ -8033,6 +8033,21 @@
   },
   "settingsCreditsBuy": "Satın al",
   "settingsCreditsBuyCta": "Hak paketi al",
+  "settingsCreditsCompare": "{base}'{harmony, select, back{lık} backRound{luk} frontRound{lük} other{lik}} paketle kıyasla · hak başı {price}",
+  "@settingsCreditsCompare": {
+    "description": "harmony: -lik ekinin unlu uyumu (likSuffixHarmony)",
+    "placeholders": {
+      "base": {
+        "type": "int"
+      },
+      "harmony": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "settingsCreditsEmpty": "Henüz hareket yok",
   "settingsCreditsGranted": "{count} teklif hakkı yüklendi",
   "@settingsCreditsGranted": {
@@ -8055,7 +8070,7 @@
   "settingsCreditsMore": "Daha fazla göster",
   "settingsCreditsOpenPlay": "Google Play'de aç",
   "settingsCreditsOwnerOnly": "Hak paketini yalnız şirket sahibi satın alabilir. Hakkınız azaldıysa şirket sahibine haber verin.",
-  "settingsCreditsPackageName": "{count} teklif",
+  "settingsCreditsPackageName": "{count} hak",
   "@settingsCreditsPackageName": {
     "placeholders": {
       "count": {
@@ -8075,17 +8090,9 @@
     }
   },
   "settingsCreditsRecommended": "Önerilen",
-  "settingsCreditsSaving": "%{percent} avantajlı",
-  "@settingsCreditsSaving": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "settingsCreditsTitle": "Teklif hakkı",
   "settingsCreditsUnavailable": "Satın alma şu an kullanılamıyor. Google Play'in güncel olduğundan emin olup daha sonra tekrar deneyin.",
-  "settingsCreditsUnitPrice": "Teklif başına {price}",
+  "settingsCreditsUnitPrice": "hak başı {price}",
   "@settingsCreditsUnitPrice": {
     "placeholders": {
       "price": {
