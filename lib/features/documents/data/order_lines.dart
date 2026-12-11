@@ -32,8 +32,18 @@ double lineAmount(Map it) =>
 /// Siparişin genel (fatura altı) iskontosu, KDV hariç (yoksa 0).
 double orderGeneralDiscount(Map order) => _d(order['discount_total'], 0);
 
+/// Genel iskonto satirinin turu: pozitif fark iskonto (toplamdan duser,
+/// "Genel iskonto"), negatif fark alista fatura farki (toplama eklenir,
+/// "Fatura farkı"; API discount_total < 0, bkz. order/custom_total_logic.go).
+enum GeneralDiffKind { none, discount, surcharge }
+
+GeneralDiffKind generalDiffKind(double discount) => discount > 0.00005
+    ? GeneralDiffKind.discount
+    : (discount < -0.00005 ? GeneralDiffKind.surcharge : GeneralDiffKind.none);
+
 /// Toplam satırları: genel iskonto varsa "Ara toplam" iskonto öncesidir,
-/// ardından "Genel iskonto" ve "KDV matrahı" (= subtotal) gelir.
+/// ardından "Genel iskonto" (alışta negatifse "Fatura farkı") ve "KDV matrahı"
+/// (= subtotal) gelir.
 ({double gross, double discount, double net}) orderSubtotals(Map order) {
   final net = _d(order['subtotal'], 0);
   final disc = orderGeneralDiscount(order);

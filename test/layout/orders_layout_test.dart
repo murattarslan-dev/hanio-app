@@ -95,6 +95,23 @@ Map<String, dynamic> discountedOrderFixture({String status = 'confirmed'}) {
   };
 }
 
+/// Alis taslagi: fatura toplami hesaplanandan buyuk (fatura farki = negatif
+/// genel iskonto); eski formdan kalma satir iskontosu korunur.
+Map<String, dynamic> purchaseOrderFixture({String status = 'draft'}) {
+  final o = orderFixture(status: status);
+  return {
+    ...o,
+    'direction': 'purchase',
+    'discount_total': -12345.6789,
+    'custom_total': kAmount * 1.3,
+    'custom_total_includes_vat': true,
+    'items': [
+      for (final it in o['items'] as List)
+        {...(it as Map<String, dynamic>), 'general_discount': -3086.4197},
+    ],
+  };
+}
+
 /// Imzali talep (uzaktan: `link`; islak: `pdf` + yuklenen dosya).
 Map<String, dynamic> signedRequest({String method = 'link'}) => {
       'id': 'sr1',
@@ -245,6 +262,29 @@ void main() {
                 (_) => discountedOrderFixture(), null)),
       hub: false,
       expectText: 'Genel iskonto');
+  layoutMatrix(
+      'alis formu (duzenleme, fatura farki)',
+      () => OrderFormPage(
+          id: 'o1',
+          repository:
+              MockOrderRepository(order: purchaseOrderFixture(), partners: [
+            {
+              ...MockOrderRepository.defaultPartner,
+              'name': kLongName,
+              'is_supplier': true
+            }
+          ])),
+      hub: false,
+      expectText: 'Fatura genel toplamı (KDV dahil)');
+  layoutMatrix('siparis detayi (alis, fatura farki)',
+      () => const OrderDetailPage(id: 'o1'),
+      api: () => orderApi()
+        ..routes.insert(
+            0,
+            FakeRoute('GET', RegExp(r'^/orders/[^/]+$'),
+                (_) => purchaseOrderFixture(status: 'confirmed'), null)),
+      hub: false,
+      expectText: 'Fatura farkı');
   layoutMatrix(
       'alis maliyet paneli',
       () => Scaffold(

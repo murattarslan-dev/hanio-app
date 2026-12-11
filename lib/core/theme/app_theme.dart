@@ -318,6 +318,9 @@ class AppTheme {
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
     );
+    // Cip metni: Figtree (textTheme'den), kalin.
+    final chipText = (text.labelLarge ?? const TextStyle())
+        .copyWith(fontSize: 13, fontWeight: FontWeight.w700);
     return base.copyWith(
       // Zemin rengi + saman kağıdı dokusu MaterialApp.builder'da veriliyor;
       // bu yüzden scaffold'lar saydam (doku tüm ekranlarda görünür).
@@ -360,9 +363,33 @@ class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       ),
+      // Secili cip: zemin palette.primary, ikon (onay isareti) VE metin ayni
+      // on-renk (onPrimary); secili olmayan: yuzey + ink2. Metin rengi durumdan
+      // cozulur (WidgetStateColor), boylece ekranlar labelStyle vermeden
+      // okunur kalir (eskiden ikon beyaza donup metin gri kaliyordu). Kontrast:
+      // onPrimary/primary ve ink2/surfaceContainerHighest acik ve koyuda AA.
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: scheme.surfaceContainerHighest,
-        side: BorderSide(color: scheme.outlineVariant),
+        selectedColor: palette.primary,
+        secondarySelectedColor: palette.primary,
+        checkmarkColor: palette.onPrimary,
+        side: WidgetStateBorderSide.resolveWith((s) => BorderSide(
+            color: s.contains(WidgetState.selected) &&
+                    !s.contains(WidgetState.disabled)
+                ? palette.primary
+                : scheme.outlineVariant)),
+        // Cip yalniz metin RENGINI durumdan cozer (WidgetStateColor); stilin
+        // geri kalani sabit olmali (WidgetStateTextStyle yazi tipini kaybeder).
+        labelStyle: chipText.copyWith(
+            // Secili ama pasif cip (or. adayin mevcut asamasi) de okunur kalir.
+            color: WidgetStateColor.resolveWith((s) =>
+                s.contains(WidgetState.selected)
+                    ? palette.onPrimary
+                    : (s.contains(WidgetState.disabled)
+                        ? palette.ink3
+                        : palette.ink2))),
+        secondaryLabelStyle: chipText.copyWith(color: palette.onPrimary),
+        iconTheme: IconThemeData(size: 16, color: palette.ink2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       filledButtonTheme: FilledButtonThemeData(

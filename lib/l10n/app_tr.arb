@@ -2495,6 +2495,10 @@
   "@documentsTotalGrand": {
     "description": "PDF toplamlar satiri"
   },
+  "documentsTotalInvoiceDifference": "Fatura farkı",
+  "@documentsTotalInvoiceDifference": {
+    "description": "PDF toplamlar: alista fatura toplami hesaplanandan buyuk"
+  },
   "documentsTotalPaid": "Ödenen",
   "@documentsTotalPaid": {
     "description": "PDF toplamlar satiri"
@@ -3883,7 +3887,59 @@
   },
   "ordersFormInstallmentsMode": "Vadeli",
   "ordersFormInvalidFields": "Eksik ya da hatalı alanlar var",
+  "ordersFormInvoiceTotal": "Fatura genel toplamı (KDV dahil)",
+  "@ordersFormInvoiceTotal": {
+    "description": "Alis formu: faturadaki genel toplam alani"
+  },
+  "ordersFormInvoiceTotalClear": "Fatura toplamını kaldır",
+  "@ordersFormInvoiceTotalClear": {
+    "description": "Alis formu fatura toplami temizle dugmesi"
+  },
+  "ordersFormInvoiceTotalDiscount": "İskonto: {amount} (kalemlere dağıtıldı)",
+  "@ordersFormInvoiceTotalDiscount": {
+    "description": "Alis formu: fatura hesaplanandan kucuk",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormInvoiceTotalHelp": "Faturadaki genel toplamı yazarsan hesaplanandan farkı kalemlere tutarları oranında dağıtılır.",
+  "@ordersFormInvoiceTotalHelp": {
+    "description": "Alis formu fatura toplami aciklamasi"
+  },
+  "ordersFormInvoiceTotalHint": "İsteğe bağlı · hesaplanan: {amount}",
+  "@ordersFormInvoiceTotalHint": {
+    "description": "Alis formu fatura toplami ipucu",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormInvoiceTotalNoBase": "Farkı dağıtmak için kalemlere birim fiyat girin",
+  "@ordersFormInvoiceTotalNoBase": {
+    "description": "Alis formu: fiyatsiz kalemlere fark dagitilamaz"
+  },
+  "ordersFormInvoiceTotalSurcharge": "Fatura farkı: +{amount} (kalemlere dağıtıldı)",
+  "@ordersFormInvoiceTotalSurcharge": {
+    "description": "Alis formu: fatura hesaplanandan buyuk",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormLastLine": "Son ürün; paketi menüden kaldır",
+  "ordersFormLegacyDiscount": "Kayıtlı satır iskontosu korunuyor: {amount}",
+  "@ordersFormLegacyDiscount": {
+    "description": "Eski alis kaydindaki satir iskontosu (salt okunur)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormLineRemoved": "Kalem kaldırıldı",
   "ordersFormLineTotal": "Satır tutarı",
   "ordersFormLoading": "Yükleniyor…",
@@ -3992,6 +4048,19 @@
     }
   },
   "ordersFormProducts": "Ürünler",
+  "ordersFormPurchaseNoCategory": "Kategori kalemi yalnız satışta kullanılabilir; önce paketten çıkarın.",
+  "@ordersFormPurchaseNoCategory": {
+    "description": "Alisa geciste kategori kalemli paket"
+  },
+  "ordersFormPurchaseUnitPrice": "Birim fiyat ({currency}, KDV hariç)",
+  "@ordersFormPurchaseUnitPrice": {
+    "description": "Alis kalemi birim fiyat alani",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormRate": "Kur",
   "ordersFormRateLabel": "Kur (1 {currency} = ? TRY)",
   "@ordersFormRateLabel": {
@@ -4064,6 +4133,10 @@
     }
   },
   "ordersFormUnitPrice": "Birim fiyat",
+  "ordersFormVatRate": "KDV %",
+  "@ordersFormVatRate": {
+    "description": "Alis kalemi KDV orani alani"
+  },
   "ordersGeneralDiscount": "Genel iskonto",
   "@ordersGeneralDiscount": {
     "description": "Fatura alti (genel) iskonto satiri"
@@ -4084,6 +4157,10 @@
   "ordersInstPending": "Bekliyor",
   "@ordersInstPending": {
     "description": "Taksit durumu"
+  },
+  "ordersInvoiceDifference": "Fatura farkı",
+  "@ordersInvoiceDifference": {
+    "description": "Alista fatura toplami hesaplanandan buyukse toplamlardaki fark satiri"
   },
   "ordersListAll": "Tümü",
   "@ordersListAll": {

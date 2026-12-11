@@ -639,9 +639,14 @@ pw.Widget _totalsBlock(
         final st = orderSubtotals(order);
         children.add(
             _totRow(TotalRows.labels[key]!, money(st.gross, currency: cur)));
-        if (st.discount > 0.00005) {
-          children.add(_totRow(l10nCurrent.documentsTotalGeneralDiscount,
-              '-${money(st.discount, currency: cur)}'));
+        final kind = generalDiffKind(st.discount);
+        if (kind != GeneralDiffKind.none) {
+          // Alista negatif fark "Fatura farki" (+) olarak eklenir.
+          children.add(kind == GeneralDiffKind.surcharge
+              ? _totRow(l10nCurrent.documentsTotalInvoiceDifference,
+                  '+${money(-st.discount, currency: cur)}')
+              : _totRow(l10nCurrent.documentsTotalGeneralDiscount,
+                  '-${money(st.discount, currency: cur)}'));
           children.add(_totRow(
               l10nCurrent.documentsTotalVatBase, money(st.net, currency: cur)));
         }

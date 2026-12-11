@@ -78,8 +78,9 @@ class _WarehouseStocksCardState extends State<WarehouseStocksCard> {
             child: FilterChip(
               selected: _lowOnly,
               onSelected: (v) => setState(() => _lowOnly = v),
-              avatar:
-                  Icon(Icons.warning_amber_rounded, size: 16, color: p.danger),
+              // Seciliyken zemin primary: ikon metinle ayni on-renge doner.
+              avatar: Icon(Icons.warning_amber_rounded,
+                  size: 16, color: _lowOnly ? p.onPrimary : p.danger),
               label: Text(l.warehousesStocksLowFilter(lowCount)),
             ),
           ),

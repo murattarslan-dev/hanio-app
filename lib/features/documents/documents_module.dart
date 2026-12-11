@@ -14,7 +14,9 @@ export 'data/order_lines.dart'
         orderLineBlocks,
         lineAmount,
         orderGeneralDiscount,
-        orderSubtotals;
+        orderSubtotals,
+        GeneralDiffKind,
+        generalDiffKind;
 export 'data/pdf_template.dart' show PdfTemplate, DocKind;
 export 'data/template_repository.dart' show TemplateRepository;
 export 'data/contract_repository.dart' show ContractRepository;

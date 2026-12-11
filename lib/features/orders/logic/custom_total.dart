@@ -7,6 +7,10 @@
 /// matrahlari oraninda dagitilir. Kalemin birim fiyati / satir iskontosu
 /// degismez; KDV dahil hedefte farkli KDV oranlarinda da genel toplam yazilan
 /// tutara kurusu kurusuna esit olur (yuvarlama artigi en buyuk kaleme).
+///
+/// Alis siparisinde ("Fatura genel toplami") hedef hesaplanandan BUYUK de olabilir
+/// ([allowSurcharge]): fark negatif pay (fatura farki) olarak ayni oranla dagitilir.
+/// Satista buyuk hedef [CustomTotalIssue.tooHigh].
 library;
 
 /// Dagitima giren kalem: satir iskontosu sonrasi matrah (KDV haric) ve KDV %.
@@ -16,12 +20,15 @@ class DiscLine {
   final double taxRate;
 }
 
-enum CustomTotalIssue { invalid, tooHigh }
+/// invalid: sifir/negatif; tooHigh: satista hesaplanandan buyuk; noBase: alista
+/// fark dagitilacak matrah yok (fiyatsiz kalemler). API kodlari: custom_total_invalid,
+/// custom_total_too_high, custom_total_no_base.
+enum CustomTotalIssue { invalid, tooHigh, noBase }
 
 class CustomTotalResult {
   const CustomTotalResult({this.shares, this.issue});
 
-  /// Kalem paylari (KDV haric, 4 hane); null = iskonto yok.
+  /// Kalem paylari (KDV haric, 4 hane; fatura farkinda negatif); null = fark yok.
   final List<double>? shares;
   final CustomTotalIssue? issue;
 
@@ -47,20 +54,21 @@ double round4(double v) => _round(v, 10000);
 }
 
 /// Genel iskontoyu kalemlere dagitir. [target]: yazilan toplam (kurusa
-/// yuvarlanir); [inclVat]: hedef KDV dahil mi.
+/// yuvarlanir); [inclVat]: hedef KDV dahil mi; [allowSurcharge]: hedef
+/// hesaplanandan buyuk olabilir mi (yalniz alis; paylar negatif olur).
 CustomTotalResult allocateGeneralDiscount(
-    List<DiscLine> lines, double target, bool inclVat) {
+    List<DiscLine> lines, double target, bool inclVat,
+    {bool allowSurcharge = false}) {
   final t = round2(target);
   if (t <= 0) return const CustomTotalResult(issue: CustomTotalIssue.invalid);
   final tot = lineTotals(lines);
   final net = tot.net;
   final current = inclVat ? tot.gross : net;
-  if (t > round2(current)) {
+  if (t > round2(current) && !allowSurcharge) {
     return const CustomTotalResult(issue: CustomTotalIssue.tooHigh);
   }
-  if ((current - t).abs() < 0.005 || net <= 0) {
-    return const CustomTotalResult();
-  }
+  if ((current - t).abs() < 0.005) return const CustomTotalResult();
+  if (net <= 0) return const CustomTotalResult(issue: CustomTotalIssue.noBase);
   var d = net - t;
   if (inclVat) {
     var taxSum = 0.0;
@@ -77,6 +85,8 @@ CustomTotalResult allocateGeneralDiscount(
     shares[i] = round4(d * l.base / net);
     if (big < 0 || l.base > lines[big].base) big = i;
   }
+  // Iskontoda pay [0, matrah] araliginda, fatura farkinda (d < 0) alt sinir yok.
+  final lo = d < 0 ? double.negativeInfinity : 0.0;
   for (var k = 0; k < 3; k++) {
     final r = lineTotals(lines, shares);
     var got = r.net;
@@ -88,7 +98,7 @@ CustomTotalResult allocateGeneralDiscount(
     final diff = got - t;
     if (diff.abs() < 0.00005) break;
     final v = round4(shares[big] + diff / div);
-    shares[big] = v < 0 ? 0 : (v > lines[big].base ? lines[big].base : v);
+    shares[big] = v < lo ? lo : (v > lines[big].base ? lines[big].base : v);
   }
   return CustomTotalResult(shares: shares);
 }

@@ -20,6 +20,7 @@ import '../../products/products_module.dart'
 import '../data/order_repository.dart';
 import '../logic/custom_total.dart';
 import '../logic/payment_plan.dart';
+import '../logic/purchase_lines.dart';
 import '../logic/quote_options.dart';
 import '../../documents/documents_module.dart';
 import '../../settings/settings_module.dart';
@@ -38,12 +39,20 @@ class OrderFormPage extends StatefulWidget {
 }
 
 /// Sipariş kalemi: ürün + miktar + satır iskontosu (%) + iskontolu adet.
-/// Birim fiyat, KDV ve kampanya oranı seçili üründen gelir.
+/// Satışta birim fiyat, KDV ve kampanya oranı seçili üründen gelir. Alışta
+/// birim fiyat ve KDV % kalemin kendi alanlarıdır (bkz. logic/purchase_lines.dart):
+/// fiyat varsayılan olarak kartın ALIŞ maliyeti, kayıtlı alışta kayıttaki fiyat.
 class _ItemRow {
   String? productId;
   final qtyC = TextEditingController(text: '1');
   final discC = TextEditingController(); // İskonto (%)
   final discQtyC = TextEditingController(); // İskontolu adet (boş = tümü)
+  // Alış: birim fiyat (KDV hariç, form para biriminde) ve KDV %.
+  final priceC = TextEditingController();
+  final vatC = TextEditingController();
+  // Alış: eski kayıttaki satır iskontosu (mutlak, KDV hariç); korunur, aynen gider.
+  double legacyDisc = 0;
+  double? legacyDiscQty;
   // Dogrulama hatasinda karta kaydirmak icin.
   final cardKey = GlobalKey();
 
@@ -61,10 +70,15 @@ class _ItemRow {
   /// İskonto miktarın yalnız bir kısmına mı uygulanıyor?
   bool get partialDisc => lineDisc != 0 && discQty < qty;
 
+  double get price => double.tryParse(unformatInput(priceC.text)) ?? 0;
+  double get vat => double.tryParse(unformatInput(vatC.text)) ?? 0;
+
   void dispose() {
     qtyC.dispose();
     discC.dispose();
     discQtyC.dispose();
+    priceC.dispose();
+    vatC.dispose();
   }
 }
 
@@ -311,7 +325,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ...lines.whereType<_BundleGroup>()
         ])
           if (e is _ItemRow)
-            'i:${e.productId}:${e.qtyC.text}:${e.discC.text}:${e.discQtyC.text}'
+            'i:${e.productId}:${e.qtyC.text}:${e.discC.text}:${e.discQtyC.text}:'
+                '${e.priceC.text}:${e.vatC.text}:${e.legacyDisc}'
           else if (e is _BundleGroup)
             'g:${e.key}:${e.count}:${e.priceC.text}:${e.vat}:'
                 '${e.lines.map((l) => '${l.productId}x${l.perPackage}').join(',')}',
@@ -393,6 +408,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final custom = parseNum(o['custom_total']);
     _customC.text = custom == null ? '' : numToInput(custom);
     _customIncl = o['custom_total_includes_vat'] != false;
+    if (_isPurchase) return _applyPurchaseLines(o);
 
     // Kayittaki urun listede yoksa (200 siniri / silinmis) kalemden turet.
     Map<String, dynamic> productOf(Map<String, dynamic> it) {
@@ -498,6 +514,46 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
   }
 
+  /// Kayitli ALIS siparisinin kalemleri: birim fiyat, KDV ve (eski kayitta)
+  /// satir iskontosu kayittan aynen gelir; urunun satis fiyati ya da bugunku
+  /// maliyeti kullanilmaz. Paket bilesenleri tekli kalem olur (alista paket
+  /// yok; tutar ayni kalir). Fatura toplami her zaman KDV dahil gosterilir.
+  void _applyPurchaseLines(Map<String, dynamic> o) {
+    final inv = purchaseInvoiceTotalOf(o);
+    _customC.text = inv == null ? '' : numToInput(inv);
+    _customIncl = true;
+    for (final e in _lines) {
+      if (e is _ItemRow) e.dispose();
+      if (e is _BundleGroup) e.dispose();
+    }
+    _lines.clear();
+    final r = purchaseLinesFromOrder(o);
+    for (final it in r.lines) {
+      if (!_products.any((p) => '${p['id']}' == it.productId)) {
+        _ensureProducts([
+          {
+            'id': it.productId,
+            'name': it.name,
+            'tax_rate': it.taxRate,
+            'unit': '',
+          }
+        ]);
+      }
+      _lines.add(_ItemRow()
+        ..productId = it.productId
+        ..qtyC.text = numToInput(it.quantity)
+        ..priceC.text = numToInput(it.unitPrice)
+        ..vatC.text = numToInput(it.taxRate)
+        ..legacyDisc = it.discount
+        ..legacyDiscQty = it.discountQty);
+    }
+    if (_lines.isEmpty) _lines.add(_ItemRow());
+    if (r.skipped > 0) {
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _snack(context.l10n.ordersFormSkippedFreeLines(r.skipped)));
+    }
+  }
+
   // ---------- opsiyonlar ----------
 
   /// Kayitli teklifi opsiyonlariyla yukler (opsiyonsuzsa _applyOrder).
@@ -571,7 +627,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
     ..productId = r.productId
     ..qtyC.text = r.qtyC.text
     ..discC.text = r.discC.text
-    ..discQtyC.text = r.discQtyC.text;
+    ..discQtyC.text = r.discQtyC.text
+    ..priceC.text = r.priceC.text
+    ..vatC.text = r.vatC.text
+    ..legacyDisc = r.legacyDisc
+    ..legacyDiscQty = r.legacyDiscQty;
 
   _BundleGroup _copyGroup(_BundleGroup g) => _BundleGroup(
         key: 'g${++_groupSeq}',
@@ -712,15 +772,44 @@ class _OrderFormPageState extends State<OrderFormPage> {
     return direction == 'sale' ? isC : isS;
   }
 
+  bool get _isPurchase => _direction == 'purchase';
+
+  /// Yon yalniz yeni kayitta degisir (kayitli teklif alisa, alis teklife
+  /// donmez). Alisa geciste kalemler kartin alis maliyetiyle fiyatlanir, paketler
+  /// tekli kaleme acilir ve ozel toplam temizlenir (anlami degisir).
   void _setDirection(String v) {
-    if (_direction == v) return;
+    if (_direction == v || _isEdit) return;
     if (v == 'purchase' && _opts.isNotEmpty) {
       _snack(context.l10n.ordersOptionsSaleOnly);
+      return;
+    }
+    if (v == 'purchase' &&
+        _groups.any((g) => g.lines.any((l) => l.category != null))) {
+      _snack(context.l10n.ordersFormPurchaseNoCategory);
       return;
     }
     setState(() {
       _direction = v;
       _partnerError = null;
+      _customC.clear();
+      _customIncl = true;
+      if (v == 'purchase') {
+        // Paketler alista yok: bilesenler tekli kalem olur (maliyetle).
+        final rows = <_ItemRow>[];
+        for (final g in _groups.toList()) {
+          for (final l in g.lines) {
+            rows.add(_ItemRow()
+              ..productId = l.productId
+              ..qtyC.text = numToInput(l.perPackage * g.count));
+          }
+          _lines.remove(g);
+          _trash.add(g);
+        }
+        _lines.addAll(rows);
+        for (final r in _items) {
+          _setPurchaseDefaults(r);
+        }
+      }
       // Seçili partner yeni yöne uymuyorsa sıfırla.
       final m = _partner;
       if (m == null || !_partnerFits(m, v)) {
@@ -766,6 +855,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   void _onCurrency(String c) {
+    if (_isPurchase) return _onPurchaseCurrency(c);
     // Elle girilmiş paket fiyatları yeni para birimine taşınır (TRY üzerinden).
     final overridesTry = {
       for (final g in _groups)
@@ -788,6 +878,44 @@ class _OrderFormPageState extends State<OrderFormPage> {
             : conv);
       });
     });
+  }
+
+  /// Alista para birimi degisince yazili birim fiyatlar, eski satir
+  /// iskontolari ve fatura toplami yeni para birimine cevrilir (TRY uzerinden;
+  /// kur yoksa tutar korunur). Satis fiyatina hic bakilmaz.
+  void _onPurchaseCurrency(String c) {
+    final from = _fxRate;
+    setState(() {
+      _currency = c;
+      if (_currency == 'TRY') {
+        _fxC.text = '';
+      } else {
+        final r = _rates[_currency] ?? 0;
+        if (r > 0) _fxC.text = numToInput(double.parse(r.toStringAsFixed(4)));
+      }
+      final to = _fxRate;
+      for (final r in _items) {
+        if (r.priceC.text.trim().isNotEmpty) {
+          r.priceC.text = numToInput(convertAmount(r.price, from, to));
+        }
+        r.legacyDisc = convertAmount(r.legacyDisc, from, to);
+      }
+      final inv = _customTotal;
+      if (inv != null) _customC.text = numToInput(convertAmount(inv, from, to));
+    });
+  }
+
+  /// Alis kaleminin varsayilanlari: birim fiyat = kartin alis maliyeti (form
+  /// para biriminde), KDV = urunun orani. Eski satir iskontosu urun degisince
+  /// gecersizdir.
+  void _setPurchaseDefaults(_ItemRow row) {
+    final prod = _product(row);
+    final cost =
+        purchaseUnitCost(prod, rateToTry: _rateToTry, formRate: _fxRate);
+    row.priceC.text = cost > 0 ? numToInput(cost) : '';
+    row.vatC.text = numToInput(parseNum(prod['tax_rate']) ?? 0);
+    row.legacyDisc = 0;
+    row.legacyDiscQty = null;
   }
 
   // ---------- ürün / hesap ----------
@@ -822,30 +950,36 @@ class _OrderFormPageState extends State<OrderFormPage> {
   /// Satırın birim fiyatı: miktar bir kademeye ulaştıysa kademe fiyatı,
   /// yoksa liste fiyatı (form para biriminde, KDV hariç).
   double _unit(_ItemRow row) {
+    // Alis: kalemin kendi fiyati (satis fiyati/kademe yok).
+    if (_isPurchase) return row.price;
     final tier = _tierOf(row);
     return tier == null ? _listUnit(row) : _prodToForm(row, tier.unitPrice);
   }
 
-  double _taxRate(_ItemRow row) => parseNum(_product(row)['tax_rate']) ?? 0;
+  double _taxRate(_ItemRow row) =>
+      _isPurchase ? row.vat : parseNum(_product(row)['tax_rate']) ?? 0;
 
   /// Urunun kademeleri (miktar esigine gore birim fiyat).
   List<PriceTier> _tiers(_ItemRow row) =>
-      parsePriceTiers(_product(row)['price_tiers']);
+      _isPurchase ? const [] : parsePriceTiers(_product(row)['price_tiers']);
 
   /// Satirda gecerli kademe (yoksa null).
   PriceTier? _tierOf(_ItemRow row) => activeTier(_tiers(row), row.qty);
 
   /// Urunun kampanya iskontosu: kademe fiyati uygulanan satirda yok
   /// (cifte indirim olmaz; API tier_logic.go ile ayni kural).
-  double _campaign(_ItemRow row) =>
-      _tierOf(row) != null ? 0 : parseNum(_product(row)['discount_rate']) ?? 0;
+  double _campaign(_ItemRow row) => _isPurchase || _tierOf(row) != null
+      ? 0
+      : parseNum(_product(row)['discount_rate']) ?? 0;
   double _discountedUnit(_ItemRow row) =>
       _unit(row) * (1 - _campaign(row) / 100);
 
   /// Satır matrahı (KDV hariç): kampanyalı birim × (miktar - iskontolu adet × satır iskonto %).
   /// İskontolu adet boşsa tüm miktardır: birim × miktar × (1 - iskonto %).
-  double _base(_ItemRow row) =>
-      _discountedUnit(row) * (row.qty - row.discQty * row.lineDisc / 100);
+  double _base(_ItemRow row) => _isPurchase
+      ? purchaseLineBase(
+          quantity: row.qty, unitPrice: row.price, discount: row.legacyDisc)
+      : _discountedUnit(row) * (row.qty - row.discQty * row.lineDisc / 100);
   double _tax(_ItemRow row) => _base(row) * _taxRate(row) / 100;
 
   /// Genel iskonto ONCESI matrah toplami (satir iskontolari dusulmus).
@@ -889,14 +1023,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
   CustomTotalResult _customFor(List<DiscLine> lines) {
     final t = _customTotal;
     if (t == null) return const CustomTotalResult();
-    return allocateGeneralDiscount(lines, t, _customIncl);
+    // Alista fatura toplami hesaplanandan buyuk olabilir (fatura farki).
+    return allocateGeneralDiscount(lines, t, _isPurchase || _customIncl,
+        allowSurcharge: _isPurchase);
   }
 
   CustomTotalResult get _custom =>
       _customFor([for (final c in _calcLines) c.line]);
 
   /// Ozel toplam yokken (ya da gecersizken) hesaplanan toplam: KDV dahil/haric.
-  double get _calculatedTotal => _customIncl
+  double get _calculatedTotal => _customIncl || _isPurchase
       ? _grossSubtotal +
           _items.fold(0.0, (s, it) => s + _tax(it)) +
           _groups.fold(0.0, (s, g) => s + _groupTax(g))
@@ -928,6 +1064,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   /// Genel iskonto sonrasi birim net fiyati maliyetin altina dusen kalemler.
   List<String> get _belowCostNames {
+    if (_isPurchase) return const []; // marj uyarisi yalniz satista
     final calc = _calcLines;
     final r = _customFor([for (final c in calc) c.line]);
     if (r.issue != null || r.shares == null) return const [];
@@ -950,8 +1087,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     ];
   }
 
-  void _pickProduct(_ItemRow row, String? id) =>
-      setState(() => row.productId = id);
+  void _pickProduct(_ItemRow row, String? id) => setState(() {
+        row.productId = id;
+        if (_isPurchase) _setPurchaseDefaults(row);
+      });
 
   // ---------- paket ----------
 
@@ -1314,6 +1453,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         final row = empty.isNotEmpty ? empty.first : _ItemRow();
         if (empty.isEmpty) _lines.add(row);
         row.productId = id;
+        if (_isPurchase) _setPurchaseDefaults(row);
       }
     });
   }
@@ -1561,7 +1701,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
       // bileşenleri group_key ile bağlanır.
       'items': [
         for (final e in _ordered)
-          if (e is _ItemRow && validItem(e))
+          if (e is _ItemRow && validItem(e) && _isPurchase)
+            purchaseItemBody(
+              productId: e.productId!,
+              name: (_product(e)['name'] ?? '').toString(),
+              quantity: e.qty,
+              unitPrice: e.price,
+              taxRate: e.vat,
+              discount: e.legacyDisc,
+              discountQty: e.legacyDiscQty,
+            )
+          else if (e is _ItemRow && validItem(e))
             {
               'product_id': e.productId,
               'name_snapshot': (_product(e)['name'] ?? '').toString(),
@@ -1603,7 +1753,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
       // Ozel toplam: null = yok (anahtar her zaman gider; API eski istemciyi
       // anahtarin yoklugundan tanir).
       'custom_total': _customTotal,
-      'custom_total_includes_vat': _customIncl,
+      // Alista fatura toplami her zaman KDV dahil.
+      'custom_total_includes_vat': _isPurchase || _customIncl,
       // Ekranda gorunen takvim neyse o kaydedilir (tek cekim dahil).
       'installments': [
         for (final p in _plan)
@@ -1615,10 +1766,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
   // ---------- build ----------
 
   /// Satirin alanlarindan biri gecersiz mi (kaydirma hedefi icin).
-  bool _lineError(_ItemRow it) =>
-      percentText(it.discC.text) != null ||
-      amountText(it.qtyC.text) != null ||
-      amountText(it.discQtyC.text) != null;
+  bool _lineError(_ItemRow it) => _isPurchase
+      ? amountText(it.qtyC.text) != null ||
+          amountText(it.priceC.text) != null ||
+          percentText(it.vatC.text, required: true) != null
+      : percentText(it.discC.text) != null ||
+          amountText(it.qtyC.text) != null ||
+          amountText(it.discQtyC.text) != null;
 
   @override
   Widget build(BuildContext context) {
@@ -1793,10 +1947,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
                   const SizedBox(height: 2),
 
                   // Ürün ekle + Paket ekle + Barkod
+                  // Alista paket yok (paket fiyati satis kavrami).
                   Row(children: [
                     Expanded(child: _addProductButton()),
-                    const SizedBox(width: 8),
-                    Expanded(child: _addBundleButton()),
+                    if (!_isPurchase) ...[
+                      const SizedBox(width: 8),
+                      Expanded(child: _addBundleButton()),
+                    ],
                     const SizedBox(width: 8),
                     _barcodeButton(),
                   ]),
@@ -1931,7 +2088,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final sel = _direction == value;
     return Expanded(
       child: _tapBox(
-        onTap: () => _setDirection(value),
+        // Kayitli siparisin yonu degismez.
+        onTap: _isEdit ? null : () => _setDirection(value),
         selected: sel,
         expand: true,
         color: sel ? p.primary : p.surface,
@@ -2133,6 +2291,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   }
 
   Widget _itemCard(_ItemRow row) {
+    if (_isPurchase) return _purchaseItemCard(row);
     final p = context.palette;
     final l = context.l10n;
     final hasProduct = row.productId != null;
@@ -2246,6 +2405,88 @@ class _OrderFormPageState extends State<OrderFormPage> {
         ],
         const SizedBox(height: 12),
         // Satır tutarı
+        Container(
+          padding: const EdgeInsets.only(top: 9),
+          decoration:
+              BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+          child:
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(l.ordersFormLineTotal, style: context.type.caption),
+            Text(money(_base(row) + _tax(row), currency: _currency),
+                style: context.type.title),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Alis kalemi: urun, miktar, birim fiyat (KDV haric; varsayilan kart
+  /// maliyeti) ve KDV %. Iskonto/kampanya/kademe yok; eski kayittaki satir
+  /// iskontosu salt okunur gosterilir ve aynen kaydedilir.
+  Widget _purchaseItemCard(_ItemRow row) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Container(
+      key: row.cardKey,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.line2),
+      ),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: _productField(row)),
+          if (_lines.length > 1) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: l.ordersFormRemoveLine,
+              onPressed: () => _removeLine(row, l.ordersFormLineRemoved),
+              icon: Icon(Icons.delete_outline, size: 20, color: p.ink3),
+            ),
+          ],
+        ]),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              flex: 3,
+              child: _labeledSm(
+                  l.ordersQuantity,
+                  _numField(row.qtyC, l.ordersQuantity,
+                      dense: true, validator: (v) => amountText(v)))),
+          const SizedBox(width: 10),
+          Expanded(
+              flex: 4,
+              child: _labeledSm(
+                  l.ordersFormPurchaseUnitPrice(_currency),
+                  KeyedSubtree(
+                    key: const ValueKey('purchase-price'),
+                    child: _numField(row.priceC, '0',
+                        dense: true, validator: (v) => amountText(v)),
+                  ))),
+          const SizedBox(width: 10),
+          Expanded(
+              flex: 2,
+              child: _labeledSm(
+                  l.ordersFormVatRate,
+                  _numField(row.vatC, '0',
+                      dense: true,
+                      validator: (v) => percentText(v, required: true)))),
+        ]),
+        if (row.legacyDisc != 0) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              l.ordersFormLegacyDiscount(
+                  money(row.legacyDisc, currency: _currency)),
+              key: const ValueKey('legacy-discount'),
+              style: context.type.caption.copyWith(color: p.ink2),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.only(top: 9),
           decoration:
@@ -2758,9 +2999,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _totRow(context.l10n.ordersSubtotal, _grossSubtotal),
-        if (_discount > 0.00005) ...[
+        if (generalDiffKind(_discount) != GeneralDiffKind.none) ...[
           const SizedBox(height: 6),
-          _totRow(context.l10n.ordersGeneralDiscount, -_discount),
+          // Alista negatif fark: "Fatura farki" (toplama eklenir).
+          _totRow(
+              generalDiffKind(_discount) == GeneralDiffKind.surcharge
+                  ? context.l10n.ordersInvoiceDifference
+                  : context.l10n.ordersGeneralDiscount,
+              -_discount),
           const SizedBox(height: 6),
           _totRow(context.l10n.ordersVatBase, _subtotal),
         ],
@@ -2769,7 +3015,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
         Divider(color: p.line, height: 20),
         _totRow(context.l10n.ordersGrandTotal, _grand, bold: true),
         Divider(color: p.line, height: 24),
-        KeyedSubtree(key: _customKey, child: _customTotalSection()),
+        KeyedSubtree(
+            key: _customKey,
+            child:
+                _isPurchase ? _invoiceTotalSection() : _customTotalSection()),
       ]),
     );
   }
@@ -2778,7 +3027,59 @@ class _OrderFormPageState extends State<OrderFormPage> {
         CustomTotalIssue.tooHigh => l10nCurrent.ordersFormCustomTotalTooHigh(
             money(_calculatedTotal, currency: _currency)),
         CustomTotalIssue.invalid => l10nCurrent.ordersFormCustomTotalInvalid,
+        CustomTotalIssue.noBase => l10nCurrent.ordersFormInvoiceTotalNoBase,
       };
+
+  /// Alis: "Fatura genel toplami (KDV dahil)" (istege bagli). Hesaplanandan
+  /// kucuk ya da buyuk olabilir; fark kalemlere matrahlari oraninda dagitilir
+  /// (buyukse fatura farki). API kaynak dogrudur (order/custom_total_logic.go).
+  Widget _invoiceTotalSection() {
+    final p = context.palette;
+    final l = context.l10n;
+    final custom = _custom;
+    final d = custom.issue == null ? custom.discount : 0.0;
+    final kind = generalDiffKind(d);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(l.ordersFormInvoiceTotal,
+          style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 6),
+      TextFormField(
+        key: const ValueKey('invoice-total'),
+        controller: _customC,
+        validator: (_) {
+          final i = _custom.issue;
+          return i == null ? null : _customIssueText(i);
+        },
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        textInputAction: TextInputAction.done,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [ThousandsInputFormatter()],
+        style: context.type.body,
+        decoration: _inputDec(l.ordersFormInvoiceTotalHint(
+                money(_calculatedTotal, currency: _currency)))
+            .copyWith(
+          suffixIcon: _customC.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: l.ordersFormInvoiceTotalClear,
+                  icon: Icon(Icons.close, size: 18, color: p.ink3),
+                  onPressed: () => setState(_customC.clear),
+                ),
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 6),
+      Text(
+          switch (kind) {
+            GeneralDiffKind.surcharge =>
+              l.ordersFormInvoiceTotalSurcharge(money(-d, currency: _currency)),
+            GeneralDiffKind.discount =>
+              l.ordersFormInvoiceTotalDiscount(money(d, currency: _currency)),
+            GeneralDiffKind.none => l.ordersFormInvoiceTotalHelp,
+          },
+          style: context.type.caption),
+    ]);
+  }
 
   /// Ozel toplam: yazilan tutar (KDV dahil/haric) ile hesaplanan arasindaki
   /// fark tek genel iskonto olur; hesaplanandan buyuk olamaz. Net birim fiyati
@@ -2881,8 +3182,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 16, color: sel ? p.onPrimary : p.ink2),
           const SizedBox(width: 7),
+          // Secili cipte metin ikonla ayni on-renk (eskiden gri kaliyordu).
           Text(label,
-              style: context.type.bodySm.copyWith(fontWeight: FontWeight.w800)),
+              style: context.type.bodySm.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: sel ? p.onPrimary : p.ink2)),
         ]),
       ),
     );
@@ -2939,7 +3243,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
       color: sel ? p.primary : p.surface,
       border: sel ? p.primary : p.line2,
       child: Text(context.l10n.ordersFormInstallments(n),
-          style: context.type.label),
+          style:
+              context.type.label.copyWith(color: sel ? p.onPrimary : p.ink2)),
     );
   }
 
