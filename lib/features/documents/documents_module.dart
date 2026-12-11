@@ -8,7 +8,13 @@ import 'presentation/template_editor_page.dart';
 
 // Diger moduller (or. siparisler) belge uretmek icin bu yuzeyi kullanir;
 // modulun ic dosyalarini DOGRUDAN import etmezler.
-export 'data/order_lines.dart' show OrderLineBlock, orderLineBlocks;
+export 'data/order_lines.dart'
+    show
+        OrderLineBlock,
+        orderLineBlocks,
+        lineAmount,
+        orderGeneralDiscount,
+        orderSubtotals;
 export 'data/pdf_template.dart' show PdfTemplate, DocKind;
 export 'data/template_repository.dart' show TemplateRepository;
 export 'data/contract_repository.dart' show ContractRepository;

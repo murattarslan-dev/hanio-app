@@ -16,8 +16,9 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../l10n/l10n.dart';
 import '../../bundles/bundles_module.dart';
 import '../../products/products_module.dart'
-    show PriceTier, parsePriceTiers, activeTier, nextTier;
+    show PriceTier, parsePriceTiers, activeTier, nextTier, breakEvenUnitPrice;
 import '../data/order_repository.dart';
+import '../logic/custom_total.dart';
 import '../logic/payment_plan.dart';
 import '../logic/quote_options.dart';
 import '../../documents/documents_module.dart';
@@ -135,6 +136,9 @@ class _OptionDraft {
   DateTime? firstDue;
   Map<int, DateTime> dueOverrides = {};
   Map<int, double> amountOverrides = {};
+  // Opsiyonun ozel toplami (bos = yok) ve KDV dahil mi.
+  String customText = '';
+  bool customIncl = true;
 
   /// Son hesaplanan genel toplam ve TRY kuru (sekme ozeti icin).
   double grand = 0;
@@ -153,6 +157,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final _productsKey = GlobalKey();
   final _fxKey = GlobalKey();
   final _planKey = GlobalKey();
+  final _customKey = GlobalKey();
 
   String _direction = 'sale'; // sale | purchase
   String? _customerId;
@@ -199,6 +204,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
   final Map<int, DateTime> _dueOverrides = {};
   final Map<int, double> _amountOverrides = {};
   final List<TextEditingController> _amountCs = [];
+  // Ozel toplam (genel iskonto): bos = hesaplanan toplam. Bkz. logic/custom_total.dart.
+  final _customC = TextEditingController();
+  bool _customIncl = true;
   final List<FocusNode> _amountFocus = [];
 
   bool _noteOpen = false;
@@ -285,6 +293,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         _firstDue?.toIso8601String(),
         _dueOverrides.toString(),
         _amountOverrides.toString(),
+        _customC.text,
+        _customIncl,
         _noteOpen ? _notes.text : '',
         _contractId,
         // Opsiyonlar: aktifin etiketi + digerlerinin taslagi.
@@ -318,6 +328,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
         d.firstDue?.toIso8601String(),
         d.dueOverrides.toString(),
         d.amountOverrides.toString(),
+        d.customText,
+        d.customIncl,
       ].join('~');
 
   bool get _dirty => !_saved && _initialSig != null && _sig() != _initialSig;
@@ -326,6 +338,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   void dispose() {
     _notes.dispose();
     _fxC.dispose();
+    _customC.dispose();
     _instC.dispose();
     for (final c in _amountCs) {
       c.dispose();
@@ -377,6 +390,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
       for (final t in (o['installments'] as List?) ?? const [])
         if (t is Map) Map<String, dynamic>.from(t),
     ]);
+    final custom = parseNum(o['custom_total']);
+    _customC.text = custom == null ? '' : numToInput(custom);
+    _customIncl = o['custom_total_includes_vat'] != false;
 
     // Kayittaki urun listede yoksa (200 siniri / silinmis) kalemden turet.
     Map<String, dynamic> productOf(Map<String, dynamic> it) {
@@ -429,7 +445,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ..productId = '${productOf(it)['id']}'
           ..qtyC.text = numToInput(q);
         final gross = _discountedUnit(row) * q;
-        final base = parseNum(it['line_total']) ?? 0;
+        // Genel iskonto payi satir iskontosuna katilmaz (ozel toplamda kalir).
+        final base = lineAmount(it);
         // Kayıtta iskontolu adet varsa % yalnız o adede göre hesaplanır.
         final dq = parseNum(it['discount_qty']);
         final partial = dq != null && dq > 0 && dq < q;
@@ -512,6 +529,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
       ..firstDue = _firstDue
       ..dueOverrides = Map.of(_dueOverrides)
       ..amountOverrides = Map.of(_amountOverrides)
+      ..customText = _customC.text
+      ..customIncl = _customIncl
       ..grand = _grand
       ..fx = _currency == 'TRY' ? 1 : _fxRate;
   }
@@ -535,6 +554,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
     _amountOverrides
       ..clear()
       ..addAll(d.amountOverrides);
+    _customC.text = d.customText;
+    _customIncl = d.customIncl;
   }
 
   void _switchOption(int i) {
@@ -594,6 +615,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ..firstDue = src.firstDue
           ..dueOverrides = Map.of(src.dueOverrides)
           ..amountOverrides = Map.of(src.amountOverrides)
+          ..customText = src.customText
+          ..customIncl = src.customIncl
           ..grand = src.grand
           ..fx = src.fx;
       } else {
@@ -825,13 +848,107 @@ class _OrderFormPageState extends State<OrderFormPage> {
       _discountedUnit(row) * (row.qty - row.discQty * row.lineDisc / 100);
   double _tax(_ItemRow row) => _base(row) * _taxRate(row) / 100;
 
-  double get _subtotal =>
+  /// Genel iskonto ONCESI matrah toplami (satir iskontolari dusulmus).
+  double get _grossSubtotal =>
       _items.fold(0.0, (s, it) => s + _base(it)) +
       _groups.fold(0.0, (s, g) => s + _groupBase(g));
-  double get _taxTotal =>
-      _items.fold(0.0, (s, it) => s + _tax(it)) +
-      _groups.fold(0.0, (s, g) => s + _groupTax(g));
-  double get _grand => _subtotal + _taxTotal;
+
+  /// Kalemler gonderim sirasiyla (tekliler, sonra paket bilesenleri): matrah,
+  /// KDV, miktar ve urun. Genel iskonto bu sirayla dagitilir (API ile ayni).
+  List<({DiscLine line, double qty, Map<String, dynamic> product})>
+      get _calcLines {
+    final out = <({DiscLine line, double qty, Map<String, dynamic> product})>[];
+    for (final e in _ordered) {
+      if (e is _ItemRow) {
+        out.add((
+          line: DiscLine(_base(e), _taxRate(e)),
+          qty: e.qty,
+          product: _product(e)
+        ));
+      } else if (e is _BundleGroup) {
+        final a = _groupAlloc(e);
+        for (var i = 0; i < e.lines.length; i++) {
+          out.add((
+            line: DiscLine(_groupLineBase(e, i, a), _lineTaxRate(e.lines[i])),
+            qty: e.lines[i].perPackage * e.count,
+            product: e.lines[i].product,
+          ));
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Ozel toplam alanindaki tutar (bos/gecersiz = null).
+  double? get _customTotal {
+    final t = _customC.text.trim();
+    return t.isEmpty ? null : double.tryParse(unformatInput(t));
+  }
+
+  /// Ozel toplamin onizlemesi (API kaynak dogrudur, ayni kural).
+  CustomTotalResult _customFor(List<DiscLine> lines) {
+    final t = _customTotal;
+    if (t == null) return const CustomTotalResult();
+    return allocateGeneralDiscount(lines, t, _customIncl);
+  }
+
+  CustomTotalResult get _custom =>
+      _customFor([for (final c in _calcLines) c.line]);
+
+  /// Ozel toplam yokken (ya da gecersizken) hesaplanan toplam: KDV dahil/haric.
+  double get _calculatedTotal => _customIncl
+      ? _grossSubtotal +
+          _items.fold(0.0, (s, it) => s + _tax(it)) +
+          _groups.fold(0.0, (s, g) => s + _groupTax(g))
+      : _grossSubtotal;
+
+  /// Genel iskonto (KDV haric); gecersiz ozel toplamda 0.
+  double get _discount => _custom.issue == null ? _custom.discount : 0;
+
+  /// Genel iskonto sonrasi matrah ve KDV (API: subtotal, tax_total).
+  ({double net, double tax}) get _netTotals {
+    final calc = _calcLines;
+    final r = _customFor([for (final c in calc) c.line]);
+    final sh = r.issue == null ? r.shares : null;
+    var net = 0.0, tax = 0.0;
+    for (var i = 0; i < calc.length; i++) {
+      final b = calc[i].line.base - (sh == null ? 0 : sh[i]);
+      net += b;
+      tax += b * calc[i].line.taxRate / 100;
+    }
+    return (net: net, tax: tax);
+  }
+
+  double get _subtotal => _netTotals.net;
+  double get _taxTotal => _netTotals.tax;
+  double get _grand {
+    final t = _netTotals;
+    return t.net + t.tax;
+  }
+
+  /// Genel iskonto sonrasi birim net fiyati maliyetin altina dusen kalemler.
+  List<String> get _belowCostNames {
+    final calc = _calcLines;
+    final r = _customFor([for (final c in calc) c.line]);
+    if (r.issue != null || r.shares == null) return const [];
+    final rates = {..._rates, _currency: _fxRate};
+    final units = <double>[];
+    final costs = <double?>[];
+    for (var i = 0; i < calc.length; i++) {
+      final c = calc[i];
+      units.add(c.qty > 0 ? (c.line.base - r.shares![i]) / c.qty : 0);
+      costs.add(breakEvenUnitPrice(
+        cost: parseNum(c.product['cost']) ?? 0,
+        costCurrency: (c.product['cost_currency'] ?? 'TRY').toString(),
+        priceCurrency: _currency,
+        rates: rates,
+      ));
+    }
+    return [
+      for (final i in belowCostLines(units, costs))
+        (calc[i].product['name'] ?? '').toString(),
+    ];
+  }
 
   void _pickProduct(_ItemRow row, String? id) =>
       setState(() => row.productId = id);
@@ -1148,6 +1265,22 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
   }
 
+  bool get _planEdited =>
+      _dueOverrides.isNotEmpty || _amountOverrides.isNotEmpty;
+
+  /// Plan yeniden olusturulacaksa (mod, taksit sayisi, ilk vade, sifirla)
+  /// elle girilen tarih/tutarlar kaybolur: once sorulur. Elle degisiklik
+  /// yoksa sormadan true.
+  Future<bool> _confirmRegenerate({bool datesOnly = false}) async {
+    final edited = datesOnly ? _dueOverrides.isNotEmpty : _planEdited;
+    if (!edited) return true;
+    final l = context.l10n;
+    return confirmAction(context,
+        title: l.ordersFormRegenerateTitle,
+        message: l.ordersFormRegenerateBody,
+        confirmLabel: l.ordersFormRegenerateConfirm);
+  }
+
   /// Takvimin yapisi degisince (mod/taksit sayisi) elle girilenler sifirlanir.
   void _resetPlanEdits({bool firstDue = false}) {
     _dueOverrides.clear();
@@ -1319,7 +1452,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
       'order_date': _iso(_orderDate),
       'status': _status,
       'contract_template_id': _direction == 'sale' ? _contractId : null,
-      if (_opts.isEmpty) ...parts.first else 'options': parts,
+      if (_opts.isEmpty)
+        ...parts.first
+      else ...{
+        // Opsiyonlarin her biri kendi ozel toplamini tasir.
+        'custom_total': null,
+        'options': parts,
+      },
     };
     // Duzenlemede bos birakilan kisi/aciklama temizlensin diye null gider.
     putValue(body, 'contact_id', _contactId, editing: _isEdit);
@@ -1369,6 +1508,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final formOk = _formKey.currentState?.validate() ?? true;
     if (!formOk) {
       _snack(l.ordersFormInvalidFields);
+      if (_custom.issue != null) {
+        _scrollTo(_customKey);
+        return null;
+      }
       if (_currency != 'TRY' && _fxRate <= 0) {
         _scrollTo(_fxKey);
         return null;
@@ -1397,6 +1540,12 @@ class _OrderFormPageState extends State<OrderFormPage> {
     if (_groups.any((g) => g.lines.isEmpty)) {
       _snack(l.ordersFormRemoveEmptyBundle);
       _scrollTo(_productsKey);
+      return null;
+    }
+    final custom = _custom;
+    if (custom.issue != null) {
+      _snack(_customIssueText(custom.issue!));
+      _scrollTo(_customKey);
       return null;
     }
     final planErr = _paymentPlan.error;
@@ -1451,6 +1600,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
               'package_price': _groupPrice(g),
             },
         ],
+      // Ozel toplam: null = yok (anahtar her zaman gider; API eski istemciyi
+      // anahtarin yoklugundan tanir).
+      'custom_total': _customTotal,
+      'custom_total_includes_vat': _customIncl,
       // Ekranda gorunen takvim neyse o kaydedilir (tek cekim dahil).
       'installments': [
         for (final p in _plan)
@@ -1678,7 +1831,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
                     _pay == 'vadeli' ? l.ordersFormFirstDue : l.ordersFormDue,
                     _dueField(_paymentPlan.effectiveFirstDue, () async {
                       final d = await _pickDay(_paymentPlan.effectiveFirstDue);
-                      if (d != null) {
+                      if (d != null &&
+                          mounted &&
+                          await _confirmRegenerate(datesOnly: true)) {
                         setState(() {
                           _firstDue = d;
                           _dueOverrides
@@ -1702,9 +1857,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           style: context.type.caption
                               .copyWith(fontWeight: FontWeight.w700)),
                     ),
-                    if (_dueOverrides.isNotEmpty || _amountOverrides.isNotEmpty)
+                    if (_planEdited)
                       TextButton.icon(
-                        onPressed: () => setState(_resetPlanEdits),
+                        onPressed: () async {
+                          if (await _confirmRegenerate()) {
+                            setState(_resetPlanEdits);
+                          }
+                        },
                         icon: const Icon(Icons.restart_alt, size: 16),
                         label: Text(l.ordersFormReset),
                       ),
@@ -2597,14 +2756,86 @@ class _OrderFormPageState extends State<OrderFormPage> {
         boxShadow: p.shadowSm,
       ),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Column(children: [
-        _totRow(context.l10n.ordersSubtotal, _subtotal),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _totRow(context.l10n.ordersSubtotal, _grossSubtotal),
+        if (_discount > 0.00005) ...[
+          const SizedBox(height: 6),
+          _totRow(context.l10n.ordersGeneralDiscount, -_discount),
+          const SizedBox(height: 6),
+          _totRow(context.l10n.ordersVatBase, _subtotal),
+        ],
         const SizedBox(height: 6),
         _totRow(context.l10n.ordersVat, _taxTotal),
         Divider(color: p.line, height: 20),
         _totRow(context.l10n.ordersGrandTotal, _grand, bold: true),
+        Divider(color: p.line, height: 24),
+        KeyedSubtree(key: _customKey, child: _customTotalSection()),
       ]),
     );
+  }
+
+  String _customIssueText(CustomTotalIssue issue) => switch (issue) {
+        CustomTotalIssue.tooHigh => l10nCurrent.ordersFormCustomTotalTooHigh(
+            money(_calculatedTotal, currency: _currency)),
+        CustomTotalIssue.invalid => l10nCurrent.ordersFormCustomTotalInvalid,
+      };
+
+  /// Ozel toplam: yazilan tutar (KDV dahil/haric) ile hesaplanan arasindaki
+  /// fark tek genel iskonto olur; hesaplanandan buyuk olamaz. Net birim fiyati
+  /// maliyetin altina dusen kalem uyarilir (kayit engellenmez).
+  Widget _customTotalSection() {
+    final p = context.palette;
+    final l = context.l10n;
+    final custom = _custom;
+    final below = _belowCostNames;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(l.ordersFormCustomTotal,
+          style: context.type.caption.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 6),
+      TextFormField(
+        controller: _customC,
+        validator: (_) {
+          final i = _custom.issue;
+          return i == null ? null : _customIssueText(i);
+        },
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        textInputAction: TextInputAction.done,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [ThousandsInputFormatter()],
+        style: context.type.body,
+        decoration: _inputDec(l.ordersFormCustomTotalHint(
+                money(_calculatedTotal, currency: _currency)))
+            .copyWith(
+          // Para birimi ipucunda; suffixText takvim tutar alanlarini ayirt eder.
+          suffixIcon: _customC.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: l.ordersFormCustomTotalClear,
+                  icon: Icon(Icons.close, size: 18, color: p.ink3),
+                  onPressed: () => setState(_customC.clear),
+                ),
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 8),
+      VatModeToggle(
+        mode: _customIncl ? VatMode.incl : VatMode.excl,
+        onChanged: (m) => setState(() => _customIncl = m == VatMode.incl),
+      ),
+      const SizedBox(height: 6),
+      Text(
+          custom.issue == null && custom.discount > 0
+              ? l.ordersFormCustomTotalDiscount(
+                  money(custom.discount, currency: _currency))
+              : l.ordersFormCustomTotalHelp,
+          style: context.type.caption),
+      if (below.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(l.ordersFormCustomTotalBelowCost(below.join(', ')),
+              style: context.type.caption.copyWith(color: p.danger)),
+        ),
+    ]);
   }
 
   Widget _totRow(String label, double value, {bool bold = false}) {
@@ -2636,11 +2867,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final sel = _pay == value;
     return Expanded(
       child: _tapBox(
-        onTap: () => setState(() {
-          if (_pay == value) return;
-          _pay = value;
-          _resetPlanEdits(firstDue: true); // tek: siparis gunu, vadeli: +1 ay
-        }),
+        onTap: () async {
+          if (_pay == value || !await _confirmRegenerate()) return;
+          setState(() {
+            _pay = value;
+            _resetPlanEdits(firstDue: true); // tek: siparis gunu, vadeli: +1 ay
+          });
+        },
         selected: sel,
         expand: true,
         color: sel ? p.primary : p.surface,
@@ -2662,10 +2895,17 @@ class _OrderFormPageState extends State<OrderFormPage> {
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       style: context.type.body,
       decoration: _inputDec(context.l10n.ordersFormInstallmentCount),
-      onChanged: (v) => setState(() {
-        _installments = int.tryParse(v) ?? 1;
-        _resetPlanEdits();
-      }),
+      onChanged: (v) async {
+        if (!await _confirmRegenerate()) {
+          // Vazgecildi: eski taksit sayisi geri yazilir.
+          _instC.text = '$_installments';
+          return;
+        }
+        setState(() {
+          _installments = int.tryParse(v) ?? 1;
+          _resetPlanEdits();
+        });
+      },
     );
   }
 
@@ -2683,12 +2923,16 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final p = context.palette;
     final sel = _installments == n;
     return _tapBox(
-      onTap: () => setState(() {
-        _installments = n;
-        _resetPlanEdits();
-        _instC.text = '$n';
-        _instC.selection = TextSelection.collapsed(offset: _instC.text.length);
-      }),
+      onTap: () async {
+        if (_installments == n || !await _confirmRegenerate()) return;
+        setState(() {
+          _installments = n;
+          _resetPlanEdits();
+          _instC.text = '$n';
+          _instC.selection =
+              TextSelection.collapsed(offset: _instC.text.length);
+        });
+      },
       selected: sel,
       radius: 999,
       padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -2827,9 +3071,21 @@ class _OrderFormPageState extends State<OrderFormPage> {
           ),
           if (_amountOverrides.isNotEmpty)
             TextButton(
-                onPressed: () => setState(_amountOverrides.clear),
+                onPressed: () async {
+                  if (await _confirmRegenerate()) {
+                    setState(_amountOverrides.clear);
+                  }
+                },
                 child: Text(context.l10n.ordersFormEqualize)),
         ]),
+      ] else if (editable && _amountOverrides.isNotEmpty) ...[
+        // Elle tutar girildiyse kalan fark canli gosterilir.
+        const SizedBox(height: 6),
+        Text(
+            context.l10n.ordersFormPlanRemaining(
+                money(plan.scheduledTotal, currency: _currency),
+                money(_grand - plan.scheduledTotal, currency: _currency)),
+            style: context.type.caption),
       ],
     ]);
   }

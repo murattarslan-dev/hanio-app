@@ -79,6 +79,22 @@ Map<String, dynamic> orderFixture({String status = 'confirmed'}) => {
       ],
     };
 
+/// Ozel toplamli (genel iskontolu) siparis: satir tutari iskonto oncesi,
+/// toplamlarda "Genel iskonto" + "KDV matrahi" satirlari.
+Map<String, dynamic> discountedOrderFixture({String status = 'confirmed'}) {
+  final o = orderFixture(status: status);
+  return {
+    ...o,
+    'discount_total': 123456.7891,
+    'custom_total': 250,
+    'custom_total_includes_vat': true,
+    'items': [
+      for (final it in o['items'] as List)
+        {...(it as Map<String, dynamic>), 'general_discount': 30864.1973},
+    ],
+  };
+}
+
 /// Imzali talep (uzaktan: `link`; islak: `pdf` + yuklenen dosya).
 Map<String, dynamic> signedRequest({String method = 'link'}) => {
       'id': 'sr1',
@@ -209,6 +225,26 @@ void main() {
                 null)),
       hub: false,
       expectText: 'Maliyetleri güncelle');
+  layoutMatrix(
+      'siparis formu (ozel toplam, maliyet alti uyarisi)',
+      () => OrderFormPage(
+          id: 'o1',
+          repository: MockOrderRepository(
+              order: discountedOrderFixture(status: 'draft'),
+              partners: [
+                {...MockOrderRepository.defaultPartner, 'name': kLongName}
+              ])),
+      hub: false,
+      expectText: kLongProduct);
+  layoutMatrix(
+      'siparis detayi (genel iskonto)', () => const OrderDetailPage(id: 'o1'),
+      api: () => orderApi()
+        ..routes.insert(
+            0,
+            FakeRoute('GET', RegExp(r'^/orders/[^/]+$'),
+                (_) => discountedOrderFixture(), null)),
+      hub: false,
+      expectText: 'Genel iskonto');
   layoutMatrix(
       'alis maliyet paneli',
       () => Scaffold(

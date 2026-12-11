@@ -18,9 +18,26 @@ class OrderLineBlock {
           .toString();
   double get groupQty => _d(group?['quantity'], 1);
 
-  /// Paketin KDV hariç toplamı (bileşen satır toplamları).
-  double get groupTotal =>
-      items.fold(0.0, (s, it) => s + _d(it['line_total'], 0));
+  /// Paketin KDV hariç toplamı (bileşen satır tutarları, genel iskonto öncesi).
+  double get groupTotal => items.fold(0.0, (s, it) => s + lineAmount(it));
+}
+
+/// Kalemin genel (fatura altı) iskonto ÖNCESİ tutarı, KDV hariç. API'de
+/// line_total genel iskonto payı (general_discount) düşülmüş net tutardır;
+/// belgeler satırı iskonto öncesi gösterir, genel iskonto toplamlarda ayrı
+/// satırdır (bkz. API order/custom_total_logic.go).
+double lineAmount(Map it) =>
+    _d(it['line_total'], 0) + _d(it['general_discount'], 0);
+
+/// Siparişin genel (fatura altı) iskontosu, KDV hariç (yoksa 0).
+double orderGeneralDiscount(Map order) => _d(order['discount_total'], 0);
+
+/// Toplam satırları: genel iskonto varsa "Ara toplam" iskonto öncesidir,
+/// ardından "Genel iskonto" ve "KDV matrahı" (= subtotal) gelir.
+({double gross, double discount, double net}) orderSubtotals(Map order) {
+  final net = _d(order['subtotal'], 0);
+  final disc = orderGeneralDiscount(order);
+  return (gross: net + disc, discount: disc, net: net);
 }
 
 List<OrderLineBlock> orderLineBlocks(Map<String, dynamic> order) {

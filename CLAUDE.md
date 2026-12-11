@@ -137,6 +137,19 @@ Kısa özet (bunları bozma):
   (PDF) tek opsiyonla gider. Opsiyonlu taslağın PDF/paylaşımı önce opsiyon sorar (`_documentView`). Kurallar ve ayrıştırma
   `logic/quote_options.dart` (testli; `optionAsOrder` opsiyonu sipariş biçimine çevirir). Listede taslakta "n opsiyon"
   (`option_count`).
+- **Özel toplam / genel iskonto** (API `order/custom_total_logic.go`; app `orders/logic/custom_total.dart`, aynı kural ve
+  aynı test vektörleri, testli): sipariş formunun toplam kartında "Özel toplam" + `VatModeToggle` (KDV dahil/hariç, opsiyon
+  başına; `_OptionDraft.customText/customIncl`). Fark tek genel iskontodur, kalemlere matrah oranında dağılır; birim
+  fiyat/satır iskontosu değişmez. Hesaplanandan büyükse alan altında hata, kayıt yok. Genel iskonto sonrası net birim
+  fiyatı kart maliyetinin altına düşen kalem "Maliyetin altında" uyarısı alır (`breakEvenUnitPrice`, kayıt engellenmez).
+  Gövdede `custom_total` (yoksa `null`; anahtar HER ZAMAN gider, opsiyonluda üst düzeyde `null` + `options[].custom_total`)
+  ve `custom_total_includes_vat`. API'de `line_total` genel iskonto düşülmüş nettir: ekranlar/PDF/imza sayfası satır
+  tutarını `lineAmount` (= `line_total + general_discount`), toplamları `orderSubtotals` ile gösterir ("Ara toplam",
+  "Genel iskonto", "KDV matrahı"; `documents_module.dart`). Formda yüklenen satırın iskonto %'si de `lineAmount`'tan.
+- **Ödeme planı düzenleme** (`logic/payment_plan.dart`): taksit tutar/tarihleri formda elle değişir, elle tutar varken
+  "Plan toplamı · Kalan fark" canlı görünür; toplam tutmazsa kayıt yok (API de `400 installments_total_mismatch`).
+  Planı yeniden üreten her eylem (tek/vadeli, taksit sayısı, ilk vade, Sıfırla, Eşitle) elle değişiklik varsa
+  `confirmAction` ile sorar. Tahsilata bağlı taksit koruması API'dedir (`400 installment_allocated`).
 - İade/değişim `features/returns` (`/home/m/returns`; `new`, `exchange`, `scan`, `:id`). Kayıt
   API'de (`POST /returns`) stok, cari, sipariş borcu, kasa ve ciroyu birlikte işler; app hesapları
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).
