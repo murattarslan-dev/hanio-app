@@ -66,6 +66,36 @@ void main() {
           dark);
     });
 
+    // Tema cipleri (chipTheme): secili cipte metin ikonla ayni on-renk.
+    testWidgets('golden: tema cipleri (${dark ? 'koyu' : 'acik'})',
+        (tester) async {
+      await _golden(
+          tester,
+          'material_chips',
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            ChoiceChip(
+                label: const Text('Tümü'), selected: true, onSelected: (_) {}),
+            ChoiceChip(
+                label: const Text('Taslak'),
+                selected: false,
+                onSelected: (_) {}),
+            FilterChip(
+                label: const Text('Sipariş'),
+                selected: true,
+                onSelected: (_) {}),
+            FilterChip(
+                label: const Text('Tahsilat'),
+                selected: false,
+                onSelected: (_) {}),
+            ChoiceChip(
+                label: const Text('Mevcut aşama'),
+                selected: true,
+                showCheckmark: false,
+                onSelected: (_) {}),
+          ]),
+          dark);
+    });
+
     testWidgets('golden: HanioKpiGrid (${dark ? 'koyu' : 'acik'})',
         (tester) async {
       await _golden(

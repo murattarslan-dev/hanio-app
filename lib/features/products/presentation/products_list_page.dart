@@ -238,12 +238,8 @@ class _FilterBar extends StatelessWidget {
                     size: 16, color: f.lowStock ? p.onPrimary : p.ink2),
                 showCheckmark: false,
                 selected: f.lowStock,
-                selectedColor: p.primary,
+                // Secili zemin/metin rengi temadan (chipTheme): ikonla ayni on-renk.
                 backgroundColor: p.surface,
-                side: BorderSide(color: f.lowStock ? p.primary : p.line2),
-                labelStyle: context.type.label.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: f.lowStock ? p.onPrimary : p.ink2),
                 tooltip: context.l10n.productsLowStockTooltip,
                 onSelected: (_) => cubit.toggleLowStock(),
               ),

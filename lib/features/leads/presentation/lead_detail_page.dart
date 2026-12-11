@@ -464,8 +464,13 @@ class _DetailViewState extends State<_DetailView> {
               label: Text(leadStatusLabel(context.l10n, s)),
               selected: st == s,
               showCheckmark: false,
-              onSelected:
-                  _busy || st == s ? null : (_) => _changeStatus(context, s),
+              // Mevcut asama pasif cizilmez (soluk metin okunmuyordu);
+              // dokununca bir sey olmaz.
+              onSelected: _busy
+                  ? null
+                  : (_) {
+                      if (st != s) _changeStatus(context, s);
+                    },
             ),
         ]),
         if (_busy) ...[
