@@ -372,7 +372,7 @@ List<pw.Widget> _itemsBlocks(Map<String, dynamic> order, List<String> columns,
       case ItemColumns.vat:
         return '%${qty(it['tax_rate'])}';
       case ItemColumns.total:
-        return money(it['line_total'], currency: cur);
+        return money(lineAmount(it), currency: cur);
     }
     return '';
   }
@@ -634,8 +634,17 @@ pw.Widget _totalsBlock(
   for (final key in keys) {
     switch (key) {
       case TotalRows.subtotal:
-        children.add(_totRow(
-            TotalRows.labels[key]!, money(order['subtotal'], currency: cur)));
+        // Genel (fatura alti) iskonto varsa: iskonto oncesi ara toplam,
+        // iskonto ve KDV matrahi ayri satirlar.
+        final st = orderSubtotals(order);
+        children.add(
+            _totRow(TotalRows.labels[key]!, money(st.gross, currency: cur)));
+        if (st.discount > 0.00005) {
+          children.add(_totRow(l10nCurrent.documentsTotalGeneralDiscount,
+              '-${money(st.discount, currency: cur)}'));
+          children.add(_totRow(
+              l10nCurrent.documentsTotalVatBase, money(st.net, currency: cur)));
+        }
         break;
       case TotalRows.tax:
         children.add(_totRow(

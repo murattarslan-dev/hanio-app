@@ -744,6 +744,7 @@ class _PublicSignPageState extends State<PublicSignPage> {
     final p = context.palette;
     final l = context.l10n;
     final discount = offerDiscountTotal(order);
+    final totals = orderSubtotals(order);
     final fx = (order['fx_rate_to_try'] as num?)?.toDouble() ?? 0;
     final lines = offerLines(order);
     return _card(
@@ -759,15 +760,19 @@ class _PublicSignPageState extends State<PublicSignPage> {
         _offerLine(p, lines[i]),
       ],
       Divider(height: 18, color: p.line),
-      // subtotal iskonto dusulmus tutardir: iskonto varsa once brut, sonra iskonto.
+      // subtotal satir ve genel iskonto dusulmus tutardir: satir iskontosu varsa
+      // once brut, sonra iskonto; genel (fatura alti) iskonto ara toplamdan sonra.
       if (discount > 0) ...[
-        _kv(
-            l.signingPublicGross,
-            money(((order['subtotal'] as num?) ?? 0) + discount,
-                currency: cur)),
+        _kv(l.signingPublicGross,
+            money(totals.gross + discount, currency: cur)),
         _kv(l.signingPublicDiscount, '−${money(discount, currency: cur)}'),
       ],
-      _kv(l.signingPublicSubtotal, money(order['subtotal'], currency: cur)),
+      _kv(l.signingPublicSubtotal, money(totals.gross, currency: cur)),
+      if (totals.discount > 0.00005) ...[
+        _kv(l.signingPublicGeneralDiscount,
+            '−${money(totals.discount, currency: cur)}'),
+        _kv(l.signingPublicVatBase, money(totals.net, currency: cur)),
+      ],
       _kv(l.signingPublicVat, money(order['tax_total'], currency: cur)),
       _kv(l.signingPublicGrandTotal, money(order['grand_total'], currency: cur),
           strong: true),

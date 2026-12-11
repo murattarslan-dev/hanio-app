@@ -9,7 +9,7 @@ import 'presentation/product_form_page.dart';
 
 // Kademeli fiyat kurali (siparis formu satir fiyatinda kullanir).
 export 'logic/price_tiers.dart'
-    show PriceTier, parsePriceTiers, activeTier, nextTier;
+    show PriceTier, parsePriceTiers, activeTier, nextTier, breakEvenUnitPrice;
 
 /// Urunler modulunun disa actigi TEK yuzey.
 class ProductRoutes {

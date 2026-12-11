@@ -2487,6 +2487,10 @@
   "@documentsTotalFx": {
     "description": "PDF toplamlar satiri: yabanci para belgede TRY karsiligi"
   },
+  "documentsTotalGeneralDiscount": "Genel iskonto",
+  "@documentsTotalGeneralDiscount": {
+    "description": "PDF toplamlar: fatura alti genel iskonto satiri"
+  },
   "documentsTotalGrand": "Genel Toplam",
   "@documentsTotalGrand": {
     "description": "PDF toplamlar satiri"
@@ -2506,6 +2510,10 @@
   "documentsTotalTax": "KDV",
   "@documentsTotalTax": {
     "description": "PDF toplamlar satiri"
+  },
+  "documentsTotalVatBase": "KDV matrahı",
+  "@documentsTotalVatBase": {
+    "description": "PDF toplamlar: genel iskonto sonrasi KDV haric tutar"
   },
   "entitlementsActions": "İşlemler",
   "@entitlementsActions": {
@@ -3780,6 +3788,54 @@
   },
   "ordersFormContract": "Sözleşme",
   "ordersFormContractHint": "Teklifle birlikte imzaya gönderilir",
+  "ordersFormCustomTotal": "Özel toplam",
+  "@ordersFormCustomTotal": {
+    "description": "Siparis formunda elle yazilan toplam"
+  },
+  "ordersFormCustomTotalBelowCost": "Maliyetin altında: genel iskonto sonrası {names} zarar ediyor",
+  "@ordersFormCustomTotalBelowCost": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalClear": "Özel toplamı kaldır",
+  "@ordersFormCustomTotalClear": {
+    "description": "Ozel toplam alanini temizleme ipucu"
+  },
+  "ordersFormCustomTotalDiscount": "Genel iskonto: {amount}",
+  "@ordersFormCustomTotalDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalHelp": "Daha düşük bir toplam yazarsan fark genel iskonto olarak kalemlere dağıtılır; birim fiyatlar değişmez.",
+  "@ordersFormCustomTotalHelp": {
+    "description": "Ozel toplam alaninin aciklamasi"
+  },
+  "ordersFormCustomTotalHint": "Hesaplanan: {amount}",
+  "@ordersFormCustomTotalHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalInvalid": "Sıfırdan büyük bir tutar girin",
+  "@ordersFormCustomTotalInvalid": {
+    "description": "Ozel toplam sifir/negatif"
+  },
+  "ordersFormCustomTotalTooHigh": "Hesaplanan toplamdan ({max}) büyük olamaz",
+  "@ordersFormCustomTotalTooHigh": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormCustomized": "Özelleştirildi",
   "ordersFormDate": "Tarih",
   "ordersFormDecrease": "Azalt",
@@ -3903,6 +3959,17 @@
       }
     }
   },
+  "ordersFormPlanRemaining": "Plan toplamı {scheduled} · Kalan fark {diff}",
+  "@ordersFormPlanRemaining": {
+    "placeholders": {
+      "scheduled": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
   "ordersFormPriceManual": "Elle girildi",
   "ordersFormPriceNote": "{note} · Liste {amount}",
   "@ordersFormPriceNote": {
@@ -3933,6 +4000,18 @@
         "type": "String"
       }
     }
+  },
+  "ordersFormRegenerateBody": "Elle değiştirdiğin taksit tutarları ve tarihleri silinir, plan yeniden hesaplanır.",
+  "@ordersFormRegenerateBody": {
+    "description": "Plan yeniden olusturma onay metni"
+  },
+  "ordersFormRegenerateConfirm": "Yeniden oluştur",
+  "@ordersFormRegenerateConfirm": {
+    "description": "Plan yeniden olusturma onay dugmesi"
+  },
+  "ordersFormRegenerateTitle": "Ödeme planı yeniden oluşturulsun mu?",
+  "@ordersFormRegenerateTitle": {
+    "description": "Elle duzenlenmis plan sifirlanmadan once onay"
   },
   "ordersFormRemove": "Kaldır",
   "ordersFormRemoveBundle": "Paketi kaldır",
@@ -3985,6 +4064,10 @@
     }
   },
   "ordersFormUnitPrice": "Birim fiyat",
+  "ordersGeneralDiscount": "Genel iskonto",
+  "@ordersGeneralDiscount": {
+    "description": "Fatura alti (genel) iskonto satiri"
+  },
   "ordersGrandTotal": "Genel toplam",
   "ordersInstOverdue": "Gecikmiş",
   "@ordersInstOverdue": {
@@ -4320,6 +4403,10 @@
     }
   },
   "ordersVat": "KDV",
+  "ordersVatBase": "KDV matrahı",
+  "@ordersVatBase": {
+    "description": "Genel iskonto sonrasi KDV haric tutar"
+  },
   "ordersWarehouse": "Depo",
   "partnersActivateAction": "Aktifleştir",
   "partnersActivateConfirmMessage": "Partner yeniden teklif ve sipariş oluştururken listelenir.",
@@ -8948,6 +9035,7 @@
   "signingPublicErrRateLimited": "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.",
   "signingPublicErrorHelp": "Sorun sürerse teklifi gönderen firmayla, size gelen e-postayı yanıtlayarak iletişime geçebilirsiniz.",
   "signingPublicFrozen": "Bu sayfadaki belge gönderildiği anki haliyle sabitlenmiştir.",
+  "signingPublicGeneralDiscount": "Genel iskonto",
   "signingPublicGrandTotal": "Genel toplam",
   "signingPublicGross": "Brüt toplam",
   "signingPublicHash": "Belge parmak izi (SHA-256): {hash} · ",
@@ -9060,6 +9148,7 @@
   "signingPublicTotal": "Toplam",
   "signingPublicTryEquivalent": "TRY karşılığı",
   "signingPublicVat": "KDV",
+  "signingPublicVatBase": "KDV matrahı",
   "signingPublicWriteEmail": "E-posta yaz",
   "signingPublicYourSignature": "İmzanız",
   "signingStatusCancelled": "İptal edildi",

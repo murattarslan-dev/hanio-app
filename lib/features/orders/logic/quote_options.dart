@@ -60,6 +60,11 @@ Map<String, dynamic> optionAsOrder(
     'subtotal': option['subtotal'],
     'tax_total': option['tax_total'],
     'grand_total': option['grand_total'],
+    // Opsiyonun kendi ozel toplami / genel iskontosu (yoksa siparisinki
+    // degil: opsiyonsuz gorunum).
+    'discount_total': option['discount_total'] ?? 0,
+    'custom_total': option['custom_total'],
+    'custom_total_includes_vat': option['custom_total_includes_vat'],
     'items': lines['items'] ?? const [],
     'groups': lines['groups'] ?? const [],
     'installments': lines['installments'] ?? const [],

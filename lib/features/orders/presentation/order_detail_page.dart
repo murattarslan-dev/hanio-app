@@ -683,7 +683,7 @@ class _DetailViewState extends State<_DetailView> {
         ..._groupedLines(p, o, cur,
             (it, last) => _deliveryLine(context, p, it, cur, last: last)),
         const SizedBox(height: 12),
-        _totRow(p, l.ordersSubtotal, o['subtotal'], cur),
+        ..._subtotalRows(p, o, cur),
         _totRow(p, l.ordersVat, o['tax_total'], cur),
         _totRow(p, l.ordersGrandTotal, o['grand_total'], cur, bold: true),
         if (cur != 'TRY' && fx > 0)
@@ -857,7 +857,7 @@ class _DetailViewState extends State<_DetailView> {
                   l.ordersDetailLineDelivered(
                       qty(it['delivered_quantity'] ?? 0),
                       qty(it['quantity']),
-                      money(it['line_total'], currency: cur)),
+                      money(lineAmount(it), currency: cur)),
                   style: context.type.caption),
             ]),
           ),
@@ -985,7 +985,7 @@ class _DetailViewState extends State<_DetailView> {
                     qty(it['delivered_quantity']), qty(it['quantity'])),
                 style: context.type.caption.copyWith(color: p.primaryInk)),
         ])),
-        Text(money(it['line_total'], currency: cur),
+        Text(money(lineAmount(it), currency: cur),
             style: TextStyle(fontWeight: FontWeight.w700, color: p.onSurface)),
       ]),
     );
@@ -1148,7 +1148,7 @@ class _DetailViewState extends State<_DetailView> {
         child: Column(children: [
           ..._groupedLines(p, o, cur, (it, _) => _wideItemRow(p, it, cur)),
           Divider(height: 20, color: p.line),
-          _totRow(p, l.ordersSubtotal, o['subtotal'], cur),
+          ..._subtotalRows(p, o, cur),
           _totRow(p, l.ordersVat, o['tax_total'], cur),
           _totRow(p, l.ordersGrandTotal, o['grand_total'], cur, bold: true),
           if (cur != 'TRY' && fx > 0)
@@ -1450,6 +1450,20 @@ class _DetailViewState extends State<_DetailView> {
           ]),
         ),
       );
+
+  /// Ara toplam satirlari: genel (fatura alti) iskonto varsa iskonto oncesi
+  /// ara toplam, "Genel iskonto" ve "KDV matrahi" (API subtotal'i net tutar).
+  List<Widget> _subtotalRows(AppPalette p, Map<String, dynamic> o, String cur) {
+    final l = context.l10n;
+    final st = orderSubtotals(o);
+    return [
+      _totRow(p, l.ordersSubtotal, st.gross, cur),
+      if (st.discount > 0.00005) ...[
+        _totRow(p, l.ordersGeneralDiscount, -st.discount, cur),
+        _totRow(p, l.ordersVatBase, st.net, cur),
+      ],
+    ];
+  }
 
   Widget _totRow(AppPalette p, String label, dynamic value, String cur,
           {bool bold = false, bool muted = false}) =>
