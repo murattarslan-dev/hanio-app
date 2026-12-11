@@ -12,6 +12,7 @@ import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/page_action_bar.dart';
 import '../../../core/widgets/expired_lot_confirm.dart';
 import '../../../l10n/l10n.dart';
+import '../../activity/activity_module.dart';
 import '../../bundles/bundles_module.dart';
 import '../../documents/documents_module.dart';
 import '../../payments/payments_module.dart';
@@ -1609,6 +1610,8 @@ class _DetailViewState extends State<_DetailView> {
     final p = context.palette;
     final l = context.l10n;
     final others = state.otherQuotes;
+    final owner = sessionIsOwner(context);
+    final order = state.order;
     return [
       if (others.isNotEmpty)
         Container(
@@ -1640,7 +1643,19 @@ class _DetailViewState extends State<_DetailView> {
             ),
           ]),
         ),
-      if (quoteDeletable(state.order))
+      // Owner iptal edilmis kaydi islem gecmisi akisiyla yeniden aktif eder ya
+      // da kalici siler (zincir + engeller onizlenir); "Teklifi sil" onlarda gizli.
+      if (owner && order['status'] == 'cancelled')
+        LifecycleActionsCard(
+          key: const ValueKey('order-lifecycle'),
+          module: 'order',
+          id: '${order['id']}',
+          status: '${order['status']}',
+          label: '${order['code'] ?? ''}',
+          onChanged: () => context.read<OrderDetailCubit>().load(silent: true),
+          onDeleted: () => context.goOrders(),
+        ),
+      if (!owner && quoteDeletable(state.order))
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(

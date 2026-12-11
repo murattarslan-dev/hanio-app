@@ -12,15 +12,21 @@ String creditKindLabel(String? kind) {
     'purchase' => l.settingsCreditKindPurchase,
     'manual' => l.settingsCreditKindManual,
     'usage' => l.settingsCreditKindUsage,
-    'refund' => l.settingsCreditKindRefund,
+    'refund' || 'reactivation_refund' => l.settingsCreditKindRefund,
+    'reactivation' => l.settingsCreditKindReactivation,
     _ => l.settingsCreditKindOther,
   };
 }
 
-/// Teklife bagli hareketler: kullanim (-1) ve iptal iadesi (+1); ikisi de
+/// Teklife bagli hareketler: kullanim (-1), iptal iadesi (+1) ve islem
+/// gecmisinden yeniden aktif etme (-1) / tekrar iptal iadesi (+1); hepsi
 /// order_id tasir ve satirda teklif kodu / partner adi gosterilir.
-bool creditLinksOrder(Map<String, dynamic> m) =>
-    m['kind'] == 'usage' || m['kind'] == 'refund';
+bool creditLinksOrder(Map<String, dynamic> m) => const {
+      'usage',
+      'refund',
+      'reactivation',
+      'reactivation_refund'
+    }.contains(m['kind']);
 
 /// Satir basligi: teklife bagli hareketlerde teklif kodu ya da partner adi,
 /// digerlerinde tur adi.

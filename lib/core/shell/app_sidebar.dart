@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/module_registry.dart';
+import '../../features/activity/activity_module.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/dashboard/presentation/widgets/profile_menu.dart'
     show initialsOf;
@@ -59,6 +60,8 @@ class AppSidebar extends StatelessWidget {
                     l.coreShellCalendar,
                     CalendarRoutes.calendar,
                     scheme.primary),
+                _navTile(context, Icons.history, l.coreShellActivity,
+                    ActivityRoutes.list, scheme.primary),
                 for (final c in kModuleConfigs)
                   _navTile(
                       context, c.icon, moduleTitle(l, c), c.route, c.color),

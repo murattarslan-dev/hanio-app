@@ -1,5 +1,146 @@
 {
   "@@locale": "tr",
+  "activityActionCancel": "İptal et",
+  "activityActionDelete": "Kalıcı olarak sil",
+  "activityActionReactivate": "Yeniden aktif et",
+  "activityActionsTooltip": "İşlemler",
+  "activityBlockedClose": "Kapat",
+  "activityBlockedTitle": "İşlem yapılamıyor",
+  "activityCancelHint": "İptal edilen kayıt daha sonra yeniden aktif edilebilir ya da kalıcı olarak silinebilir.",
+  "activityChainTitle": "Birlikte etkilenecek kayıtlar",
+  "activityClearSearch": "Aramayı temizle",
+  "activityConfirmCancelTitle": "{label} iptal edilsin mi?",
+  "@activityConfirmCancelTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityConfirmDeleteTitle": "{label} kalıcı olarak silinsin mi?",
+  "@activityConfirmDeleteTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityConfirmReactivateTitle": "{label} yeniden aktif edilsin mi?",
+  "@activityConfirmReactivateTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDeleteWarning": "Bu işlem geri alınamaz; kayıt ve izleri kalıcı olarak silinir.",
+  "activityDetailCancelledHint": "Yeniden aktif edebilir ya da kalıcı olarak silebilirsiniz.",
+  "activityDetailCancelledTitle": "İptal edilmiş kayıt",
+  "activityDoneCancel": "Kayıt iptal edildi",
+  "activityDoneDelete": "Kayıt kalıcı olarak silindi",
+  "activityDoneReactivate": "Kayıt yeniden aktif edildi",
+  "activityEffectsTitle": "Etkiler",
+  "activityEmptySubtitle": "Teklif, tahsilat, iade ve stok işlemleri burada tek listede görünür.",
+  "activityEmptyTitle": "Henüz işlem yok",
+  "activityFailedTitle": "İşlem tamamlanamadı",
+  "activityFilterActive": "Aktif",
+  "activityFilterAll": "Tümü",
+  "activityFilterAnyUser": "Tüm kullanıcılar",
+  "activityFilterApply": "Uygula",
+  "activityFilterButton": "Filtre",
+  "activityFilterButtonCount": "Filtre ({count})",
+  "@activityFilterButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityFilterCancelled": "İptal edilen",
+  "activityFilterClear": "Filtreleri temizle",
+  "activityFilterDateOrderError": "Bitiş, başlangıçtan önce olamaz",
+  "activityFilterFrom": "Başlangıç",
+  "activityFilterModules": "Modül",
+  "activityFilterNotSelected": "Seçilmedi",
+  "activityFilterPartner": "Müşteri / tedarikçi",
+  "activityFilterPartnerPick": "Partner seç",
+  "activityFilterRemove": "{label} kaldır",
+  "@activityFilterRemove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFilterTitle": "Filtrele",
+  "activityFilterTo": "Bitiş",
+  "activityFilterUser": "Kullanıcı",
+  "activityIncludeDependents": "Birlikte iptal edilen kayıtları da yeniden aktif et",
+  "activityKindCustomer": "Müşteri",
+  "activityKindCustomerSupplier": "Müşteri ve tedarikçi",
+  "activityKindExchange": "Değişim",
+  "activityKindExpense": "Gider",
+  "activityKindMoveAdjust": "Stok düzeltme",
+  "activityKindMoveIn": "Stok girişi",
+  "activityKindMoveOut": "Stok çıkışı",
+  "activityKindMoveTransfer": "Depo transferi",
+  "activityKindPaymentIn": "Tahsilat",
+  "activityKindPaymentOut": "Ödeme",
+  "activityKindPayroll": "Maaş",
+  "activityKindPurchaseOrder": "Alış siparişi",
+  "activityKindPurchaseReturn": "Alış iadesi",
+  "activityKindQuote": "Satış teklifi",
+  "activityKindSaleOrder": "Satış siparişi",
+  "activityKindSaleReturn": "Satış iadesi",
+  "activityKindSupplier": "Tedarikçi",
+  "activityKindTax": "Vergi / SGK",
+  "activityModuleCheck": "Çek / senet",
+  "activityModuleCount": "Sayım",
+  "activityModuleMovement": "Stok hareketi",
+  "activityModuleOrder": "Sipariş / teklif",
+  "activityModulePartner": "Partner",
+  "activityModulePayment": "Tahsilat / ödeme",
+  "activityModuleProduct": "Ürün",
+  "activityModuleReceipt": "Stok girişi",
+  "activityModuleReturn": "İade / değişim",
+  "activityModuleTask": "Görev",
+  "activityModuleTransfer": "Hesap aktarımı",
+  "activityModuleVisit": "Ziyaret",
+  "activityNotesTitle": "Bilgi",
+  "activityOwnerOnlyHint": "İptal, yeniden aktif etme ve kalıcı silme yalnız şirket sahibine açıktır.",
+  "activityPagerNoun": "işlem",
+  "@activityPagerNoun": {
+    "description": "Sayfalayicida: 1-20 / 45 islem"
+  },
+  "activityReactivateHint": "Kaydın etkileri bugünün tarihiyle yeniden uygulanır.",
+  "activityRecordFallback": "Kayıt",
+  "activitySearchHint": "Kod, açıklama ya da partner ara",
+  "activitySettingsSubtitle": "Tüm modüllerin işlemleri; iptal, yeniden aktif etme ve silme",
+  "activitySettingsTile": "İşlem geçmişi",
+  "activityStatusActive": "Aktif",
+  "activityStatusBounced": "Karşılıksız",
+  "activityStatusCancelled": "İptal",
+  "activityStatusCleared": "Geçerli",
+  "activityStatusCollected": "Tahsil edildi",
+  "activityStatusCompleted": "Tamamlandı",
+  "activityStatusConfirmed": "Onaylı",
+  "activityStatusDelivered": "Teslim edildi",
+  "activityStatusDeposited": "Tahsilde",
+  "activityStatusDraft": "Taslak",
+  "activityStatusDraftCount": "Taslak",
+  "@activityStatusDraftCount": {
+    "description": "Taslak sayim"
+  },
+  "activityStatusEndorsed": "Ciro edildi",
+  "activityStatusInPortfolio": "Portföyde",
+  "activityStatusInProgress": "Devam ediyor",
+  "activityStatusPassive": "Pasif",
+  "activityStatusPlanned": "Planlı",
+  "activityStatusPotential": "Potansiyel",
+  "activityStatusReturned": "İade edildi",
+  "activityStatusTodo": "Yapılacak",
+  "activityStatusUnplanned": "Plansız",
+  "activityTitle": "İşlem geçmişi",
   "authBack": "Geri",
   "@authBack": {
     "description": "Geri ok dugmesi ipucu"
@@ -1094,6 +1235,7 @@
   "@coreSearchPaymentFallback": {
     "description": "Kodu olmayan tahsilat/odeme satirinin basligi"
   },
+  "coreShellActivity": "İşlem geçmişi",
   "coreShellBack": "Geri",
   "coreShellCalendar": "Takvim",
   "coreShellHome": "Anasayfa",
@@ -8000,6 +8142,7 @@
     "description": "Bilinmeyen hak hareketi turu"
   },
   "settingsCreditKindPurchase": "Paket alımı",
+  "settingsCreditKindReactivation": "Yeniden aktif etme",
   "settingsCreditKindRefund": "İptal iadesi",
   "settingsCreditKindUsage": "Teklif",
   "@settingsCreditKindUsage": {
