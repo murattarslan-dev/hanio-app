@@ -428,6 +428,14 @@
   "ordersDetailDeliverySection": "Ürün Teslimatı",
   "ordersSubtotal": "Ara toplam",
   "ordersVat": "KDV",
+  "ordersGeneralDiscount": "Genel iskonto",
+  "@ordersGeneralDiscount": {
+    "description": "Fatura alti (genel) iskonto satiri"
+  },
+  "ordersVatBase": "KDV matrahı",
+  "@ordersVatBase": {
+    "description": "Genel iskonto sonrasi KDV haric tutar"
+  },
   "ordersTryEquivalent": "TRY karşılığı (kur {rate})",
   "@ordersTryEquivalent": {
     "placeholders": {
@@ -790,6 +798,77 @@
     }
   },
   "ordersFormEqualize": "Eşitle",
+  "ordersFormCustomTotal": "Özel toplam",
+  "@ordersFormCustomTotal": {
+    "description": "Siparis formunda elle yazilan toplam"
+  },
+  "ordersFormCustomTotalHint": "Hesaplanan: {amount}",
+  "@ordersFormCustomTotalHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalHelp": "Daha düşük bir toplam yazarsan fark genel iskonto olarak kalemlere dağıtılır; birim fiyatlar değişmez.",
+  "@ordersFormCustomTotalHelp": {
+    "description": "Ozel toplam alaninin aciklamasi"
+  },
+  "ordersFormCustomTotalTooHigh": "Hesaplanan toplamdan ({max}) büyük olamaz",
+  "@ordersFormCustomTotalTooHigh": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalInvalid": "Sıfırdan büyük bir tutar girin",
+  "@ordersFormCustomTotalInvalid": {
+    "description": "Ozel toplam sifir/negatif"
+  },
+  "ordersFormCustomTotalDiscount": "Genel iskonto: {amount}",
+  "@ordersFormCustomTotalDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalBelowCost": "Maliyetin altında: genel iskonto sonrası {names} zarar ediyor",
+  "@ordersFormCustomTotalBelowCost": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormCustomTotalClear": "Özel toplamı kaldır",
+  "@ordersFormCustomTotalClear": {
+    "description": "Ozel toplam alanini temizleme ipucu"
+  },
+  "ordersFormPlanRemaining": "Plan toplamı {scheduled} · Kalan fark {diff}",
+  "@ordersFormPlanRemaining": {
+    "placeholders": {
+      "scheduled": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormRegenerateTitle": "Ödeme planı yeniden oluşturulsun mu?",
+  "@ordersFormRegenerateTitle": {
+    "description": "Elle duzenlenmis plan sifirlanmadan once onay"
+  },
+  "ordersFormRegenerateBody": "Elle değiştirdiğin taksit tutarları ve tarihleri silinir, plan yeniden hesaplanır.",
+  "@ordersFormRegenerateBody": {
+    "description": "Plan yeniden olusturma onay metni"
+  },
+  "ordersFormRegenerateConfirm": "Yeniden oluştur",
+  "@ordersFormRegenerateConfirm": {
+    "description": "Plan yeniden olusturma onay dugmesi"
+  },
   "ordersFormAddContract": "Sözleşme ekle",
   "ordersFormContract": "Sözleşme",
   "ordersFormContractHint": "Teklifle birlikte imzaya gönderilir",

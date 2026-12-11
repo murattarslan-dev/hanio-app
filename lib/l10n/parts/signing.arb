@@ -242,6 +242,8 @@
   "signingPublicGross": "Brüt toplam",
   "signingPublicDiscount": "İskonto",
   "signingPublicSubtotal": "Ara toplam",
+  "signingPublicGeneralDiscount": "Genel iskonto",
+  "signingPublicVatBase": "KDV matrahı",
   "signingPublicVat": "KDV",
   "signingPublicGrandTotal": "Genel toplam",
   "signingPublicTryEquivalent": "TRY karşılığı",

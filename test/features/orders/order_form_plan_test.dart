@@ -208,7 +208,10 @@ void main() {
     expect(find.text('Taksitlerin toplamı genel toplama eşit olmalı'),
         findsOneWidget);
 
+    // Esitle elle girilen tutarlari siler: once sorulur.
     await _tap(tester, find.text('Eşitle'));
+    expect(find.text('Ödeme planı yeniden oluşturulsun mu?'), findsOneWidget);
+    await _tap(tester, find.text('Yeniden oluştur'));
     expect(inline, findsNothing);
     await _save(tester);
     expect(_sentPlan(repo).map((e) => e['amount']), [1200.0, 1200.0]);
@@ -222,10 +225,57 @@ void main() {
     await tester.enterText(_amountFields().at(0), '1000');
     await tester.pumpAndSettle();
 
+    // Vazgecilirse elle girilenler korunur.
     await _tap(tester, find.text('2 taksit'));
+    expect(find.text('Ödeme planı yeniden oluşturulsun mu?'), findsOneWidget);
+    await _tap(tester, find.text('Vazgeç').last);
+    expect(find.text('Sıfırla'), findsOneWidget);
+
+    await _tap(tester, find.text('2 taksit'));
+    await _tap(tester, find.text('Yeniden oluştur'));
     expect(find.text('Sıfırla'), findsNothing);
     await _save(tester);
     expect(_sentPlan(repo).map((e) => e['amount']), [1200.0, 1200.0]);
+  });
+
+  testWidgets('elle tutar girilince plan toplami ve kalan fark canli gorunur',
+      (tester) async {
+    final repo = MockOrderRepository(order: _draft());
+    await _pump(tester, repo);
+    await _tap(tester, find.text('Vadeli'));
+    await tester.enterText(_amountFields().at(0), '1000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kalan fark 0,00 TRY'), findsOneWidget);
+  });
+
+  testWidgets(
+      'ozel toplam: fark genel iskonto, plan yeni toplama gore, govdede gider',
+      (tester) async {
+    final repo = MockOrderRepository(order: _draft());
+    await _pump(tester, repo);
+
+    final field = find.byWidgetPredicate((w) =>
+        w is TextField &&
+        (w.decoration?.hintText ?? '').startsWith('Hesaplanan'));
+    await tester.ensureVisible(field);
+
+    // Hesaplanandan buyuk toplam kaydedilmez.
+    await tester.enterText(field, '2500');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('büyük olamaz'), findsWidgets);
+    await _save(tester);
+    expect(repo.countOf('update'), 0);
+
+    await tester.enterText(field, '2000');
+    await tester.pumpAndSettle();
+    // KDV dahil 2400 -> 2000: genel iskonto 400 / 1,2 = 333,33 (KDV haric).
+    expect(find.text('Genel iskonto: 333,33 TRY'), findsOneWidget);
+
+    await _save(tester);
+    final body = repo.calls['update']!.last as Map<String, dynamic>;
+    expect(body['custom_total'], 2000);
+    expect(body['custom_total_includes_vat'], true);
+    expect(_sentPlan(repo).single['amount'], 2000);
   });
 }
 

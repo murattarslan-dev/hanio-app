@@ -138,6 +138,14 @@
   "@documentsTotalSubtotal": {
     "description": "PDF toplamlar satiri"
   },
+  "documentsTotalGeneralDiscount": "Genel iskonto",
+  "@documentsTotalGeneralDiscount": {
+    "description": "PDF toplamlar: fatura alti genel iskonto satiri"
+  },
+  "documentsTotalVatBase": "KDV matrahı",
+  "@documentsTotalVatBase": {
+    "description": "PDF toplamlar: genel iskonto sonrasi KDV haric tutar"
+  },
   "documentsTotalTax": "KDV",
   "@documentsTotalTax": {
     "description": "PDF toplamlar satiri"

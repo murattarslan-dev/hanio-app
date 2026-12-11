@@ -64,7 +64,7 @@ List<OfferLine> offerLines(Map<String, dynamic> order) {
             : _s(it['name_snapshot']),
         detail:
             '${qty(_d(it['quantity']))} × ${money(it['unit_price'], currency: cur)}',
-        total: money(it['line_total'], currency: cur),
+        total: money(lineAmount(it), currency: cur),
         discount: disc > 0
             ? (dq == null
                 ? l10nCurrent.signingOfferDiscount(money(disc, currency: cur))
