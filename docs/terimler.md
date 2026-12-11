@@ -9,9 +9,11 @@ yasak varyantlar).
 | Kavram | Kullan | Kullanma | Not |
 |---|---|---|---|
 | Formdan kaydetmeden çıkmak | **Vazgeç** | İptal, Iptal | Kirli formda `confirmDiscardChanges` sorar. |
-| Kaydı geri dönüşsüz iptal etmek | **İptal et** (onayda "X'i iptal et") | Sil, Vazgeç | `confirmAction(destructive: true)`; metinde "Bu işlem geri alınamaz." |
-| Kaydı kaldırmak (pasife alma) | **Pasife al** / **Aktif et** | Sil | Partner, ürün, paket, depo silinmez. |
-| Kalıcı silme (yalnız ek, satır, imza, iptal edilmiş teklif) | **Sil** | Kaldır | Satır silmede onay yerine "Geri al" SnackBar'ı; teklif silme `confirmAction` ile ("Bu işlem geri alınamaz."). |
+| Kaydı iptal etmek (etkileri geri alınır) | **İptal et** (onayda "X'i iptal et") | Sil, Vazgeç | `confirmAction(destructive: true)`; iptal edilen kayıt işlem geçmişinden yeniden aktif edilebilir ya da kalıcı silinebilir (owner). |
+| İptal edilmiş kaydı geri açmak | **Yeniden aktif et** | Geri yükle, Aktifleştir | İşlem geçmişi ve detay kartı; etkiler yeniden uygulanır, engel varsa gerekçe gösterilir. |
+| Kaydı kaldırmak (pasife alma) | **Pasife al** / **Aktif et** | Sil | Paket ve depo silinmez. Partner/ürün işlem geçmişinde "İptal et" = pasife al. |
+| İptal edilmiş kaydı kalıcı silmek | **Kalıcı olarak sil** | Sil (tek başına), Kaldır | Yalnız owner, yalnız iptal edilmiş kayıt; `confirmAction` metni "Bu işlem geri alınamaz". |
+| Kalıcı silme (ek, satır, imza, iptal edilmiş teklif) | **Sil** | Kaldır | Satır silmede onay yerine "Geri al" SnackBar'ı; teklif silme `confirmAction` ile ("Bu işlem geri alınamaz."). |
 | Yanlış dokunuşu geri almak | **Geri al** | Undo | SnackBar eylemi. |
 | Hata sonrası yeniden denemek | **Tekrar dene** | Yeniden dene, Retry | `HanioError(onRetry:)`. |
 | Filtreleri sıfırlamak | **Filtreleri temizle** | Temizle (tek başına) | `HanioNoResults(onClear:)`. |

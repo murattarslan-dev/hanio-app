@@ -1,0 +1,143 @@
+{
+  "activityTitle": "İşlem geçmişi",
+  "activityModuleOrder": "Sipariş / teklif",
+  "activityModulePayment": "Tahsilat / ödeme",
+  "activityModuleReturn": "İade / değişim",
+  "activityModuleReceipt": "Stok girişi",
+  "activityModuleCount": "Sayım",
+  "activityModuleMovement": "Stok hareketi",
+  "activityModuleVisit": "Ziyaret",
+  "activityModuleTask": "Görev",
+  "activityModulePartner": "Partner",
+  "activityModuleProduct": "Ürün",
+  "activityModuleCheck": "Çek / senet",
+  "activityModuleTransfer": "Hesap aktarımı",
+  "activityKindQuote": "Satış teklifi",
+  "activityKindSaleOrder": "Satış siparişi",
+  "activityKindPurchaseOrder": "Alış siparişi",
+  "activityKindPaymentIn": "Tahsilat",
+  "activityKindPaymentOut": "Ödeme",
+  "activityKindExpense": "Gider",
+  "activityKindPayroll": "Maaş",
+  "activityKindTax": "Vergi / SGK",
+  "activityKindExchange": "Değişim",
+  "activityKindSaleReturn": "Satış iadesi",
+  "activityKindPurchaseReturn": "Alış iadesi",
+  "activityKindSupplier": "Tedarikçi",
+  "activityKindCustomerSupplier": "Müşteri ve tedarikçi",
+  "activityKindCustomer": "Müşteri",
+  "activityKindMoveIn": "Stok girişi",
+  "activityKindMoveOut": "Stok çıkışı",
+  "activityKindMoveTransfer": "Depo transferi",
+  "activityKindMoveAdjust": "Stok düzeltme",
+  "activityStatusCancelled": "İptal",
+  "activityStatusPassive": "Pasif",
+  "activityStatusDraft": "Taslak",
+  "activityStatusDraftCount": "Taslak",
+  "@activityStatusDraftCount": {
+    "description": "Taslak sayim"
+  },
+  "activityStatusConfirmed": "Onaylı",
+  "activityStatusDelivered": "Teslim edildi",
+  "activityStatusCleared": "Geçerli",
+  "activityStatusBounced": "Karşılıksız",
+  "activityStatusCompleted": "Tamamlandı",
+  "activityStatusTodo": "Yapılacak",
+  "activityStatusInProgress": "Devam ediyor",
+  "activityStatusPlanned": "Planlı",
+  "activityStatusUnplanned": "Plansız",
+  "activityStatusInPortfolio": "Portföyde",
+  "activityStatusDeposited": "Tahsilde",
+  "activityStatusCollected": "Tahsil edildi",
+  "activityStatusEndorsed": "Ciro edildi",
+  "activityStatusReturned": "İade edildi",
+  "activityStatusPotential": "Potansiyel",
+  "activityStatusActive": "Aktif",
+  "activityActionCancel": "İptal et",
+  "activityActionReactivate": "Yeniden aktif et",
+  "activityActionDelete": "Kalıcı olarak sil",
+  "activityActionsTooltip": "İşlemler",
+  "activityFilterAll": "Tümü",
+  "activityFilterActive": "Aktif",
+  "activityFilterCancelled": "İptal edilen",
+  "activityFilterButton": "Filtre",
+  "activityFilterButtonCount": "Filtre ({count})",
+  "@activityFilterButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityFilterTitle": "Filtrele",
+  "activityFilterModules": "Modül",
+  "activityFilterUser": "Kullanıcı",
+  "activityFilterAnyUser": "Tüm kullanıcılar",
+  "activityFilterPartner": "Müşteri / tedarikçi",
+  "activityFilterPartnerPick": "Partner seç",
+  "activityFilterFrom": "Başlangıç",
+  "activityFilterTo": "Bitiş",
+  "activityFilterNotSelected": "Seçilmedi",
+  "activityFilterDateOrderError": "Bitiş, başlangıçtan önce olamaz",
+  "activityFilterApply": "Uygula",
+  "activityFilterClear": "Filtreleri temizle",
+  "activityFilterRemove": "{label} kaldır",
+  "@activityFilterRemove": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySearchHint": "Kod, açıklama ya da partner ara",
+  "activityClearSearch": "Aramayı temizle",
+  "activityEmptyTitle": "Henüz işlem yok",
+  "activityEmptySubtitle": "Teklif, tahsilat, iade ve stok işlemleri burada tek listede görünür.",
+  "activityPagerNoun": "işlem",
+  "@activityPagerNoun": {
+    "description": "Sayfalayicida: 1-20 / 45 islem"
+  },
+  "activityOwnerOnlyHint": "İptal, yeniden aktif etme ve kalıcı silme yalnız şirket sahibine açıktır.",
+  "activityConfirmCancelTitle": "{label} iptal edilsin mi?",
+  "@activityConfirmCancelTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityConfirmReactivateTitle": "{label} yeniden aktif edilsin mi?",
+  "@activityConfirmReactivateTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityConfirmDeleteTitle": "{label} kalıcı olarak silinsin mi?",
+  "@activityConfirmDeleteTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "activityChainTitle": "Birlikte etkilenecek kayıtlar",
+  "activityEffectsTitle": "Etkiler",
+  "activityNotesTitle": "Bilgi",
+  "activityIncludeDependents": "Birlikte iptal edilen kayıtları da yeniden aktif et",
+  "activityDeleteWarning": "Bu işlem geri alınamaz; kayıt ve izleri kalıcı olarak silinir.",
+  "activityCancelHint": "İptal edilen kayıt daha sonra yeniden aktif edilebilir ya da kalıcı olarak silinebilir.",
+  "activityReactivateHint": "Kaydın etkileri bugünün tarihiyle yeniden uygulanır.",
+  "activityBlockedTitle": "İşlem yapılamıyor",
+  "activityBlockedClose": "Kapat",
+  "activityFailedTitle": "İşlem tamamlanamadı",
+  "activityDoneCancel": "Kayıt iptal edildi",
+  "activityDoneReactivate": "Kayıt yeniden aktif edildi",
+  "activityDoneDelete": "Kayıt kalıcı olarak silindi",
+  "activityRecordFallback": "Kayıt",
+  "activityDetailCancelledTitle": "İptal edilmiş kayıt",
+  "activityDetailCancelledHint": "Yeniden aktif edebilir ya da kalıcı olarak silebilirsiniz.",
+  "activitySettingsTile": "İşlem geçmişi",
+  "activitySettingsSubtitle": "Tüm modüllerin işlemleri; iptal, yeniden aktif etme ve silme"
+}

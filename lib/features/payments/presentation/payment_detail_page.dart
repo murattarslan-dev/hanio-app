@@ -10,6 +10,7 @@ import '../../../core/utils/external_url.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../activity/activity_module.dart';
 import '../data/payment_repository.dart';
 import '../logic/expense_math.dart';
 import '../logic/payment_detail_cubit.dart';
@@ -515,7 +516,21 @@ class _DetailView extends StatelessWidget {
           ]),
         ),
       const SizedBox(height: 12),
-      if (cancelledBox != null) ...[cancelledBox, const SizedBox(height: 12)],
+      if (cancelledBox != null) ...[
+        cancelledBox,
+        const SizedBox(height: 12),
+        // Owner: islem gecmisi akisiyla yeniden aktif et / kalici sil.
+        LifecycleActionsCard(
+          key: const ValueKey('payment-lifecycle'),
+          module: 'payment',
+          id: '${pay['id']}',
+          status: status,
+          label: '${pay['code'] ?? ''}',
+          onChanged: cubit.load,
+          onDeleted: () => context.goPayments(),
+        ),
+        const SizedBox(height: 12),
+      ],
       if (unallocCard != null) ...[unallocCard, const SizedBox(height: 12)],
       if (notesCard != null) ...[notesCard, const SizedBox(height: 12)],
       if (expenseCard != null) ...[expenseCard, const SizedBox(height: 12)],

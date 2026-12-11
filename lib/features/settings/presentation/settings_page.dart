@@ -12,6 +12,7 @@ import '../../../core/utils/legal_links.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../core/widgets/signature_pad.dart';
+import '../../activity/activity_module.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../../documents/documents_module.dart';
 import '../../notifications/notifications_module.dart';
@@ -876,6 +877,9 @@ class _SettingsPageState extends State<SettingsPage> {
           style: context.type.label
               .copyWith(fontWeight: FontWeight.w400, color: p.ink3)),
       const SizedBox(height: 6),
+      _navRow(Icons.history, context.l10n.activitySettingsTile,
+          sub: context.l10n.activitySettingsSubtitle,
+          onTap: () => context.goActivity()),
       _navRow(Icons.notifications_outlined, context.l10n.settingsInbox,
           sub: context.l10n.settingsInboxHint,
           onTap: () => context.goNotifications()),

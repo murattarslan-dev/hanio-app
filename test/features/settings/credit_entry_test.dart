@@ -8,6 +8,16 @@ void main() {
     expect(creditKindLabel('manual'), 'Hak düzeltmesi');
     expect(creditKindLabel('refund'), 'İptal iadesi');
     expect(creditKindLabel('bilinmeyen'), 'Hareket');
+    expect(creditKindLabel('reactivation'), 'Yeniden aktif etme');
+    expect(creditKindLabel('reactivation_refund'), 'İptal iadesi');
+  });
+
+  test('yeniden aktif etme satirlari da teklife referans verir', () {
+    for (final k in ['reactivation', 'reactivation_refund']) {
+      final m = {'kind': k, 'order_id': 'o1', 'order_code': 'T-12'};
+      expect(creditLinksOrder(m), isTrue, reason: k);
+      expect(creditOrderId(m), 'o1', reason: k);
+    }
   });
 
   test('iptal iadesi satiri da teklife referans verir', () {

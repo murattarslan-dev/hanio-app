@@ -6,8 +6,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/hanio_ui.dart';
+import '../../activity/activity_module.dart';
 import '../../orders/orders_module.dart';
 import '../../partners/partners_module.dart';
+import '../returns_module.dart';
 import '../data/return_repository.dart';
 import '../logic/return_detail_cubit.dart';
 import '../../../l10n/l10n.dart';
@@ -126,6 +128,18 @@ class ReturnDetailPage extends StatelessWidget {
                         : ''),
                 style: context.type.label.copyWith(color: p.danger),
               ),
+            ),
+          // Owner: islem gecmisi akisiyla yeniden aktif et / kalici sil.
+          if (cancelled)
+            LifecycleActionsCard(
+              key: const ValueKey('return-lifecycle'),
+              module: 'return',
+              id: '${r['id']}',
+              status: '${r['status']}',
+              label: '${r['code'] ?? ''}',
+              onChanged: () =>
+                  context.read<ReturnDetailCubit>().load(silent: true),
+              onDeleted: () => context.goReturns(),
             ),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (s.customerName.isNotEmpty)

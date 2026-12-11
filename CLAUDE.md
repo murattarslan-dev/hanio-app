@@ -110,9 +110,23 @@ Kısa özet (bunları bozma):
   mevcut kategorilerden (`/products/facets`) otomatik tamamlama verir; eşleme kuralı
   `core/utils/category_suggestions.dart` (Türkçe I/İ duyarsız, önce başlayanlar). Tahsilat formundaki
   gider/gelir kategorisi aynı bileşeni kullanır (`GET /payments/categories` + varsayılan öneriler). API kategoriyi kırpılmış saklar. Yeni kategori yazmak serbesttir.
-- Backend ile uyum: silme yerine **pasife alma** kuralı geçerli (partner, ürün,
-  paket). Sipariş silinmez (tek istisna: iptal edilmiş teklif, aşağıda), durum yalnızca aksiyonlarla değişir. API'de olmayan
-  bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de de değişiklik yap.
+- Backend ile uyum: **işlem yaşam döngüsü** (sahip kararı 11.12.2026): her işlem `aktif → iptal`; iptal edilmiş kayıt
+  **yeniden aktif** edilir ya da **kalıcı olarak silinir** (yalnız owner, `features/activity`). Ana veride (partner, ürün)
+  iptal = pasife alma, kalıcı silme yalnız hiçbir işlemde kullanılmayan pasif kayıtta. Paket ve depo pasife alınır.
+  Durum yalnızca aksiyonlarla değişir. API'de olmayan bir alan/uç nokta için mock veri ekleme; gerekiyorsa `hanio-api`'de
+  de değişiklik yap.
+- **İşlem geçmişi** (`features/activity`, `ActivityRoutes.list` = `/home/activity`; hub menüsü, geniş ekran bandı/yan
+  menü ve Ayarlar → Bildirimler kartı): API `GET /activity` tüm modüllerin işlemlerini tek listede verir (sipariş/teklif,
+  tahsilat/ödeme/gider, iade, stok girişi, sayım, elle hareket, ziyaret, görev, partner, ürün, çek/senet, aktarım). Arama,
+  durum çipleri (Tümü/Aktif/İptal edilen) ve filtre paneli (modül çoklu, kullanıcı, partner `PartnerPickerField`, tarih
+  aralığı; `logic/activity_filter.dart`, testli). Satıra dokununca kaydın kendi detayı modülün nav extension'ıyla açılır
+  (`activityTarget`). Owner satır menüsünden İptal et / Yeniden aktif et / Kalıcı olarak sil: `runLifecycleAction` önce
+  `POST /activity/:module/:id/preview` okur; engel varsa gerekçeler diyalogda (ör. "Merkez deposunda 12 adet var, 20
+  gerekiyor"), yoksa `confirmAction` zinciri (birlikte etkilenecek kayıtlar), etkileri, notları ve yeniden aktif etmede
+  "birlikte iptal edilen kayıtları da yeniden aktif et" seçimini gösterir; silmede "Bu işlem geri alınamaz". Plan/etiket
+  ayrıştırma `logic/lifecycle_plan.dart`, `logic/activity_labels.dart` (testli). Owner olmayana eylem gösterilmez (API de
+  403). Detay sayfaları iptal edilmiş kayıtta `LifecycleActionsCard` (module export'u) gösterir: sipariş, tahsilat ve
+  iade detayı (siparişte owner'a eski "Teklifi sil" düğmesi yerine). Owner kontrolü `sessionIsOwner` (AuthCubit yoksa false). Etki/engel metinlerini API üretir (ASCII Türkçe), app çevirmez.
 - Siparişler listesi (`features/orders`): üstte arama kutusu (`q`: müşteri adı / sipariş kodu,
   sunucuda), hızlı durum/ödeme çipleri ve "Filtre" paneli (müşteri `PartnerPickerField` ile
   sunucuda aranır; teslim, tarih, tutar). `OrderRoutes.forCustomer(id)` /
@@ -123,8 +137,8 @@ Kısa özet (bunları bozma):
   teklifleri varsa (teklif taslaksa hepsi; onaylı/teslimde yalnız imza anından — detaydaki `signed_at` — önce
   açılmışlar, `signed_at` yoksa öneri yok; `offersQuoteCleanup`/`otherOpenQuotes`) "Diğer açık teklifleri iptal et" kartı çıkar; seçimli onay `showQuoteSelectDialog`
   (`widgets/quote_select_dialog.dart`, hepsi seçili başlar) → `POST /orders/cancel-batch` (hak iadesi ve imza
-  talebi kapatma API'de). İptal edilmiş teklif detayda "Teklifi sil" (`DELETE /orders/:id`), listede "İptal"
-  çipi seçiliyken "İptal edilenleri sil" (`POST /orders/delete-batch`). Düğme kuralları `logic/quote_cleanup.dart`
+  talebi kapatma API'de). İptal edilmiş teklif detayda "Teklifi sil" (`DELETE /orders/:id`; owner'da yerine işlem
+  geçmişi kartı), listede "İptal" çipi seçiliyken "İptal edilenleri sil" (`POST /orders/delete-batch`). Düğme kuralları `logic/quote_cleanup.dart`
   (testli); imzalı/teslimatlı/iadeli teklif ve yetki (owner ya da oluşturan) API'de denetlenir.
 - **Opsiyonlu teklif** (API `order/options.go`): satış teklifinde 2-4 opsiyon; her birinin kendi para birimi, kalemleri,
   paketleri ve ödeme planı var, adı kullanıcıda (boşsa A-D), en fazla biri "Önerilen". Formda "Opsiyon ekle" (kopya ya da
@@ -155,7 +169,7 @@ Kısa özet (bunları bozma):
   yalnız önizleme içindir (`logic/return_math.dart`, API `returns_logic.go` ile aynı kurallar).
   İade önce siparişin açık borcundan düşer, nakit iade kalanla sınırlıdır. Alış iadesi
   (`direction=purchase`) aynı formdan; yönler ters (stok çıkar, tedarikçi öder). Kayıtlar düzenlenmez,
-  detaydan iptal edilir (API ters kayıt yazar). Aktif iadesi olan sipariş iptal edilemez
+  detaydan iptal edilir (API ters kayıt yazar); yeniden aktif etme/kalıcı silme işlem geçmişinden (owner). Aktif iadesi olan sipariş iptal edilemez
   (`orderHasReturns`). Partner seçimi sunucuda aranır (`PartnerPickerField`). Hızlı menüde
   "İade oluştur", "Değişim gir", "Barkod tara".
 - Tahsilat (`features/payments`): kod (THS-/ODM-), iptal (ters kayıt; owner ya da kaydı giren), dağıtım ve
@@ -226,8 +240,9 @@ Kısa özet (bunları bozma):
 - Plan/abonelik yok. Tek kısıt teklif hakkı: satış teklifi oluşturmak 1 hak harcar,
   hak bitince API `402 no_credits` döner (`apiErrorMessage` bunu Türkçe mesaja çevirir).
   Kalan hak `/auth/me` yanıtındaki `credits` alanında, geçmiş `GET /credits/history`'de.
-  Satış siparişi iptal edilince API hakkı iade eder (`kind=refund`, +1); iptal kesindir,
-  iptal edilen sipariş yeniden açılamaz. Hak geçmişi etiketleri `settings/logic/credit_entry.dart`.
+  Satış siparişi iptal edilince API hakkı iade eder (`kind=refund`, +1); işlem geçmişinden yeniden aktif edilen
+  teklif hakkı tekrar harcar (`reactivation`, -1; hak yoksa engel), tekrar iptalde `reactivation_refund` (+1).
+  Hak geçmişi etiketleri `settings/logic/credit_entry.dart`.
   Elle hak yükleme adımları: `hanio-api/CLAUDE.md` → "Elle teklif hakkı yükleme".
 - **Hak paketi satın alma** (`settings/presentation/credits_page.dart`, `SettingsRoutes.credits` = `/home/credits`;
   ayarlardaki "Kalan hak" çipi ve teklif formundaki `402 no_credits` SnackBar'ı "Hak paketi al" buraya `pushCredits` ile
@@ -251,7 +266,8 @@ Kısa özet (bunları bozma):
   `core/widgets/expired_lot_confirm.dart` (`runWithExpiredConfirm`) kullanıcıya sorup
   `allow_expired: true` ile tekrar gönderir. Sayım `/home/stock-counts` (SAY-0001; farklar neden ile
   stoğa işlenir), SKT listesi `/home/stock-expiring`, parti paneli `showLotsSheet`. Ortalama maliyet,
-  rezerve ve SKT özetleri API'den gelir; app yeniden hesaplamaz. Stok kodu boşsa API `STK-00001`
+  rezerve ve SKT özetleri API'den gelir; app yeniden hesaplamaz. Giriş belgesinin yeniden aktif edilmesi/silinmesi
+  işlem geçmişinden (owner). Stok kodu boşsa API `STK-00001`
   sırasıyla verir, tekrar eden kod `sku_taken`.
 - Ziyaret/görev zaman aralığı (API `shared.CheckTimeRange`): ziyarette `planned_at` + `planned_end_at`, görevde
   `start_at` + `due_date` (bitiş). Yeni ziyaret formunda gün + isteğe bağlı başlangıç/bitiş saati (`visitPlanBody`,

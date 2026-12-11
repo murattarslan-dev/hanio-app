@@ -217,6 +217,7 @@ bool shellShowsHub(String path) {
   if (path == '/home') return true;
   const lists = {
     '/home/calendar',
+    '/home/activity',
     '/home/m/payments/checks',
     '/home/m/payments/cash-accounts',
     '/home/m/payments/collections',

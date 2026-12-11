@@ -302,6 +302,7 @@
   "settingsCreditKindUsage": "Teklif",
   "@settingsCreditKindUsage": {"description": "Teklif hakki kullanimi (satis teklifi olusturma)"},
   "settingsCreditKindRefund": "İptal iadesi",
+  "settingsCreditKindReactivation": "Yeniden aktif etme",
   "settingsCreditKindOther": "Hareket",
   "@settingsCreditKindOther": {"description": "Bilinmeyen hak hareketi turu"},
   "settingsCreditQuoteCode": "Teklif {code}",

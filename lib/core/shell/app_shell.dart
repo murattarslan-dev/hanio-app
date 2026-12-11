@@ -24,6 +24,7 @@ import '../../features/notifications/notifications_module.dart';
 import '../../features/orders/orders_module.dart';
 import '../../features/payments/payments_module.dart';
 import '../../features/returns/returns_module.dart';
+import '../../features/activity/activity_module.dart';
 import '../../features/settings/settings_module.dart';
 import '../../features/stock/stock_module.dart';
 import '../../features/visits/visits_module.dart';
@@ -170,6 +171,7 @@ String _shellTitleFor(AppLocalizations l, String loc,
     '/home/notifications': l.coreShellNotifications,
     '/home/notifications/prefs': l.coreShellTitleNotificationPrefs,
     '/home/calendar': l.coreShellCalendar,
+    ActivityRoutes.list: l.coreShellActivity,
     '/home/document-template': l.coreShellTitleDocumentTemplate,
     '/home/contracts': l.coreShellTitleContracts,
     '/home/contracts/new': l.coreShellTitleNewContract,
@@ -450,6 +452,7 @@ class _MenuSheet extends StatelessWidget {
         l.coreShellCalendar,
         CalendarRoutes.calendar
       ),
+      (Icons.history, l.coreShellActivity, ActivityRoutes.list),
       for (final c in kModuleConfigs) (c.icon, moduleTitle(l, c), c.route),
     ];
 
@@ -615,6 +618,7 @@ class _TopBand extends StatelessWidget {
         l.coreShellCalendar,
         CalendarRoutes.calendar
       ),
+      (Icons.history, l.coreShellActivity, ActivityRoutes.list),
       for (final c in kModuleConfigs) (c.icon, moduleTitle(l, c), c.route),
     ];
 

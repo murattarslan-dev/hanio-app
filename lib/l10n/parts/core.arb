@@ -116,6 +116,7 @@
   "coreShellBack": "Geri",
   "coreShellNotifications": "Bildirimler",
   "coreShellCalendar": "Takvim",
+  "coreShellActivity": "İşlem geçmişi",
   "coreShellHome": "Anasayfa",
   "@coreShellHome": {"description": "Alt hub ve menude ana sayfa"},
   "coreShellOverview": "Genel Bakış",
