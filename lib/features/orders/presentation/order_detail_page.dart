@@ -1456,10 +1456,18 @@ class _DetailViewState extends State<_DetailView> {
   List<Widget> _subtotalRows(AppPalette p, Map<String, dynamic> o, String cur) {
     final l = context.l10n;
     final st = orderSubtotals(o);
+    final kind = generalDiffKind(st.discount);
     return [
       _totRow(p, l.ordersSubtotal, st.gross, cur),
-      if (st.discount > 0.00005) ...[
-        _totRow(p, l.ordersGeneralDiscount, -st.discount, cur),
+      if (kind != GeneralDiffKind.none) ...[
+        // Alista negatif fark "Fatura farki" olarak eklenir.
+        _totRow(
+            p,
+            kind == GeneralDiffKind.surcharge
+                ? l.ordersInvoiceDifference
+                : l.ordersGeneralDiscount,
+            -st.discount,
+            cur),
         _totRow(p, l.ordersVatBase, st.net, cur),
       ],
     ];

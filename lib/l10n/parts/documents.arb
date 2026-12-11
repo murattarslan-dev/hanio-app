@@ -409,5 +409,9 @@
         "type": "String"
       }
     }
+  },
+  "documentsTotalInvoiceDifference": "Fatura farkı",
+  "@documentsTotalInvoiceDifference": {
+    "description": "PDF toplamlar: alista fatura toplami hesaplanandan buyuk"
   }
 }

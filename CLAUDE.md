@@ -92,6 +92,10 @@ Kısa özet (bunları bozma):
     `maybePop` kullanır, kabuk gezintileri `allowLeave` sorar. "İptal et" yalnız kaydı iptal etmek demektir.
   - Yıkıcı/geri dönüşsüz eylem `confirmAction` (tehlike rengi, sonucu anlatan metin). İstek atan düğme istek sürerken
     kilitli (`HanioButton(loading:)`). Diyalog içi hata diyalogda gösterilir, SnackBar'a değil.
+  - Çipler: Material `ChoiceChip`/`FilterChip` rengi temadan (`chipTheme`): seçili zemin `primary`, onay işareti ve
+    metin `onPrimary` (seçili ama pasif çip de), seçili olmayan metin `ink2`; ekranda `labelStyle`/`selectedColor`
+    verme (`test/core/chip_theme_test.dart` AA kontrastı denetler). Elle çizilen seçim çipinde (seçili zemin
+    `primary`) ikon VE metin `onPrimary` olmalı.
   - Tarih `dayText` / `dateTimeText` (yerel saat; ISO metin kesme yok), tutar `money(v, currency:)`. İkon-yalnız düğmede
     `tooltip`; `GestureDetector` ile düğme yapma (InkWell + Semantics); dokunma hedefi ≥ 44 dp. Metin rengi `ink3`
     kontrastı AA'ya göre ayarlı, yeni metin rengi ekleme. Yazı boyutu `context.type` ölçeğinden (`micro` 11 · `caption` ·
@@ -160,6 +164,18 @@ Kısa özet (bunları bozma):
   ve `custom_total_includes_vat`. API'de `line_total` genel iskonto düşülmüş nettir: ekranlar/PDF/imza sayfası satır
   tutarını `lineAmount` (= `line_total + general_discount`), toplamları `orderSubtotals` ile gösterir ("Ara toplam",
   "Genel iskonto", "KDV matrahı"; `documents_module.dart`). Formda yüklenen satırın iskonto %'si de `lineAmount`'tan.
+- **Alış siparişi formu** ("Fatura toplamını gir, gerisi otomatik"; `logic/purchase_lines.dart`, testli): alışta teklif
+  yok. Kalem = ürün + miktar + birim fiyat (KDV hariç; varsayılan kartın ALIŞ maliyeti `cost`/`cost_currency`, form para
+  birimine çevrilir; `purchaseUnitCost`) + KDV % (üründen, değiştirilebilir; indirilecek KDV/otomatik KDV için şart).
+  Satış fiyatı (`price`), kampanya, kademe, satır iskontosu, paket, opsiyon, sözleşme ve KDV dahil/hariç seçimi alışta
+  YOK (ürün seçicide de maliyet gösterilir). Kayıtlı alış düzenlenirken kalemin kayıttaki `unit_price`/`tax_rate`'i
+  aynen gelir (`purchaseLinesFromOrder`; paket bileşenleri tekli kaleme açılır, tutar aynı); eski satır iskontosu salt
+  okunur gösterilir ve aynen gider. Para birimi değişince yazılı fiyatlar/fatura toplamı çevrilir (`convertAmount`).
+  Toplam kartında isteğe bağlı "Fatura genel toplamı (KDV dahil)" (`custom_total`, hep `includes_vat: true`):
+  hesaplanandan küçükse genel iskonto, BÜYÜKSE fatura farkı (negatif genel iskonto; API `allowSurcharge`, yalnız alış);
+  fiyatsız kaleme fark dağıtılamaz (`CustomTotalIssue.noBase`). Negatif `discount_total` her yerde (form, detay, PDF,
+  API özeti) "Fatura farkı" (+) olarak gösterilir (`generalDiffKind`, documents_module). Kayıtlı siparişin yönü
+  formda değişmez. Ödeme planı alışta da var.
 - **Ödeme planı düzenleme** (`logic/payment_plan.dart`): taksit tutar/tarihleri formda elle değişir, elle tutar varken
   "Plan toplamı · Kalan fark" canlı görünür; toplam tutmazsa kayıt yok (API de `400 installments_total_mismatch`).
   Planı yeniden üreten her eylem (tek/vadeli, taksit sayısı, ilk vade, Sıfırla, Eşitle) elle değişiklik varsa

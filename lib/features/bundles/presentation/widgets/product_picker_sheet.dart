@@ -426,8 +426,13 @@ class _ProductPickerState extends State<_ProductPicker> {
               ? Text(context.l10n.bundlesPickerAdded,
                   style: context.type.caption
                       .copyWith(fontWeight: FontWeight.w800))
+              // Alista kartin alis maliyeti, satista satis fiyati.
               : Text(
-                  money(m['price'], currency: (m['currency'] ?? '').toString()),
+                  widget.direction == 'purchase'
+                      ? money(m['cost'],
+                          currency: (m['cost_currency'] ?? 'TRY').toString())
+                      : money(m['price'],
+                          currency: (m['currency'] ?? '').toString()),
                   style: context.type.bodySm
                       .copyWith(fontWeight: FontWeight.w800)),
         );

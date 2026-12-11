@@ -1178,5 +1178,78 @@
         "type": "int"
       }
     }
+  },
+  "ordersInvoiceDifference": "Fatura farkı",
+  "@ordersInvoiceDifference": {
+    "description": "Alista fatura toplami hesaplanandan buyukse toplamlardaki fark satiri"
+  },
+  "ordersFormInvoiceTotal": "Fatura genel toplamı (KDV dahil)",
+  "@ordersFormInvoiceTotal": {
+    "description": "Alis formu: faturadaki genel toplam alani"
+  },
+  "ordersFormInvoiceTotalHint": "İsteğe bağlı · hesaplanan: {amount}",
+  "@ordersFormInvoiceTotalHint": {
+    "description": "Alis formu fatura toplami ipucu",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormInvoiceTotalHelp": "Faturadaki genel toplamı yazarsan hesaplanandan farkı kalemlere tutarları oranında dağıtılır.",
+  "@ordersFormInvoiceTotalHelp": {
+    "description": "Alis formu fatura toplami aciklamasi"
+  },
+  "ordersFormInvoiceTotalSurcharge": "Fatura farkı: +{amount} (kalemlere dağıtıldı)",
+  "@ordersFormInvoiceTotalSurcharge": {
+    "description": "Alis formu: fatura hesaplanandan buyuk",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormInvoiceTotalDiscount": "İskonto: {amount} (kalemlere dağıtıldı)",
+  "@ordersFormInvoiceTotalDiscount": {
+    "description": "Alis formu: fatura hesaplanandan kucuk",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormInvoiceTotalNoBase": "Farkı dağıtmak için kalemlere birim fiyat girin",
+  "@ordersFormInvoiceTotalNoBase": {
+    "description": "Alis formu: fiyatsiz kalemlere fark dagitilamaz"
+  },
+  "ordersFormInvoiceTotalClear": "Fatura toplamını kaldır",
+  "@ordersFormInvoiceTotalClear": {
+    "description": "Alis formu fatura toplami temizle dugmesi"
+  },
+  "ordersFormPurchaseUnitPrice": "Birim fiyat ({currency}, KDV hariç)",
+  "@ordersFormPurchaseUnitPrice": {
+    "description": "Alis kalemi birim fiyat alani",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormVatRate": "KDV %",
+  "@ordersFormVatRate": {
+    "description": "Alis kalemi KDV orani alani"
+  },
+  "ordersFormLegacyDiscount": "Kayıtlı satır iskontosu korunuyor: {amount}",
+  "@ordersFormLegacyDiscount": {
+    "description": "Eski alis kaydindaki satir iskontosu (salt okunur)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersFormPurchaseNoCategory": "Kategori kalemi yalnız satışta kullanılabilir; önce paketten çıkarın.",
+  "@ordersFormPurchaseNoCategory": {
+    "description": "Alisa geciste kategori kalemli paket"
   }
 }
