@@ -193,7 +193,10 @@ Kısa özet (bunları bozma):
   `can_cancel`, `can_allocate` alanlarını kullanır. Form `Idempotency-Key` gönderir (`newIdempotencyKey`,
   form başına bir kez), cari seçimi `PartnerPickerField`, `PaymentRoutes.createFor(customerId:, orderId:,
   direction:)` / `context.pushNewPayment(...)` formu dolu açar (sipariş ve partner detayı "Tahsilat al").
-  Dağıtım tutarı taksitin para birimindedir. Liste filtreleri `logic/payment_filter.dart`, etiket/makbuz metni
+  Dağıtım tutarı taksitin para birimindedir; "Tutarı dağıt", "Dağıtılan" ve fazlalık denetimi `logic/allocation_math.dart`
+  ile çevirir (testli; API `payment_logic.go` ile aynı kural ve 0,01 tolerans). Kurlar: tahsilatta formdaki kur, taksitte
+  API'nin `fx_rate_to_try`'ı (siparişin dondurulmuş kuru), ciroda senedin alındığı tahsilatın kuru. Kur bilinmiyorsa
+  tahminle çevrilmez, dağıtım API'ye bırakılır. Liste filtreleri `logic/payment_filter.dart`, etiket/makbuz metni
   `logic/payment_rules.dart` (testli). Çek/senet aksiyonları (tahsile ver, tahsil, karşılıksız, iade) ve
   geçmişi `check_detail_page.dart` (`logic/check_lifecycle.dart`). Tahsilat takibi `/home/m/payments/collections`
   (`CollectionsPage`, `GET /collections`; söz/not `logic/collection_rules.dart`). Temsilci kasası
