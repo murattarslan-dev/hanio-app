@@ -1549,6 +1549,7 @@
   "paymentsFormInvoiceLabel": "Fatura / belge (isteğe bağlı)",
   "paymentsFormOpenInstallments": "Açık taksitler",
   "paymentsFormDistribute": "Tutarı dağıt",
+  "paymentsFormAllocUnknownRate": "Bazı taksitlerin kuru bilinmediği için tutar bu taksitlere burada dağıtılamıyor. \"Kalanı otomatik dağıt\" açıksa kalan tutar kayıt sırasında dağıtılır, kapalıysa avans olarak kalır.",
   "paymentsFormPickSupplierFirst": "Önce tedarikçi seç.",
   "paymentsFormPickCustomerFirst": "Önce müşteri seç.",
   "paymentsFormNoInstallments": "Açık taksit yok.",

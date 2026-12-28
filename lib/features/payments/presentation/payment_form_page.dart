@@ -14,6 +14,7 @@ import '../../../core/utils/format.dart';
 import '../data/payment_repository.dart';
 import '../../auth/data/models/user.dart';
 import '../../auth/logic/auth_cubit.dart';
+import '../logic/allocation_math.dart';
 import '../logic/card_terms.dart';
 import '../logic/expense_math.dart';
 import '../logic/payment_filter.dart';
@@ -90,7 +91,11 @@ class _Alloc {
       (inst['remaining'] is num) ? (inst['remaining'] as num).toDouble() : 0;
 
   /// Taksitin (siparisin) para birimi; dagitim tutari bu birimdedir.
-  String get currency => (inst['currency'] ?? 'TRY').toString();
+  String get currency => unit.currency;
+
+  /// Para birimi + siparisin dondurulmus kuru (0 = bilinmiyor, eski API).
+  MoneyUnit get unit => moneyUnitOf(inst);
+  OpenInstallment get open => (unit: unit, remaining: remaining);
   double get amount => double.tryParse(unformatInput(amountC.text)) ?? 0;
   void dispose() => amountC.dispose();
 }
@@ -825,7 +830,31 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     }
   }
 
-  double get _allocated => _allocs.fold(0, (s, a) => s + a.amount);
+  /// Kaydin para birimi ve kuru (0 = bilinmiyor). Ciroda ikisi de senetlerin
+  /// alindigi tahsilattan gelir (API ile ayni), formdaki kur kullanilmaz.
+  MoneyUnit get _payUnit => _endorseMode && _picked.isNotEmpty
+      ? notesUnit(_picked)
+      : (currency: _currency, fx: _fxRate);
+
+  /// Dagitilan toplam, kaydin para biriminde; her cizimde yeniden hesaplanir
+  /// (tutar/kur/para birimi degisse de yazilan degerlere dokunulmaz). Dolu bir
+  /// taksitin kuru bilinmiyorsa null.
+  double? get _allocated => allocatedTotal(_payUnit,
+      [for (final a in _allocs) a.open], [for (final a in _allocs) a.amount]);
+
+  /// Dagitim tutari asiyorsa mesaj, yoksa null.
+  String? get _allocOverflow {
+    final total = _allocated;
+    if (total == null || !allocationExceeds(total, _amount)) return null;
+    return context.l10n.paymentsFormAllocTooHigh(
+        money(total, currency: _cur), money(_amount, currency: _cur));
+  }
+
+  /// Kuru gelmeyen taksit (ya da kurlari farkli senetler) var: dagitim API'de.
+  bool get _hasUnknownRate =>
+      _amount > 0 &&
+      (_endorseMode || _payUnit.fx > 0) &&
+      _allocs.any((a) => !canConvert(_payUnit, a.unit));
 
   Future<void> _onCustomer(String? id, {String? name}) async {
     setState(() {
@@ -858,17 +887,18 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     }
   }
 
-  /// Girilen tutari en eski taksitten baslayarak dagitir.
+  /// Girilen tutari en eski taksitten baslayarak, taksitin para birimine
+  /// cevirerek dagitir (logic/allocation_math.dart).
   void _distribute() {
-    var left = _amount;
-    for (final a in _allocs) {
-      if (left <= 0) {
-        a.amountC.text = '';
-        continue;
-      }
-      final take = left >= a.remaining ? a.remaining : left;
-      a.amountC.text = numToInput(double.parse(take.toStringAsFixed(2)));
-      left -= take;
+    if (!_endorseMode && _fxRate <= 0) {
+      setState(() => _errors['fx'] = context.l10n.paymentsFormFxRequired);
+      _showFirstError('fx');
+      return;
+    }
+    final parts =
+        distributeAmount(_amount, _payUnit, [for (final a in _allocs) a.open]);
+    for (var i = 0; i < parts.length; i++) {
+      _allocs[i].amountC.text = parts[i] > 0 ? numToInput(parts[i]) : '';
     }
     setState(() {});
   }
@@ -937,10 +967,8 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     if (!_endorseMode && _currency != 'TRY' && _fxRate <= 0) {
       errs['fx'] = l.paymentsFormFxRequired;
     }
-    if (_allocated - _amount > 0.05) {
-      errs['alloc'] = l.paymentsFormAllocTooHigh(
-          money(_allocated, currency: _cur), money(_amount, currency: _cur));
-    }
+    final overflow = _allocOverflow;
+    if (overflow != null) errs['alloc'] = overflow;
     if (_expense && _effectiveAccountId == null) {
       errs['account'] = l.paymentsFormPickAccount;
     }
@@ -968,18 +996,22 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       ..clear()
       ..addAll(errs));
     if (errs.isEmpty) return true;
-    final first = errs.keys.first;
+    _showFirstError(errs.keys.first);
+    return false;
+  }
+
+  /// Hatali alana kaydirir; alan ekranda degilse hatayi SnackBar'da gosterir.
+  void _showFirstError(String field) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final ctx = _fieldKeys[first]?.currentContext;
+      final ctx = _fieldKeys[field]?.currentContext;
       if (ctx != null) {
         Scrollable.ensureVisible(ctx,
             alignment: 0.1, duration: const Duration(milliseconds: 250));
       } else {
-        _snack(errs[first]!);
+        _snack(_errors[field] ?? '');
       }
     });
-    return false;
   }
 
   Future<void> _submit() async {
@@ -1198,8 +1230,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
   }
 
   /// Alan altindaki hata satiri (TextField disindaki alanlar icin).
-  Widget _errLine(String field) {
-    final e = _errors[field];
+  Widget _errLine(String field) => _errText(_errors[field]);
+
+  Widget _errText(String? e) {
     if (e == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 6, left: 4),
@@ -1349,8 +1382,9 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 _partner
-                    ? context.l10n.paymentsFormAllocated(
-                        money(_allocated, currency: _cur))
+                    ? context.l10n.paymentsFormAllocated(_allocated == null
+                        ? '—'
+                        : money(_allocated, currency: _cur))
                     : _expense
                         ? context.l10n.paymentsFormOutOfCash
                         : context.l10n.paymentsAmountLabel,
@@ -1729,7 +1763,14 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
               ),
           ]),
         ),
-        _errLine('alloc'),
+        // Canli: tutar, kur ya da para birimi degisince kendiliginden guncellenir.
+        if (_amount > 0) _errText(_allocOverflow),
+        if (_hasUnknownRate) ...[
+          const SizedBox(height: 8),
+          KeyedSubtree(
+              key: const ValueKey('alloc-unknown-rate'),
+              child: _hintBox(context.l10n.paymentsFormAllocUnknownRate)),
+        ],
         const SizedBox(height: 8),
         _autoSwitch(),
         const SizedBox(height: 4),

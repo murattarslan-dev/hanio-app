@@ -6032,6 +6032,7 @@
       }
     }
   },
+  "paymentsFormAllocUnknownRate": "Bazı taksitlerin kuru bilinmediği için tutar bu taksitlere burada dağıtılamıyor. \"Kalanı otomatik dağıt\" açıksa kalan tutar kayıt sırasında dağıtılır, kapalıysa avans olarak kalır.",
   "paymentsFormAllocated": "Dağıtılan: {amount}",
   "@paymentsFormAllocated": {
     "placeholders": {
