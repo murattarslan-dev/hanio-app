@@ -141,6 +141,171 @@
   "activityStatusTodo": "Yapılacak",
   "activityStatusUnplanned": "Plansız",
   "activityTitle": "İşlem geçmişi",
+  "assistantAccount": "Kasa",
+  "assistantCardHead": "{kind} · {code}",
+  "@assistantCardHead": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardPayment": "Tahsilat",
+  "assistantCardPaymentOut": "Ödeme",
+  "assistantCardQuote": "Teklif",
+  "assistantChoiceHint": "Listede yoksa tam adını yaz.",
+  "assistantCredit": "Alacağı",
+  "assistantCustomerCredit": "Müşterinin alacağı",
+  "assistantDate": "Tarih",
+  "assistantDebt": "Borcu",
+  "assistantDisabledText": "Açılınca alt menüde asistan düğmesi görünür.",
+  "assistantDisabledTitle": "Asistan şirketinde açık değil",
+  "assistantErrorDisabled": "Asistan şirketinde açık değil.",
+  "assistantErrorFailed": "Asistan yanıt veremedi. Tekrar dene.",
+  "assistantErrorInProgress": "Asistan bu isteği hâlâ işliyor. Biraz bekleyip tekrar dene.",
+  "assistantErrorInterrupted": "Bu istek yarıda kesildi ve yeniden işlenmeyecek. Yeniden yazmadan önce kaydın oluşup oluşmadığına işlem geçmişinden bak.",
+  "assistantErrorInvalid": "Bu mesaj işlenemedi. Kısaltıp yeniden yaz.",
+  "assistantErrorMonthlyLimit": "Şirketinin bu ayki asistan hakkı doldu. Kayıtları menüden girmeye devam edebilirsin.",
+  "assistantErrorNetwork": "Bağlantı koptu. Tekrar dene; aynı istek ikinci kez işlenmez.",
+  "assistantErrorRateLimited": "Çok hızlı mesaj gönderdin. Bir dakika sonra tekrar dene.",
+  "assistantErrorSession": "Oturumun kapandı. Yeniden giriş yap.",
+  "assistantErrorUnavailable": "Asistan şu an kullanılamıyor. Biraz sonra tekrar dene.",
+  "assistantExampleBalance": "Demir Yapı’nın geciken borcu ne kadar?",
+  "assistantExampleBalanceTitle": "Bakiye ve taksit sor",
+  "assistantExampleDay": "Bugün takvimde ne var?",
+  "assistantExampleDayTitle": "Güne bak",
+  "assistantExamplePayment": "Yılmaz Ticaret’ten 5.000 TL nakit aldım",
+  "assistantExamplePaymentTitle": "Tahsilat gir",
+  "assistantExampleQuote": "Kaya Medikal’e 100 eldiven, 20 maske teklifi",
+  "assistantExampleQuoteTitle": "Teklif hazırla",
+  "assistantGreeting": "Ne yapalım, {name}?",
+  "@assistantGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantGreetingNoName": "Ne yapalım?",
+  "assistantHistoryRecords": "Kayıtlar: {codes}",
+  "@assistantHistoryRecords": {
+    "placeholders": {
+      "codes": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHistoryUndone": "Kullanıcı sonradan geri aldı: {codes}",
+  "@assistantHistoryUndone": {
+    "placeholders": {
+      "codes": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantInputHint": "Yaz ya da söyle",
+  "assistantInputHintTextOnly": "Mesajını yaz",
+  "assistantInputLabel": "Asistana yaz",
+  "assistantIntro": "Yaz ya da söyle. Yanlış olursa geri alabilirsin.",
+  "assistantIntroTextOnly": "Ne istediğini yaz. Yanlış olursa geri alabilirsin.",
+  "assistantItemLine": "{quantity} × {price}",
+  "@assistantItemLine": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantListenContinue": "Devam et",
+  "assistantListenDenied": "Mikrofon izni verilmedi. İzni cihazının ya da tarayıcının ayarlarından açabilirsin. İstersen yazarak devam et.",
+  "assistantListenFailed": "Mikrofon açılamadı. Tekrar dene ya da yazarak devam et.",
+  "assistantListenLanguage": "Bu cihazda Türkçe konuşma tanıma yüklü değil. Yazarak devam edebilirsin.",
+  "assistantListenNetwork": "Konuşma tanıma için internet gerekiyor. Bağlantını kontrol edip tekrar dene.",
+  "assistantListenNothing": "Seni duyamadım. Tekrar söyleyebilirsin.",
+  "assistantListenPaused": "Dinleme durdu",
+  "assistantListenPrompt": "Ne yapmamı istersin?",
+  "assistantListenStarting": "Mikrofon açılıyor",
+  "assistantListenUnsupported": "Bu cihazda konuşma tanıma yok. Yazarak devam edebilirsin.",
+  "assistantListening": "Dinliyorum",
+  "assistantMethod": "Yöntem",
+  "assistantMic": "Sesle söyle",
+  "assistantMore": "Listenin devamı var. Daraltmak için daha ayrıntılı sor.",
+  "assistantNewChat": "Yeni sohbet",
+  "assistantNoDebt": "Açık borcu yok",
+  "assistantOpenActivity": "İşlem geçmişini aç",
+  "assistantOpenCustomer": "Müşteriyi aç",
+  "assistantOpenDraft": "Taslağı aç",
+  "assistantOpenRecord": "Kaydı aç",
+  "assistantOverdue": "Vadesi geçen",
+  "assistantPartialFailure": "Yanıtı tamamlayamadım ama aşağıdaki kayıtlar oluştu.",
+  "assistantPlan": "Ödeme planı",
+  "assistantPlanEqual": "{count} × {amount}",
+  "@assistantPlanEqual": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantQuoteNote": "Müşteriye gönderilmedi. İmzaya taslaktan gönderirsin.",
+  "assistantQuoted": "“{text}”",
+  "@assistantQuoted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantReadAll": "Tamamını oku",
+  "assistantReadAloud": "Sesli oku",
+  "assistantReadFailed": "Ses şu an çalınamadı.",
+  "assistantReadStop": "Durdur",
+  "assistantReadUnavailable": "Sesli okuma şu an kullanılamıyor.",
+  "assistantRemainingDebt": "Kalan borç",
+  "assistantSend": "Gönder",
+  "assistantStatusCancelled": "İptal edildi",
+  "assistantStatusDraft": "Taslak",
+  "assistantStatusSaved": "Kaydedildi",
+  "assistantSubtotal": "Ara toplam",
+  "assistantThinking": "Düşünüyor",
+  "assistantTitle": "Asistan",
+  "assistantTooLong": "Mesaj en fazla {max} karakter olabilir.",
+  "@assistantTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantUnavailableNotice": "Asistan şu an kullanılamıyor.",
+  "assistantUndoPaymentText": "{code} iptal edilir, bağlandığı taksitler yeniden açılır.",
+  "@assistantUndoPaymentText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantUndoPaymentTitle": "Tahsilat geri alınsın mı?",
+  "assistantUndoQuoteText": "{code} iptal edilir, harcanan teklif hakkı iade edilir.",
+  "@assistantUndoQuoteText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantUndoQuoteTitle": "Taslak teklif geri alınsın mı?",
+  "assistantVat": "KDV",
   "authBack": "Geri",
   "@authBack": {
     "description": "Geri ok dugmesi ipucu"

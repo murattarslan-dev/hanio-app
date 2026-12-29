@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../../core/network/api_error.dart';
 import '../data/auth_repository.dart';
@@ -46,6 +47,23 @@ class AuthCubit extends Cubit<AuthState> {
 
   void onAuthenticated(User user) =>
       emit(AuthState(status: AuthStatus.authenticated, user: user));
+
+  /// Acik oturumda kullaniciyi / sirket bayraklarini sessizce tazeler. Hata
+  /// oturumu etkilemez; bir sonraki tazelemede yeniden denenir.
+  Future<void> refreshUser() async {
+    final before = state.user;
+    if (before == null) return;
+    final User? user;
+    try {
+      user = await _repo.me();
+    } catch (e) {
+      debugPrint('[auth] kullanici tazelenemedi: $e');
+      return;
+    }
+    // Bu arada cikis yapildi ya da baska kullanici girdiyse yazma.
+    if (isClosed || user == null || state.user?.id != before.id) return;
+    onAuthenticated(user);
+  }
 
   /// Varsayilan yalniz bu cihazdan cikar; [allDevices] tum oturumlari kapatir.
   /// Durum unauthenticated olunca main.dart PushService.onLoggedOut'u cagirir.

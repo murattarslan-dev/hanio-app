@@ -4,6 +4,7 @@ import 'package:hanio_app/core/theme/app_theme.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 import 'support/catalog_frame.dart';
+import 'use_cases/assistant_use_cases.dart';
 import 'use_cases/dialog_use_cases.dart';
 import 'use_cases/form_use_cases.dart';
 import 'use_cases/hanio_ui_use_cases.dart';
@@ -26,6 +27,7 @@ List<WidgetbookNode> catalogDirectories() => [
   WidgetbookCategory(name: 'Diyaloglar', children: dialogComponents()),
   WidgetbookCategory(name: 'Form', children: formComponents()),
   WidgetbookCategory(name: 'Girdi bileşenleri', children: inputComponents()),
+  WidgetbookCategory(name: 'Asistan', children: assistantComponents()),
 ];
 
 /// Telefon/tablet/masaustu genislikleri (dp). Ilk eleman varsayilandir.

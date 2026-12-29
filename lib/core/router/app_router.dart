@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/activity/activity_module.dart';
+import '../../features/assistant/assistant_module.dart';
 import '../../features/auth/auth_module.dart';
 import '../../features/auth/logic/auth_cubit.dart';
 import '../../features/onboarding/logic/onboarding_cubit.dart';
@@ -145,6 +146,7 @@ GoRouter createRouter(AuthCubit authCubit, OnboardingCubit onboardingCubit) {
             ...notificationRoutes(),
             ...calendarRoutes(),
             ...activityRoutes(),
+            ...assistantRoutes(),
             ...documentRoutes(),
             ...taskRoutes(),
             ...partnerRoutes(),

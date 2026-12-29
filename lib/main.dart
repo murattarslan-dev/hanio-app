@@ -14,6 +14,9 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart' show AppTheme, AppPaletteX;
 import 'core/update/force_update.dart';
 import 'core/update/force_update_gate.dart';
+import 'features/assistant/data/assistant_repository.dart';
+import 'features/assistant/data/audio_output.dart';
+import 'features/assistant/logic/assistant_cubit.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/logic/auth_cubit.dart';
 import 'features/notifications/data/notification_repository.dart';
@@ -43,12 +46,20 @@ Future<void> main() async {
   final router = createRouter(authCubit, onboardingCubit);
   // Kabuktaki zil rozeti (okunmamis bildirim sayisi).
   final unreadBadge = UnreadBadgeCubit();
+  // Asistan sohbeti: yalniz bellekte, ekran degisince de durur.
+  final assistant = AssistantCubit(AssistantRepository(), DeviceAudioOutput())
+    ..onDisabled = authCubit.refreshUser;
   bool loggedIn() => authCubit.state.status == AuthStatus.authenticated;
 
   // Push (FCM): Firebase ayarliysa baslat; oturum acilinca token API'ye kaydedilir.
   final push = sl<PushService>();
   await push.init();
   authCubit.stream.listen((s) {
+    final u = s.user;
+    // Cikista ve kullanici / sirket degisince sohbet silinir.
+    assistant.bindUser(u == null ? null : '${u.companyId}/${u.id}');
+    // Kodla giris yanitinda sirket bayraklari yok: /auth/me'den tamamlanir.
+    if (u != null && u.assistantEnabled == null) authCubit.refreshUser();
     if (s.status == AuthStatus.authenticated && s.user != null) {
       push.onLoggedIn(s.user!.id);
       unreadBadge.refresh();
@@ -81,6 +92,7 @@ Future<void> main() async {
       onboardingCubit: onboardingCubit,
       settingsCubit: SettingsCubit(prefs),
       unreadBadge: unreadBadge,
+      assistant: assistant,
       router: router));
   // Uygulama kapaliyken dokunulan bildirim (Android): ilk kareden sonra ac.
   WidgetsBinding.instance
@@ -94,12 +106,14 @@ class HanioApp extends StatelessWidget {
       required this.onboardingCubit,
       required this.settingsCubit,
       required this.unreadBadge,
+      required this.assistant,
       required this.router});
 
   final AuthCubit authCubit;
   final OnboardingCubit onboardingCubit;
   final SettingsCubit settingsCubit;
   final UnreadBadgeCubit unreadBadge;
+  final AssistantCubit assistant;
   final GoRouter router;
 
   @override
@@ -110,6 +124,7 @@ class HanioApp extends StatelessWidget {
         BlocProvider.value(value: onboardingCubit),
         BlocProvider.value(value: settingsCubit),
         BlocProvider.value(value: unreadBadge),
+        BlocProvider.value(value: assistant),
       ],
       child: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, settings) {

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/route_transitions.dart';
+import 'data/order_repository.dart';
 import 'presentation/orders_list_page.dart';
 import 'presentation/order_detail_page.dart';
 import 'presentation/order_form_page.dart';
@@ -18,6 +19,10 @@ class OrderRoutes {
   static String detail(String id) => '/home/m/orders/$id';
   static String edit(String id) => '/home/m/orders/$id/edit';
 }
+
+/// Taslak teklifi iptal eder (asistan kartindaki "Geri al").
+Future<void> cancelDraftQuote(String id) =>
+    OrderRepository().cancelQuotes([id]);
 
 List<RouteBase> orderRoutes() => [
       GoRoute(
@@ -59,6 +64,9 @@ extension OrderNav on BuildContext {
       ? OrderRoutes.list
       : OrderRoutes.forCustomer(customerId));
   void goOrderDetail(String id) => go(OrderRoutes.detail(id));
+
+  /// Bulunulan ekranin (or. asistan sohbeti) ustune acar; geri oraya doner.
+  Future<void> pushOrderDetail(String id) => push<void>(OrderRoutes.detail(id));
   void goNewOrder() => go(OrderRoutes.create);
   void goEditOrder(String id) => go(OrderRoutes.edit(id));
   Future<bool?> pushNewOrder() => push<bool>(OrderRoutes.create);

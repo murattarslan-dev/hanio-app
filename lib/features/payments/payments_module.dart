@@ -12,7 +12,11 @@ import 'presentation/checks_page.dart';
 import 'presentation/collections_page.dart';
 import 'presentation/payment_insights_page.dart';
 import 'presentation/widgets/forecast_sheet.dart';
+import 'data/payment_repository.dart';
 import 'logic/payment_filter.dart';
+
+// Asistan kartlari: yontem adlari.
+export 'logic/payment_rules.dart' show paymentMethodNames;
 
 /// Tahsilat modulunun disa actigi TEK yuzey (kasalar dahil).
 class PaymentRoutes {
@@ -108,6 +112,9 @@ class PaymentRoutes {
 String numParam(double v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
+/// Tahsilati / odemeyi iptal eder (asistan kartindaki "Geri al").
+Future<void> cancelPaymentRecord(String id) => PaymentRepository().cancel(id);
+
 List<RouteBase> paymentRoutes() => [
       GoRoute(
         path: 'm/payments',
@@ -201,6 +208,10 @@ List<RouteBase> paymentRoutes() => [
 extension PaymentNav on BuildContext {
   void goPayments() => go(PaymentRoutes.list);
   void goPaymentDetail(String id) => go(PaymentRoutes.detail(id));
+
+  /// Bulunulan ekranin (or. asistan sohbeti) ustune acar; geri oraya doner.
+  Future<void> pushPaymentDetail(String id) =>
+      push<void>(PaymentRoutes.detail(id));
   void goNewPayment() => go(PaymentRoutes.create);
 
   /// Form (await'li). Cari/siparis verilirse form onlarla dolu acilir.

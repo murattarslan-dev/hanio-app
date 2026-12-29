@@ -51,5 +51,9 @@ extension PartnerNav on BuildContext {
   void goPartners() => go(PartnerRoutes.list);
   void goNewPartner() => go(PartnerRoutes.create);
   void goPartnerDetail(String id) => go(PartnerRoutes.detail(id));
+
+  /// Bulunulan ekranin (or. asistan sohbeti) ustune acar; geri oraya doner.
+  Future<void> pushPartnerDetail(String id) =>
+      push<void>(PartnerRoutes.detail(id));
   void goEditPartner(String id) => go(PartnerRoutes.edit(id));
 }

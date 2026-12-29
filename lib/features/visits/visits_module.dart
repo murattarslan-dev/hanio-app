@@ -36,4 +36,7 @@ extension VisitNav on BuildContext {
   void goVisits() => go(VisitRoutes.list);
   void goNewVisit() => go(VisitRoutes.create);
   void goVisitDetail(String id) => go(VisitRoutes.detail(id));
+
+  /// Bulunulan ekranin (or. asistan sohbeti) ustune acar; geri oraya doner.
+  Future<void> pushVisitDetail(String id) => push<void>(VisitRoutes.detail(id));
 }
