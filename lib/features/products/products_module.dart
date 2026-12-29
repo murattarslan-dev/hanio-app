@@ -80,5 +80,9 @@ extension ProductNav on BuildContext {
       push<String>(ProductRoutes.createFromScan(productBarcodeOf(raw),
           tracking: trackingOf(raw)));
   void goProductDetail(String id) => go(ProductRoutes.detail(id));
+
+  /// Bulunulan ekranin (or. asistan sohbeti) ustune acar; geri oraya doner.
+  Future<void> pushProductDetail(String id) =>
+      push<void>(ProductRoutes.detail(id));
   void goEditProduct(String id) => go(ProductRoutes.edit(id));
 }

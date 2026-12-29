@@ -89,8 +89,10 @@ class DioClient {
           opts.extra['retried'] = true;
           final clone = await dio.fetch(opts);
           return handler.resolve(clone);
-        } catch (_) {
-          // asagi devam
+        } on DioException catch (e) {
+          // Asil sonuc ikinci denemeninkidir: ilk 401 donerse cagiran gercek
+          // hatayi (baglanti, 409, 502 ...) goremez, oturum bitmis sanir.
+          return handler.next(e);
         }
       } else {
         onSessionExpired?.call();

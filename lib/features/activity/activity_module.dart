@@ -44,6 +44,9 @@ List<RouteBase> activityRoutes() => [
     ];
 
 extension ActivityNav on BuildContext {
+  /// Bulunulan ekranin ustune acar; geri oraya doner.
+  Future<void> pushActivity() => push<void>(ActivityRoutes.list);
+
   /// Islem gecmisi; istenirse bir partnerin ([customerId]) ya da modullerin
   /// islemleriyle filtreli acilir.
   void goActivity(

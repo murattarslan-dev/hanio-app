@@ -14,6 +14,7 @@ import '../widgets/unsaved_changes_guard.dart';
 import 'global_search.dart';
 import 'hub_inset.dart';
 import 'shell_actions.dart';
+import '../../features/assistant/assistant_module.dart';
 import '../../features/calendar/calendar_module.dart';
 import '../../features/dashboard/dashboard_module.dart';
 import '../../features/leads/leads_module.dart';
@@ -172,6 +173,7 @@ String _shellTitleFor(AppLocalizations l, String loc,
     '/home/notifications/prefs': l.coreShellTitleNotificationPrefs,
     '/home/calendar': l.coreShellCalendar,
     ActivityRoutes.list: l.coreShellActivity,
+    AssistantRoutes.chat: l.assistantTitle,
     '/home/document-template': l.coreShellTitleDocumentTemplate,
     '/home/contracts': l.coreShellTitleContracts,
     '/home/contracts/new': l.coreShellTitleNewContract,
@@ -226,6 +228,10 @@ String _shellTitleFor(AppLocalizations l, String loc,
   }
   return 'Hanio';
 }
+
+/// Asistan sirkete acik mi (API bayragi). Kapaliyken kabuk eskisi gibidir.
+bool _assistantOn(BuildContext context) =>
+    context.select((AuthCubit c) => c.state.user?.assistantEnabled ?? false);
 
 // ======================= MOBILE: alt yüzen hub + modül menüsü =======================
 class _MobileShell extends StatefulWidget {
@@ -297,8 +303,9 @@ class _MobileShellState extends State<_MobileShell> {
     // acikken gizli (form alanlarinin ustunu kapatmasin).
     final mq = MediaQuery.of(context);
     final showHub = shellShowsHub(widget.location) && mq.viewInsets.bottom == 0;
+    final assistant = _assistantOn(context);
     final inset = showHub
-        ? HubInset.hubHeight +
+        ? (assistant ? HubInset.assistantHubHeight : HubInset.hubHeight) +
             HubInset.hubBottom +
             HubInset.gap +
             mq.viewPadding.bottom
@@ -325,10 +332,69 @@ class _MobileShellState extends State<_MobileShell> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: HubInset.hubBottom),
-                  child: Center(child: _hub(context)),
+                  child: Center(
+                      child:
+                          assistant ? _assistantHub(context) : _hub(context)),
                 ),
               ),
             ),
+        ]),
+      ),
+    );
+  }
+
+  /// Asistan acikken hub: hareketli asistan + menu (Anasayfa menunun icinde).
+  Widget _assistantHub(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Material(
+      color: p.primary,
+      borderRadius: BorderRadius.circular(999),
+      elevation: 8,
+      shadowColor: Colors.black45,
+      child: Padding(
+        padding: const EdgeInsets.all(7),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Tooltip(
+            message: l.assistantTitle,
+            excludeFromSemantics: true,
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                key: const ValueKey('hub-assistant'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => _go(AssistantRoutes.chat),
+                child: const SizedBox(
+                    width: 72,
+                    height: 56,
+                    child: Center(child: AssistantIcon(onBand: true))),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Tooltip(
+            message: l.coreShellMenu,
+            excludeFromSemantics: true,
+            child: Semantics(
+              button: true,
+              child: Material(
+                color: p.onPrimary.withValues(alpha: 0.18),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  key: const ValueKey('hub-menu'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => _openMenu(context),
+                  child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: Icon(Icons.grid_view_rounded,
+                          color: p.onPrimary,
+                          size: 23,
+                          semanticLabel: l.coreShellMenu)),
+                ),
+              ),
+            ),
+          ),
         ]),
       ),
     );
@@ -702,6 +768,36 @@ class _TopBand extends StatelessWidget {
             ]),
           ),
         ),
+        if (_assistantOn(context))
+          Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Tooltip(
+                message: l.assistantTitle,
+                excludeFromSemantics: true,
+                child: Semantics(
+                  button: true,
+                  child: Material(
+                    color: Colors.white.withValues(
+                        alpha: _isSelected(AssistantRoutes.chat) ? 0.24 : 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      key: const ValueKey('band-assistant'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () async {
+                        if (!await UnsavedChangesGuard.allowLeave(context)) {
+                          return;
+                        }
+                        if (context.mounted) context.goAssistant();
+                      },
+                      child: const SizedBox(
+                          width: 48,
+                          height: 42,
+                          child: Center(
+                              child: AssistantIcon(size: 32, onBand: true))),
+                    ),
+                  ),
+                ),
+              )),
         iconBtn(Icons.search, l.coreShellSearchShortcut,
             () => showGlobalSearch(context)),
         _BellBadge(

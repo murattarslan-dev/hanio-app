@@ -15,6 +15,9 @@ class HubInset extends InheritedWidget {
   static const hubHeight = 58.0;
   static const hubBottom = 14.0;
 
+  /// Asistan acikken hub'in dugmeleri daha buyuktur (56 + ic bosluk).
+  static const assistantHubHeight = 70.0;
+
   /// Hub ile ustundeki icerik arasindaki ara.
   static const gap = 10.0;
 

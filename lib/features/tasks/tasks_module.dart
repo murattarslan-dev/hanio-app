@@ -38,4 +38,7 @@ extension TaskNav on BuildContext {
   void goTasks() => go(TaskRoutes.list);
   void goTasksOverdue() => go(TaskRoutes.overdue);
   void goTaskDetail(String id) => go(TaskRoutes.detail(id));
+
+  /// Bulunulan ekranin (or. asistan sohbeti) ustune acar; geri oraya doner.
+  Future<void> pushTaskDetail(String id) => push<void>(TaskRoutes.detail(id));
 }

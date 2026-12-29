@@ -1,0 +1,354 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/shell/shell_actions.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/hanio_ui.dart';
+import '../../../l10n/l10n.dart';
+import '../../auth/logic/auth_cubit.dart';
+import '../data/speech_input.dart';
+import '../logic/assistant_cubit.dart';
+import '../logic/dictation_cubit.dart';
+import 'widgets/chat_entries.dart';
+import 'widgets/chat_welcome.dart';
+import 'widgets/dictation_view.dart';
+
+/// Asistan sohbeti. Sohbetin kendisi uygulama genelindeki [AssistantCubit]'te
+/// durur; burada yalniz mikrofon ve yazilan metin yasar.
+class AssistantPage extends StatelessWidget {
+  const AssistantPage({super.key, this.speechInput});
+
+  /// Testlerde sahte mikrofon.
+  final SpeechInput? speechInput;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final enabled = context
+        .select((AuthCubit c) => c.state.user?.assistantEnabled ?? false);
+    if (!enabled) {
+      return Scaffold(
+        body: Center(
+          child: HanioEmptyState(
+              icon: Icons.forum_outlined,
+              title: l.assistantDisabledTitle,
+              subtitle: l.assistantDisabledText),
+        ),
+      );
+    }
+    return BlocProvider(
+      create: (_) => DictationCubit(speechInput ?? DeviceSpeechInput())..load(),
+      child: const _Chat(),
+    );
+  }
+}
+
+class _Chat extends StatefulWidget {
+  const _Chat();
+
+  @override
+  State<_Chat> createState() => _ChatState();
+}
+
+class _ChatState extends State<_Chat> {
+  late final AssistantCubit _chat = context.read<AssistantCubit>();
+  late final DictationCubit _mic = context.read<DictationCubit>();
+  late final AppLifecycleListener _lifecycle;
+  final _input = TextEditingController();
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+
+  /// Kart baska bir ekrani actiysa (bu sayfa altta durur) ses calmaz.
+  bool _covered = false;
+  bool _background = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _chat.loadStatus();
+    _syncAudio();
+    // `inactive` degil: izin penceresi de uygulamayi inactive yapar.
+    _lifecycle = AppLifecycleListener(onStateChange: (s) {
+      _background =
+          s == AppLifecycleState.hidden || s == AppLifecycleState.paused;
+      if (_background) _mic.pause();
+      _syncAudio();
+    });
+    _toEnd(animate: false);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    // Agac kilitliyken durum yayinlanmasin (kabuk da dinliyor olabilir).
+    scheduleMicrotask(() => _chat.allowAudio(false));
+    _input.dispose();
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _syncAudio() =>
+      _chat.allowAudio(!_covered && !_background && !_mic.state.open);
+
+  void _toEnd({bool animate = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final end = _scroll.position.maxScrollExtent;
+      if (animate && !MediaQuery.disableAnimationsOf(context)) {
+        _scroll.animateTo(end,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      } else {
+        _scroll.jumpTo(end);
+      }
+    });
+  }
+
+  void _sendTyped() {
+    if (_chat.send(_input.text)) _input.clear();
+  }
+
+  void _listen() {
+    _focus.unfocus();
+    // Once durum degissin ki calan ses mikrofona karismadan sussun.
+    _mic.start();
+    _syncAudio();
+  }
+
+  void _closeMic({required bool send}) {
+    final text = _mic.finish();
+    _syncAudio();
+    // Bu arada baska bir istek suruyorsa metin kaybolmasin: alana yazilir.
+    if (send && !_chat.send(text, voice: true)) _input.text = text;
+  }
+
+  Future<void> _open(Future<Object?> Function() push) async {
+    _covered = true;
+    _syncAudio();
+    await push();
+    if (!mounted) return;
+    _covered = false;
+    _syncAudio();
+  }
+
+  void _useExample(String text) {
+    _input.value = TextEditingValue(
+        text: text, selection: TextSelection.collapsed(offset: text.length));
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = isWide(context);
+    final listening = context.select((DictationCubit c) => c.state.open);
+    return Scaffold(
+      body: BlocListener<AssistantCubit, AssistantState>(
+        listenWhen: (a, b) => a.entries.length != b.entries.length,
+        listener: (_, __) => _toEnd(),
+        child: ShellAppBarActions(
+          actions: () => [_NewChatButton(onPressed: _newChat)],
+          // Dinlerken geri: once dinleme kapanir.
+          child: PopScope(
+            canPop: !listening,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _closeMic(send: false);
+            },
+            child: listening
+                ? DictationView(
+                    onCancel: () => _closeMic(send: false),
+                    onSend: () => _closeMic(send: true))
+                : Column(children: [
+                    if (wide)
+                      _centered(Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(context.l10n.assistantTitle,
+                                  style: context.type.headline)),
+                          _NewChatButton(onPressed: _newChat),
+                        ]),
+                      )),
+                    const _UnavailableNotice(),
+                    Expanded(child: _messages()),
+                    _Composer(
+                        controller: _input,
+                        focus: _focus,
+                        onSend: _sendTyped,
+                        onMic: _listen),
+                  ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _newChat() {
+    if (_mic.state.open) _closeMic(send: false);
+    _input.clear();
+    _chat.newChat();
+  }
+
+  Widget _messages() => BlocBuilder<AssistantCubit, AssistantState>(
+        builder: (context, s) {
+          if (s.entries.isEmpty) {
+            return ChatWelcome(onExample: _useExample);
+          }
+          return ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+            children: [
+              for (final e in s.entries)
+                _centered(Padding(
+                  key: ValueKey(e.id),
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: switch (e) {
+                    UserEntry() =>
+                      UserMessage(e, last: e == s.entries.last, open: _open),
+                    AssistantEntry() =>
+                      AssistantMessage(e, state: s, open: _open),
+                  },
+                )),
+              if (s.sending) _centered(const ThinkingRow()),
+            ],
+          );
+        },
+      );
+}
+
+/// Genis ekranda sohbet ortada, okunur genislikte.
+Widget _centered(Widget child) => Center(
+    child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: SizedBox(width: double.infinity, child: child)));
+
+/// "+": yalniz konusma varken; yanit beklenirken kilitli.
+class _NewChatButton extends StatelessWidget {
+  const _NewChatButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final (empty, sending) = context.select(
+        (AssistantCubit c) => (c.state.entries.isEmpty, c.state.sending));
+    if (empty) return const SizedBox.shrink();
+    return IconButton(
+        tooltip: context.l10n.assistantNewChat,
+        icon: const Icon(Icons.add),
+        // Teal seritte de (beyaz ikon) genis zeminde de soluk ama gorunur.
+        disabledColor: IconTheme.of(context).color?.withValues(alpha: 0.5),
+        onPressed: sending ? null : onPressed);
+  }
+}
+
+class _UnavailableNotice extends StatelessWidget {
+  const _UnavailableNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.select((AssistantCubit c) => c.state.available)) {
+      return const SizedBox.shrink();
+    }
+    final p = context.palette;
+    return Container(
+      width: double.infinity,
+      color: p.accentBg,
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      child: Row(children: [
+        Expanded(
+            child: Text(context.l10n.assistantUnavailableNotice,
+                style: context.type.bodySm.copyWith(color: p.accentInk))),
+        TextButton(
+            style: TextButton.styleFrom(
+                foregroundColor: p.accentInk, minimumSize: const Size(48, 48)),
+            onPressed: context.read<AssistantCubit>().loadStatus,
+            child: Text(context.l10n.commonRetry)),
+      ]),
+    );
+  }
+}
+
+/// Mesaj alani + tek dugme: metin varsa gonder, yoksa mikrofon.
+class _Composer extends StatelessWidget {
+  const _Composer(
+      {required this.controller,
+      required this.focus,
+      required this.onSend,
+      required this.onMic});
+
+  final TextEditingController controller;
+  final FocusNode focus;
+  final VoidCallback onSend;
+  final VoidCallback onMic;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final p = context.palette;
+    final mic = context.select((DictationCubit c) => c.state.supported);
+    final sending = context.select((AssistantCubit c) => c.state.sending);
+    return HanioBottomBar(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: _centered(
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Semantics(
+              label: l.assistantInputLabel,
+              child: TextField(
+                controller: controller,
+                focusNode: focus,
+                minLines: 1,
+                maxLines: 4,
+                // Duz metin turu: satir kayar ama Enter gonderir.
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.send,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(kAssistantMessageMax),
+                ],
+                style: context.type.body,
+                decoration: InputDecoration(
+                    hintText: mic
+                        ? l.assistantInputHint
+                        : l.assistantInputHintTextOnly),
+                onEditingComplete: onSend,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              final hasText = value.text.trim().isNotEmpty;
+              final asMic = !hasText && mic;
+              final onTap = sending
+                  ? null
+                  : hasText
+                      ? onSend
+                      : (mic ? onMic : null);
+              return IconButton.filled(
+                key: const ValueKey('assistant-send'),
+                tooltip: asMic ? l.assistantMic : l.assistantSend,
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(48),
+                  backgroundColor: p.primary,
+                  foregroundColor: p.onPrimary,
+                  disabledBackgroundColor: p.surfaceAlt2,
+                  disabledForegroundColor: p.ink3,
+                  shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(HanioScale.boxRadius)),
+                ),
+                onPressed: onTap,
+                icon: Icon(asMic ? Icons.mic_none : Icons.arrow_upward),
+              );
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+}

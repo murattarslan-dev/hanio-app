@@ -60,6 +60,15 @@ dependencies:
   # Access/refresh token'lari Android'de Keystore destekli sifreli alanda tutmak
   # icin (core/storage/token_storage.dart). Web'de SharedPreferences kalir.
   flutter_secure_storage: ^10.3.4
+  # Asistan (features/assistant), dikte: telefonun / tarayicinin kendi konusma
+  # tanimasi (Android SpeechRecognizer, web SpeechRecognition); ucretsiz, ses
+  # kaydi API'mize gitmez. Yalniz data/speech_input.dart kullanir.
+  speech_to_text: ^7.5.0
+  # Asistan, sesli okuma: API'den gelen mp3'u BELLEKTEN calar (BytesSource:
+  # Android MediaDataSource, web data URI), diske dosya yazmaz. just_audio'nun
+  # bellekten calmasi deneysel ve Android'de yerel http sunucusu actigi icin
+  # secilmedi. Yalniz data/audio_output.dart kullanir.
+  audioplayers: ^6.8.1
 
   # Flutter 3.47+ Material/Cupertino ayri pakette (package:flutter/material.dart
   # kullanimdan kalkti); importlar dart fix ile tasindi.

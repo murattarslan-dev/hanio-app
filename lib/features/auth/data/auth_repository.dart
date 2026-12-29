@@ -50,7 +50,12 @@ class AuthRepository {
     try {
       final resp = await _dio.get('/auth/me');
       final data = resp.data['data'] as Map<String, dynamic>;
-      return User.fromJson(data['user'] as Map<String, dynamic>);
+      final user = data['user'] as Map<String, dynamic>;
+      final company = data['company'];
+      // Eski API bayragi hic donmez: asistan kapali.
+      final enabled = company is Map && company['assistant_enabled'] == true ||
+          user['assistant_enabled'] == true;
+      return User.fromJson(user, assistantEnabled: enabled);
     } on DioException catch (e) {
       // Yalniz yetki hatasi (401/403, yenileme basarisiz) oturumu yok sayar.
       // Ag/sunucu hatasinda oturum gecerli olabilir: cagirana iletilir,
