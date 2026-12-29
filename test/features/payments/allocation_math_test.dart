@@ -128,9 +128,24 @@ void main() {
     expect(moneyUnitOf({'currency': 'USD', 'fx_rate_to_try': 0}), _usd(1));
   });
 
-  test('notesUnit: kurlari ayni degilse bilinmiyor', () {
-    Map<String, dynamic> n(num fx) => {'currency': 'USD', 'fx_rate_to_try': fx};
+  test(
+      'notesUnit: farkli kurlarda tutar agirlikli ortalama (API endorsementFx)',
+      () {
+    Map<String, dynamic> n(num fx, [num? amount]) => {
+          'currency': 'USD',
+          'fx_rate_to_try': fx,
+          if (amount != null) 'amount': amount
+        };
     expect(notesUnit([n(35), n(35)]), _usd(35));
+    // 1000 x 30 + 500 x 40 = 50.000 TRY / 1500 USD = 33,333333.
+    expect(notesUnit([n(30, 1000), n(40, 500)]), _usd(33.333333));
+    // Tutar yoksa ya da bir kur bilinmiyorsa bilinmiyor.
     expect(notesUnit([n(35), n(36)]), _usd(0));
+    expect(
+        notesUnit([
+          n(30, 1000),
+          {'currency': 'USD', 'amount': 500}
+        ]),
+        _usd(0));
   });
 }
