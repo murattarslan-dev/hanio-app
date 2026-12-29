@@ -28,14 +28,26 @@ MoneyUnit moneyUnitOf(Map<String, dynamic> row) {
   return (currency: currency, fx: fx > 0 ? fx : 1);
 }
 
-/// Ciro edilecek senetlerin ortak para birimi ve kuru. Kurlar farkliysa API
-/// hangisini alacagini garanti etmez: bilinmiyor sayilir.
+/// Ciro edilecek senetlerin ortak para birimi ve kuru (API `endorsementFx` ile
+/// ayni): her senet kendi kuruyla TRY'ye cevrilip toplanir, kur bu toplamin
+/// tutara bolumudur (tutar agirlikli ortalama, 6 hane). Bir senedin kuru
+/// bilinmiyorsa (eski API) ya da tutar yoksa kurlar farkliyken bilinmiyor (0).
 MoneyUnit notesUnit(List<Map<String, dynamic>> notes) {
   final units = notes.map(moneyUnitOf).toList();
   final first = units.first;
-  return units.every((u) => u == first)
-      ? first
-      : (currency: first.currency, fx: 0);
+  if (units.every((u) => u == first)) return first;
+  if (units.any((u) => u.fx <= 0 || u.currency != first.currency)) {
+    return (currency: first.currency, fx: 0);
+  }
+  var total = 0.0, tryTotal = 0.0;
+  for (var i = 0; i < notes.length; i++) {
+    final amount = parseNum(notes[i]['amount']);
+    if (amount == null || amount <= 0) return (currency: first.currency, fx: 0);
+    total += amount;
+    tryTotal += amount * units[i].fx;
+  }
+  final rate = (_round2(tryTotal) / total * 1e6).roundToDouble() / 1e6;
+  return (currency: first.currency, fx: rate);
 }
 
 /// Iki birim arasinda cevrim yapilabilir mi (ayni para biriminde kur gerekmez).

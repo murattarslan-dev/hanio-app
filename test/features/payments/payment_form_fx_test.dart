@@ -213,7 +213,7 @@ void main() {
       expect(_text(tester, _alloc('USD')), '25');
     });
 
-    testWidgets('kurlari farkli senetlerde tutar API\'ye birakilir',
+    testWidgets('kurlari farkli senetlerde tutar agirlikli kurla dagitilir',
         (tester) async {
       final repo = _repo([
         _inst('i1', 6600, 'TRY', fx: 1)
@@ -228,8 +228,9 @@ void main() {
       await _tap(tester, 'n1');
       await _tap(tester, 'n2');
       await _tap(tester, 'Tutarı dağıt');
-      expect(_text(tester, _alloc('TRY')), '');
-      expect(find.byKey(const ValueKey('alloc-unknown-rate')), findsOneWidget);
+      // 100 x 35 + 100 x 36 = 7.100 TRY (kur 35,5, API ile ayni); taksit 6.600.
+      expect(_text(tester, _alloc('TRY')), '6.600');
+      expect(find.byKey(const ValueKey('alloc-unknown-rate')), findsNothing);
     });
   });
 
