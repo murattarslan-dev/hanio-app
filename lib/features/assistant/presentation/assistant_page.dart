@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/shell/shell_actions.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/hanio_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../auth/logic/auth_cubit.dart';
@@ -60,7 +61,7 @@ class _ChatState extends State<_Chat> {
   late final AssistantCubit _chat = context.read<AssistantCubit>();
   late final DictationCubit _mic = context.read<DictationCubit>();
   late final AppLifecycleListener _lifecycle;
-  final _input = TextEditingController();
+  late final _input = TextEditingController(text: _chat.draft);
   final _focus = FocusNode();
   final _scroll = ScrollController();
 
@@ -71,13 +72,17 @@ class _ChatState extends State<_Chat> {
   @override
   void initState() {
     super.initState();
+    _input.addListener(() => _chat.draft = _input.text);
     _chat.enter();
     _syncAudio();
     // `inactive` degil: izin penceresi de uygulamayi inactive yapar.
     _lifecycle = AppLifecycleListener(onStateChange: (s) {
+      final was = _background;
       _background =
           s == AppLifecycleState.hidden || s == AppLifecycleState.paused;
       if (_background) _mic.pause();
+      // Arka plandayken yanit gelmis, kayit iptal edilmis olabilir.
+      if (was && !_background) _chat.loadStatus();
       _syncAudio();
     });
     _toEnd(animate: false);
@@ -97,7 +102,7 @@ class _ChatState extends State<_Chat> {
   void _syncAudio() =>
       _chat.allowAudio(!_covered && !_background && !_mic.state.open);
 
-  void _toEnd({bool animate = true}) {
+  void _toEnd({bool animate = true, int tries = 8}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final end = _scroll.position.maxScrollExtent;
@@ -105,7 +110,13 @@ class _ChatState extends State<_Chat> {
         _scroll.animateTo(end,
             duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       } else {
+        // Uzun sohbette liste sonu, satirlar cizildikce kesinlesir.
+        final settled = _scroll.offset == end;
         _scroll.jumpTo(end);
+        if (!settled && tries > 0) {
+          _toEnd(animate: false, tries: tries - 1);
+          WidgetsBinding.instance.scheduleFrame();
+        }
       }
     });
   }
@@ -135,6 +146,8 @@ class _ChatState extends State<_Chat> {
     if (!mounted) return;
     _covered = false;
     _syncAudio();
+    // Acilan kayit orada iptal edilmis olabilir.
+    await _chat.refresh();
   }
 
   void _useExample(String text) {
@@ -155,6 +168,10 @@ class _ChatState extends State<_Chat> {
           BlocListener<AssistantCubit, AssistantState>(
               listenWhen: (a, b) => a.entries.length != b.entries.length,
               listener: (_, __) => _toEnd()),
+          // Sunucudan gelen sohbet son mesajdan acilir.
+          BlocListener<AssistantCubit, AssistantState>(
+              listenWhen: (a, b) => !a.ready && b.ready,
+              listener: (_, __) => _toEnd(animate: false)),
           // Sohbet acikken bilgilendirme cikti (yeni surum, baska kullanici).
           BlocListener<AssistantCubit, AssistantState>(
               listenWhen: (a, b) =>
@@ -211,10 +228,35 @@ class _ChatState extends State<_Chat> {
     );
   }
 
-  void _newChat() {
-    if (_mic.state.open) _closeMic(send: false);
-    _input.clear();
-    _chat.newChat();
+  /// "+": yarim is varsa once sorar. Sohbet sunucuda kapatilamazsa acik kalir.
+  Future<void> _newChat() async {
+    if (_mic.state.open) {
+      final spoken = _mic.finish();
+      _syncAudio();
+      if (_input.text.trim().isEmpty) _input.text = spoken;
+    }
+    final l = context.l10n;
+    if (_chat.unfinished case final work?) {
+      final ok = await confirmAction(context,
+          title: l.assistantUnfinishedTitle,
+          message: switch (work) {
+            UnfinishedWork.confirm => l.assistantUnfinishedConfirm,
+            UnfinishedWork.awaiting => l.assistantUnfinishedAwaiting,
+            UnfinishedWork.unanswered => l.assistantUnfinishedUnanswered,
+            UnfinishedWork.draft => l.assistantUnfinishedDraft,
+          },
+          confirmLabel: l.assistantUnfinishedStart,
+          cancelLabel: l.assistantUnfinishedBack);
+      if (!ok || !mounted) return;
+    }
+    final done = await _chat.newChat();
+    if (!mounted) return;
+    if (done) {
+      _input.clear();
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.assistantNewChatFailed)));
+    }
   }
 
   Widget _messages() => BlocBuilder<AssistantCubit, AssistantState>(
@@ -226,6 +268,12 @@ class _ChatState extends State<_Chat> {
             controller: _scroll,
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             children: [
+              if (s.more)
+                _centered(Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(context.l10n.assistantOlderHidden,
+                        textAlign: TextAlign.center,
+                        style: context.type.bodySm))),
               for (final e in s.entries)
                 _centered(Padding(
                   key: ValueKey(e.id),
@@ -257,19 +305,19 @@ class _NewChatButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (empty, sending) = context.select(
-        (AssistantCubit c) => (c.state.entries.isEmpty, c.state.sending));
+    final (empty, locked) = context.select((AssistantCubit c) =>
+        (c.state.entries.isEmpty, c.state.sending || c.state.closing));
     if (empty) return const SizedBox.shrink();
     return IconButton(
         tooltip: context.l10n.assistantNewChat,
         icon: const Icon(Icons.add),
         // Teal seritte de (beyaz ikon) genis zeminde de soluk ama gorunur.
         disabledColor: IconTheme.of(context).color?.withValues(alpha: 0.5),
-        onPressed: sending ? null : onPressed);
+        onPressed: locked ? null : onPressed);
   }
 }
 
-/// Durum ilk kez okunurken: bilgilendirme gerekip gerekmedigi henuz bilinmez.
+/// Durum ve sunucudaki sohbet ilk kez okunurken: bos sohbet gosterilmez.
 class _StatusGate extends StatelessWidget {
   const _StatusGate();
 

@@ -9,37 +9,15 @@ import '../data/assistant_cards.dart';
 import '../data/assistant_repository.dart';
 import '../data/audio_output.dart';
 import 'assistant_failure.dart';
+import 'chat_entry.dart';
 import 'request_id.dart';
+import 'saved_chat.dart';
 import 'speech_text.dart';
 
-/// API siniri: mesaj 1..2000 karakter, gecmis en fazla 12 kayit.
+export 'chat_entry.dart';
+
+/// API siniri: mesaj 1..2000 karakter.
 const kAssistantMessageMax = 2000;
-const kAssistantHistoryMax = 12;
-
-sealed class ChatEntry {
-  const ChatEntry(this.id);
-  final String id;
-}
-
-class UserEntry extends ChatEntry {
-  UserEntry(this.request, {this.failure}) : super(request.requestId);
-
-  final ChatRequest request;
-  final AssistantFailure? failure;
-}
-
-class AssistantEntry extends ChatEntry {
-  const AssistantEntry(super.id, this.answer, {this.partial = false});
-
-  final ChatReply answer;
-
-  /// API yaniti tamamlayamadi (502 / yarida kesildi) ama kartlardaki kayitlar olustu.
-  final bool partial;
-
-  /// Okunacak metin var mi ("Sesli oku" yalniz o zaman).
-  bool get readable =>
-      !partial && (answer.speech.isNotEmpty || answer.reply.isNotEmpty);
-}
 
 /// Sesli okunan yanit; [playing] degilse ses hazirlaniyor.
 typedef Reading = ({String entryId, bool full, bool playing});
@@ -47,7 +25,9 @@ typedef Reading = ({String entryId, bool full, bool playing});
 class AssistantState {
   const AssistantState(
       {this.entries = const [],
+      this.more = false,
       this.sending = false,
+      this.closing = false,
       this.ready = false,
       this.statusFailure,
       this.notice,
@@ -61,13 +41,19 @@ class AssistantState {
       this.undoErrors = const {}});
 
   final List<ChatEntry> entries;
+
+  /// Sunucuda daha eski mesajlar da var (ekranda gosterilmiyor).
+  final bool more;
   final bool sending;
 
-  /// Durum bu kullanici icin en az bir kez okundu. Okunana kadar bilgilendirme
-  /// gerekip gerekmedigi bilinmez, mesaj alani acilmaz.
+  /// "+": sohbet sunucuda kapatiliyor.
+  final bool closing;
+
+  /// Durum ve sunucudaki sohbet bu kullanici icin en az bir kez okundu. Okunana
+  /// kadar mesaj alani ve bos sohbet gosterilmez.
   final bool ready;
 
-  /// Ilk durum okunamadi ([ready] degilken "Tekrar dene").
+  /// Ilk durum ya da sohbet okunamadi ([ready] degilken "Tekrar dene").
   final AssistantFailure? statusFailure;
   final AssistantNotice? notice;
   final bool accepting;
@@ -89,7 +75,9 @@ class AssistantState {
 
   AssistantState copyWith(
           {List<ChatEntry>? entries,
+          bool? more,
           bool? sending,
+          bool? closing,
           bool? ready,
           AssistantFailure? Function()? statusFailure,
           AssistantNotice? Function()? notice,
@@ -103,7 +91,9 @@ class AssistantState {
           Map<String, String>? undoErrors}) =>
       AssistantState(
           entries: entries ?? this.entries,
+          more: more ?? this.more,
           sending: sending ?? this.sending,
+          closing: closing ?? this.closing,
           ready: ready ?? this.ready,
           statusFailure:
               statusFailure == null ? this.statusFailure : statusFailure(),
@@ -121,11 +111,15 @@ class AssistantState {
 }
 
 /// Asistan sohbeti. Uygulama boyunca tek ornek (main.dart): baska ekrana gidip
-/// donunce sohbet durur. Yalniz bellektedir; cikista ve kullanici / sirket
-/// degisiminde [bindUser] ile silinir.
+/// donunce sohbet durur. Kaynak sunucudur (`GET /assistant/conversation`):
+/// uygulama yeniden acilinca, web yenilenince ve baska cihazda acik sohbet oradan
+/// gelir. Cihazda yalniz bellektedir, diske yazilmaz; cikista ve kullanici /
+/// sirket degisiminde [bindUser] ile bellekten silinir.
 class AssistantCubit extends Cubit<AssistantState> {
   AssistantCubit(this._api, this._audio,
-      {String Function()? newId, String Function()? newConversationId})
+      {String Function()? newId,
+      String Function()? newConversationId,
+      this.pollEvery = const Duration(seconds: 3)})
       : _newId = newId ?? newRequestId,
         _newConversationId = newConversationId ?? newRequestId,
         super(const AssistantState());
@@ -134,6 +128,12 @@ class AssistantCubit extends Cubit<AssistantState> {
   final AudioOutput _audio;
   final String Function() _newId;
   final String Function() _newConversationId;
+
+  /// Sunucuda suren istegin sonucu bu aralikla sorulur.
+  final Duration pollEvery;
+
+  /// Mesaj alanindaki gonderilmemis metin; ekrandan cikip donunce durur.
+  String draft = '';
 
   /// API asistani kapali bulunca (403): kabuktaki bayrak yenilensin.
   void Function()? onDisabled;
@@ -146,6 +146,15 @@ class AssistantCubit extends Cubit<AssistantState> {
 
   /// Sohbetin kimligi (`conversation_id`); [_clear] yenisini baslatir.
   late String _conversation = _newConversationId();
+
+  // Yaniti bu ekranin istegi degil sunucu getirecek (yanit beklenirken kapanan
+  // uygulama ya da baska cihaz): [_poll] ile sorulur.
+  bool _waiting = false;
+
+  // Sohbetin sunucuda kapanacagi an: dolunca sunucuya sorulur (karar onun).
+  Timer? _idle;
+  int _misses = 0;
+  Timer? _poll;
 
   // Sohbet degisince artar: eski sohbetin gec gelen yaniti yeniye yazilmaz.
   int _chat = 0;
@@ -176,21 +185,51 @@ class AssistantCubit extends Cubit<AssistantState> {
     allowAudio(false);
   }
 
-  void newChat() {
-    if (state.sending) return;
-    _clear(AssistantState(
-        ready: state.ready,
-        statusFailure: state.statusFailure,
-        notice: state.notice,
-        accepting: state.accepting,
-        noticeFailure: state.noticeFailure,
-        available: state.available,
-        speechAvailable: state.speechAvailable));
+  UnfinishedWork? get unfinished => unfinishedWork(state.entries, draft);
+
+  /// "+": sohbeti sunucuda kapatir, sonra bosaltir. false: acilamadi (yanit
+  /// bekleniyor ya da sunucuya yazilamadi); sohbet oldugu gibi kalir, yoksa
+  /// kapatilan sohbet sonraki acilista geri gelirdi.
+  Future<bool> newChat() async {
+    if (state.sending || state.closing) return false;
+    // Bilgilendirme yoksa (eski API) sunucuda sohbet de yok.
+    if (state.entries.isNotEmpty && state.notice != null) {
+      final chat = _chat;
+      emit(state.copyWith(closing: true));
+      try {
+        await _api.closeConversation(_conversation);
+      } catch (e) {
+        if (isClosed || chat != _chat) return false;
+        if (!isMissingEndpoint(e)) {
+          emit(state.copyWith(closing: false));
+          if (assistantFailureOf(e) == AssistantFailure.disabled) {
+            onDisabled?.call();
+          }
+          return false;
+        }
+      }
+      if (isClosed || chat != _chat) return false;
+    }
+    _clear(_empty());
+    return true;
   }
 
-  void _clear(AssistantState next) {
+  /// Bos sohbet; durum ve bilgilendirme kalir.
+  AssistantState _empty() => AssistantState(
+      ready: state.ready,
+      statusFailure: state.statusFailure,
+      notice: state.notice,
+      accepting: state.accepting,
+      noticeFailure: state.noticeFailure,
+      available: state.available,
+      speechAvailable: state.speechAvailable);
+
+  void _clear(AssistantState next, {bool keepDraft = false}) {
     _chat++;
     _conversation = _newConversationId();
+    if (!keepDraft) draft = '';
+    _idle?.cancel();
+    _stopWaiting();
     _stopAudio();
     emit(next);
   }
@@ -204,6 +243,16 @@ class AssistantCubit extends Cubit<AssistantState> {
     try {
       final s = await _api.status();
       if (isClosed || run != _status) return;
+      if (s.notice?.accepted == true) {
+        final f = await _restore();
+        if (isClosed || run != _status) return;
+        // Ilk acilista sohbet okunamadiysa bos sohbet gosterilmez (hata +
+        // "Tekrar dene"); sonrakilerde ekrandaki sohbet kalir.
+        if (f != null && !state.ready) {
+          emit(state.copyWith(statusFailure: () => f));
+          return;
+        }
+      }
       emit(state.copyWith(
           ready: true,
           notice: () => s.notice,
@@ -214,8 +263,7 @@ class AssistantCubit extends Cubit<AssistantState> {
       final f = assistantFailureOf(e);
       if (f == AssistantFailure.disabled) onDisabled?.call();
       // Uc yok (eski API): bilgilendirme de yok, ekran eskisi gibi acilir.
-      final old = e is DioException && e.response?.statusCode == 404;
-      if (!state.ready && !old) {
+      if (!state.ready && !isMissingEndpoint(e)) {
         emit(state.copyWith(statusFailure: () => f));
         return;
       }
@@ -236,9 +284,14 @@ class AssistantCubit extends Cubit<AssistantState> {
     try {
       await _api.acceptNotice(n.version);
       if (isClosed || user != _user) return;
-      _status++;
+      final run = ++_status;
+      // Onceki surumu kabul etmis kullanicinin acik sohbeti olabilir.
+      final f = await _restore();
+      if (isClosed || run != _status) return;
       emit(state.copyWith(
           accepting: false,
+          ready: f == null,
+          statusFailure: () => f,
           notice: () => (
                 version: n.version,
                 accepted: true,
@@ -254,13 +307,134 @@ class AssistantCubit extends Cubit<AssistantState> {
     }
   }
 
+  // ---- Sunucudaki sohbet ----
+
+  /// Sohbetin ustune acilan kayit kapandi: kartlar guncel haliyle okunur.
+  Future<void> refresh() async {
+    if (state.ready && state.notice?.accepted == true) await _restore();
+  }
+
+  /// Acik sohbeti sunucudan okur ve ekrana isler. Donen: okuma hatasi. Bu
+  /// ekranin kendi istegi surerken ya da arada sohbet degistiyse dokunmaz.
+  Future<AssistantFailure?> _restore() async {
+    bool busy() =>
+        (state.sending && !_waiting) ||
+        state.closing ||
+        state.undoing.isNotEmpty;
+    if (busy()) return null;
+    final chat = _chat;
+    final before = state.entries;
+    final SavedChat saved;
+    try {
+      saved = await _api.conversation(_conversation);
+    } catch (e) {
+      if (isMissingEndpoint(e)) return null;
+      final f = assistantFailureOf(e);
+      if (!isClosed && chat == _chat && f == AssistantFailure.disabled) {
+        onDisabled?.call();
+      }
+      return f;
+    }
+    if (isClosed ||
+        chat != _chat ||
+        busy() ||
+        !identical(before, state.entries)) {
+      return null;
+    }
+    _apply(saved);
+    return null;
+  }
+
+  void _apply(SavedChat chat) {
+    final saved = chat.conversation;
+    // Burada sunucuya ulasmamis bir mesaj varsa ekrandaki kalir.
+    final unsent = state.entries.lastOrNull is UserEntry && !_waiting;
+    if (saved == null) {
+      // Biten sohbet (30 dk sessizlik, baska cihazda "+") ekrandan kalkar;
+      // yazilmakta olan metin kalir. Bitmediyse sunucuda kaydi yoktur.
+      if (chat.ended && !unsent) {
+        if (state.entries.isNotEmpty) _clear(_empty(), keepDraft: true);
+        return;
+      }
+      _expireIn(chat.expiresIn);
+      return _giveUp();
+    }
+    var entries = savedEntries(saved);
+    if (saved.id == _conversation) {
+      entries = mergeEntries(entries, state.entries);
+    } else {
+      // Baska cihazda yeni sohbete gecilmis.
+      if (unsent) return;
+      stopReading();
+      _conversation = saved.id;
+    }
+    final running = saved.messages.any((m) => m.state == SavedState.running);
+    _stopWaiting();
+    emit(state.copyWith(entries: entries, more: saved.more, sending: running));
+    if (running) {
+      _waiting = true;
+      _poll = Timer(pollEvery, _ask);
+    }
+    _expireIn(chat.expiresIn);
+  }
+
+  /// Ekran acik beklerken de sohbet zamaninda kapansin. Sayac yalniz ne zaman
+  /// sorulacagini belirler; kapanip kapanmadigini sunucu soyler.
+  void _expireIn(Duration? left) {
+    _idle?.cancel();
+    _idle = left == null ? null : Timer(left, refresh);
+  }
+
+  /// Suren istegin sonucunu yeniden sorar.
+  Future<void> _ask() async {
+    final chat = _chat;
+    final misses = _misses;
+    final timer = _poll;
+    final f = await _restore();
+    // Islendi (gerekiyorsa yeni sayac kuruldu) ya da sohbet degisti.
+    if (isClosed || chat != _chat || !_waiting || !identical(timer, _poll)) {
+      return;
+    }
+    _misses = f == null ? misses : misses + 1;
+    if (_misses > 10 ||
+        f == AssistantFailure.disabled ||
+        f == AssistantFailure.session) {
+      return _giveUp();
+    }
+    _poll = Timer(pollEvery, _ask);
+  }
+
+  /// Sonuc ogrenilemedi: mesaj ayni `request_id` ile yeniden sorulabilir.
+  void _giveUp() {
+    if (!_waiting) return;
+    _stopWaiting();
+    final last = state.entries.lastOrNull;
+    emit(state.copyWith(
+        sending: false,
+        entries: last is UserEntry && last.failure == null
+            ? _replaceLast(
+                UserEntry(last.request, failure: AssistantFailure.inProgress))
+            : null));
+  }
+
+  void _stopWaiting() {
+    _waiting = false;
+    _misses = 0;
+    _poll?.cancel();
+    _poll = null;
+  }
+
   // ---- Mesaj ----
 
   /// Yeni mesaj. Istek surerken ya da metin gecersizse false (gonderilmez);
   /// cift dokunma ikinci istek acmaz.
-  bool send(String text, {bool voice = false, AssistantSelection? selection}) {
+  bool send(String text,
+      {bool voice = false,
+      AssistantSelection? selection,
+      AssistantDecision? decision}) {
     final message = text.trim();
     if (state.sending ||
+        state.closing ||
         state.noticePending ||
         message.isEmpty ||
         message.length > kAssistantMessageMax) {
@@ -272,8 +446,10 @@ class AssistantCubit extends Cubit<AssistantState> {
         conversationId: _conversation,
         message: message,
         voice: voice,
-        history: _history(),
-        selection: selection));
+        history: chatHistory(state.entries),
+        selection: selection,
+        decision: decision));
+    _idle?.cancel();
     emit(state.copyWith(
         entries: [...state.entries, entry],
         sending: true,
@@ -286,6 +462,7 @@ class AssistantCubit extends Cubit<AssistantState> {
   void retry(String entryId) {
     final last = state.entries.lastOrNull;
     if (state.sending ||
+        state.closing ||
         last is! UserEntry ||
         last.id != entryId ||
         last.failure?.retryable != true) {
@@ -303,67 +480,39 @@ class AssistantCubit extends Cubit<AssistantState> {
     final chat = _chat;
     ChatEntry? answer;
     AssistantFailure? failure;
+    var changed = const <String, ConfirmStatus>{};
+    ConversationInfo info;
     try {
-      answer =
-          AssistantEntry('a-${request.requestId}', await _api.chat(request));
+      final reply = await _api.chat(request);
+      answer = AssistantEntry('a-${request.requestId}', reply);
+      changed = reply.confirmations;
+      info = reply.conversation;
     } catch (e) {
+      info = failureConversation(e);
       final cards = failureCards(e);
       if (cards.isNotEmpty) {
-        answer = AssistantEntry(
-            'a-${request.requestId}',
-            ChatReply(
-                reply: l10nCurrent.assistantPartialFailure,
-                speech: '',
-                speechFull: '',
-                cards: cards),
-            partial: true);
+        answer = partialAnswer(request.requestId, cards);
       } else {
         failure = assistantFailureOf(e);
       }
     }
     if (isClosed || chat != _chat) return;
     if (failure == AssistantFailure.disabled) onDisabled?.call();
+    // Onceki konusma bitmisti ve modele gitmedi: ekrandan da kalkar.
+    final before = info.restarted
+        ? const <ChatEntry>[]
+        : withConfirmations(
+            state.entries.sublist(0, state.entries.length - 1), changed);
     emit(state.copyWith(
         sending: false,
-        entries: answer != null
-            ? [...state.entries, answer]
-            : _replaceLast(UserEntry(request, failure: failure))));
+        more: info.restarted ? false : null,
+        entries: [
+          ...before,
+          UserEntry(request, failure: failure),
+          if (answer != null) answer,
+        ]));
+    _expireIn(info.expiresIn);
     if (answer is AssistantEntry && request.voice) read(answer.id);
-  }
-
-  /// Onceki konusma, duz metin. Yanitlanmamis mesajlar gitmez; olusan ya da
-  /// sonradan geri alinan kayitlarin kodu eklenir (asistan bilsin).
-  List<ChatTurn> _history() {
-    final l = l10nCurrent;
-    final out = <ChatTurn>[];
-    for (final e in state.entries) {
-      switch (e) {
-        case UserEntry(:final request, failure: null):
-          out.add((
-            user: true,
-            text: request.message,
-            selection: request.selection
-          ));
-        case UserEntry():
-          break;
-        case AssistantEntry(:final answer, :final partial):
-          final records = answer.cards.whereType<RecordCard>();
-          final undone =
-              records.where((c) => c.cancelled).map((c) => c.code).join(', ');
-          final text = [
-            answer.reply,
-            if (partial)
-              l.assistantHistoryRecords(records.map((c) => c.code).join(', ')),
-            if (undone.isNotEmpty) l.assistantHistoryUndone(undone),
-          ].where((t) => t.isNotEmpty).join('\n');
-          if (text.isNotEmpty) {
-            out.add((user: false, text: text, selection: null));
-          }
-      }
-    }
-    return out.length <= kAssistantHistoryMax
-        ? out
-        : out.sublist(out.length - kAssistantHistoryMax);
   }
 
   // ---- Geri al ----
@@ -392,24 +541,18 @@ class AssistantCubit extends Cubit<AssistantState> {
         entries: error != null ? null : _withCancelled(card.id)));
   }
 
+  /// Onay kartinin dugmesi. API saklanan ozeti isler; model cagrilmaz.
+  bool decide(ConfirmCard card, {required bool confirm}) =>
+      card.status == ConfirmStatus.pending &&
+      send(
+          confirm
+              ? l10nCurrent.assistantConfirmYes
+              : l10nCurrent.commonCancelForm,
+          decision: (id: card.id, confirm: confirm));
+
   /// Ayni kayit birden cok yanitta kart olabilir: hepsi guncellenir.
-  List<ChatEntry> _withCancelled(String id) => [
-        for (final e in state.entries)
-          if (e is AssistantEntry)
-            AssistantEntry(
-                e.id,
-                ChatReply(
-                    reply: e.answer.reply,
-                    speech: e.answer.speech,
-                    speechFull: e.answer.speechFull,
-                    cards: [
-                      for (final c in e.answer.cards)
-                        c is RecordCard && c.id == id ? c.asCancelled() : c,
-                    ]),
-                partial: e.partial)
-          else
-            e,
-      ];
+  List<ChatEntry> _withCancelled(String id) => mapCards(state.entries,
+      (c) => c is RecordCard && c.id == id ? c.asCancelled() : c);
 
   // ---- Sesli okuma ----
 
@@ -475,6 +618,8 @@ class AssistantCubit extends Cubit<AssistantState> {
 
   @override
   Future<void> close() {
+    _idle?.cancel();
+    _stopWaiting();
     _stopAudio();
     return super.close();
   }

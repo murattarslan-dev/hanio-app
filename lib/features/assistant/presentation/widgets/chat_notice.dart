@@ -54,6 +54,7 @@ class ChatNotice extends StatelessWidget {
                     period == null
                         ? l.assistantNoticeStorageNoPeriod
                         : l.assistantNoticeStorage(period),
+                    l.assistantNoticePurpose,
                     l.assistantNoticeAi,
                     l.assistantNoticePrivate,
                   ]) ...[

@@ -125,6 +125,44 @@ void main() {
             listJson(name: kLongName),
           ]));
 
+  Map<String, dynamic> confirm(Map<String, dynamic> record, String action) => {
+        ...confirmJson(action: action, contact: kLongName, record: record),
+        'note': kLongProduct,
+        'effects': [
+          'Taslak açılır, müşteriye gönderilmez. 1 teklif hakkı harcar.'
+        ],
+      };
+  layoutMatrix('asistan: geri acilan sohbet ve onay', _host(),
+      hub: false,
+      expectText: 'Onayla',
+      api: () => FakeApi().on('/assistant/status', {
+            'available': true,
+            'speech_available': true,
+            'notice': noticeJson(accepted: true),
+          }).on('/assistant/conversation', {
+            'ended': false,
+            'expires_in': null,
+            'conversation': savedJson([
+              savedMessage('m1', '$kLongName için tahsilat', cards: [
+                confirm(big(paymentJson(name: kLongName)), 'payment_cancel')
+                  ..['status'] = 'superseded'
+                  ..['id'] = 'k0',
+              ]),
+              savedMessage('m2', '$kLongProduct teklifi',
+                  awaiting: 'confirm',
+                  cards: [confirm(big(quoteJson(name: kLongName)), 'quote')]),
+            ], more: true),
+          }),
+      interact: (tester, c) async {
+        // Dar ekranda "+" kabugun bandindadir (burada kabuk yok).
+        if (find.byTooltip('Yeni sohbet').evaluate().isEmpty) return;
+        await tester.tap(find.byTooltip('Yeni sohbet').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Sohbete dön'), findsOneWidget);
+        await tester.tap(find.text('Sohbete dön'));
+        await tester.pumpAndSettle();
+      });
+
   layoutMatrix('asistan: hata', _host('Tahsilat gir'),
       hub: false,
       expectText: 'Tekrar dene',
@@ -148,6 +186,85 @@ void main() {
       // Yazi tipi yuklenmeden (setUp) tema kurulmasin.
       ThemeData theme() => dark ? AppTheme.dark() : AppTheme.light();
       final name = dark ? 'dark' : 'light';
+
+      // Sohbet ekrani: sunucudan geri acilan sohbet, bekleyen onay ve "+" uyarisi.
+      Future<void> chat(
+          WidgetTester tester, List<Map<String, dynamic>> messages) async {
+        tester.view.physicalSize = const Size(780, 1688);
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.reset);
+        final api = await setupFakeApi();
+        api.notice = noticeJson(accepted: true);
+        api.speechAvailable = false;
+        api.saved = savedJson(messages);
+        final auth = AuthCubit(AuthRepository(sl(), sl()))
+          ..onAuthenticated(_user(assistant: true));
+        final cubit = AssistantCubit(AssistantRepository(), FakeAudio());
+        final router = GoRouter(initialLocation: '/home/assistant', routes: [
+          ShellRoute(
+              builder: (_, __, child) => AppShell(child: child),
+              routes: [
+                GoRoute(
+                    path: '/home/assistant',
+                    builder: (_, __) =>
+                        AssistantPage(speechInput: FakeSpeech())),
+              ]),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: auth),
+            BlocProvider.value(value: cubit),
+            BlocProvider(create: (_) => UnreadBadgeCubit()),
+          ],
+          child: MaterialApp.router(
+              debugShowCheckedModeBanner: false,
+              theme: theme(),
+              builder: (context, child) =>
+                  ColoredBox(color: context.palette.background, child: child),
+              routerConfig: router,
+              locale: testLocale,
+              supportedLocales: const [testLocale],
+              localizationsDelegates: testLocalizationsDelegates),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> golden(String file) => expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/assistant_$file-$name.png'));
+
+      final pending = [
+        savedMessage('m1', '1000 lira para tahsil ettim',
+            reply: 'Kimden ve hangi yöntemle aldın?', awaiting: 'question'),
+        savedMessage('m2', 'Nakit murattan aldım',
+            reply: 'Özet', awaiting: 'confirm', cards: [confirmJson()]),
+      ];
+      testWidgets('onay karti ($name)', (tester) async {
+        await chat(tester, pending);
+        await golden('confirm');
+      });
+      testWidgets('yarim is uyarisi ($name)', (tester) async {
+        await chat(tester, pending);
+        await tester.tap(find.byTooltip('Yeni sohbet'));
+        await tester.pumpAndSettle();
+        await golden('unfinished');
+      });
+      testWidgets('geri acilan sohbet ($name)', (tester) async {
+        await chat(tester, [
+          savedMessage('m2', 'Nakit murattan aldım',
+              cards: [confirmJson(status: 'done')]),
+          savedMessage('m3', 'Onayla',
+              reply: 'Tahsilat kaydedildi: Marsoft, 1.000,00 TRY.',
+              cards: [
+                {
+                  ...paymentJson(name: 'Marsoft', canCancel: false),
+                  'amount': 1000,
+                  'status': 'cancelled'
+                }
+              ]),
+        ]);
+        await golden('restored');
+      });
 
       // Her durum: 24, 48, 128 px zeminde + 48 px teal serit uzerinde.
       for (final mood in AssistantMood.values) {

@@ -21,6 +21,12 @@ class FakeAssistantApi implements HttpClientAdapter {
   /// `/assistant/status` → `notice`; null = eski API (alan yok).
   Map<String, dynamic>? notice;
 
+  /// `/assistant/conversation`: acik sohbet (null = yok), [ended] ekrandaki
+  /// sohbet bitti. [conversations] false: eski API, uclar yok (404).
+  Map<String, dynamic>? saved;
+  bool ended = false;
+  bool conversations = true;
+
   List<Map<String, dynamic>> bodies(String path) => [
         for (final r in requests)
           if (r.path == path) Map<String, dynamic>.from(r.data as Map),
@@ -42,6 +48,10 @@ class FakeAssistantApi implements HttpClientAdapter {
       case '/assistant/notice':
         notice = {...?notice, 'accepted': true};
         return ok({'notice': notice!});
+      case '/assistant/conversation' when conversations:
+        return ok({'conversation': saved, 'ended': ended, 'expires_in': null});
+      case '/assistant/conversation/close' when conversations:
+        return ok({'closed': true});
       case '/assistant/chat':
         if (chat.isNotEmpty) return chat.removeAt(0)(o);
       case '/assistant/speech':
@@ -90,14 +100,48 @@ ResponseBody reply(
         {String text = 'Tamam.',
         String speech = 'Tamam.',
         String full = '',
-        List<Map<String, dynamic>> cards = const []}) =>
+        List<Map<String, dynamic>> cards = const [],
+        String? awaiting,
+        List<Map<String, dynamic>> confirmations = const [],
+        bool restarted = false,
+        int? expiresIn}) =>
     ok({
       'request_id': 'x',
       'reply': text,
       'speech': speech,
       'speech_full': full,
       'cards': cards,
+      'awaiting': awaiting,
+      'confirmations': confirmations,
+      'conversation': {'restarted': restarted, 'expires_in': expiresIn},
     });
+
+Map<String, dynamic> savedJson(List<Map<String, dynamic>> messages,
+        {bool more = false}) =>
+    {'id': 'sunucu-1', 'more': more, 'messages': messages};
+
+Map<String, dynamic> savedMessage(String id, String message,
+        {String state = 'done',
+        String reply = '',
+        String? awaiting,
+        String? error,
+        Map<String, dynamic>? confirmation,
+        List<Map<String, dynamic>> cards = const []}) =>
+    {
+      'request_id': id,
+      'created_at': '2026-12-30T08:00:00Z',
+      'source': 'text',
+      'message': message,
+      'selection': null,
+      'confirmation': confirmation,
+      'state': state,
+      'reply': reply,
+      'speech': reply,
+      'speech_full': reply,
+      'cards': cards,
+      'awaiting': awaiting,
+      'error_code': error,
+    };
 
 /// `sl`'yi sahte API ile kurar.
 Future<FakeAssistantApi> setupFakeApi(
@@ -263,4 +307,30 @@ Map<String, dynamic> listJson({String? name}) => {
         {'title': 'Not', 'detail': null, 'value': null, 'target': null},
       ],
       'more': true,
+    };
+
+Map<String, dynamic> confirmJson(
+        {String id = 'k1',
+        String status = 'pending',
+        String action = 'payment',
+        String? contact = 'Murat Arslan',
+        Map<String, dynamic>? record}) =>
+    {
+      'type': 'confirm',
+      'id': id,
+      'action': action,
+      'status': status,
+      'intro': 'Murat Arslan, Marsoft firmasının bağlantısı; tahsilat bu '
+          'firmaya kaydedilecek. Onaylıyor musun?',
+      'contact_name': contact,
+      'note': null,
+      'record': record ??
+          {
+            ...paymentJson(name: 'Marsoft', canCancel: false),
+            'id': '00000000-0000-0000-0000-000000000000',
+            'code': '',
+            'amount': 1000,
+            'customer_balance': null,
+          },
+      'effects': <String>[],
     };

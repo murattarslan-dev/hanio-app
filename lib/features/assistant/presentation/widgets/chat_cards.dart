@@ -36,11 +36,13 @@ class ChatCard extends StatelessWidget {
       {super.key,
       required this.state,
       required this.choiceEnabled,
+      required this.confirmEnabled,
       required this.open});
 
   final AssistantCard card;
   final AssistantState state;
   final bool choiceEnabled;
+  final bool confirmEnabled;
   final OpenRecord open;
 
   @override
@@ -48,6 +50,7 @@ class ChatCard extends StatelessWidget {
         final PaymentCard c => _payment(context, c),
         final QuoteCard c => _quote(context, c),
         final ChoiceCard c => _choice(context, c),
+        final ConfirmCard c => _confirm(context, c),
         final CustomerCard c => _customer(context, c),
         final ListCard c => _list(context, c),
       };
@@ -63,10 +66,7 @@ class ChatCard extends StatelessWidget {
           amount: c.amount,
           chip: HanioChip(l.assistantStatusSaved)),
       _Section(children: [
-        if (c.method.isNotEmpty)
-          _Fact(l.assistantMethod, paymentMethodNames[c.method] ?? c.method),
-        if (c.accountName.isNotEmpty) _Fact(l.assistantAccount, c.accountName),
-        if (dayText(c.date).isNotEmpty) _Fact(l.assistantDate, dayText(c.date)),
+        ..._paymentFacts(l, c),
         if (balance != null)
           _Fact(
               balance < 0
@@ -83,51 +83,162 @@ class ChatCard extends StatelessWidget {
     ]);
   }
 
+  List<Widget> _paymentFacts(AppLocalizations l, PaymentCard c) => [
+        if (c.method.isNotEmpty)
+          _Fact(l.assistantMethod, paymentMethodNames[c.method] ?? c.method),
+        if (c.accountName.isNotEmpty) _Fact(l.assistantAccount, c.accountName),
+        if (dayText(c.date).isNotEmpty) _Fact(l.assistantDate, dayText(c.date)),
+      ];
+
   // ---- Teklif ----
 
   Widget _quote(BuildContext context, QuoteCard c) {
     final l = context.l10n;
-    final plan = c.installments;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _Frame(children: [
         _RecordHead(c,
             kind: l.assistantCardQuote,
             amount: c.grandTotal,
-            chip: HanioChip(l.assistantStatusDraft, tone: HanioTone.amber)),
-        _Section(children: [
-          for (final i in c.items)
-            _Fact(i.name, money(i.total),
-                strong: true,
-                detail:
-                    l.assistantItemLine(qty(i.quantity), money(i.unitPrice))),
-          if (c.items.length > 1) _Fact(l.assistantSubtotal, money(c.subtotal)),
-          _Fact(l.assistantVat, money(c.taxTotal)),
-        ]),
-        if (plan.isNotEmpty)
-          _Section(children: [
-            if (plan.length > 1 && c.equalInstallments)
-              _Fact(
-                  l.assistantPlan,
-                  l.assistantPlanEqual(plan.length,
-                      money(plan.first.amount, currency: c.currency)))
-            else ...[
-              Text(l.assistantPlan,
-                  style:
-                      context.type.body.copyWith(color: context.palette.ink2)),
-              for (final i in plan)
-                _Fact(
-                    dayText(i.dueDate), money(i.amount, currency: c.currency)),
-            ],
-          ]),
+            chip: switch (c.status) {
+              'confirmed' => HanioChip(l.assistantStatusConfirmed),
+              'delivered' => HanioChip(l.assistantStatusDelivered),
+              _ => HanioChip(l.assistantStatusDraft, tone: HanioTone.amber),
+            }),
+        ..._quoteSections(context, c),
         _RecordActions(c,
             state: state,
-            openLabel:
-                c.cancelled ? l.assistantOpenRecord : l.assistantOpenDraft,
+            openLabel: c.isDraft ? l.assistantOpenDraft : l.assistantOpenRecord,
             onOpen: () => open(() => context.pushOrderDetail(c.id)),
             undoTitle: l.assistantUndoQuoteTitle,
             undoText: l.assistantUndoQuoteText(c.code)),
       ]),
-      if (!c.cancelled) _Note(l.assistantQuoteNote),
+      if (c.isDraft) _Note(l.assistantQuoteNote),
+    ]);
+  }
+
+  List<Widget> _quoteSections(BuildContext context, QuoteCard c) {
+    final l = context.l10n;
+    final plan = c.installments;
+    return [
+      _Section(children: [
+        for (final i in c.items)
+          _Fact(i.name, money(i.total),
+              strong: true,
+              detail: l.assistantItemLine(qty(i.quantity), money(i.unitPrice))),
+        if (c.items.length > 1) _Fact(l.assistantSubtotal, money(c.subtotal)),
+        _Fact(l.assistantVat, money(c.taxTotal)),
+      ]),
+      if (plan.isNotEmpty)
+        _Section(children: [
+          if (plan.length > 1 && c.equalInstallments)
+            _Fact(
+                l.assistantPlan,
+                l.assistantPlanEqual(plan.length,
+                    money(plan.first.amount, currency: c.currency)))
+          else ...[
+            Text(l.assistantPlan,
+                style: context.type.body.copyWith(color: context.palette.ink2)),
+            for (final i in plan)
+              _Fact(dayText(i.dueDate), money(i.amount, currency: c.currency)),
+          ],
+        ]),
+    ];
+  }
+
+  // ---- Islem ozeti (onay) ----
+
+  Widget _confirm(BuildContext context, ConfirmCard c) {
+    final l = context.l10n;
+    final p = context.palette;
+    final cubit = context.read<AssistantCubit>();
+    final r = c.record;
+    final (kind, amount) = switch (r) {
+      PaymentCard() => (
+          c.cancelling
+              ? l.assistantConfirmPaymentCancel
+              : l.assistantCardPayment,
+          r.amount
+        ),
+      QuoteCard() => (
+          c.cancelling ? l.assistantConfirmQuoteCancel : l.assistantCardQuote,
+          r.grandTotal
+        ),
+    };
+    final (label, tone) = switch (c.status) {
+      ConfirmStatus.pending => (l.assistantConfirmPending, HanioTone.amber),
+      ConfirmStatus.done => (l.assistantConfirmDone, HanioTone.teal),
+      ConfirmStatus.cancelled => (
+          l.assistantConfirmCancelled,
+          HanioTone.neutral
+        ),
+      ConfirmStatus.superseded => (
+          l.assistantConfirmSuperseded,
+          HanioTone.neutral
+        ),
+      ConfirmStatus.expired => (l.assistantConfirmExpired, HanioTone.neutral),
+    };
+    return _Frame(children: [
+      Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                flex: 3,
+                child: Text(
+                    r.code.isEmpty ? kind : l.assistantCardHead(kind, r.code),
+                    style: context.type.bodySm
+                        .copyWith(fontWeight: FontWeight.w700))),
+            const SizedBox(width: 8),
+            Expanded(
+                flex: 2,
+                child: Align(
+                    alignment: Alignment.centerRight,
+                    child: HanioChip(label, tone: tone))),
+          ]),
+          const SizedBox(height: 4),
+          Text(money(amount, currency: r.currency),
+              style: context.type.display),
+          const SizedBox(height: 4),
+          Text(r.customerName,
+              style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
+          if (c.contactName.isNotEmpty)
+            Text(l.assistantConfirmContact(c.contactName),
+                style: context.type.bodySm),
+        ]),
+      ),
+      ...switch (r) {
+        PaymentCard() => [_Section(children: _paymentFacts(l, r))],
+        QuoteCard() => _quoteSections(context, r),
+      },
+      if (c.note.isNotEmpty || c.effects.isNotEmpty)
+        _Section(children: [
+          if (c.note.isNotEmpty)
+            Text(l.assistantConfirmNote(c.note), style: context.type.body),
+          for (final e in c.effects) Text(e, style: context.type.bodySm),
+        ]),
+      if (c.status == ConfirmStatus.pending && confirmEnabled)
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Expanded(
+                child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: p.ink2,
+                        minimumSize: const Size(48, 48),
+                        side: BorderSide(color: p.line2)),
+                    onPressed: () => cubit.decide(c, confirm: false),
+                    child: Text(l.commonCancelForm))),
+            const SizedBox(width: 10),
+            Expanded(
+                child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        backgroundColor: c.cancelling ? p.danger : null,
+                        foregroundColor: c.cancelling ? p.onPrimary : null),
+                    onPressed: () => cubit.decide(c, confirm: true),
+                    child: Text(l.assistantConfirmYes))),
+          ]),
+        ),
     ]);
   }
 
@@ -371,7 +482,8 @@ class _RecordHead extends StatelessWidget {
   final String kind;
   final double amount;
 
-  /// Gecerli kaydin durum cipi; iptalde "İptal edildi" gosterilir.
+  /// Gecerli kaydin durum cipi; iptalde "İptal edildi", kalici silinende
+  /// "Silindi" gosterilir.
   final Widget chip;
 
   @override
@@ -392,17 +504,19 @@ class _RecordHead extends StatelessWidget {
               flex: 2,
               child: Align(
                   alignment: Alignment.centerRight,
-                  child: card.cancelled
-                      ? HanioChip(l.assistantStatusCancelled,
+                  child: card.gone
+                      ? HanioChip(
+                          card.deleted
+                              ? l.assistantStatusDeleted
+                              : l.assistantStatusCancelled,
                           tone: HanioTone.danger)
                       : chip)),
         ]),
         const SizedBox(height: 4),
         Text(money(amount, currency: card.currency),
             style: context.type.display.copyWith(
-                color: card.cancelled ? p.ink3 : null,
-                decoration:
-                    card.cancelled ? TextDecoration.lineThrough : null)),
+                color: card.gone ? p.ink3 : null,
+                decoration: card.gone ? TextDecoration.lineThrough : null)),
         const SizedBox(height: 4),
         Text(card.customerName,
             style: context.type.body.copyWith(fontWeight: FontWeight.w700)),
@@ -438,6 +552,8 @@ class _RecordActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Kalici silinen kaydin acilacak detayi yok.
+    if (card.deleted) return const SizedBox.shrink();
     final p = context.palette;
     final error = state.undoErrors[card.id];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -450,7 +566,7 @@ class _RecordActions extends StatelessWidget {
                     style: context.type.bodySm.copyWith(color: p.danger)))),
       _Actions(children: [
         _Action(openLabel, onTap: onOpen),
-        if (card.canCancel && !card.cancelled)
+        if (card.canCancel && !card.gone)
           _Action(context.l10n.commonUndo,
               color: p.danger,
               loading: state.undoing.contains(card.id),
