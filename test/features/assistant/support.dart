@@ -18,6 +18,9 @@ class FakeAssistantApi implements HttpClientAdapter {
   final other = <String, FutureOr<ResponseBody> Function(RequestOptions o)>{};
   bool speechAvailable = true;
 
+  /// `/assistant/status` → `notice`; null = eski API (alan yok).
+  Map<String, dynamic>? notice;
+
   List<Map<String, dynamic>> bodies(String path) => [
         for (final r in requests)
           if (r.path == path) Map<String, dynamic>.from(r.data as Map),
@@ -31,7 +34,14 @@ class FakeAssistantApi implements HttpClientAdapter {
     if (custom != null) return custom(o);
     switch (o.path) {
       case '/assistant/status':
-        return ok({'available': true, 'speech_available': speechAvailable});
+        return ok({
+          'available': true,
+          'speech_available': speechAvailable,
+          if (notice != null) 'notice': {...?notice},
+        });
+      case '/assistant/notice':
+        notice = {...?notice, 'accepted': true};
+        return ok({'notice': notice!});
       case '/assistant/chat':
         if (chat.isNotEmpty) return chat.removeAt(0)(o);
       case '/assistant/speech':
@@ -46,6 +56,14 @@ class FakeAssistantApi implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+Map<String, dynamic> noticeJson(
+        {int version = 1, bool accepted = false, int? days = 180}) =>
+    {
+      'version': version,
+      'accepted': accepted,
+      if (days != null) 'retention_days': days,
+    };
 
 ResponseBody ok(Object data) => _json({'success': true, 'data': data}, 200);
 

@@ -12,8 +12,10 @@ import '../../../l10n/l10n.dart';
 import '../../auth/logic/auth_cubit.dart';
 import '../data/speech_input.dart';
 import '../logic/assistant_cubit.dart';
+import '../logic/assistant_failure.dart';
 import '../logic/dictation_cubit.dart';
 import 'widgets/chat_entries.dart';
+import 'widgets/chat_notice.dart';
 import 'widgets/chat_welcome.dart';
 import 'widgets/dictation_view.dart';
 
@@ -69,7 +71,7 @@ class _ChatState extends State<_Chat> {
   @override
   void initState() {
     super.initState();
-    _chat.loadStatus();
+    _chat.enter();
     _syncAudio();
     // `inactive` degil: izin penceresi de uygulamayi inactive yapar.
     _lifecycle = AppLifecycleListener(onStateChange: (s) {
@@ -85,7 +87,7 @@ class _ChatState extends State<_Chat> {
   void dispose() {
     _lifecycle.dispose();
     // Agac kilitliyken durum yayinlanmasin (kabuk da dinliyor olabilir).
-    scheduleMicrotask(() => _chat.allowAudio(false));
+    scheduleMicrotask(_chat.leave);
     _input.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -145,10 +147,27 @@ class _ChatState extends State<_Chat> {
   Widget build(BuildContext context) {
     final wide = isWide(context);
     final listening = context.select((DictationCubit c) => c.state.open);
+    final (ready, pending) = context
+        .select((AssistantCubit c) => (c.state.ready, c.state.noticePending));
     return Scaffold(
-      body: BlocListener<AssistantCubit, AssistantState>(
-        listenWhen: (a, b) => a.entries.length != b.entries.length,
-        listener: (_, __) => _toEnd(),
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<AssistantCubit, AssistantState>(
+              listenWhen: (a, b) => a.entries.length != b.entries.length,
+              listener: (_, __) => _toEnd()),
+          // Sohbet acikken bilgilendirme cikti (yeni surum, baska kullanici).
+          BlocListener<AssistantCubit, AssistantState>(
+              listenWhen: (a, b) =>
+                  (!a.noticePending && b.noticePending) ||
+                  (a.ready && !b.ready),
+              listener: (_, __) {
+                _focus.unfocus();
+                if (_mic.state.open) _closeMic(send: false);
+                _chat.stopReading();
+                // Yarim metin baska kullaniciya kalmaz.
+                if (!_chat.state.ready) _input.clear();
+              }),
+        ],
         child: ShellAppBarActions(
           actions: () => [_NewChatButton(onPressed: _newChat)],
           // Dinlerken geri: once dinleme kapanir.
@@ -172,13 +191,19 @@ class _ChatState extends State<_Chat> {
                           _NewChatButton(onPressed: _newChat),
                         ]),
                       )),
-                    const _UnavailableNotice(),
-                    Expanded(child: _messages()),
-                    _Composer(
-                        controller: _input,
-                        focus: _focus,
-                        onSend: _sendTyped,
-                        onMic: _listen),
+                    if (!ready)
+                      const Expanded(child: _StatusGate())
+                    else if (pending)
+                      const Expanded(child: ChatNotice())
+                    else ...[
+                      const _UnavailableNotice(),
+                      Expanded(child: _messages()),
+                      _Composer(
+                          controller: _input,
+                          focus: _focus,
+                          onSend: _sendTyped,
+                          onMic: _listen),
+                    ],
                   ]),
           ),
         ),
@@ -241,6 +266,29 @@ class _NewChatButton extends StatelessWidget {
         // Teal seritte de (beyaz ikon) genis zeminde de soluk ama gorunur.
         disabledColor: IconTheme.of(context).color?.withValues(alpha: 0.5),
         onPressed: sending ? null : onPressed);
+  }
+}
+
+/// Durum ilk kez okunurken: bilgilendirme gerekip gerekmedigi henuz bilinmez.
+class _StatusGate extends StatelessWidget {
+  const _StatusGate();
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.select((AssistantCubit c) => c.state.statusFailure);
+    if (f == null) return const Center(child: CircularProgressIndicator());
+    final l = context.l10n;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
+      child: HanioError(
+          message: switch (f) {
+            AssistantFailure.network => l.assistantNoticeFailedNetwork,
+            AssistantFailure.session => l.assistantErrorSession,
+            AssistantFailure.disabled => l.assistantErrorDisabled,
+            _ => l.assistantStatusFailed,
+          },
+          onRetry: context.read<AssistantCubit>().loadStatus),
+    );
   }
 }
 

@@ -48,6 +48,11 @@ class AssistantState {
   const AssistantState(
       {this.entries = const [],
       this.sending = false,
+      this.ready = false,
+      this.statusFailure,
+      this.notice,
+      this.accepting = false,
+      this.noticeFailure,
       this.available = true,
       this.speechAvailable = false,
       this.reading,
@@ -57,6 +62,20 @@ class AssistantState {
 
   final List<ChatEntry> entries;
   final bool sending;
+
+  /// Durum bu kullanici icin en az bir kez okundu. Okunana kadar bilgilendirme
+  /// gerekip gerekmedigi bilinmez, mesaj alani acilmaz.
+  final bool ready;
+
+  /// Ilk durum okunamadi ([ready] degilken "Tekrar dene").
+  final AssistantFailure? statusFailure;
+  final AssistantNotice? notice;
+  final bool accepting;
+  final AssistantFailure? noticeFailure;
+
+  /// Bilgilendirme gosterilmeli: kabul edilene kadar mesaj yazilmaz.
+  bool get noticePending => notice?.accepted == false;
+
   final bool available;
   final bool speechAvailable;
   final Reading? reading;
@@ -71,6 +90,11 @@ class AssistantState {
   AssistantState copyWith(
           {List<ChatEntry>? entries,
           bool? sending,
+          bool? ready,
+          AssistantFailure? Function()? statusFailure,
+          AssistantNotice? Function()? notice,
+          bool? accepting,
+          AssistantFailure? Function()? noticeFailure,
           bool? available,
           bool? speechAvailable,
           Reading? Function()? reading,
@@ -80,6 +104,13 @@ class AssistantState {
       AssistantState(
           entries: entries ?? this.entries,
           sending: sending ?? this.sending,
+          ready: ready ?? this.ready,
+          statusFailure:
+              statusFailure == null ? this.statusFailure : statusFailure(),
+          notice: notice == null ? this.notice : notice(),
+          accepting: accepting ?? this.accepting,
+          noticeFailure:
+              noticeFailure == null ? this.noticeFailure : noticeFailure(),
           available: available ?? this.available,
           speechAvailable: speechAvailable ?? this.speechAvailable,
           reading: reading == null ? this.reading : reading(),
@@ -93,18 +124,28 @@ class AssistantState {
 /// donunce sohbet durur. Yalniz bellektedir; cikista ve kullanici / sirket
 /// degisiminde [bindUser] ile silinir.
 class AssistantCubit extends Cubit<AssistantState> {
-  AssistantCubit(this._api, this._audio, {String Function()? newId})
+  AssistantCubit(this._api, this._audio,
+      {String Function()? newId, String Function()? newConversationId})
       : _newId = newId ?? newRequestId,
+        _newConversationId = newConversationId ?? newRequestId,
         super(const AssistantState());
 
   final AssistantRepository _api;
   final AudioOutput _audio;
   final String Function() _newId;
+  final String Function() _newConversationId;
 
   /// API asistani kapali bulunca (403): kabuktaki bayrak yenilensin.
   void Function()? onDisabled;
 
   String? _user;
+  bool _entered = false;
+
+  // Durum istegi sirasi: kullanici degisince ve kabulden sonra eski yanit yazilmaz.
+  int _status = 0;
+
+  /// Sohbetin kimligi (`conversation_id`); [_clear] yenisini baslatir.
+  late String _conversation = _newConversationId();
 
   // Sohbet degisince artar: eski sohbetin gec gelen yaniti yeniye yazilmaz.
   int _chat = 0;
@@ -117,35 +158,99 @@ class AssistantCubit extends Cubit<AssistantState> {
   void bindUser(String? key) {
     if (key == _user) return;
     _user = key;
+    _status++;
     _clear(const AssistantState());
+    // Sohbet ekrani acikken degisti: bilgilendirme yeni kullanici icin sorulur.
+    if (_entered && key != null) unawaited(loadStatus());
+  }
+
+  /// Sohbet ekrani acildi / kapandi.
+  void enter() {
+    _entered = true;
+    // Ekran kurulurken durum yayinlanmasin.
+    scheduleMicrotask(loadStatus);
+  }
+
+  void leave() {
+    _entered = false;
+    allowAudio(false);
   }
 
   void newChat() {
     if (state.sending) return;
     _clear(AssistantState(
-        available: state.available, speechAvailable: state.speechAvailable));
+        ready: state.ready,
+        statusFailure: state.statusFailure,
+        notice: state.notice,
+        accepting: state.accepting,
+        noticeFailure: state.noticeFailure,
+        available: state.available,
+        speechAvailable: state.speechAvailable));
   }
 
   void _clear(AssistantState next) {
     _chat++;
+    _conversation = _newConversationId();
     _stopAudio();
     emit(next);
   }
 
   Future<void> loadStatus() async {
-    final user = _user;
+    if (isClosed) return;
+    final run = ++_status;
+    if (state.statusFailure != null) {
+      emit(state.copyWith(statusFailure: () => null));
+    }
     try {
       final s = await _api.status();
-      if (isClosed || user != _user) return;
+      if (isClosed || run != _status) return;
       emit(state.copyWith(
-          available: s.available, speechAvailable: s.speechAvailable));
+          ready: true,
+          notice: () => s.notice,
+          available: s.available,
+          speechAvailable: s.speechAvailable));
+    } catch (e) {
+      if (isClosed || run != _status) return;
+      final f = assistantFailureOf(e);
+      if (f == AssistantFailure.disabled) onDisabled?.call();
+      // Uc yok (eski API): bilgilendirme de yok, ekran eskisi gibi acilir.
+      final old = e is DioException && e.response?.statusCode == 404;
+      if (!state.ready && !old) {
+        emit(state.copyWith(statusFailure: () => f));
+        return;
+      }
+      // Baglanti hatasinda durum bilinmiyor: son bilinen kalir.
+      if (f == AssistantFailure.network) return;
+      emit(state.copyWith(
+          ready: true, available: false, speechAvailable: false));
+    }
+  }
+
+  /// "Anladim". Kabul sunucuya yazilinca sohbet acilir; yazilamazsa
+  /// bilgilendirme hatayla birlikte kalir.
+  Future<void> acceptNotice() async {
+    final n = state.notice;
+    if (n == null || n.accepted || state.accepting) return;
+    final user = _user;
+    emit(state.copyWith(accepting: true, noticeFailure: () => null));
+    try {
+      await _api.acceptNotice(n.version);
+      if (isClosed || user != _user) return;
+      _status++;
+      emit(state.copyWith(
+          accepting: false,
+          notice: () => (
+                version: n.version,
+                accepted: true,
+                retentionDays: n.retentionDays
+              )));
     } catch (e) {
       if (isClosed || user != _user) return;
       final f = assistantFailureOf(e);
+      emit(state.copyWith(accepting: false, noticeFailure: () => f));
       if (f == AssistantFailure.disabled) onDisabled?.call();
-      // Baglanti hatasinda durum bilinmiyor: son bilinen kalir.
-      if (f == AssistantFailure.network) return;
-      emit(state.copyWith(available: false, speechAvailable: false));
+      // Surum bu arada degismis olabilir: guncel metin okunur.
+      if (f == AssistantFailure.invalid) await loadStatus();
     }
   }
 
@@ -156,6 +261,7 @@ class AssistantCubit extends Cubit<AssistantState> {
   bool send(String text, {bool voice = false, AssistantSelection? selection}) {
     final message = text.trim();
     if (state.sending ||
+        state.noticePending ||
         message.isEmpty ||
         message.length > kAssistantMessageMax) {
       return false;
@@ -163,6 +269,7 @@ class AssistantCubit extends Cubit<AssistantState> {
     stopReading();
     final entry = UserEntry(ChatRequest(
         requestId: _newId(),
+        conversationId: _conversation,
         message: message,
         voice: voice,
         history: _history(),
