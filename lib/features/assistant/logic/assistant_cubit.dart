@@ -448,7 +448,8 @@ class AssistantCubit extends Cubit<AssistantState> {
         voice: voice,
         history: chatHistory(state.entries),
         selection: selection,
-        decision: decision));
+        decision: decision,
+        seenConfirmation: seenConfirmation(state.entries)));
     _idle?.cancel();
     emit(state.copyWith(
         entries: [...state.entries, entry],
@@ -512,6 +513,12 @@ class AssistantCubit extends Cubit<AssistantState> {
           if (answer != null) answer,
         ]));
     _expireIn(info.expiresIn);
+    // Istek sunucuya ulasmis, yaniti kaybolmus olabilir: gercek hali okunur
+    // (yeni ozet cikmissa ekranda eskisi kalmasin).
+    if (failure == AssistantFailure.network ||
+        failure == AssistantFailure.inProgress) {
+      unawaited(refresh());
+    }
     if (answer is AssistantEntry && request.voice) read(answer.id);
   }
 

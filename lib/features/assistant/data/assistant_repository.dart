@@ -59,7 +59,8 @@ class ChatRequest {
       required this.voice,
       required this.history,
       this.selection,
-      this.decision});
+      this.decision,
+      this.seenConfirmation});
 
   final String requestId;
 
@@ -70,6 +71,10 @@ class ChatRequest {
   final List<ChatTurn> history;
   final AssistantSelection? selection;
   final AssistantDecision? decision;
+
+  /// Gonderilirken ekrandaki SON yanitin onay karti; yoksa null. API yazili
+  /// "tamam"i yalniz bu karta uygular: gorulmeyen ozet onaylanamaz.
+  final String? seenConfirmation;
 
   Map<String, dynamic> toJson() => {
         'request_id': requestId,
@@ -85,6 +90,7 @@ class ChatRequest {
             },
         ],
         if (selection case final s?) 'selection': _selectionJson(s),
+        'seen_confirmation': seenConfirmation,
         if (decision case final d?)
           'confirmation': {
             'id': d.id,

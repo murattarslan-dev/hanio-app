@@ -154,7 +154,9 @@ Kısa özet (bunları bozma):
     Metinde "?" arama yok.
   - **Onay kartı** (`ConfirmCard`): asistan kayıt açmadan önce özet gösterir; "Onayla"/"Vazgeç" `confirmation {id, decision}`
     gönderir, işlemi API saklanan özetten yapar. Düğmeler yalnız `pending` kartın son göründüğü yerde; durum
-    `confirmations` ile güncellenir. Kart çizilince yanıt metni yerine `intro` yazılır.
+    `confirmations` ile güncellenir. Kart çizilince yanıt metni yerine `intro` yazılır. Her istek
+    `seen_confirmation` taşır (`seenConfirmation`: ekrandaki SON yanıtın bekleyen kartı, yoksa null); yazılı "tamam"ı API yalnız
+    ona uygular. Ağ hatasından sonra sohbet sunucudan tazelenir (yanıtı kaybolan mesajın özeti ekrana gelsin).
   - **Bilgilendirme:** `/assistant/status?notice=<kAssistantNoticeVersion>` → `notice {version, accepted, retention_days}`
     kabul edilmemişse karşılama ve mesaj alanı yerine `ChatNotice` durur, "Anladım" `POST /assistant/notice` atar. Kabul
     yalnız sunucudadır; süre metni `retention_days`'ten (`noticePeriod`). Metnin anlamı değişirse API `noticeVersion` ile

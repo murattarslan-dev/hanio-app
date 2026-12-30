@@ -95,6 +95,19 @@ List<ChatEntry> mapCards(
             : e,
     ];
 
+/// Ekranin sonunda onay bekleyen kart; ardindan yanitsiz bir mesaj varsa null
+/// (yazilan "tamam"in neyi onayladigi belli degil).
+String? seenConfirmation(List<ChatEntry> entries) =>
+    switch (entries.lastOrNull) {
+      AssistantEntry(:final answer) when answer.awaiting == Awaiting.confirm =>
+        answer.cards
+            .whereType<ConfirmCard>()
+            .where((c) => c.status == ConfirmStatus.pending)
+            .lastOrNull
+            ?.id,
+      _ => null,
+    };
+
 /// Yeni sohbet baslatilirsa yarim kalacak is.
 enum UnfinishedWork {
   /// Kullanicinin onayini bekleyen bir islem var.

@@ -410,5 +410,56 @@ void main() {
           ]),
           isEmpty);
     });
+
+    test('yazili onay yalniz ekrandaki son karta baglanir', () async {
+      await propose();
+      api.chat.add(offline);
+      cubit.send('1500 olsun');
+      await settle();
+      expect(api.bodies(_chat).last['seen_confirmation'], 'k1');
+      // Yanit ulasmadi ve sohbet tazelenemedi: neyin onaylandigi belirsiz.
+      expect(cubit.state.entries.last, isA<UserEntry>());
+      api.chat.add(
+          (_) => reply(awaiting: 'confirm', cards: [confirmJson(id: 'k2')]));
+      cubit.send('tamam');
+      await settle();
+      expect(api.bodies(_chat).last.containsKey('seen_confirmation'), isTrue);
+      expect(api.bodies(_chat).last['seen_confirmation'], isNull);
+      api.chat.add((_) => reply());
+      cubit.send('tamam');
+      await settle();
+      expect(api.bodies(_chat).last['seen_confirmation'], 'k2');
+    });
+
+    test('yaniti kaybolan mesajdan sonra guncel ozet sunucudan gelir',
+        () async {
+      await propose();
+      api.chat.add((o) {
+        // API isledi, yeni ozeti sakladi; yanit telefona ulasmadi.
+        final sent = (o.data as Map)['request_id'] as String;
+        api.saved = {
+          ...savedJson([
+            savedMessage('id-1', 'Murattan 1000 lira nakit',
+                awaiting: 'confirm',
+                cards: [confirmJson(status: 'superseded')]),
+            savedMessage(sent, '1500 olsun',
+                awaiting: 'confirm', cards: [confirmJson(id: 'k2')]),
+          ]),
+          'id': 'yerel-1',
+        };
+        return offline(o);
+      });
+      cubit.send('1500 olsun');
+      await settle();
+      expect(cubit.state.entries, hasLength(4));
+      expect((answer().answer.cards.single as ConfirmCard).id, 'k2');
+      final first = cubit.state.entries[1] as AssistantEntry;
+      expect((first.answer.cards.single as ConfirmCard).status,
+          ConfirmStatus.superseded);
+      api.chat.add((_) => reply());
+      cubit.send('tamam');
+      await settle();
+      expect(api.bodies(_chat).last['seen_confirmation'], 'k2');
+    });
   });
 }
