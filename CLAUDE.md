@@ -140,8 +140,13 @@ Kısa özet (bunları bozma):
 - **Uygulama içi asistan** (`features/assistant`, `AssistantRoutes.chat` = `/home/assistant`): yalnız `/auth/me` →
   `company.assistant_enabled` açıksa görünür (`User.assistantEnabled`; null = henüz okunmadı, kapalı sayılır). Açıkken mobil
   hub iki düğmedir (hareketli `AssistantIcon` + menü), geniş bantta ikon çıkar; kapalıyken kabuk eskisiyle birebir aynıdır
-  (golden `shell_hub_default`). Sohbet genel `AssistantCubit`'te (main.dart) yalnız bellektedir, `bindUser` ile çıkışta ve
-  kullanıcı/şirket değişiminde silinir; diske yazma. Mesaj başına bir `request_id`; "Tekrar dene" ve 401 yenilemesi AYNI
+  (golden `shell_hub_default`). Sohbet genel `AssistantCubit`'te (main.dart) cihazda yalnız bellektedir, `bindUser` ile
+  çıkışta ve kullanıcı/şirket değişiminde silinir; diske yazma. **Bilgilendirme:** API sohbetleri saklar (hanio-api
+  `assistant/history.go`); `/assistant/status` → `notice {version, accepted, retention_days}` kabul edilmemişse ekranda
+  karşılama ve mesaj alanı yerine `ChatNotice` durur, "Anladım" `POST /assistant/notice` atar. Kabul yalnız sunucudadır
+  (cihazda işaret tutma); süre metni `retention_days`'ten (`noticePeriod`). `notice` yoksa (eski API) eskisi gibi. Durum
+  o kullanıcı için ilk kez okunana kadar (`ready`) mesaj alanı açılmaz. `conversation_id` sohbet başına bir uuid'dir ("+",
+  çıkış ve kullanıcı değişimi yeniler). Metin değişirse API'de `noticeVersion` artırılır. Mesaj başına bir `request_id`; "Tekrar dene" ve 401 yenilemesi AYNI
   gövdeyi gönderir, `request_interrupted` tekrar denenmez (`logic/assistant_failure.dart`). Kartları API üretir, bilinmeyen
   tür yok sayılır (`data/assistant_cards.dart`). Kart kaydı `push...Detail` ile sohbetin üstüne açar; "Geri al" mevcut iptal
   uçlarıdır. Dikte (`data/speech_input.dart`) ve ses (`data/audio_output.dart`) arayüz arkasındadır, testte sahtesi

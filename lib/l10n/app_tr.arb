@@ -238,6 +238,38 @@
   "assistantMore": "Listenin devamı var. Daraltmak için daha ayrıntılı sor.",
   "assistantNewChat": "Yeni sohbet",
   "assistantNoDebt": "Açık borcu yok",
+  "assistantNoticeAccept": "Anladım",
+  "assistantNoticeAi": "Yanıt verebilmek için mesajın ve işlem için gereken müşteri, ürün ve tutar bilgileri yapay zeka hizmetine (Anthropic) gönderilir.",
+  "assistantNoticeDays": "{count} gün",
+  "@assistantNoticeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantNoticeFailed": "Onayın kaydedilemedi. Tekrar dene.",
+  "assistantNoticeFailedNetwork": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
+  "assistantNoticeMonths": "{count} ay",
+  "@assistantNoticeMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantNoticePrivacy": "Gizlilik Politikası",
+  "assistantNoticePrivate": "Şifre, kart numarası, sağlık bilgisi gibi özel bilgileri yazma.",
+  "assistantNoticeStorage": "Asistana yazdıklarını ve yanıtlarını Hanio’yu ve asistanı geliştirmek için {period} saklar, gerektiğinde inceleriz.",
+  "@assistantNoticeStorage": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantNoticeStorageNoPeriod": "Asistana yazdıklarını ve yanıtlarını Hanio’yu ve asistanı geliştirmek için saklar, gerektiğinde inceleriz.",
+  "assistantNoticeTitle": "Sohbetlerin kaydedilir",
   "assistantOpenActivity": "İşlem geçmişini aç",
   "assistantOpenCustomer": "Müşteriyi aç",
   "assistantOpenDraft": "Taslağı aç",
@@ -274,6 +306,7 @@
   "assistantSend": "Gönder",
   "assistantStatusCancelled": "İptal edildi",
   "assistantStatusDraft": "Taslak",
+  "assistantStatusFailed": "Asistan açılamadı. Tekrar dene.",
   "assistantStatusSaved": "Kaydedildi",
   "assistantSubtotal": "Ara toplam",
   "assistantThinking": "Düşünüyor",

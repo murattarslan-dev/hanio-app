@@ -25,10 +25,11 @@ void main() {
     api = await setupFakeApi();
     audio = FakeAudio();
     var n = 0;
-    cubit =
-        AssistantCubit(AssistantRepository(), audio, newId: () => 'id-${++n}')
-          ..bindUser('co1/u1')
-          ..allowAudio(true);
+    var c = 0;
+    cubit = AssistantCubit(AssistantRepository(), audio,
+        newId: () => 'id-${++n}', newConversationId: () => 'sohbet-${++c}')
+      ..bindUser('co1/u1')
+      ..allowAudio(true);
     await cubit.loadStatus();
   });
   tearDown(() => cubit.close());
@@ -50,6 +51,7 @@ void main() {
       await settle();
       expect(api.bodies(_chat).single, {
         'request_id': 'id-1',
+        'conversation_id': 'sohbet-1',
         'message': 'Tahsilat gir',
         'source': 'text',
         'history': <Object>[],
@@ -320,6 +322,183 @@ void main() {
       cubit.newChat();
       expect(cubit.state.entries, isEmpty);
       expect(cubit.state.speechAvailable, isTrue);
+    });
+  });
+
+  group('sohbet kimligi', () {
+    Future<String> ask() async {
+      api.chat.add((_) => reply());
+      cubit.send('x');
+      await settle();
+      return api.bodies(_chat).last['conversation_id'] as String;
+    }
+
+    test('sohbet boyunca ayni; + ve kullanici degisiminde yeni', () async {
+      final first = await ask();
+      expect(await ask(), first);
+      cubit.newChat();
+      final second = await ask();
+      expect(second, isNot(first));
+      cubit.bindUser('co1/u1');
+      expect(await ask(), second);
+      cubit.bindUser(null);
+      cubit.bindUser('co1/u1');
+      final third = await ask();
+      cubit.bindUser('co2/u1');
+      expect({first, second, third, await ask()}, hasLength(4));
+    });
+
+    test('tekrar deneme birebir ayni govde', () async {
+      api.chat
+        ..add(offline)
+        ..add((_) => reply());
+      cubit.send('Tahsilat gir');
+      await settle();
+      cubit.retry('id-1');
+      await settle();
+      final b = api.bodies(_chat);
+      expect(b, hasLength(2));
+      expect(b[1], b[0]);
+    });
+
+    test('varsayilan kimlik uuid', () async {
+      final c = AssistantCubit(AssistantRepository(), audio);
+      addTearDown(c.close);
+      api.chat.add((_) => reply());
+      c.send('x');
+      await settle();
+      expect(
+          api.bodies(_chat).single['conversation_id'],
+          matches(RegExp(
+              r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    });
+  });
+
+  group('bilgilendirme', () {
+    const path = '/assistant/notice';
+
+    test('eski API (alan yok): eskisi gibi', () {
+      expect(cubit.state.ready, isTrue);
+      expect(cubit.state.notice, isNull);
+      expect(cubit.state.noticePending, isFalse);
+      expect(cubit.send('x'), isTrue);
+    });
+
+    test('kabul edilene kadar gonderilmez; surum sunucudan', () async {
+      api.notice = noticeJson(version: 3);
+      await cubit.loadStatus();
+      expect(cubit.state.noticePending, isTrue);
+      expect(cubit.send('x'), isFalse);
+      final done = cubit.acceptNotice();
+      cubit.acceptNotice(); // cift dokunma
+      expect(cubit.state.accepting, isTrue);
+      await done;
+      expect(api.bodies(path), [
+        {'version': 3}
+      ]);
+      expect(cubit.state.noticePending, isFalse);
+      expect(cubit.state.notice?.retentionDays, 180);
+      expect(cubit.send('x'), isTrue);
+      expect(api.requests.where((r) => r.path == '/assistant/status'),
+          hasLength(2)); // kabulden sonra yeniden okunmaz
+    });
+
+    test('kabul yazilamazsa hata, yeniden denenir', () async {
+      api.notice = noticeJson();
+      await cubit.loadStatus();
+      api.other['POST $path'] = offline;
+      await cubit.acceptNotice();
+      expect((cubit.state.accepting, cubit.state.noticeFailure),
+          (false, AssistantFailure.network));
+      expect(cubit.state.noticePending, isTrue);
+      api.other.clear();
+      await cubit.acceptNotice();
+      expect(cubit.state.noticeFailure, isNull);
+      expect(cubit.state.noticePending, isFalse);
+    });
+
+    test('surum degismisse guncel bilgilendirme okunur', () async {
+      api.notice = noticeJson(version: 1);
+      await cubit.loadStatus();
+      api.notice = noticeJson(version: 2, days: 30);
+      api.other['POST $path'] = (_) => apiFail(400, 'bad_request');
+      await cubit.acceptNotice();
+      expect(
+          cubit.state.notice, (version: 2, accepted: false, retentionDays: 30));
+    });
+
+    test('kabulden once cikan durum istegi kabulu geri almaz', () async {
+      api.notice = noticeJson();
+      await cubit.loadStatus();
+      final gate = Completer<ResponseBody>();
+      api.other['GET /assistant/status'] = (_) => gate.future;
+      final slow = cubit.loadStatus();
+      await cubit.acceptNotice();
+      gate.complete(ok({
+        'available': true,
+        'speech_available': true,
+        'notice': noticeJson(),
+      }));
+      await slow;
+      expect(cubit.state.noticePending, isFalse);
+    });
+
+    test('ekran acikken kullanici / sirket degisince yeniden sorulur',
+        () async {
+      api.notice = noticeJson(accepted: true);
+      cubit.enter();
+      await settle();
+      expect(cubit.state.noticePending, isFalse);
+      for (final key in ['co1/u2', 'co2/u2']) {
+        api.notice = noticeJson();
+        cubit.bindUser(key);
+        expect(cubit.state.ready, isFalse);
+        await settle();
+        expect(cubit.state.noticePending, isTrue, reason: key);
+        await cubit.acceptNotice();
+      }
+      // Cikista ve ekran kapaliyken istek yok.
+      final n = api.requests.length;
+      cubit.bindUser(null);
+      cubit.leave();
+      cubit.bindUser('co3/u3');
+      await settle();
+      expect(api.requests, hasLength(n));
+      expect(cubit.state.notice, isNull);
+    });
+
+    test('eski kullanicinin gec gelen durumu ve kabulu yazilmaz', () async {
+      api.notice = noticeJson();
+      await cubit.loadStatus();
+      final gate = Completer<ResponseBody>();
+      api.other['POST $path'] = (_) => gate.future;
+      final accept = cubit.acceptNotice();
+      cubit.bindUser('co2/u2');
+      await cubit.loadStatus();
+      gate.complete(ok({}));
+      await accept;
+      expect(cubit.state.noticePending, isTrue);
+    });
+
+    test('ilk durum okunamazsa sohbet acilmaz; sonraki hatada son bilinen',
+        () async {
+      cubit.bindUser('co2/u2');
+      api.other['GET /assistant/status'] = offline;
+      await cubit.loadStatus();
+      expect((cubit.state.ready, cubit.state.statusFailure),
+          (false, AssistantFailure.network));
+      api.other.clear();
+      await cubit.loadStatus();
+      expect((cubit.state.ready, cubit.state.statusFailure), (true, null));
+      api.other['GET /assistant/status'] = offline;
+      await cubit.loadStatus();
+      expect(cubit.state.ready, isTrue);
+      expect(cubit.state.available, isTrue);
+      // Uc hic yok: eski API, ekran acilir.
+      cubit.bindUser('co3/u3');
+      api.other['GET /assistant/status'] = (_) => apiFail(404, 'not_found');
+      await cubit.loadStatus();
+      expect((cubit.state.ready, cubit.state.available), (true, false));
     });
   });
 

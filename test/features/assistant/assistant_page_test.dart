@@ -38,11 +38,15 @@ void main() {
       {bool? enabled = true,
       bool mic = true,
       String at = AssistantRoutes.chat,
+      Map<String, dynamic>? notice,
+      void Function(FakeAssistantApi api)? prepare,
       Size size = const Size(390, 844)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     api = await setupFakeApi();
+    api.notice = notice;
+    prepare?.call(api);
     audio = FakeAudio();
     speech = FakeSpeech(isSupported: mic);
     var n = 0;
@@ -303,6 +307,124 @@ void main() {
     await tester.tap(find.text('Yılmaz Ticaret ziyareti'));
     await frames(tester);
     expect(api.requests.map((r) => r.path), contains('/visits/v1'));
+  });
+
+  group('bilgilendirme', () {
+    void closed() {
+      expect(find.text(l.assistantNoticeTitle), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byTooltip(l.assistantMic), findsNothing);
+      expect(find.text(l.assistantIntro), findsNothing);
+    }
+
+    testWidgets('ilk giris: metin, Anladım, sonra sohbet', (tester) async {
+      await pump(tester, notice: noticeJson());
+      closed();
+      expect(
+          find.text('Asistana yazdıklarını ve yanıtlarını Hanio’yu ve '
+              'asistanı geliştirmek için 6 ay saklar, gerektiğinde inceleriz.'),
+          findsOneWidget);
+      expect(find.text(l.assistantNoticeAi), findsOneWidget);
+      expect(find.text(l.assistantNoticePrivate), findsOneWidget);
+      expect(find.text(l.assistantNoticePrivacy), findsOneWidget);
+      expect(speech.starts, 0);
+      final before = api.requests.length;
+      await tester.tap(find.text(l.assistantNoticeAccept));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantIntro), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(api.requests, hasLength(before + 1)); // yeniden yukleme yok
+      // Tekrar giriste sunucu kabul edildi der.
+      router.go('/home');
+      await tester.pumpAndSettle();
+      router.go(AssistantRoutes.chat);
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantNoticeTitle), findsNothing);
+    });
+
+    testWidgets('sure sunucudan; bilinmiyorsa suresiz cumle', (tester) async {
+      for (final (days, want) in [
+        (365, ' 365 gün saklar'),
+        (30, ' 1 ay saklar'),
+        (0, 'geliştirmek için saklar'),
+        (null, 'geliştirmek için saklar'),
+      ]) {
+        await pump(tester, notice: noticeJson(days: days));
+        expect(find.textContaining(want), findsOneWidget, reason: '$days');
+      }
+    });
+
+    testWidgets('kabul edilmis ya da alan yok: dogrudan sohbet',
+        (tester) async {
+      for (final n in [noticeJson(accepted: true), null]) {
+        await pump(tester, notice: n);
+        expect(find.text(l.assistantNoticeTitle), findsNothing);
+        expect(find.byType(TextField), findsOneWidget);
+      }
+    });
+
+    testWidgets('kabul yazilamazsa hata gorunur, tekrar denenir',
+        (tester) async {
+      await pump(tester,
+          notice: noticeJson(),
+          prepare: (a) => a.other['POST /assistant/notice'] =
+              (_) => apiFail(500, 'internal'));
+      await tester.tap(find.text(l.assistantNoticeAccept));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantNoticeFailed), findsOneWidget);
+      closed();
+      api.other.clear();
+      await tester.tap(find.text(l.assistantNoticeAccept));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('geri: kabul etmeden cikilir', (tester) async {
+      await pump(tester, notice: noticeJson(), at: '/home');
+      await tester.tap(find.byKey(const ValueKey('hub-assistant')));
+      await tester.pumpAndSettle();
+      closed();
+      await tester.tap(find.byTooltip(l.coreShellBack));
+      await tester.pumpAndSettle();
+      expect(find.text('ana sayfa'), findsOneWidget);
+      expect(api.bodies('/assistant/notice'), isEmpty);
+    });
+
+    testWidgets('durum okunana kadar alan yok; hatada tekrar dene',
+        (tester) async {
+      await pump(tester,
+          prepare: (a) => a.other['GET /assistant/status'] = offline);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(l.assistantNoticeFailedNetwork), findsOneWidget);
+      api.other.clear();
+      api.notice = noticeJson();
+      await tester.tap(find.text(l.commonRetry));
+      await tester.pumpAndSettle();
+      closed();
+    });
+
+    testWidgets(
+        'ekran acikken kullanici degisir: yarim metin ve mikrofon gider',
+        (tester) async {
+      await pump(tester, notice: noticeJson(accepted: true));
+      await tester.enterText(find.byType(TextField), 'gizli taslak');
+      await tester.pump();
+      api.notice = noticeJson();
+      cubit.bindUser('co2/u2');
+      await tester.pumpAndSettle();
+      closed();
+      await tester.tap(find.text(l.assistantNoticeAccept));
+      await tester.pumpAndSettle();
+      expect(find.text('gizli taslak'), findsNothing);
+      // Dinlerken yeni surum cikarsa mikrofon kapanir.
+      await tester.tap(find.byTooltip(l.assistantMic));
+      await frames(tester);
+      api.notice = noticeJson(version: 2);
+      cubit.loadStatus();
+      await tester.pumpAndSettle();
+      expect(speech.cancels, 1);
+      closed();
+    });
   });
 
   group('dikte', () {

@@ -82,6 +82,28 @@ void main() {
   layoutMatrix('asistan: bos sohbet', _host(),
       api: _api, hub: false, expectText: 'Bugün takvimde ne var?');
 
+  layoutMatrix('asistan: bilgilendirme', _host(),
+      hub: false,
+      expectText: 'Sohbetlerin kaydedilir',
+      api: () => FakeApi().on('/assistant/status', {
+            'available': true,
+            'speech_available': true,
+            'notice': noticeJson(),
+          }),
+      interact: (tester, c) async {
+        // Kabul ucu yok (404): hata satiri da sigmali.
+        final ok = find.text('Anladım');
+        await tester.ensureVisible(ok);
+        await tester.tap(ok);
+        await tester.pumpAndSettle();
+        expect(find.text('Onayın kaydedilemedi. Tekrar dene.'), findsOneWidget);
+      });
+
+  layoutMatrix('asistan: durum okunamadi', _host(),
+      hub: false,
+      expectText: 'Asistan açılamadı. Tekrar dene.',
+      api: () => FakeApi().on('/assistant/status', 'bozuk'));
+
   Map<String, dynamic> big(Map<String, dynamic> j) => {
         ...j,
         'amount': kBig,
