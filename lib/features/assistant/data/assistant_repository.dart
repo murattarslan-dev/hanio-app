@@ -111,6 +111,14 @@ ConversationInfo conversationInfoOf(Object? j) => (
 
 Duration? _seconds(Object? v) => v is int ? Duration(seconds: v) : null;
 
+/// "Yaniti bildir" nedeni; ad API'ye oldugu gibi gider.
+enum ReportReason { wrong, offensive, other }
+
+/// API siniri: bildirim notu.
+const kAssistantReportNoteMax = 500;
+
+typedef AnswerReport = ({ReportReason reason, String note});
+
 /// Yanitin bekledigi cevap (API `awaiting`).
 enum Awaiting { choice, question, confirm }
 
@@ -293,6 +301,15 @@ class AssistantRepository {
       timer.cancel();
     }
   }
+
+  /// Kullanici [requestId] yanitini bildirdi. Metni API kendi kaydindan alir;
+  /// tekrar cagri ayni bildirimi gunceller.
+  Future<void> report(String requestId, AnswerReport r) =>
+      _dio.post('/assistant/reports', data: {
+        'request_id': requestId,
+        'reason': r.reason.name,
+        if (r.note.isNotEmpty) 'note': r.note,
+      });
 
   /// Metnin mp3 sesi (bellekte; diske yazilmaz).
   Future<Uint8List> speech(String text) async {

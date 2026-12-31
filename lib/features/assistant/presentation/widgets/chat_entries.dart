@@ -10,6 +10,7 @@ import '../../logic/assistant_failure.dart';
 import '../../logic/icon_motion.dart';
 import 'assistant_icon.dart';
 import 'chat_cards.dart';
+import 'report_dialog.dart';
 
 ButtonStyle _quietButton(AppPalette p) => TextButton.styleFrom(
     foregroundColor: p.primaryInk,
@@ -124,6 +125,8 @@ class AssistantMessage extends StatelessWidget {
                 entry == _lastWith(c.id),
             open: open),
       ],
+      // Yarida kalan yanitin metnini asistan degil uygulama yazar.
+      if (!entry.partial) ReportButton(entry),
     ]);
   }
 }

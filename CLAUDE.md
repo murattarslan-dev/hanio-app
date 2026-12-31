@@ -161,6 +161,11 @@ Kısa özet (bunları bozma):
     kabul edilmemişse karşılama ve mesaj alanı yerine `ChatNotice` durur, "Anladım" `POST /assistant/notice` atar. Kabul
     yalnız sunucudadır; süre metni `retention_days`'ten (`noticePeriod`). Metnin anlamı değişirse API `noticeVersion` ile
     `kAssistantNoticeVersion` birlikte artırılır (eski uygulamaya bilgilendirme dönmez, sohbeti saklanmaz).
+  - **Yanıtı bildir** (`widgets/report_dialog.dart`; Google Play yapay zeka içeriği politikası gereği, kaldırma): her
+    tamamlanmış yanıtın altında `ReportButton` → neden + isteğe bağlı not → `POST /assistant/reports`. Bilgilendirme kabulünden
+    bağımsızdır; pencere neyin gönderildiğini söyler. Aynı yanıt yeniden bildirilince güncellenir (`AssistantState.reports`,
+    yalnız bellekte). Uç yoksa (404, eski API) pencerede "şu an bildirilemiyor". Asistanın veri akışı değişirse
+    `web/gizlilik` ve Play veri güvenliği formu da güncellenir.
 
   `conversation_id` sohbet başına bir uuid'dir. Mesaj başına bir `request_id`; "Tekrar dene" ve 401 yenilemesi AYNI
   gövdeyi gönderir, `request_interrupted` tekrar denenmez (`logic/assistant_failure.dart`). Kartları API üretir, bilinmeyen

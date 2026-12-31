@@ -163,6 +163,24 @@ void main() {
         await tester.pumpAndSettle();
       });
 
+  layoutMatrix('asistan: yaniti bildir', _host('Borcu ne kadar'),
+      hub: false,
+      api: _api,
+      expectText: 'Yanıtı bildir', interact: (tester, c) async {
+    await tester.ensureVisible(find.text('Yanıtı bildir'));
+    await tester.tap(find.text('Yanıtı bildir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uygunsuz ya da rahatsız edici'));
+    await tester.enterText(find.byType(TextField).last, kLongProduct);
+    // Uc yok (404): hata satiri da sigmali.
+    await tester.tap(find.text('Gönder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bu yanıt şu an bildirilemiyor. Daha sonra tekrar dene.'),
+        findsOneWidget);
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+  });
+
   layoutMatrix('asistan: hata', _host('Tahsilat gir'),
       hub: false,
       expectText: 'Tekrar dene',
@@ -248,6 +266,17 @@ void main() {
         await tester.tap(find.byTooltip('Yeni sohbet'));
         await tester.pumpAndSettle();
         await golden('unfinished');
+      });
+      testWidgets('yaniti bildir ($name)', (tester) async {
+        await chat(tester, [
+          savedMessage('m1', 'Demir Yapı’nın geciken borcu ne kadar?',
+              reply: 'Demir Yapı’nın vadesi geçen borcu 12.000,00 TRY.'),
+        ]);
+        await tester.tap(find.text('Yanıtı bildir'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Yanlış bilgi'));
+        await tester.pumpAndSettle();
+        await golden('report');
       });
       testWidgets('geri acilan sohbet ($name)', (tester) async {
         await chat(tester, [

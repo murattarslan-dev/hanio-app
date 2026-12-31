@@ -27,6 +27,9 @@ class FakeAssistantApi implements HttpClientAdapter {
   bool ended = false;
   bool conversations = true;
 
+  /// `/assistant/reports`; false: eski API (404).
+  bool reports = true;
+
   List<Map<String, dynamic>> bodies(String path) => [
         for (final r in requests)
           if (r.path == path) Map<String, dynamic>.from(r.data as Map),
@@ -52,6 +55,8 @@ class FakeAssistantApi implements HttpClientAdapter {
         return ok({'conversation': saved, 'ended': ended, 'expires_in': null});
       case '/assistant/conversation/close' when conversations:
         return ok({'closed': true});
+      case '/assistant/reports' when reports:
+        return ok({'reported': true});
       case '/assistant/chat':
         if (chat.isNotEmpty) return chat.removeAt(0)(o);
       case '/assistant/speech':

@@ -23,6 +23,9 @@ class AssistantEntry extends ChatEntry {
 
   final ChatReply answer;
 
+  /// Yanitin istegi (`a-<request_id>`).
+  String get requestId => id.substring('a-'.length);
+
   /// API yaniti tamamlayamadi (502 / yarida kesildi) ama kartlardaki kayitlar olustu.
   final bool partial;
 
