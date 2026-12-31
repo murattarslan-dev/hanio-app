@@ -14,6 +14,8 @@ import 'request_id.dart';
 import 'saved_chat.dart';
 import 'speech_text.dart';
 
+export '../data/assistant_repository.dart'
+    show AnswerReport, ReportReason, kAssistantReportNoteMax;
 export 'chat_entry.dart';
 
 /// API siniri: mesaj 1..2000 karakter.
@@ -38,7 +40,8 @@ class AssistantState {
       this.reading,
       this.speechNotice,
       this.undoing = const {},
-      this.undoErrors = const {}});
+      this.undoErrors = const {},
+      this.reports = const {}});
 
   final List<ChatEntry> entries;
 
@@ -73,6 +76,9 @@ class AssistantState {
   final Set<String> undoing;
   final Map<String, String> undoErrors;
 
+  /// Bu ekrandan bildirilen yanitlar (`request_id`).
+  final Map<String, AnswerReport> reports;
+
   AssistantState copyWith(
           {List<ChatEntry>? entries,
           bool? more,
@@ -88,7 +94,8 @@ class AssistantState {
           Reading? Function()? reading,
           ({String entryId, String text})? Function()? speechNotice,
           Set<String>? undoing,
-          Map<String, String>? undoErrors}) =>
+          Map<String, String>? undoErrors,
+          Map<String, AnswerReport>? reports}) =>
       AssistantState(
           entries: entries ?? this.entries,
           more: more ?? this.more,
@@ -107,7 +114,8 @@ class AssistantState {
           speechNotice:
               speechNotice == null ? this.speechNotice : speechNotice(),
           undoing: undoing ?? this.undoing,
-          undoErrors: undoErrors ?? this.undoErrors);
+          undoErrors: undoErrors ?? this.undoErrors,
+          reports: reports ?? this.reports);
 }
 
 /// Asistan sohbeti. Uygulama boyunca tek ornek (main.dart): baska ekrana gidip
@@ -520,6 +528,26 @@ class AssistantCubit extends Cubit<AssistantState> {
       unawaited(refresh());
     }
     if (answer is AssistantEntry && request.voice) read(answer.id);
+  }
+
+  // ---- Yaniti bildir ----
+
+  /// Donen: hata; null = gonderildi. Hata bildirim penceresinde gosterilir.
+  Future<AssistantFailure?> report(String requestId, AnswerReport r) async {
+    final chat = _chat;
+    try {
+      await _api.report(requestId, r);
+    } catch (e) {
+      final f = assistantFailureOf(e);
+      if (!isClosed && chat == _chat && f == AssistantFailure.disabled) {
+        onDisabled?.call();
+      }
+      return f;
+    }
+    if (!isClosed && chat == _chat) {
+      emit(state.copyWith(reports: {...state.reports, requestId: r}));
+    }
+    return null;
   }
 
   // ---- Geri al ----

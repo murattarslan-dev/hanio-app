@@ -34,6 +34,8 @@
     .sub { color:var(--ink2); font-size:13.5px; margin-bottom:20px; }
     h2 { font-size:17px; margin:22px 0 6px; color:var(--teal); }
     p { margin:6px 0; color:var(--ink); }
+    ul { margin:6px 0; padding-left:22px; }
+    li { margin:6px 0; }
     footer { max-width:820px; margin:0 auto; padding:24px 20px 48px; color:var(--ink2); font-size:13px; border-top:1px solid var(--line); }
     footer a { margin-right:16px; font-weight:600; }
     @media (max-width:600px) {
@@ -60,22 +62,40 @@
   <main>
     <article class="card">
       <h1>Gizlilik Politikası</h1>
-      <div class="sub">Son güncelleme: Temmuz 2026</div>
+      <div class="sub">Son güncelleme: Ocak 2027</div>
       <p>Bu politika, Hanio uygulamasını kullanırken toplanan verilerin nasıl işlendiğini açıklar.</p>
 
       <h2>1. Toplanan Veriler</h2>
-      <p>Hesap bilgileriniz (ad, e-posta, telefon), şirketinize ait iş verileri (partner, sipariş, tahsilat, ziyaret, stok kayıtları) ve oturum açtığınız cihaz bilgileri sistemde saklanır.</p>
+      <p>Hesap bilgileriniz (ad, e-posta, telefon), şirketinize ait iş verileri (partner, sipariş, tahsilat, ziyaret, stok kayıtları) ve oturum açtığınız cihaz bilgileri (cihaz modeli, işletim sistemi, IP adresi) sistemde saklanır.</p>
+      <p>Aşağıdakiler yalnızca siz ilgili özelliği kullandığınızda alınır:</p>
+      <ul>
+        <li><strong>Konum:</strong> Haritada "Konumumu kullan" düğmesine dokunduğunuzda cihazınızın o anki konumu okunur ve seçtiğiniz nokta kayda yazılır. Arka planda konum alınmaz.</li>
+        <li><strong>Fotoğraf ve belgeler:</strong> Kamerayla çektiğiniz ya da seçtiğiniz görsel ve PDF'ler, eklediğiniz kayıtla birlikte saklanır. Barkod okuturken kamera görüntüsü saklanmaz.</li>
+        <li><strong>Bildirim kimliği:</strong> Bildirimlere izin verdiğinizde, cihazınıza bildirim gönderebilmek için Firebase'in uygulama kurulumuna verdiği kimlik saklanır.</li>
+        <li><strong>Satın alma bilgisi:</strong> Google Play'den hak paketi aldığınızda satın alma kaydı saklanır. Kart bilgileriniz Hanio'ya ulaşmaz.</li>
+      </ul>
 
       <h2>2. Verilerin Kullanımı</h2>
       <p>Veriler yalnızca hizmetin sunulması, hesabınızın güvenliği ve size ait raporların oluşturulması amacıyla kullanılır. Verileriniz üçüncü taraflarla pazarlama amacıyla paylaşılmaz.</p>
+      <p>Hizmeti sunmak için şu sağlayıcılardan yararlanılır: sunucu ve veritabanı için Railway, dosya saklama ve web yayını için Cloudflare, e-posta gönderimi için Resend, bildirimler için Google Firebase, uygulama içi satın alma için Google Play, asistan yanıtları için Anthropic. Harita açtığınızda harita görüntüleri OpenStreetMap sunucularından, uygulamanın yazı tipi Google Fonts'tan indirilir; bu sırada IP adresiniz ve haritada görüntülediğiniz bölge ilgili sunucuya iletilir.</p>
 
-      <h2>3. Güvenlik</h2>
+      <h2>3. Asistan</h2>
+      <p>Asistan, yapay zeka ile çalışan bir sohbet özelliğidir ve yalnızca şirketiniz için açıldıysa görünür. Asistanı kullanmazsanız bu bölümdeki işlemler yapılmaz.</p>
+      <ul>
+        <li><strong>Sohbet kaydı:</strong> Asistan ekranındaki bilgilendirmeyi onayladığınızda yazdığınız mesajlar, asistanın yanıtları ve ekrandaki kartlar (müşteri adı, tutar ve tarih gibi kayıt bilgileri dahil) sunucumuzda 180 gün saklanır. Bu kayıtlar sohbete kaldığınız yerden devam edebilmeniz için kullanılır; Hanio'yu ve asistanı geliştirmek için incelenebilir. Yeni sohbet başlatmanız eski kaydı silmez, kayıt süresi dolunca silinir.</li>
+        <li><strong>Geçici kopya:</strong> Aynı isteğin iki kez işlenmemesi için yanıtın ve onayınızı bekleyen işlem özetinin bir kopyası, bilgilendirmeyi onaylamamış olsanız da en fazla iki gün tutulur.</li>
+        <li><strong>Yapay zeka hizmeti:</strong> Yanıt üretmek için mesajınız, sohbetin önceki bölümü ve isteğiniz için gereken iş verileri (müşteri ve yetkili adı, bakiye, ürün, fiyat, tahsilat, teklif ve takvim bilgileri gibi) ABD merkezli Anthropic'e (Claude API) gönderilir.</li>
+        <li><strong>Sesle yazma:</strong> Mikrofon yalnızca mikrofon düğmesine dokunduğunuzda açılır. Konuşmanız cihazınızın ya da tarayıcınızın konuşma tanıma hizmetiyle yazıya çevrilir. Bu hizmet, cihazınıza ve ayarlarınıza göre sesinizi kendi sağlayıcısının (örneğin Google) sunucularına gönderebilir. Ses Hanio'ya gönderilmez; Hanio'ya yalnızca sizin gönderdiğiniz metin ulaşır.</li>
+        <li><strong>Yanıt bildirme:</strong> Bir yanıtı bildirdiğinizde seçtiğiniz neden, yazdığınız not ve o yanıtın metni 180 gün saklanır ve asistanı düzeltmek için incelenir.</li>
+      </ul>
+
+      <h2>4. Güvenlik</h2>
       <p>Giriş, tek kullanımlık kod (OTP) ile yapılır. Oturumlar şifrelenmiş belirteçlerle yönetilir; aktif cihazlarınızı Ayarlar'dan görüntüleyip sonlandırabilirsiniz.</p>
 
-      <h2>4. Veri Silme</h2>
-      <p>Hesabınızı sildiğinizde ilişkili verileriniz kalıcı olarak kaldırılır. Şirket sahibi hesabını silerse şirkete ait tüm veriler de silinir. Adım adım silme talimatı için <a href="/hesap-silme/">Hesap Silme</a> sayfasına bakabilirsiniz.</p>
+      <h2>5. Veri Silme</h2>
+      <p>Hesabınızı sildiğinizde ilişkili verileriniz kalıcı olarak kaldırılır. Şirket sahibi hesabını silerse şirkete ait tüm veriler de silinir. Asistan sohbet kayıtlarınız ve bildirdiğiniz yanıtlar da hesabınızla birlikte silinir. Adım adım silme talimatı için <a href="/hesap-silme/">Hesap Silme</a> sayfasına bakabilirsiniz.</p>
 
-      <h2>5. İletişim</h2>
+      <h2>6. İletişim</h2>
       <p>Sorularınız için destek ekibiyle iletişime geçebilirsiniz.</p>
     </article>
   </main>

@@ -312,6 +312,126 @@ void main() {
     expect(api.requests.map((r) => r.path), contains('/visits/v1'));
   });
 
+  group('yaniti bildir', () {
+    const path = '/assistant/reports';
+
+    Future<void> openDialog(WidgetTester tester, String button) async {
+      await tester.ensureVisible(find.text(button));
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    }
+
+    Future<void> submit(WidgetTester tester) async {
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text(l.assistantSend)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('neden secilir, gonderilir; ikinci kez guncellenir',
+        (tester) async {
+      await pump(tester); // bilgilendirme yok / kabul edilmemis de olsa
+      api.chat.add((_) => reply(text: 'Borcu yok.'));
+      await say(tester, 'Borcu ne');
+      await tester.pumpAndSettle();
+      final button = find.ancestor(
+          of: find.text(l.assistantReport), matching: find.byType(TextButton));
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+
+      await openDialog(tester, l.assistantReport);
+      expect(find.text(l.assistantReportInfo), findsOneWidget);
+      await submit(tester); // nedensiz gitmez
+      expect(find.text(l.assistantReportPickReason), findsOneWidget);
+      expect(api.bodies(path), isEmpty);
+      await tester.tap(find.text(l.assistantReportWrong));
+      await tester.pump();
+      expect(find.text(l.assistantReportPickReason), findsNothing);
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          ' Borcu var ');
+      await submit(tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(l.assistantReportSent), findsOneWidget);
+      expect(api.bodies(path).single,
+          {'request_id': 'id-1', 'reason': 'wrong', 'note': 'Borcu var'});
+
+      // Onceki secim dolu gelir; ayni yanitin bildirimi guncellenir.
+      await openDialog(tester, l.assistantReported);
+      expect(find.text('Borcu var'), findsOneWidget);
+      await tester.tap(find.text(l.assistantReportOffensive));
+      await submit(tester);
+      expect(api.bodies(path).last,
+          {'request_id': 'id-1', 'reason': 'offensive', 'note': 'Borcu var'});
+    });
+
+    testWidgets('hata pencerede gorunur, secim durur, tekrar gonderilir',
+        (tester) async {
+      await pump(tester, prepare: (a) => a.reports = false); // eski API: 404
+      api.chat.add((_) => reply());
+      await say(tester, 'Selam');
+      await tester.pumpAndSettle();
+      await openDialog(tester, l.assistantReport);
+      await tester.tap(find.text(l.assistantReportOther));
+      await submit(tester);
+      expect(find.text(l.assistantReportUnavailable), findsOneWidget);
+      for (final (answer, text) in [
+        (offline, l.assistantNoticeFailedNetwork),
+        (
+          (RequestOptions _) => apiFail(429, 'rate_limited'),
+          l.assistantReportRateLimited
+        ),
+        (
+          (RequestOptions _) => apiFail(500, 'internal'),
+          l.assistantReportFailed
+        ),
+      ]) {
+        api.other['POST $path'] = answer;
+        await submit(tester);
+        expect(find.text(text), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
+      }
+      // Istek surerken ikinci istek ve kapatma yok.
+      final gate = Completer<ResponseBody>();
+      api.other['POST $path'] = (_) => gate.future;
+      final before = api.bodies(path).length;
+      final send = find.descendant(
+          of: find.byType(AlertDialog), matching: find.text(l.assistantSend));
+      await tester.tap(send);
+      await frames(tester);
+      await tester.tap(send, warnIfMissed: false);
+      await tester.tapAt(const Offset(5, 5));
+      await frames(tester);
+      expect(api.bodies(path), hasLength(before + 1));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      gate.complete(ok({'reported': true}));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(l.assistantReported), findsOneWidget);
+    });
+
+    testWidgets('sunucudan gelen yanit bildirilir; yarida kalan bildirilmez',
+        (tester) async {
+      await pump(tester,
+          notice: noticeJson(accepted: true),
+          prepare: (a) => a.saved = savedJson([
+                savedMessage('s1', 'Bir', reply: 'Yanıt'),
+                savedMessage('s2', 'İki',
+                    state: 'partial', cards: [paymentJson()]),
+              ]));
+      expect(find.text(l.assistantPartialFailure), findsOneWidget);
+      expect(find.text(l.assistantReport), findsOneWidget);
+      await openDialog(tester, l.assistantReport);
+      await tester.tap(find.text(l.assistantReportWrong));
+      await submit(tester);
+      expect(api.bodies(path).single, {'request_id': 's1', 'reason': 'wrong'});
+      // Baska kullaniciya "Bildirildi" kalmaz.
+      cubit.bindUser('co2/u2');
+      expect(cubit.state.reports, isEmpty);
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('bilgilendirme', () {
     void closed() {
       expect(find.text(l.assistantNoticeTitle), findsOneWidget);

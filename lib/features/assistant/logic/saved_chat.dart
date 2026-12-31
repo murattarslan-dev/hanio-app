@@ -40,8 +40,7 @@ List<ChatEntry> savedEntries(SavedConversation c) {
   return out;
 }
 
-String _requestOf(ChatEntry e) =>
-    e is AssistantEntry ? e.id.substring('a-'.length) : e.id;
+String _requestOf(ChatEntry e) => e is AssistantEntry ? e.requestId : e.id;
 
 /// Ayni sohbetin sunucudaki ([saved]) ve ekrandaki ([local]) hali: sunucu
 /// gecerlidir. Yalniz sunucuya hic ulasmamis (hatali) mesajlar yerinde kalir;
