@@ -1,7 +1,7 @@
 name: hanio_app
 description: Hanio ERP/CRM mobil istemci
 publish_to: 'none'
-version: 0.1.27+1
+version: 0.1.28+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
