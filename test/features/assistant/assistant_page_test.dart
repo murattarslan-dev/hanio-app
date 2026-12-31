@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -320,10 +323,9 @@ void main() {
     testWidgets('ilk giris: metin, Anladım, sonra sohbet', (tester) async {
       await pump(tester, notice: noticeJson());
       closed();
-      expect(
-          find.text('Asistana yazdıklarını ve yanıtlarını Hanio’yu ve '
-              'asistanı geliştirmek için 6 ay saklar, gerektiğinde inceleriz.'),
+      expect(find.textContaining('kayıt kartlarını sunucumuzda 6 ay saklarız'),
           findsOneWidget);
+      expect(find.text(l.assistantNoticePurpose), findsOneWidget);
       expect(find.text(l.assistantNoticeAi), findsOneWidget);
       expect(find.text(l.assistantNoticePrivate), findsOneWidget);
       expect(find.text(l.assistantNoticePrivacy), findsOneWidget);
@@ -333,7 +335,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(l.assistantIntro), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(api.requests, hasLength(before + 1)); // yeniden yukleme yok
+      expect(api.requests, hasLength(before + 2)); // kabul + acik sohbet
       // Tekrar giriste sunucu kabul edildi der.
       router.go('/home');
       await tester.pumpAndSettle();
@@ -344,10 +346,10 @@ void main() {
 
     testWidgets('sure sunucudan; bilinmiyorsa suresiz cumle', (tester) async {
       for (final (days, want) in [
-        (365, ' 365 gün saklar'),
-        (30, ' 1 ay saklar'),
-        (0, 'geliştirmek için saklar'),
-        (null, 'geliştirmek için saklar'),
+        (365, ' 365 gün saklarız'),
+        (30, ' 1 ay saklarız'),
+        (0, 'sunucumuzda saklarız'),
+        (null, 'sunucumuzda saklarız'),
       ]) {
         await pump(tester, notice: noticeJson(days: days));
         expect(find.textContaining(want), findsOneWidget, reason: '$days');
@@ -576,6 +578,200 @@ void main() {
       expect(find.bySemanticsLabel('Asistan'), findsOneWidget);
       await tester.pumpWidget(host(const AssistantIcon(decorative: true)));
       expect(find.bySemanticsLabel('Asistan'), findsNothing);
+    });
+  });
+
+  group('sohbete devam', () {
+    void Function(FakeAssistantApi) open(List<Map<String, dynamic>> m,
+            {bool more = false}) =>
+        (a) => a.saved = savedJson(m, more: more);
+    final accepted = noticeJson(accepted: true);
+
+    testWidgets('yuklenirken bos sohbet yanip sonmez; hata tekrar denenir',
+        (tester) async {
+      final gate = Completer<ResponseBody>();
+      await pump(tester, at: '/home', notice: accepted, prepare: (a) {
+        a.saved = savedJson([savedMessage('m1', 'selam', reply: 'Merhaba.')]);
+        a.other['GET /assistant/conversation'] = (_) => gate.future;
+      });
+      router.go(AssistantRoutes.chat);
+      await frames(tester);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text(l.assistantIntro), findsNothing);
+      gate.complete(apiFail(500, 'internal'));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantStatusFailed), findsOneWidget);
+      api.other.clear();
+      await tester.tap(find.text(l.commonRetry));
+      await tester.pumpAndSettle();
+      expect(find.text('Merhaba.'), findsOneWidget);
+    });
+
+    testWidgets('uzun sohbet son mesajdan acilir', (tester) async {
+      await pump(tester,
+          notice: accepted,
+          prepare: open([
+            for (var i = 0; i < 40; i++)
+              savedMessage('m$i', 'soru $i',
+                  reply: 'yanıt $i', cards: i.isEven ? [quoteJson()] : []),
+          ], more: true));
+      expect(find.text('yanıt 39').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('silinmis kayit: "Silindi", dugme yok; onayli teklif',
+        (tester) async {
+      await pump(tester,
+          notice: accepted,
+          prepare: open([
+            savedMessage('m1', 'a', reply: 'Tamam.', cards: [
+              {...paymentJson(), 'status': 'deleted', 'can_cancel': false},
+            ]),
+          ]));
+      expect(find.text(l.assistantStatusDeleted), findsOneWidget);
+      expect(find.text(l.assistantOpenRecord), findsNothing);
+      expect(find.text(l.commonUndo), findsNothing);
+      await pump(tester,
+          notice: accepted,
+          prepare: open([
+            savedMessage('m1', 'a', reply: 'Tamam.', cards: [
+              {...quoteJson(), 'status': 'confirmed', 'can_cancel': false},
+            ]),
+          ]));
+      expect(find.text(l.assistantStatusConfirmed), findsOneWidget);
+      expect(find.text(l.assistantQuoteNote), findsNothing);
+    });
+
+    testWidgets('"+": yarim is varsa sorar', (tester) async {
+      await pump(tester,
+          notice: accepted,
+          prepare: open([
+            savedMessage('m1', 'a',
+                reply: 'Hangi müşteri?',
+                awaiting: 'choice',
+                cards: [choiceJson()]),
+          ]));
+      await tester.tap(find.byTooltip(l.assistantNewChat));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantUnfinishedTitle), findsOneWidget);
+      expect(find.text(l.assistantUnfinishedAwaiting), findsOneWidget);
+      await tester.tap(find.text(l.assistantUnfinishedBack));
+      await tester.pumpAndSettle();
+      expect(find.text('Hangi müşteri?'), findsWidgets);
+      expect(api.bodies('/assistant/conversation/close'), isEmpty);
+      await tester.tap(find.byTooltip(l.assistantNewChat));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.assistantUnfinishedStart));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantIntro), findsOneWidget);
+      expect(api.bodies('/assistant/conversation/close'), [
+        {'conversation_id': 'sunucu-1'}
+      ]);
+    });
+
+    testWidgets('"+": is bittiyse sormaz; kapatilamazsa sohbet kalir',
+        (tester) async {
+      await pump(tester,
+          notice: accepted,
+          prepare: (a) => a
+            ..saved = savedJson([savedMessage('m1', 'a', reply: 'Merhaba.')])
+            ..other['POST /assistant/conversation/close'] = offline);
+      await tester.tap(find.byTooltip(l.assistantNewChat));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantUnfinishedTitle), findsNothing);
+      expect(find.text(l.assistantNewChatFailed), findsOneWidget);
+      expect(find.text('Merhaba.'), findsOneWidget);
+      // Gonderilmemis metin: sorar ve ekrandan cikip donunce durur.
+      await tester.enterText(find.byType(TextField), 'yarım cümle');
+      router.go('/home');
+      await tester.pumpAndSettle();
+      router.go(AssistantRoutes.chat);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'yarım cümle'), findsOneWidget);
+      api.other.clear();
+      await tester.tap(find.byTooltip(l.assistantNewChat));
+      await tester.pumpAndSettle();
+      expect(find.text(l.assistantUnfinishedDraft), findsOneWidget);
+      await tester.tap(find.text(l.assistantUnfinishedStart));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'yarım cümle'), findsNothing);
+    });
+
+    testWidgets('30 dk dolunca sohbet kalkar, yazilan metin alanda kalir',
+        (tester) async {
+      await pump(tester, notice: accepted);
+      api.chat.add((_) => reply(text: 'Merhaba.', expiresIn: 1800));
+      await say(tester, 'selam');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'yazıyorum');
+      api.ended = true;
+      await tester.pump(const Duration(minutes: 29));
+      await tester.pumpAndSettle();
+      expect(find.text('Merhaba.'), findsOneWidget);
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Merhaba.'), findsNothing);
+      expect(find.widgetWithText(TextField, 'yazıyorum'), findsOneWidget);
+    });
+  });
+
+  group('onay karti', () {
+    testWidgets('ozet, kisi, onayla', (tester) async {
+      await pump(tester);
+      api.chat
+        ..add((_) => reply(
+            text: 'Özet: uzun metin. Onaylıyor musun?',
+            awaiting: 'confirm',
+            cards: [confirmJson()]))
+        ..add((_) => reply(text: 'Tahsilat kaydedildi.', cards: [
+              paymentJson()
+            ], confirmations: [
+              {'id': 'k1', 'status': 'done'}
+            ]));
+      await say(tester, 'murattan 1000 lira nakit');
+      await tester.pumpAndSettle();
+      // Metin ozeti kartla birlikte iki kez yazilmaz.
+      expect(find.textContaining('uzun metin'), findsNothing);
+      expect(
+          find.textContaining('Marsoft firmasının bağlantısı'), findsOneWidget);
+      expect(find.text('Bağlantı: Murat Arslan'), findsOneWidget);
+      expect(find.text('1.000,00 TRY'), findsOneWidget);
+      expect(find.text('Merkez kasa'), findsOneWidget);
+      expect(find.text(l.assistantConfirmPending), findsOneWidget);
+      expect(find.text(l.assistantOpenRecord), findsNothing);
+      await tester.tap(find.text(l.assistantConfirmYes));
+      await tester.pumpAndSettle();
+      expect(api.bodies(_chat).last['confirmation'],
+          {'id': 'k1', 'decision': 'confirm'});
+      expect(find.text(l.assistantConfirmDone), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, l.assistantConfirmYes),
+          findsNothing);
+      expect(find.text(l.commonUndo), findsOneWidget);
+    });
+
+    testWidgets('hatirlatilan ozette dugme yalniz son kartta; islenmiste yok',
+        (tester) async {
+      await pump(tester,
+          notice: noticeJson(accepted: true),
+          prepare: (a) => a.saved = savedJson([
+                savedMessage('m1', 'a',
+                    reply: 'x', awaiting: 'confirm', cards: [confirmJson()]),
+                savedMessage('m2', 'b',
+                    reply: 'y', awaiting: 'confirm', cards: [confirmJson()]),
+              ]));
+      expect(find.text(l.assistantConfirmYes), findsOneWidget);
+      for (final (st, label) in [
+        ('cancelled', l.assistantConfirmCancelled),
+        ('superseded', l.assistantConfirmSuperseded),
+        ('expired', l.assistantConfirmExpired),
+      ]) {
+        await pump(tester,
+            notice: noticeJson(accepted: true),
+            prepare: (a) => a.saved = savedJson([
+                  savedMessage('m1', 'a', cards: [confirmJson(status: st)])
+                ]));
+        expect(find.text(label), findsOneWidget);
+        expect(find.text(l.assistantConfirmYes), findsNothing);
+      }
     });
   });
 }

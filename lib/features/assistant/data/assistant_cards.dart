@@ -17,6 +17,7 @@ sealed class AssistantCard {
       'quote' when id.isNotEmpty => QuoteCard.fromJson(j),
       'customer' when id.isNotEmpty => CustomerCard.fromJson(j),
       'choice' => ChoiceCard.fromJson(j),
+      'confirm' when id.isNotEmpty => ConfirmCard.fromJson(j),
       'list' => ListCard.fromJson(j),
       _ => null,
     };
@@ -36,17 +37,26 @@ sealed class RecordCard extends AssistantCard {
   const RecordCard(
       {required this.id,
       required this.code,
-      required this.cancelled,
+      required this.status,
       required this.customerName,
       required this.currency,
       required this.canCancel});
 
   final String id;
   final String code;
-  final bool cancelled;
+
+  /// Kaydin durumu (cleared | cancelled | draft | confirmed | delivered).
+  /// Geri acilan sohbette kayit kalici silinmisse `deleted`.
+  final String status;
   final String customerName;
   final String currency;
   final bool canCancel;
+
+  bool get cancelled => status == 'cancelled';
+  bool get deleted => status == 'deleted';
+
+  /// Artik gecerli bir kayit degil.
+  bool get gone => cancelled || deleted;
 
   /// Iptal edilmis hali: "Geri al" bir daha gosterilmez.
   RecordCard asCancelled();
@@ -56,7 +66,7 @@ class PaymentCard extends RecordCard {
   const PaymentCard(
       {required super.id,
       required super.code,
-      required super.cancelled,
+      required super.status,
       required super.customerName,
       required super.currency,
       required super.canCancel,
@@ -69,7 +79,7 @@ class PaymentCard extends RecordCard {
   factory PaymentCard.fromJson(Map<String, dynamic> j) => PaymentCard(
         id: _s(j['id']),
         code: _s(j['code']),
-        cancelled: j['status'] == 'cancelled',
+        status: _s(j['status']),
         customerName: _s(j['customer_name']),
         currency: _opt(j['currency']) ?? 'TRY',
         canCancel: j['can_cancel'] == true,
@@ -96,7 +106,7 @@ class PaymentCard extends RecordCard {
   PaymentCard asCancelled() => PaymentCard(
       id: id,
       code: code,
-      cancelled: true,
+      status: 'cancelled',
       customerName: customerName,
       currency: currency,
       canCancel: false,
@@ -119,7 +129,7 @@ class QuoteCard extends RecordCard {
   const QuoteCard(
       {required super.id,
       required super.code,
-      required super.cancelled,
+      required super.status,
       required super.customerName,
       required super.currency,
       required super.canCancel,
@@ -132,7 +142,7 @@ class QuoteCard extends RecordCard {
   factory QuoteCard.fromJson(Map<String, dynamic> j) => QuoteCard(
         id: _s(j['id']),
         code: _s(j['code']),
-        cancelled: j['status'] == 'cancelled',
+        status: _s(j['status']),
         customerName: _s(j['customer_name']),
         currency: _opt(j['currency']) ?? 'TRY',
         canCancel: j['can_cancel'] == true,
@@ -160,6 +170,9 @@ class QuoteCard extends RecordCard {
   final List<QuoteLine> items;
   final List<QuoteInstallment> installments;
 
+  /// Musteriye gonderilmemis taslak.
+  bool get isDraft => status == 'draft' || status.isEmpty;
+
   /// Taksitler esitse "3 × 4.400,00" tek satirda gosterilir.
   bool get equalInstallments => installments
       .every((i) => (i.amount - installments.first.amount).abs() < 0.005);
@@ -168,7 +181,7 @@ class QuoteCard extends RecordCard {
   QuoteCard asCancelled() => QuoteCard(
       id: id,
       code: code,
-      cancelled: true,
+      status: 'cancelled',
       customerName: customerName,
       currency: currency,
       canCancel: false,
@@ -209,6 +222,78 @@ class ChoiceCard extends AssistantCard {
   final String kind;
   final String title;
   final List<ChoiceOption> options;
+}
+
+enum ConfirmStatus { pending, done, cancelled, superseded, expired }
+
+ConfirmStatus confirmStatusOf(Object? v) =>
+    // Taninmayan durum: dugmeler calismaz.
+    ConfirmStatus.values.asNameMap()[v] ?? ConfirmStatus.expired;
+
+/// Kayittan once gosterilen islem ozeti; onaylaninca API bu ozeti isler.
+class ConfirmCard extends AssistantCard {
+  const ConfirmCard(
+      {required this.id,
+      required this.status,
+      required this.cancelling,
+      required this.intro,
+      required this.contactName,
+      required this.note,
+      required this.record,
+      required this.effects});
+
+  /// Kaydi okunamayan ozet cizilmez (yanit metni zaten ozeti tasir).
+  static ConfirmCard? fromJson(Map<String, dynamic> j) {
+    final r = j['record'];
+    if (r is! Map) return null;
+    final m = Map<String, dynamic>.from(r);
+    final action = _s(j['action']);
+    final record = switch (action) {
+      'payment' || 'payment_cancel' => PaymentCard.fromJson(m),
+      'quote' || 'quote_cancel' => QuoteCard.fromJson(m),
+      _ => null,
+    };
+    if (record == null) return null;
+    return ConfirmCard(
+        id: _s(j['id']),
+        status: confirmStatusOf(j['status']),
+        cancelling: action.endsWith('_cancel'),
+        intro: _s(j['intro']),
+        contactName: _s(j['contact_name']),
+        note: _s(j['note']),
+        record: record,
+        effects: [
+          for (final e in j['effects'] is List ? j['effects'] as List : [])
+            _s(e),
+        ]);
+  }
+
+  final String id;
+  final ConfirmStatus status;
+
+  /// Var olan bir kaydin iptali.
+  final bool cancelling;
+
+  /// Ozeti kart gosterdigi icin yanit metninin yerine yazilan kisa giris.
+  final String intro;
+
+  /// Kullanicinin andigi yetkili kisi (kayit firmasina yapilir).
+  final String contactName;
+  final String note;
+
+  /// Yeni kayitta kodu bos, kimligi anlamsizdir: acilmaz.
+  final RecordCard record;
+  final List<String> effects;
+
+  ConfirmCard withStatus(ConfirmStatus s) => ConfirmCard(
+      id: id,
+      status: s,
+      cancelling: cancelling,
+      intro: intro,
+      contactName: contactName,
+      note: note,
+      record: record,
+      effects: effects);
 }
 
 class CustomerCard extends AssistantCard {

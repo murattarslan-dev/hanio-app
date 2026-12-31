@@ -157,6 +157,30 @@
   "assistantCardPaymentOut": "Ödeme",
   "assistantCardQuote": "Teklif",
   "assistantChoiceHint": "Listede yoksa tam adını yaz.",
+  "assistantConfirmCancelled": "Vazgeçildi",
+  "assistantConfirmContact": "Bağlantı: {name}",
+  "@assistantConfirmContact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantConfirmDone": "Onaylandı",
+  "assistantConfirmExpired": "Geçerli değil",
+  "assistantConfirmNote": "Not: {text}",
+  "@assistantConfirmNote": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantConfirmPaymentCancel": "Tahsilat iptali",
+  "assistantConfirmPending": "Onay bekliyor",
+  "assistantConfirmQuoteCancel": "Teklif iptali",
+  "assistantConfirmSuperseded": "Yenilendi",
+  "assistantConfirmYes": "Onayla",
   "assistantCredit": "Alacağı",
   "assistantCustomerCredit": "Müşterinin alacağı",
   "assistantDate": "Tarih",
@@ -209,8 +233,8 @@
   "assistantInputHint": "Yaz ya da söyle",
   "assistantInputHintTextOnly": "Mesajını yaz",
   "assistantInputLabel": "Asistana yaz",
-  "assistantIntro": "Yaz ya da söyle. Yanlış olursa geri alabilirsin.",
-  "assistantIntroTextOnly": "Ne istediğini yaz. Yanlış olursa geri alabilirsin.",
+  "assistantIntro": "Yaz ya da söyle. Kaydetmeden önce sana gösterip onayını alırım.",
+  "assistantIntroTextOnly": "Ne istediğini yaz. Kaydetmeden önce sana gösterip onayını alırım.",
   "assistantItemLine": "{quantity} × {price}",
   "@assistantItemLine": {
     "placeholders": {
@@ -237,6 +261,7 @@
   "assistantMic": "Sesle söyle",
   "assistantMore": "Listenin devamı var. Daraltmak için daha ayrıntılı sor.",
   "assistantNewChat": "Yeni sohbet",
+  "assistantNewChatFailed": "Yeni sohbet açılamadı. Bağlantını kontrol edip tekrar dene.",
   "assistantNoDebt": "Açık borcu yok",
   "assistantNoticeAccept": "Anladım",
   "assistantNoticeAi": "Yanıt verebilmek için mesajın ve işlem için gereken müşteri, ürün ve tutar bilgileri yapay zeka hizmetine (Anthropic) gönderilir.",
@@ -260,7 +285,8 @@
   },
   "assistantNoticePrivacy": "Gizlilik Politikası",
   "assistantNoticePrivate": "Şifre, kart numarası, sağlık bilgisi gibi özel bilgileri yazma.",
-  "assistantNoticeStorage": "Asistana yazdıklarını ve yanıtlarını Hanio’yu ve asistanı geliştirmek için {period} saklar, gerektiğinde inceleriz.",
+  "assistantNoticePurpose": "Bu kayıtları Hanio’yu ve asistanı geliştirmek için gerektiğinde inceleriz. Yeni sohbet başlattığında ya da yarım iş yokken sohbet 30 dakika sessiz kaldığında eskisi ekrandan kalkar, kaydı süresi dolana kadar saklanır.",
+  "assistantNoticeStorage": "Asistana yazdıklarını, yanıtlarını ve ekrandaki kayıt kartlarını sunucumuzda {period} saklarız. Uygulamayı kapatsan da başka cihazdan girsen de sohbetine kaldığın yerden devam edersin.",
   "@assistantNoticeStorage": {
     "placeholders": {
       "period": {
@@ -268,8 +294,9 @@
       }
     }
   },
-  "assistantNoticeStorageNoPeriod": "Asistana yazdıklarını ve yanıtlarını Hanio’yu ve asistanı geliştirmek için saklar, gerektiğinde inceleriz.",
+  "assistantNoticeStorageNoPeriod": "Asistana yazdıklarını, yanıtlarını ve ekrandaki kayıt kartlarını sunucumuzda saklarız. Uygulamayı kapatsan da başka cihazdan girsen de sohbetine kaldığın yerden devam edersin.",
   "assistantNoticeTitle": "Sohbetlerin kaydedilir",
+  "assistantOlderHidden": "Daha eski mesajlar burada gösterilmiyor.",
   "assistantOpenActivity": "İşlem geçmişini aç",
   "assistantOpenCustomer": "Müşteriyi aç",
   "assistantOpenDraft": "Taslağı aç",
@@ -305,6 +332,9 @@
   "assistantRemainingDebt": "Kalan borç",
   "assistantSend": "Gönder",
   "assistantStatusCancelled": "İptal edildi",
+  "assistantStatusConfirmed": "Onaylandı",
+  "assistantStatusDeleted": "Silindi",
+  "assistantStatusDelivered": "Teslim edildi",
   "assistantStatusDraft": "Taslak",
   "assistantStatusFailed": "Asistan açılamadı. Tekrar dene.",
   "assistantStatusSaved": "Kaydedildi",
@@ -338,6 +368,13 @@
     }
   },
   "assistantUndoQuoteTitle": "Taslak teklif geri alınsın mı?",
+  "assistantUnfinishedAwaiting": "Asistan senden yanıt bekliyor. Yeni sohbet başlatırsan bu iş yarım kalır ve bu sohbete geri dönemezsin.",
+  "assistantUnfinishedBack": "Sohbete dön",
+  "assistantUnfinishedConfirm": "Onayını bekleyen bir işlem var. Yeni sohbet başlatırsan bu işlem yapılmaz ve bu sohbete geri dönemezsin.",
+  "assistantUnfinishedDraft": "Yazdığın mesajı göndermedin. Yeni sohbet başlatırsan mesajın silinir ve bu sohbete geri dönemezsin.",
+  "assistantUnfinishedStart": "Yeni sohbet başlat",
+  "assistantUnfinishedTitle": "Bu sohbette tamamlanmamış bir iş var",
+  "assistantUnfinishedUnanswered": "Son mesajın tamamlanmadı. Yeni sohbet başlatırsan bu iş yarım kalır ve bu sohbete geri dönemezsin.",
   "assistantVat": "KDV",
   "authBack": "Geri",
   "@authBack": {

@@ -55,6 +55,7 @@ void main() {
         'message': 'Tahsilat gir',
         'source': 'text',
         'history': <Object>[],
+        'seen_confirmation': null,
       });
       final opts = api.requests.last;
       expect(opts.receiveTimeout, const Duration(seconds: 90));

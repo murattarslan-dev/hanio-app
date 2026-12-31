@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../l10n/l10n.dart';
 import '../data/assistant_cards.dart';
+import '../data/assistant_repository.dart';
 
 /// Yanitlanamayan mesajin nedeni (API hata kodu ya da baglanti).
 enum AssistantFailure {
@@ -48,23 +49,37 @@ AssistantFailure assistantFailureOf(Object e) {
   final status = e.response?.statusCode;
   // Yanit yok: istek API'ye ulasmis olabilir de olmayabilir de.
   if (status == null) return AssistantFailure.network;
-  return switch (_errorOf(e)['code']) {
-    'request_in_progress' => AssistantFailure.inProgress,
-    'request_interrupted' => AssistantFailure.interrupted,
-    'assistant_unavailable' => AssistantFailure.unavailable,
-    'rate_limited' => AssistantFailure.rateLimited,
-    'monthly_limit' => AssistantFailure.monthlyLimit,
-    'assistant_disabled' => AssistantFailure.disabled,
-    'assistant_failed' => AssistantFailure.failed,
-    _ => switch (status) {
+  return assistantFailureOfCode(_errorOf(e)['code']) ??
+      switch (status) {
         400 || 413 || 422 => AssistantFailure.invalid,
         401 => AssistantFailure.session,
         429 => AssistantFailure.rateLimited,
         // Uc henuz yok (eski API) ya da gecici olarak ayakta degil.
         404 || 503 => AssistantFailure.unavailable,
         _ => AssistantFailure.failed,
-      },
-  };
+      };
+}
+
+/// API hata kodu (yanitta ya da sunucudaki sohbette); taninmiyorsa null.
+AssistantFailure? assistantFailureOfCode(Object? code) => switch (code) {
+      'request_in_progress' => AssistantFailure.inProgress,
+      'request_interrupted' => AssistantFailure.interrupted,
+      'assistant_unavailable' => AssistantFailure.unavailable,
+      'rate_limited' => AssistantFailure.rateLimited,
+      'monthly_limit' => AssistantFailure.monthlyLimit,
+      'assistant_disabled' => AssistantFailure.disabled,
+      'assistant_failed' => AssistantFailure.failed,
+      _ => null,
+    };
+
+/// Uc bu API surumunde yok.
+bool isMissingEndpoint(Object e) =>
+    e is DioException && e.response?.statusCode == 404;
+
+/// Hatayla gelen sohbet durumu (`error.details.conversation`).
+ConversationInfo failureConversation(Object e) {
+  final details = _errorOf(e)['details'];
+  return conversationInfoOf(details is Map ? details['conversation'] : null);
 }
 
 /// `assistant_failed` ve `request_interrupted`: yanit tamamlanamasa da olustugu

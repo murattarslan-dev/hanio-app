@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../activity/activity_module.dart';
+import '../../data/assistant_cards.dart';
 import '../../logic/assistant_cubit.dart';
 import '../../logic/assistant_failure.dart';
 import '../../logic/icon_motion.dart';
@@ -81,16 +82,26 @@ class AssistantMessage extends StatelessWidget {
   final AssistantState state;
   final OpenRecord open;
 
+  /// Ayni ozet hatirlatilmis olabilir: dugmeler yalniz son gorundugu yerde.
+  ChatEntry? _lastWith(String id) => state.entries.lastWhere(
+      (e) =>
+          e is AssistantEntry &&
+          e.answer.cards.any((c) => c is ConfirmCard && c.id == id),
+      orElse: () => entry);
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final notice = state.speechNotice;
+    // Ozeti kart gosterir; metinde tekrarlanmaz.
+    final intro =
+        entry.answer.cards.whereType<ConfirmCard>().firstOrNull?.intro ?? '';
+    final text = intro.isEmpty ? entry.answer.reply : intro;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (entry.answer.reply.isNotEmpty)
+      if (text.isNotEmpty)
         Semantics(
           liveRegion: entry == state.entries.last,
-          child: Text(entry.answer.reply,
-              style: context.type.body.copyWith(height: 1.4)),
+          child: Text(text, style: context.type.body.copyWith(height: 1.4)),
         ),
       if (state.speechAvailable && entry.readable) ...[
         const SizedBox(height: 8),
@@ -107,6 +118,10 @@ class AssistantMessage extends StatelessWidget {
             state: state,
             // Eski secimler kapanir: yalniz son yanittaki secenek islenir.
             choiceEnabled: entry == state.entries.last && !state.sending,
+            confirmEnabled: c is ConfirmCard &&
+                !state.sending &&
+                !state.closing &&
+                entry == _lastWith(c.id),
             open: open),
       ],
     ]);

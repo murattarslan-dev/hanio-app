@@ -46,7 +46,7 @@ Future<void> main() async {
   final router = createRouter(authCubit, onboardingCubit);
   // Kabuktaki zil rozeti (okunmamis bildirim sayisi).
   final unreadBadge = UnreadBadgeCubit();
-  // Asistan sohbeti: yalniz bellekte, ekran degisince de durur.
+  // Asistan sohbeti: ekran degisince de durur; kaynagi sunucudur.
   final assistant = AssistantCubit(AssistantRepository(), DeviceAudioOutput())
     ..onDisabled = authCubit.refreshUser;
   bool loggedIn() => authCubit.state.status == AuthStatus.authenticated;

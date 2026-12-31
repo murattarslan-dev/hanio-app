@@ -140,13 +140,29 @@ Kısa özet (bunları bozma):
 - **Uygulama içi asistan** (`features/assistant`, `AssistantRoutes.chat` = `/home/assistant`): yalnız `/auth/me` →
   `company.assistant_enabled` açıksa görünür (`User.assistantEnabled`; null = henüz okunmadı, kapalı sayılır). Açıkken mobil
   hub iki düğmedir (hareketli `AssistantIcon` + menü), geniş bantta ikon çıkar; kapalıyken kabuk eskisiyle birebir aynıdır
-  (golden `shell_hub_default`). Sohbet genel `AssistantCubit`'te (main.dart) cihazda yalnız bellektedir, `bindUser` ile
-  çıkışta ve kullanıcı/şirket değişiminde silinir; diske yazma. **Bilgilendirme:** API sohbetleri saklar (hanio-api
-  `assistant/history.go`); `/assistant/status` → `notice {version, accepted, retention_days}` kabul edilmemişse ekranda
-  karşılama ve mesaj alanı yerine `ChatNotice` durur, "Anladım" `POST /assistant/notice` atar. Kabul yalnız sunucudadır
-  (cihazda işaret tutma); süre metni `retention_days`'ten (`noticePeriod`). `notice` yoksa (eski API) eskisi gibi. Durum
-  o kullanıcı için ilk kez okunana kadar (`ready`) mesaj alanı açılmaz. `conversation_id` sohbet başına bir uuid'dir ("+",
-  çıkış ve kullanıcı değişimi yeniler). Metin değişirse API'de `noticeVersion` artırılır. Mesaj başına bir `request_id`; "Tekrar dene" ve 401 yenilemesi AYNI
+  (golden `shell_hub_default`). Sohbet genel `AssistantCubit`'te (main.dart) durur, **kaynağı
+  sunucudur** (sahip kararı 30.12.2026): `GET /assistant/conversation` açık sohbeti ekrandaki hâliyle verir (uygulama kapanıp
+  açılınca, web yenilenince, başka cihazda). Cihazda yalnız bellektedir, `bindUser` ile çıkışta ve kullanıcı/şirket
+  değişiminde silinir; sohbeti ya da taslak metni diske YAZMA. Durum + sohbet ilk kez okunana kadar (`ready`) ekranda
+  spinner/hata + "Tekrar dene" durur, boş sohbet gösterilmez. Birleştirme `logic/saved_chat.dart` (sunucu geçerlidir;
+  yalnız ona hiç ulaşmamış mesaj kalır), süren isteğin sonucu `pollEvery` ile sorulur. Uç yoksa (404, eski API) eskisi gibi.
+  - **Süre:** yarım iş yokken 30 dk sessiz kalan sohbet ekrandan ve bağlamdan birlikte gider; karar SUNUCUNUNdur
+    (`ended`, yanıttaki `conversation.restarted`), `expires_in` yalnız ne zaman sorulacağını belirler. Yazılmakta olan metin
+    (`AssistantCubit.draft`) kalır.
+  - **"+":** `unfinishedWork` (`logic/chat_entry.dart`: bekleyen onay, API `awaiting`, yanıtsız/hatalı son mesaj, gönderilmemiş
+    metin) doluysa `confirmAction` sorar; sonra `POST /assistant/conversation/close`. Kapatılamazsa sohbet açık kalır.
+    Metinde "?" arama yok.
+  - **Onay kartı** (`ConfirmCard`): asistan kayıt açmadan önce özet gösterir; "Onayla"/"Vazgeç" `confirmation {id, decision}`
+    gönderir, işlemi API saklanan özetten yapar. Düğmeler yalnız `pending` kartın son göründüğü yerde; durum
+    `confirmations` ile güncellenir. Kart çizilince yanıt metni yerine `intro` yazılır. Her istek
+    `seen_confirmation` taşır (`seenConfirmation`: ekrandaki SON yanıtın bekleyen kartı, yoksa null); yazılı "tamam"ı API yalnız
+    ona uygular. Ağ hatasından sonra sohbet sunucudan tazelenir (yanıtı kaybolan mesajın özeti ekrana gelsin).
+  - **Bilgilendirme:** `/assistant/status?notice=<kAssistantNoticeVersion>` → `notice {version, accepted, retention_days}`
+    kabul edilmemişse karşılama ve mesaj alanı yerine `ChatNotice` durur, "Anladım" `POST /assistant/notice` atar. Kabul
+    yalnız sunucudadır; süre metni `retention_days`'ten (`noticePeriod`). Metnin anlamı değişirse API `noticeVersion` ile
+    `kAssistantNoticeVersion` birlikte artırılır (eski uygulamaya bilgilendirme dönmez, sohbeti saklanmaz).
+
+  `conversation_id` sohbet başına bir uuid'dir. Mesaj başına bir `request_id`; "Tekrar dene" ve 401 yenilemesi AYNI
   gövdeyi gönderir, `request_interrupted` tekrar denenmez (`logic/assistant_failure.dart`). Kartları API üretir, bilinmeyen
   tür yok sayılır (`data/assistant_cards.dart`). Kart kaydı `push...Detail` ile sohbetin üstüne açar; "Geri al" mevcut iptal
   uçlarıdır. Dikte (`data/speech_input.dart`) ve ses (`data/audio_output.dart`) arayüz arkasındadır, testte sahtesi
